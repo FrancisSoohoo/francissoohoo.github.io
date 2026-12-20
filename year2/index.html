@@ -10,8 +10,40 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="year2.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+/* 3D corridor unless WebGL is missing or the visitor asked for the plain page. If the module never starts, fall back. */
+(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d'))d.classList.remove('has3d')},9000)}})();
+</script>
 </head>
 <body>
+<div class="corridor" id="corridor">
+  <div class="cor-ui" id="cor-ui" data-view="hall">
+    <div class="cor-top">
+      <a class="cor-link" href="../">&larr; Year 1 catalogue</a>
+      <span class="cor-mark">Year 2 <span lang="zh-Hant">二年級</span></span>
+      <a class="cor-link" href="?plain">List view</a>
+    </div>
+    <div class="cor-hall">
+      <p class="cor-lede">Four doors. One of them is open.</p>
+      <button class="cor-btn" id="cor-go" type="button">Walk to the open door</button>
+      <p class="cor-hint">Click a door</p>
+    </div>
+    <div class="cor-door" role="region" aria-labelledby="cor-door-title">
+      <p class="cor-no">Physical Computing · Francis Soo-Hoo &amp; Chinemerem Afoka</p>
+      <h2 id="cor-door-title" class="cor-name">PULSYNC</h2>
+      <p class="cor-sub">A multisensory experience</p>
+      <p class="cor-ask">Ready to dive into the world of PULSYNC?</p>
+      <div class="cor-row">
+        <button class="cor-btn cor-btn--go" id="cor-enter" type="button">Enter <span aria-hidden="true">&rarr;</span></button>
+        <button class="cor-btn cor-btn--ghost" id="cor-back" type="button">Back</button>
+      </div>
+    </div>
+    <p class="cor-toast" id="cor-toast" role="status"></p>
+  </div>
+</div>
+
 <header class="mast">
   <a class="mast-back" href="../">&larr; Year 1 catalogue <span lang="zh-Hant">目錄</span></a>
   <span class="mast-vol mono">Vol. 02 · 2026&ndash;27</span>
@@ -63,5 +95,6 @@
 </div>
 
 <script src="year2.js"></script>
+<script type="module" src="corridor.js"></script>
 </body>
 </html>
