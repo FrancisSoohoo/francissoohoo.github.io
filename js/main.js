@@ -197,6 +197,8 @@ const INDEX = [
   { pn: '07-01', title: 'Piano, ARSM diploma', sub: 'Play it, or hear Liebestraum No. 3', id: 'offspec', k: 'piano music abrsm arsm church musician instrument liszt liebestraum demo' },
   { pn: '07-02', title: 'Volleyball', sub: 'Bean volleyball: play a rally', id: 'offspec', k: 'volleyball sport sports basketball football hobby game bean' },
   { pn: '07-03', title: 'Community', sub: 'Youth leader, 60-person summer camp', id: 'offspec', k: 'church youth leader camp community volunteering leadership' },
+  { pn: '2-01', title: 'PULSYNC rhythm instrument', sub: 'Year 2 Physical Computing. Play it in 3D', href: 'year2/', k: 'pulsync year 2 physical computing bela rhythm instrument music haptic launcher joystick fsr solenoid c++ real-time 3d visualiser three.js chine chinemerem' },
+  { pn: 'Vol.2', title: 'Year 2 projects', sub: 'The next volume', href: 'year2/', k: 'year 2 second year 2026 2027 projects physical computing' },
   { pn: '08', title: 'Contact', sub: 'Email and LinkedIn', id: 'contact', k: 'contact email linkedin hire internship summer 2027 placement quote' },
 ];
 
@@ -259,6 +261,7 @@ function closeResults() {
   input.removeAttribute('aria-activedescendant');
 }
 function go(e) {
+  if (e.href) { location.href = e.href; return; }
   const target = document.getElementById(e.id);
   if (!target) return;
   if (target.tagName === 'DETAILS') target.open = true;

@@ -4,6 +4,7 @@
 PRODUCT.md
 DESIGN.md
 tools/snaps/
+PLAN-*.md
 
 # Originals live outside this folder; this is a safety net in case they are ever copied back in
 rc car recourse/

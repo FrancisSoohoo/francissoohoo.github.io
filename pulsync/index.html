@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PULSYNC · Francis Soo-Hoo · Year 2</title>
+<meta name="description" content="PULSYNC, a multisensory rhythm instrument built for Physical Computing at Imperial College London by Francis Soo-Hoo and Chinemerem Afoka. Play the full 3D model in your browser.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="visualiser/vendor/fonts.css">
+<link rel="stylesheet" href="pulsync.css">
+<script>try{if(sessionStorage.getItem('pulsync-gate')==='1'){document.documentElement.classList.add('arriving');sessionStorage.removeItem('pulsync-gate')}}catch(e){}</script>
+</head>
+<body>
+<div class="arrive" aria-hidden="true"><i></i></div>
+
+<header class="top">
+  <a class="top-back" href="../year2/">&larr; Year 2</a>
+  <span class="top-mark">PULSYNC</span>
+  <nav class="top-nav" aria-label="On this page">
+    <a href="#play">Play</a><a href="#modes">Modes</a><a href="#system">System</a><a href="#build">Build</a><a href="#team">Team</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-bars" aria-hidden="true"><i class="k"></i><i class="s"></i><i class="b"></i><i class="h"></i></div>
+  <p class="hero-meta">Physical Computing · Year 2 · Dec 2026</p>
+  <h1 id="hero-title" class="hero-title"><span>P</span><span>U</span><span>L</span><span>S</span><span>Y</span><span>N</span><span>C</span></h1>
+  <p class="hero-lede">A multisensory rhythm instrument. Build a beat in <b class="c-k">CREATE</b>, or feel a recorded performance in <b class="c-h">FEEL</b>: four balls leap up clear tubes and a palm pad taps out every beat.</p>
+  <div class="hero-cta">
+    <a class="btn btn--glow" href="#play">Play it in 3D</a>
+    <a class="btn btn--ghost" href="#build">See the build</a>
+  </div>
+  <p class="hero-credit">Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka · Dyson School of Design Engineering, Imperial College London</p>
+</section>
+
+<section class="play" id="play" aria-labelledby="play-title">
+  <div class="sec-head">
+    <h2 id="play-title">Play it</h2>
+    <p>The same 3D model and browser instrument the team used to design and demo PULSYNC. Arrow keys are the joystick.</p>
+  </div>
+  <div class="viz" id="viz">
+    <iframe id="viz-frame" title="PULSYNC 3D visualiser: orbit the model, build a beat, play Feel mode" allow="autoplay; fullscreen" hidden></iframe>
+    <div class="viz-boot" id="viz-boot">
+      <div class="viz-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button class="btn btn--glow btn--xl" id="viz-start" type="button">Boot PULSYNC</button>
+      <p>Loads the 3D model and the team's two music tracks (about 10&nbsp;MB). Best on a laptop in Chrome.</p>
+    </div>
+  </div>
+  <div class="viz-bar">
+    <button class="btn btn--ghost btn--sm" id="viz-full" type="button" disabled>Full screen</button>
+    <ul class="keys" aria-label="Controls">
+      <li><kbd>&larr;</kbd><span class="c-k">Kick</span></li>
+      <li><kbd>&uarr;</kbd><span class="c-s">Snare</span></li>
+      <li><kbd>&darr;</kbd><span class="c-b">Bass</span></li>
+      <li><kbd>&rarr;</kbd><span class="c-h">Hi-hat</span></li>
+      <li><kbd>Space</kbd>play / pause</li>
+      <li><kbd>F</kbd>palm on pad</li>
+      <li>Drag to orbit · scroll to zoom · click a part</li>
+    </ul>
+  </div>
+  <p class="note">Motion in the model is simulated from the design, not measured. The Live Bela mode that drives the real board is switched off in this web copy.</p>
+</section>
+
+<section class="modes" id="modes" aria-labelledby="modes-title">
+  <div class="sec-head"><h2 id="modes-title">Two ways to play</h2></div>
+  <div class="mode-grid">
+    <article class="mode mode--create">
+      <h3>CREATE</h3>
+      <p>A 16-step loop at 90&nbsp;BPM over the team's backing track. Push the joystick while it plays and that voice is recorded on the nearest step, one new note per step per bar, so a beat builds up layer by layer.</p>
+      <ul>
+        <li><b>Demo</b>: the four hardware voices on a 16-step grid</li>
+        <li><b>Studio</b>: 8 channels, patterns A&ndash;H, per-step velocity, pitch and chance, an arrangement timeline, mixer and effects, export as <code>events.csv</code></li>
+      </ul>
+    </article>
+    <article class="mode mode--feel">
+      <h3>FEEL</h3>
+      <p>Plays a recorded track exactly as mixed. Each of its 208 authored events fires a launcher and taps the palm pad, so you feel the rhythm as well as hear it. Tap along with the joystick; rest your palm on the pad.</p>
+      <ul>
+        <li>First beat lands at 1:04, after the intro</li>
+        <li>Built for people who want to feel music through touch and sight, not only sound</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="system" id="system" aria-labelledby="system-title">
+  <div class="sec-head">
+    <h2 id="system-title">How it works</h2>
+    <p>One Bela board owns the audio clock; everything physical follows it.</p>
+  </div>
+  <ol class="flow">
+    <li class="node node--in"><b>Joystick</b><span>KY-023 · four directions = four voices · press to pause, hold to clear</span></li>
+    <li class="node node--in"><b>Palm pad</b><span>FSR402 force sensor under a 3D-printed pad</span></li>
+    <li class="node node--core"><b>Bela</b><span>Real-time C++ on a PocketBeagle 2 · 44.1&nbsp;kHz · sequencer, sample bank and Feel event cursor</span></li>
+    <li class="node node--out k"><b>Four launchers</b><span>DC motor, rack and pinion, limit switch: each voice cocks and fires a ball up its tube</span></li>
+    <li class="node node--out b"><b>Bass haptics</b><span>A 180&nbsp;Hz tone through a tactile exciter, felt in the pad</span></li>
+    <li class="node node--out s"><b>Sound</b><span>Stereo mix of the samples and backing track</span></li>
+    <li class="node node--out h"><b>3D visualiser</b><span>Browser model that mirrors the board over a WebSocket, or runs on its own offline</span></li>
+  </ol>
+</section>
+
+<section class="build" id="build" aria-labelledby="build-title">
+  <div class="sec-head">
+    <h2 id="build-title">The build</h2>
+    <p>Laser-cut plywood, 3D-printed launchers and a lot of wiring.</p>
+  </div>
+  <details class="photos">
+  <summary><span>Build photos</span><span class="photos-n">11</span></summary>
+  <div class="gallery">
+    <figure tabindex="0"><img src="media/overview.jpg" alt="The open PULSYNC enclosure with four 3D-printed launchers in a row, the Bela board and two breadboards in front" loading="lazy" width="1400" height="1050"><figcaption>All four launchers in the enclosure, with the Bela and the motor-driver boards.</figcaption></figure>
+    <figure tabindex="0"><img src="media/launcher-close.jpg" alt="Close-up of one white 3D-printed rack-and-pinion launcher with a spring" loading="lazy" width="1050" height="1400"><figcaption>One launcher: the pinion pulls the rack down against a spring and a limit switch says when it is cocked.</figcaption></figure>
+    <figure tabindex="0"><img src="media/box-exploded.jpg" alt="CAD render of the haptic box exploded: lid, pad, exciter and inner walls" loading="lazy" width="1000" height="1000"><figcaption>CAD of the haptic box, exploded.</figcaption></figure>
+    <figure tabindex="0"><img src="media/electronics.jpg" alt="Breadboard with motor driver chips and many jumper wires" loading="lazy" width="1050" height="1400"><figcaption>Motor drivers on the breadboard, one channel per launcher.</figcaption></figure>
+    <figure tabindex="0"><img src="media/hbridge.jpg" alt="Green H-bridge board wired to the Bela and a breadboard" loading="lazy" width="1400" height="1050"><figcaption>H-bridge wired in for the launcher motors.</figcaption></figure>
+    <figure tabindex="0"><img src="media/switch-stuck.jpg" alt="A small limit switch beside a launcher spring" loading="lazy" width="1050" height="1400"><figcaption>A problem we found: the small limit switch could stick, so the launcher never read as cocked.</figcaption></figure>
+    <figure tabindex="0"><img src="media/pad-warp.jpg" alt="A thin 3D-printed plate, slightly warped" loading="lazy" width="1050" height="1400"><figcaption>Another: the printed pad warped, which matters when a force sensor sits under it.</figcaption></figure>
+    <figure tabindex="0"><img src="media/topview.jpg" alt="Top view of the white palm pad over the row of launchers" loading="lazy" width="1400" height="1050"><figcaption>The palm pad sits over the launchers, where your hand rests.</figcaption></figure>
+    <figure tabindex="0"><img src="media/solenoid.jpg" alt="A small blue solenoid with red and black leads" loading="lazy" width="1050" height="1400"><figcaption>Solenoid, tested as a tapping actuator.</figcaption></figure>
+    <figure tabindex="0"><img src="media/speaker.jpg" alt="A small speaker driver with yellow leads" loading="lazy" width="1050" height="1400"><figcaption>Driver used for the bass haptics.</figcaption></figure>
+    <figure tabindex="0"><img src="media/finger-joints.jpg" alt="A laser-cut plywood wall with finger joints along its edges" loading="lazy" width="788" height="1400"><figcaption>Laser-cut finger-jointed walls for the enclosure.</figcaption></figure>
+  </div>
+  </details>
+</section>
+
+<section class="team" id="team" aria-labelledby="team-title">
+  <div class="sec-head"><h2 id="team-title">Who did what</h2></div>
+  <div class="team-grid">
+    <article><h3>Francis Soo-Hoo</h3><p>Launcher, bass-haptic and pressure-pad hardware: mechanisms, wiring and bench firmware, tested on the Bela, then handed over with every measurement labelled by confidence.</p></article>
+    <article><h3>Chinemerem &ldquo;Chine&rdquo; Afoka</h3><p>The main PULSYNC application: integrating the hardware into CREATE, FEEL and the 3D visualiser.</p></article>
+  </div>
+  <div class="status">
+    <h3>Where it stands</h3>
+    <p>Audio, CREATE and FEEL were validated on the board over the live link (Windows, 15&nbsp;Dec 2026; some checks still open). The launchers were bench-tested on their own firmware. Driving them, the tactile output and pressure sensing from the main app is built but was kept switched off until it passed physical validation.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <a class="btn btn--ghost" href="../year2/">&larr; Back to Year 2</a>
+  <a class="btn btn--ghost" href="../">Year 1 catalogue</a>
+</footer>
+
+<script src="pulsync.js"></script>
+</body>
+</html>

@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PULSYNC · Rhythm instrument</title>
+<meta name="claude:search" content="An interactive 3D model of PULSYNC, a four-voice rhythm instrument with ball launchers in clear tubes and a haptic palm pad. Orbit, pan and zoom it like a CAD viewer, switch between solid, see-through and exploded views, and play beats with the arrow keys. Create mode records a 16-step drum pattern over the backing track; Feel mode plays the Feel track while its timed events fire the rack-and-pinion launchers and tap the pad.">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="icon" href="data:,">
+<script>/* portfolio: ?theme=dark|light picks the theme before paint */try{const t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}</script>
+<style>
+/* VOICE work: an engineering model viewer the team can demo and record
+   IDEA a CAD viewport with a live instrument dock under it
+   PICTURE the whole PULSYNC box in 3D: launchers fire balls, the pad taps, the stick tilts
+   COLOUR studio ground, ink, cobalt for controls; red/amber/violet/teal for the four voices
+   TYPE Space Grotesk + Inter
+   LAYOUT viewport fills the top, dock below (keypad left, sequencer or track lane right); phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe6,#121316);--panel:light-dark(#ffffff,#1b1d21);--ink:light-dark(#131417,#ecebe6);--mute:light-dark(#5b5f66,#a2a6ad);--line:light-dark(#d6d4cc,#30333a);--cell:light-dark(#efeee9,#25282d);--acc:light-dark(#1240e0,#7d97ff);--kick:#e5484d;--snare:#f0a20b;--bass:#8a5cf6;--hihat:#12a58a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:var(--bg);min-height:300px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);white-space:nowrap;will-change:transform}
+.lbl.v{color:#fff;border:0;font-size:13px}
+.brand{position:absolute;left:16px;top:14px;pointer-events:none;max-width:min(360px,55%)}
+h1{font:700 32px/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
+.brand p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.seg{display:flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.seg button{height:34px;padding:0 11px;border:0;background:transparent;border-radius:7px}
+.seg button:hover{background:var(--cell)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{position:absolute;left:16px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none;max-width:calc(100% - 32px)}
+#info{position:absolute;right:12px;bottom:12px;width:min(330px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px}
+#info h3{margin:0 28px 4px 0;font:600 18px/1.2 'Space Grotesk',sans-serif}
+#info p{margin:0 0 6px;font-size:14px}
+#info ul{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
+#info .tag{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--cell)}
+#infoX{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;font-size:20px}
+#dock{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 22px}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg.big button{height:38px;padding:0 18px;font-weight:600;font-size:14px}
+.primary{height:40px;min-width:92px;padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
+.ghost{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:transparent}
+.ghost:hover{background:var(--cell)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.ctl b{color:var(--ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:4.2em}
+input[type=range]{width:110px;accent-color:var(--acc)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.keys{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,54px);gap:6px;align-content:start}
+.keys button{border:2px solid var(--c);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:12px;font-weight:600;transition:background .08s}
+.keys button span{font-size:20px}
+.keys button.hit{background:var(--c);color:#fff}
+.keys .k0{grid-area:2/1}.keys .k1{grid-area:1/2}.keys .k2{grid-area:2/2}.keys .k3{grid-area:2/3}
+.keynote{grid-column:1/-1;font-size:12px;color:var(--mute);margin:2px 0 0;max-width:200px}
+.main{display:flex;flex-direction:column;gap:8px}
+.scroll{overflow-x:auto}
+#grid{display:grid;grid-template-columns:78px repeat(16,minmax(24px,1fr));gap:4px;min-width:560px}
+#grid .rl{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#grid .rl i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+#grid .sn{font-size:11px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+#grid .sn.now{color:var(--ink);font-weight:700}
+#grid button{height:28px;border:0;border-radius:5px;background:var(--cell);padding:0}
+#grid button.q{margin-left:5px}#grid .sn.q{margin-left:5px}
+#grid button.on{background:var(--c)}
+#grid button.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--mute)}
+.lane{position:relative;height:132px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--cell)}
+.lane canvas{position:absolute;inset:0;width:100%;height:100%}
+.chip{padding:4px 10px;border-radius:99px;background:var(--cell);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{width:90px;height:8px;border-radius:9px;background:var(--cell);overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+#status{margin:0;font-size:13px;color:var(--mute);min-height:1.45em}
+#status b{color:var(--ink)}
+.cvrow{margin-bottom:2px}
+#studioView{display:flex;flex-direction:column;gap:10px}
+.stbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.tg{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:transparent;font-weight:600}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tg.rec[aria-pressed=true]{background:#e5484d;border-color:#e5484d;color:#fff}
+#stPats button{width:34px;padding:0;position:relative}
+#stPats button.has::after{content:'';position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
+#stPats button.q{box-shadow:inset 0 0 0 2px var(--acc)}
+#stPats button.pl{box-shadow:inset 0 -3px 0 var(--acc)}
+#stRack{display:flex;flex-direction:column;gap:4px;min-width:calc(330px + var(--n)*22px)}
+.chrow{display:grid;grid-template-columns:112px 30px 30px 62px 50px minmax(0,1fr);gap:5px;align-items:center}
+.chname{height:30px;border:1px solid var(--line);border-radius:7px;background:var(--panel);text-align:left;padding:0 8px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-weight:600}
+.chname i{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
+.chname small{color:var(--mute);margin-left:auto}
+.chname.sel{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.chname.fl{background:var(--c);color:#fff}
+.ms{height:30px;border:1px solid var(--line);border-radius:7px;background:transparent;font-size:12px;font-weight:600;padding:0}
+.ms.on{background:var(--ink);color:var(--panel)}
+.ms.solo.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chrow input[type=range]{width:100%}
+.stp{display:grid;grid-template-columns:repeat(var(--n),minmax(18px,1fr));gap:3px}
+.stp button{height:30px;border:0;border-radius:4px;background:var(--cell);padding:0;font-size:10px;font-weight:700;color:#fff;touch-action:none}
+.stp button.b{margin-left:4px}
+.stp button.o{background:color-mix(in srgb,var(--c) calc(var(--a) * 100%),var(--cell))}
+.stp button.chn{outline:1px dashed var(--ink);outline-offset:-4px}
+.stp button.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.stlow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px 22px}
+#stSelName{color:var(--ink)}
+#stGraph{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px;height:84px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--cell);touch-action:none;cursor:crosshair;margin:6px 0}
+#stGraph div{position:relative}
+#stGraph i{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:var(--c)}
+#stGraph div.off i{opacity:.25}
+#stGraph.pitch div::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.mix{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px;color:var(--mute)}
+.mix b{color:var(--ink);font-weight:600;min-width:4em;text-align:right;font-variant-numeric:tabular-nums}
+.mix input{width:100%}
+body.studio #dock{max-height:68svh;overflow-y:auto}
+.arr{display:grid;grid-template-columns:76px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.arrHead{border-right:1px solid var(--line);font-size:12px;font-weight:600;color:var(--mute)}
+.arrHead div{display:flex;align-items:center;padding:0 10px;height:30px;border-top:1px solid var(--line)}
+.arrHead .ar{height:24px;border-top:0}.arrHead .aa{height:44px}
+#arrSc{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+#arrIn{position:relative}
+#arrCv{display:block;touch-action:none;user-select:none}
+#arrPh{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--ink);pointer-events:none;will-change:transform}
+.arrTip{margin:-4px 0 0;font-size:12px;color:var(--mute)}
+#stLoopV{font-weight:500;opacity:.8;margin-left:4px;font-variant-numeric:tabular-nums}
+#stPats button[aria-pressed=true]{background:var(--pc);color:#fff}
+#stPats button{border-bottom:3px solid var(--pc)}
+body.studio.full{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr)}
+body.studio.full #stage{grid-column:2;grid-row:1;min-height:0;border-left:1px solid var(--line)}
+body.studio.full #dock{grid-column:1;grid-row:1;max-height:none;overflow:auto;border-top:0}
+body.studio.full .brand,body.studio.full .tools,body.studio.full .hint,body.studio.full #labels,body.studio.full #info{display:none}
+@media(max-width:760px){body.studio.full{grid-template-columns:minmax(0,1fr);grid-template-rows:200px minmax(0,1fr)}body.studio.full #stage{grid-column:1;grid-row:1;border-left:0}body.studio.full #dock{grid-row:2}}
+
+@media(max-width:760px){.stlow{grid-template-columns:minmax(0,1fr)}body.studio #dock{max-height:none}}
+
+.small{margin:0;font-size:12px;color:var(--mute)}
+#seek{width:min(260px,40vw)}
+#bpm:disabled{opacity:.45}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ body{display:block;overflow:auto;height:auto}
+ #stage{height:58svh}
+ #dock{grid-template-columns:minmax(0,1fr)}
+ .keys{justify-self:center}
+ .keynote{text-align:center;max-width:none}
+ h1{font-size:26px}
+ .brand p{display:none}
+ .hint{display:none}
+ .seg button{height:32px;padding:0 8px}
+}
+@media(prefers-reduced-motion:reduce){.keys button{transition:none}}
+#environment{margin-left:auto}
+#connection,#diagnostics{grid-column:1/-1}
+#connection input{font:inherit;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:7px;padding:7px;width:145px}
+#connection #port{width:64px}
+#diagnostics summary{cursor:pointer;color:var(--acc);width:fit-content}
+#readout{white-space:pre-line;overflow-wrap:anywhere;line-height:1.7;margin:6px 0}
+#connectionState{font-weight:600}
+#nativeClock{font-size:13px;font-variant-numeric:tabular-nums}
+#connection button:disabled,.native .bar button:disabled{opacity:.55;cursor:default}
+.native #grid button:disabled,.native .keys button{cursor:default}
+.native :is(.bar .ctl,#snd,#storageWarning,#status,#load,.cvrow,#demoView .row,#toDrop,#feelView .row:last-child),
+body:not(.native) .liveOnly{display:none}
+@media(min-width:761px){body:not(.full.studio) #dock{max-height:calc(100svh - 300px);overflow:auto}}
+@media(max-width:620px){
+ #stage{height:max(58svh,500px)}
+ .tools{top:auto;bottom:8px;left:8px;right:8px;align-items:center;gap:4px}
+ .tools .seg button{height:28px}
+ .lbl.v{font-size:10px;padding:3px}
+ .lbl:not(.v){font-size:10px;padding:2px}
+ .tools .seg button{padding:0 6px}#environment{margin-left:0}}
+summary{cursor:pointer;font-weight:600;color:var(--acc);width:fit-content;padding:3px 0}
+summary:focus-visible,.file:focus-within{outline:2px solid var(--acc);outline-offset:3px}
+#exchange[open],.measureBox{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+#exchange .row,.measureBox .row{margin:8px 0}
+#preview{font:13px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+#measure input{width:78px;border:1px solid var(--line);background:var(--panel);padding:6px;border-radius:6px}
+.file{position:relative;display:inline-flex;align-items:center;cursor:pointer;overflow:hidden;font-weight:500;color:var(--ink)}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.ghost:disabled{opacity:.55;cursor:default}
+#connectionState[data-ok=true]{background:color-mix(in srgb,#12a58a 17%,var(--panel));color:var(--ink)}
+#connectionState[data-error=true],#bounds.invalid{color:light-dark(#a52823,#ffaaa7)}
+#connectionState{display:inline-block}
+#grid button:not(:disabled):hover{outline:2px solid var(--acc);outline-offset:-2px}
+#grid button:focus-visible{outline-offset:-3px}
+#load:empty{display:none}
+#diagnostics[open]{padding-bottom:8px}
+@media(max-width:760px){#connection{gap:8px}#connection input{width:120px}.main{width:100%}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="3D model of the PULSYNC prototype"></canvas>
+  <div id="labels"></div>
+  <div class="brand"><h1>PULSYNC</h1><p>A rhythm box: four balls jump up clear tubes and a palm pad taps out every beat.</p></div>
+  <div class="tools">
+    <div class="seg" id="views" role="group" aria-label="Camera view">
+      <button data-v="iso">Iso</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="rear">Rear</button>
+    </div>
+    <div class="seg" id="shell" role="group" aria-label="Enclosure">
+      <button data-s="solid">Solid</button><button data-s="see">See-through</button><button data-s="explode">Exploded</button>
+    </div>
+    <div class="seg"><button id="lblBtn">Labels</button><button id="spinBtn">Turntable</button></div>
+  </div>
+  <div class="hint">Drag to orbit, right-drag to pan, scroll to zoom. Click a part for details.</div>
+  <div id="info" hidden><button id="infoX" aria-label="Close details">×</button><h3></h3><p></p><ul></ul><span class="tag"></span></div>
+</div>
+
+<div id="dock">
+  <div class="bar">
+    <div class="seg big" id="modes" role="group" aria-label="Mode"><button data-m="create">Create</button><button data-m="feel">Feel</button></div>
+    <button id="play" class="primary">Play</button>
+    <label class="ctl" id="bpmCtl">Tempo <input type="range" id="bpm" min="50" max="200" step="1"><b id="bpmV"></b></label>
+    <label class="ctl" id="backCtl"><input type="checkbox" id="backing"> Backing loop</label>
+    <label class="ctl" title="Time for one turn of the pinion: it pulls the rack back down and holds it cocked. Not measured yet.">Re-cock <input type="range" id="recock" min="0.15" max="1.2" step="0.05"><b id="recV"></b></label>
+    <button id="snd" class="ghost">Sound on</button>
+    <button id="stopNative" class="ghost liveOnly">Stop</button>
+    <button id="restartNative" class="ghost liveOnly">Restart</button>
+    <span class="liveOnly" id="nativeClock"></span>
+    <div class="seg" id="environment" role="group" aria-label="Environment">
+      <button id="offline" aria-pressed="true">Offline Demo</button><button id="native" aria-pressed="false" disabled title="Live Bela needs the physical PULSYNC board on your network. This web copy runs the Offline Demo.">Live Bela</button>
+    </div>
+  </div>
+  <form id="connection" class="row liveOnly">
+    <label>Host <input id="host" value="bela.local" maxlength="253" autocomplete="off" spellcheck="false"></label>
+    <label>Port <input id="port" inputmode="numeric" value="5555" maxlength="5"></label>
+    <button class="ghost" id="connect">Connect</button>
+    <button class="ghost" type="button" id="disconnect">Disconnect</button>
+    <button class="ghost" type="button" id="refresh">Refresh</button>
+    <span role="status"><span id="connectionState" class="chip"></span> <span id="notice"></span></span>
+  </form>
+
+  <div class="keys" id="keys" aria-label="Joystick directions"></div>
+  <div class="main">
+    <details id="exchange" class="small">
+      <summary>One-bar exchange (legacy) · import &amp; export</summary>
+      <div id="barHelp"></div>
+      <div class="row">
+        <button class="ghost" id="barExport">Export bar</button>
+        <label class="ghost file">Import bar<input type="file" id="barFile" accept=".json,application/json"></label>
+        <button class="ghost" id="barApply" disabled>Replace</button>
+        <button class="ghost" id="barBackup" hidden>Save previous bar</button>
+      </div>
+      <div id="preview"></div><span role="status" id="barResult"></span>
+    </details>
+    <details id="projectFiles" class="small">
+      <summary>Studio project · save &amp; open</summary>
+      <div>Keeps the whole Studio: patterns A–H, all eight channels, up to 32 steps with velocity, pitch and chance, swing, pattern or song mode, clips, loop, backing and mixer.</div>
+      <div class="row">
+        <button class="ghost" id="projSave">Save project</button>
+        <label class="ghost file">Open project<input type="file" id="projFile" accept=".json,application/json"></label>
+        <button class="ghost" id="projApply" disabled>Replace Studio</button>
+        <button class="ghost" id="projCancel" hidden>Cancel</button>
+        <button class="ghost" id="projBackup" hidden>Save previous Studio</button>
+      </div>
+      <div id="projPreview"></div><span role="status" id="projResult"></span>
+    </details>
+    <details id="belaArrangement" class="small liveOnly">
+      <summary>Studio arrangement on Bela</summary>
+      <div id="arrHelp"></div>
+      <div class="row">
+        <button class="ghost" id="arrReview">Review Studio for Bela</button>
+        <button class="ghost" id="arrSend" hidden>Send to Bela</button>
+        <button class="ghost" id="arrCancel" hidden>Cancel</button>
+        <button class="ghost" id="arrRead">Retrieve from Bela</button>
+        <button class="ghost" id="arrOpen" hidden>Open in Studio</button>
+        <button class="ghost" id="arrRemove">Remove from Bela</button>
+        <button class="ghost" id="arrBackup" hidden>Save previous Studio</button>
+      </div>
+      <div id="arrPreview"></div><progress id="arrProgress" hidden max="1" value="0"></progress> <span role="status" id="arrResult"></span>
+    </details>
+    <div id="createView">
+      <div class="row cvrow"><div class="seg" id="cvSeg" role="group" aria-label="Create version"><button data-cv="demo">Demo</button><button data-cv="studio">Studio</button></div><span id="cvNote"></span></div>
+      <div id="demoView">
+      <div class="scroll"><div id="grid"></div></div>
+      <div class="row">Pattern
+        <button class="ghost" data-p="starter">Starter</button><button class="ghost" data-p="four">Four on the floor</button><button class="ghost" data-p="half">Half-time</button><button class="ghost" data-p="empty">Clear</button>
+        <button class="ghost" id="copyPat">Copy as events.csv</button>
+      </div>
+      </div>
+      <div id="storageWarning" role="alert" class="small"></div><div id="studioView" hidden></div>
+    </div>
+    <div id="feelView" hidden>
+      <div class="lane"><canvas id="tl"></canvas></div>
+      <div class="row"><label class="ctl">Track <input type="range" id="seek" min="0" max="129.3" step="0.1" value="0"><b id="seekV">0:00</b></label><button class="ghost" id="toDrop">Jump to first beat</button></div>
+      <div class="row">Tap along with the arrows
+        <span class="chip" id="sOn">On beat 0</span><span class="chip" id="sClose">Close 0</span><span class="chip" id="sOff">Off 0</span>
+        <button class="ghost" id="palm">Hold: palm on pad (F)</button>
+        <span>Grip</span><span class="meter"><i id="fsr"></i></span>
+      </div>
+    </div>
+    <div class="row liveOnly"><span id="nativeNotes"></span><button class="ghost" id="clearNative">Clear pattern</button></div>
+    <p id="status" role="status"></p>
+    <p id="load" class="small"></p>
+  </div>
+  <details class="small liveOnly" id="diagnostics"><summary>Diagnostics</summary><div id="age"></div><div id="readout"></div>
+    <div class="measureBox">
+      <strong>FSR402 · A2 measurement draft</strong>
+      <p>Capture a fresh reading at each phase. Export before reload. Draft values never change the board.</p>
+      <div id="measure" class="row"></div>
+      <div class="row"><button class="ghost" id="capture" disabled>Capture</button>
+        <button class="ghost" id="saveMeasures">Export draft</button>
+        <button class="ghost" id="resetMeasures">Reset draft</button><span id="bounds" role="status"></span>
+      </div><div id="captures"></div>
+    </div></details>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="patterns.js"></script>
+<script src="studio-project.js"></script>
+<script src="live-bela.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const VOICES=[
+ {id:'kick',name:'Kick',key:'ArrowLeft',glyph:'←',col:'#e5484d',X:81,small:true,sol:[-40,-24]},
+ {id:'snare',name:'Snare',key:'ArrowUp',glyph:'↑',col:'#f0a20b',X:161,small:true,sol:[0,28]},
+ {id:'bass',name:'Bass',key:'ArrowDown',glyph:'↓',col:'#8a5cf6',X:241,small:false,sol:null},
+ {id:'hihat',name:'Hi-hat',key:'ArrowRight',glyph:'→',col:'#12a58a',X:321,small:false,sol:[40,-24]}];
+// At 90 BPM a step is 167 ms, so 2 steps apart (333 ms) is enough for a 0.25 s re-cock.
+const PRESETS={starter:[[0,6,8],[4,12],[0,10],[0,2,4,6,8,10,12,14]],four:[[0,4,8,12],[4,12],[2,6,10,14],[2,6,10,14]],half:[[0,10],[8],[0,3,10],[0,4,8,12,14]],empty:[[],[],[],[]]};
+const mkPat=p=>p.map(a=>Array.from({length:16},(_,i)=>a.includes(i)));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function start(saved){
+let native=false, snapshot=null, received=0, clock=null;
+// Queued snapshots reach the page up to ~200 ms old, so the raw frame jitters
+// backwards. Follow the freshest frame seen (largest frame minus arrival time),
+// let that estimate sag by 20 ms/s so it can track a slower clock, and jump
+// only on a mode/transport change or a >0.5 s discontinuity (restart, loop).
+// The drawn clock glides towards that estimate at most 8% faster or slower
+// than real time, so corrections never show as steps. Extrapolation stops
+// 0.4 s after the last snapshot, as before.
+const syncClock=(s,now)=>{
+ const raw=+s.frame/s.rate-now,key=s.mode+'|'+s.transport;
+ if(!s.running||!clock||clock.key!==key){clock={key,offset:raw,at:now,shown:raw,drawn:now};return}
+ const sag=clock.offset-.02*(now-clock.at);
+ if(Math.abs(raw-sag)>.5)Object.assign(clock,{offset:raw,shown:raw,drawn:now});
+ else clock.offset=Math.max(raw,sag);
+ clock.at=now;
+};
+const position=()=>{
+ if(!snapshot)return 0;
+ const end=+snapshot.duration_frames/snapshot.rate,t=+snapshot.frame/snapshot.rate;
+ if(!snapshot.running||!clock)return Math.min(end,t);
+ const now=nowS(),step=.08*Math.max(0,now-clock.drawn);clock.drawn=now;
+ clock.shown+=Math.max(-step,Math.min(step,clock.offset-clock.shown));
+ return Math.min(end,Math.min(now,received+.4)+clock.shown);
+};
+const S={cv:saved.cv||'demo',mode:saved.mode||'create',bpm:saved.bpm||90,pattern:saved.pattern||mkPat(PRESETS.starter),backing:saved.backing??true,recock:saved.recock||0.25,shell:saved.shell||'see',labels:saved.labels??true};
+window.claude?.hot?.snapshot?.(()=>({cv:S.cv,mode:S.mode,bpm:S.bpm,pattern:S.pattern,backing:S.backing,recock:S.recock,shell:S.shell,labels:S.labels}));
+const nowS=()=>performance.now()/1000;
+const status=(h)=>{$('#status').innerHTML=h};
+
+/* ---------- 3D scene ---------- */
+const cv=$('#cv'),stage=$('#stage');
+let renderer;
+if(typeof THREE==='undefined'||!THREE.OrbitControls){status('<b>3D could not start:</b> the Three.js library did not load. Check the connection and reload.');return}
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){status('<b>3D could not start:</b> this browser has WebGL turned off.');return}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,5,8000);
+camera.position.set(-560,420,640);
+const controls=new THREE.OrbitControls(camera,cv);
+controls.target.set(0,165,0);controls.enableDamping=true;controls.dampingFactor=.09;
+controls.minDistance=180;controls.maxDistance=2600;controls.maxPolarAngle=Math.PI*.62;controls.autoRotateSpeed=1.4;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a857a,.72));
+const sun=new THREE.DirectionalLight(0xffffff,.78);sun.position.set(-320,760,480);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-520,right:520,top:520,bottom:-520,near:100,far:2200});sun.shadow.bias=-.0006;
+scene.add(sun);const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(500,260,-380);scene.add(fill);
+const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.16}));
+shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=-8.6;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
+let grid=null;
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.78,metalness:0},o));
+const mat={ply:M(0xd8b98d),mdf:M(0xb58b60,{transparent:true}),top:M(0xa98159,{transparent:true}),pla:M(0xb9bec5),pla2:M(0x7f868f),plaD:M(0x5f656d),
+ pcb:M(0x1f5f45),pcbB:M(0x1d4fa8),white:M(0xf6f5f1,{transparent:true}),foam:M(0x19191b,{roughness:.96}),dark:M(0x2b2d31),metal:M(0xb9bdc3,{metalness:.55,roughness:.35}),
+ bat:M(0x34373c),red:M(0xc0392b),brass:M(0xc9a227),ball:M(0xfbfbf8,{roughness:.42}),
+ tube:new THREE.MeshStandardMaterial({color:0xe6f3f8,transparent:true,opacity:.2,roughness:.08,metalness:.1,side:THREE.DoubleSide,depthWrite:false}),
+ rim:new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55})};
+const vmat=VOICES.map(v=>M(v.col,{roughness:.55,emissive:new THREE.Color(v.col),emissiveIntensity:0}));
+
+const Wp=(X,Y,Z)=>new THREE.Vector3(X-201,Z,105-Y);
+const grp=(part,parent)=>{const g=new THREE.Group();if(part)g.userData.part=part;(parent||scene).add(g);return g};
+function mesh(geo,m,parent,pos){const o=new THREE.Mesh(geo,m);o.position.copy(pos);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+const box=(X0,X1,Y0,Y1,Z0,Z1,m,p)=>mesh(new THREE.BoxGeometry(X1-X0,Z1-Z0,Y1-Y0),m,p,Wp((X0+X1)/2,(Y0+Y1)/2,(Z0+Z1)/2));
+const cyl=(X,Y,Z0,Z1,r,m,p,rt,seg=36,open=false)=>mesh(new THREE.CylinderGeometry(rt??r,r,Z1-Z0,seg,1,open),m,p,Wp(X,Y,(Z0+Z1)/2));
+function cylY(X,Y0,Y1,Z,r,m,p){const o=mesh(new THREE.CylinderGeometry(r,r,Y1-Y0,20),m,p,Wp(X,(Y0+Y1)/2,Z));o.rotation.x=Math.PI/2;return o}
+
+const gBase=grp(),gL1=grp(),gTop=grp(),gTubes=grp();
+const gF=grp('wall'),gR=grp('wall'),gLw=grp('wall'),gRw=grp('wall');
+const EXP=[[gL1,0,95,0],[gTop,0,170,0],[gTubes,0,170,0],[gF,0,0,190],[gR,0,0,-190],[gLw,-190,0,0],[gRw,190,0,0]];
+
+/* L0 base, electronics, pillars */
+box(0,401.5,0,210,-8.5,0,mat.ply,grp('base',gBase));
+const gEl=grp('bela',gBase);
+for(const y0 of [12]){box(43,103.2,y0,y0+44.6,6,7.6,mat.pcb,gEl);box(50,96,y0+5,y0+40,7.6,19.9,mat.dark,gEl);
+ for(const [x,y] of [[46,y0+3],[100,y0+3],[46,y0+41.6],[100,y0+41.6]])cyl(x,y,0,6,2.2,mat.metal,gEl,undefined,10);}
+const gBb=grp('bread',gBase);
+for(const x0 of [140,232]){box(x0,x0+82.5,12,66.6,0,8.5,M(0xf6f5f1),gBb);box(x0+2,x0+80.5,14,15.5,8.5,8.9,mat.red,gBb);box(x0+2,x0+80.5,63,64.5,8.5,8.9,M(0x2c5bd6),gBb)}
+const gPw=grp('power',gBase);box(318,388,16,86,0,24,mat.bat,gPw);box(318,388,92,118,0,22,mat.bat,gPw);
+box(324,346,96,114,22,23.6,M(0x6b2fa3),gPw);box(352,374,96,114,22,23.6,M(0x6b2fa3),gPw);
+const gWires=grp('wires',gBase);
+VOICES.forEach((v,i)=>{const c=new THREE.CatmullRomCurve3([Wp(160+i*34,60,9),Wp(170+i*30,95,26),Wp(v.X+26,118,18),Wp(v.X+26,128,10)]);
+ mesh(new THREE.TubeGeometry(c,40,1.3,6),M(v.col),gWires,new THREE.Vector3());});
+const gShelf=grp('shelf',gL1),gPil=grp('shelf',gBase);
+box(7.5,127.7,7,126,50.3,62.5,mat.ply,gShelf);box(128.3,394,7,126,50.3,62.5,mat.ply,gShelf);
+for(const x of [20,128,240,382])for(const y of [20,113])box(x-7,x+7,y-7,y+7,0,50.3,mat.pla2,gPil);
+
+/* haptic module on L1 */
+const gH=grp('haptic',gL1);
+box(137.4,264.6,14.9,117.1,62.5,117.26,mat.white,gH);
+const foam=box(137.4,264.6,14.9,117.1,117.26,121.26,mat.foam,gH);
+cyl(201,66,112,116,25,mat.dark,gH);const cone=cyl(201,66,102,112,21.5,M(0x55585e),gH);cyl(201,66,96,102,9,mat.metal,gH);
+cyl(201,44,116.6,117.2,9.15,mat.brass,gH,undefined,24);
+const pins=VOICES.map(v=>{if(!v.sol)return null;const X=201+v.sol[0],Y=66+v.sol[1];
+ box(X-7.4,X+7.4,Y-5,Y+5,63.5,100.26,M(0xd0d3d8,{metalness:.3}),gH);return cyl(X,Y,100.26,120.26,2.23,mat.metal,gH,undefined,12);});
+const ripples=[];for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));
+ r.rotation.x=-Math.PI/2;r.visible=false;gL1.add(r);ripples.push({m:r,t:9,x:0,y:0,max:30});}
+
+/* launchers: the team's rack-and-pinion CAD (launcher assembly - small/big switch.step, 4 Dec), meshes in cad/*.json.
+   Each group sits on its ball axis; the 4-tooth pinion pulls the rack down 12.6 mm, then lets it go. */
+const STROKE=12.6,TEETH=4/22*360;
+const L=VOICES.map((v,vi)=>{const g=grp('launcher',gBase);g.userData.vi=vi;g.position.copy(Wp(v.X,172,0));
+ const rack=new THREE.Group(),pin=new THREE.Group(),pinIn=new THREE.Group(),spr=new THREE.Group(),sprIn=new THREE.Group();
+ pin.position.set(15.88,63.3,0);pinIn.position.set(-15.88,-63.3,0);pin.add(pinIn);spr.position.y=3;sprIn.position.y=-3;spr.add(sprIn);g.add(rack,pin,spr);
+ const ball=mesh(new THREE.SphereGeometry(20,32,20),mat.ball,g,new THREE.Vector3(0,106.7,0));
+ return {g,rack,pin,pinIn,spr,sprIn,ball,st:'ready',ft:-9,bz:0,vz:0,rest:true,flash:0};});
+const CADMAT={pla:mat.pla,pla2:mat.pla2,plaD:mat.plaD,metal:mat.metal,dark:mat.dark,tt:M(0xf0c419)};
+async function loadCad(){try{const [sm,bg]=await Promise.all(['small','big'].map(k=>fetch('cad/launcher-'+k+'.json').then(r=>{if(!r.ok)throw new Error('launcher-'+k+'.json '+r.status);return r.json()})));
+ L.forEach((l,vi)=>{for(const p of(VOICES[vi].small?sm:bg)){const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(Float32Array.from(p.v,x=>x/20),3));geo.setIndex(p.i);
+   const ng=geo.toNonIndexed();ng.computeVertexNormals();geo.dispose();
+   const par=p.r==='rack'||p.r==='cup'?l.rack:p.r==='pinion'?l.pinIn:p.r==='spring'?l.sprIn:l.g;
+   const m=new THREE.Mesh(ng,p.c==='cup'?vmat[vi]:CADMAT[p.c]||mat.pla);m.castShadow=m.receiveShadow=true;par.add(m)}})}
+ catch(e){status("Couldn't load the launcher CAD ("+e.message+').')}}
+
+/* tubes, top plate, joystick, buttons */
+const gTb=grp('tube',gTubes);
+VOICES.forEach(v=>{cyl(v.X,172,92,352,25.25,mat.tube,gTb,undefined,48,true).castShadow=false;
+ for(const z of [92,352]){const r=mesh(new THREE.TorusGeometry(25.25,.7,6,48),mat.rim,gTb,Wp(v.X,172,z));r.rotation.x=Math.PI/2;r.castShadow=false}});
+const topShape=new THREE.Shape();topShape.moveTo(-201,-105);topShape.lineTo(200.5,-105);topShape.lineTo(200.5,105);topShape.lineTo(-201,105);topShape.lineTo(-201,-105);
+const hole=(x,y,r)=>{const h=new THREE.Path();h.absarc(x-201,y-105,r,0,Math.PI*2,true);topShape.holes.push(h)};
+{const h=new THREE.Path(),x0=135.7-201,x1=266.3-201,y0=13.2-105,y1=118.8-105,r=4;
+ h.moveTo(x0+r,y0);h.lineTo(x1-r,y0);h.quadraticCurveTo(x1,y0,x1,y0+r);h.lineTo(x1,y1-r);h.quadraticCurveTo(x1,y1,x1-r,y1);h.lineTo(x0+r,y1);h.quadraticCurveTo(x0,y1,x0,y1-r);h.lineTo(x0,y0+r);h.quadraticCurveTo(x0,y0,x0+r,y0);topShape.holes.push(h);}
+VOICES.forEach(v=>hole(v.X,172,25.75));hole(68,66,13);hole(318,66,9.5);hole(352,66,9.5);
+const topGeo=new THREE.ExtrudeGeometry(topShape,{depth:6.5,bevelEnabled:false,curveSegments:28});
+const topMesh=mesh(topGeo,mat.top,grp('top',gTop),new THREE.Vector3(0,108.26,0));topMesh.rotation.x=-Math.PI/2;
+const gCol=grp('tube',gTop);
+VOICES.forEach((v,i)=>{const s=new THREE.Shape();s.absarc(0,0,31,0,Math.PI*2,false);const h=new THREE.Path();h.absarc(0,0,25.6,0,Math.PI*2,true);s.holes.push(h);
+ const c=mesh(new THREE.ExtrudeGeometry(s,{depth:7,bevelEnabled:false,curveSegments:40}),vmat[i],gCol,Wp(v.X,172,114.76));c.rotation.x=-Math.PI/2;});
+const gJ=grp('joystick',gTop);
+box(51,85,53,79,100,101.6,mat.pcbB,gJ);
+{const b=mesh(new THREE.TorusGeometry(15,2.4,10,40),mat.dark,gJ,Wp(68,66,116));b.rotation.x=Math.PI/2;}
+const stick=new THREE.Group();stick.position.copy(Wp(68,66,104));gJ.add(stick);
+mesh(new THREE.CylinderGeometry(2.6,2.6,26,14),mat.dark,stick,new THREE.Vector3(0,13,0));
+mesh(new THREE.CylinderGeometry(12,12,7,32),mat.dark,stick,new THREE.Vector3(0,29,0));
+{const d=mesh(new THREE.SphereGeometry(12,32,12,0,Math.PI*2,0,Math.PI/2),mat.dark,stick,new THREE.Vector3(0,32.5,0));d.scale.y=.35;}
+const gBtn=grp('buttons',gTop);
+const caps=[318,352].map((x,i)=>cyl(x,66,112,120.5,8.5,i?mat.foam:M(0xf2f1ec),gBtn,undefined,32));
+
+/* walls */
+box(0,401.5,0,6,0,108.26,mat.mdf,gF);box(0,401.5,201.5,210,0,108.26,mat.mdf,gR);
+box(0,6,6,201.5,0,108.26,mat.mdf,gLw);box(395.5,401.5,6,201.5,0,108.26,mat.mdf,gRw);
+
+/* ---------- labels ---------- */
+const labelsEl=$('#labels');
+const LBL=[];
+function addLbl(text,obj,pos,o={}){const el=document.createElement('div');el.className='lbl'+(o.v!=null?' v':'');el.textContent=text;
+ if(o.v!=null)el.style.background=VOICES[o.v].col;labelsEl.appendChild(el);LBL.push({el,obj,pos,inside:!!o.inside,always:o.v!=null});}
+VOICES.forEach((v,i)=>addLbl(v.name+' '+v.glyph,gTubes,Wp(v.X,172,372),{v:i}));
+addLbl('Haptic palm pad',gL1,Wp(201,26,128));
+addLbl('Joystick',gTop,Wp(68,66,158));
+addLbl('Create · Feel buttons',gTop,Wp(335,66,132));
+addLbl('Rack-and-pinion launcher',gBase,Wp(81+20,135,96),{inside:true});
+addLbl('Bela Gem',gBase,Wp(73,34,24),{inside:true});
+addLbl('Half-size breadboards ×2',gBase,Wp(227,40,12),{inside:true});
+addLbl('Power + motor drivers',gBase,Wp(353,60,30),{inside:true});
+addLbl('Solenoid tappers + bass speaker',gL1,Wp(201,92,104),{inside:true});
+addLbl('L1 shelf',gL1,Wp(40,100,64),{inside:true});
+const pv=new THREE.Vector3();
+function placeLabels(){const w=stage.clientWidth,h=stage.clientHeight;
+ for(const l of LBL){const show=(l.always||S.labels)&&(!l.inside||S.shell==='explode');
+  if(!show){l.el.style.display='none';continue}
+  pv.copy(l.pos);l.obj.localToWorld(pv);pv.project(camera);
+  if(pv.z>1||Math.abs(pv.x)>1.1||Math.abs(pv.y)>1.1){l.el.style.display='none';continue}
+  const narrow=w<621||h<530;
+  const offset=w<621&&LBL.indexOf(l)===4?22:narrow&&l.always&&LBL.indexOf(l)%2?20:0;
+  l.el.style.display='';l.el.style.transform=`translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h+offset}px) translate(-50%,-100%)`;}}
+
+/* ---------- part info + picking ---------- */
+const PARTS={
+ launcher:{t:'Rhythm channel',p:'The rack-and-pinion CAD illustrates one of four independently simulated channels.',l:['Each channel has a voice assignment','Live motion follows simulation acceptance','See Diagnostics for channel state'],s:'Simulation only'},
+ tube:{t:'Clear tube',p:'One per voice, standing in the top plate. The ball shows each hit.',l:['Axes at X 81 / 161 / 241 / 321, Y 172','Modelled OD 50.5 / ID 44.5','Holes in the top Ø51.5'],s:'Tube length and collar are still open'},
+ haptic:{t:'Haptic palm pad',p:'Your palm rests here. Three solenoids tap kick, snare and hi-hat; a 50 mm speaker shakes the bass.',l:['Housing 127.2 × 102.2, black foam top','Foam stands 6.5 mm above the lid','Solenoids on D4 / D5 / D6, 30 ms pulses','Speaker via PAM8302, FSR 402 on A2'],s:'Design reference · tactile validation pending'},
+ joystick:{t:'Joystick (KY-023)',p:'Offline Demo uses the arrow keys. Live Bela displays native input status.',l:['Left Kick, up Snare, right Hi-hat, down Bass','Press: pause or resume','Hold about 2 s: clear','VRx A0, VRy A1, SW D11'],s:'Hole position on the top is proposed'},
+ buttons:{t:'Mode buttons',p:'Switch between Create and Feel. Click a cap here to switch.',l:['Small tactile switches','Printed caps still to design'],s:'Positions proposed'},
+ bela:{t:'Bela Gem Stereo',p:'Runs the sequencer, the sample playback and every output in real time.',l:['One board, on 6 mm standoffs on L0','USB faces the left wall'],s:'Positions proposed'},
+ bread:{t:'Two half-size breadboards',p:'Join the MOSFETs for the solenoids, the FSR divider and the joystick to the Bela.',l:['About 82 × 55 each'],s:'Positions proposed'},
+ power:{t:'Power and motor drivers',p:'Power banks and the DRV8833 boards that drive the four launcher motors.',l:['DRV8833 (J1) boards','Second bank for the motor supply'],s:'Shapes here are placeholders'},
+ wires:{t:'Motor leads',p:'Each launcher motor runs back to its driver.',l:['Exit route from each launcher still open'],s:'Illustrative'},
+ shelf:{t:'L1 shelf',p:'Holds the haptic module above the electronics.',l:['12.2 mm board in 2 pieces, top at Z 62.5','Printed pillars 50.3 tall'],s:'Decided 9 Dec'},
+ wall:{t:'Walls',p:'Laser-cut sheet walls with finger joints at the corners.',l:['108.26 tall','Inside X 6 to 395.5, Y 6 to 201.5'],s:'Joints not drawn in this model'},
+ top:{t:'Top plate (L2)',p:'6.5 mm sheet with the pad opening, tube holes, joystick and buttons.',l:['Pad opening 130.6 × 105.6','Top surface at Z 114.76'],s:'Joystick and button holes proposed'},
+ base:{t:'Base (L0)',p:'Plywood base. The launchers bolt straight onto it.',l:['About 402 × 210 × 8.5','16 M3 holes for the launcher feet'],s:'Measured'}};
+const info=$('#info');let selHelper=null;
+function showPart(obj){const k=obj.userData.part,d=PARTS[k];if(!d)return;
+ const vi=obj.userData.vi;info.hidden=false;
+ info.querySelector('h3').textContent=d.t+(vi!=null?' · '+VOICES[vi].name:'');info.querySelector('p').textContent=d.p;
+ info.querySelector('ul').innerHTML=d.l.map(x=>'<li>'+x+'</li>').join('');info.querySelector('.tag').textContent=native?'Design reference · no physical verification':d.s;
+ disposeSelection();selHelper=new THREE.BoxHelper(obj,0x1240e0);scene.add(selHelper);}
+function disposeSelection(){
+ if(selHelper){scene.remove(selHelper);selHelper.geometry.dispose();selHelper.material.dispose();selHelper=null}
+}
+$('#infoX').onclick=()=>{info.hidden=true;disposeSelection()};
+const ray=new THREE.Raycaster(),pm=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];controls.autoRotate=false;$('#spinBtn').setAttribute('aria-pressed','false')});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ const r=cv.getBoundingClientRect();pm.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pm,camera);
+ for(const h of ray.intersectObjects(scene.children,true)){const m=h.object.material;if(!m||(m.transparent&&m.opacity<.5)||!h.object.visible)continue;
+  let o=h.object;while(o&&!o.userData.part)o=o.parent;if(!o)continue;
+  if(o.userData.part==='buttons'){setMode(h.object===caps[0]?'create':'feel',true);pressCap(h.object===caps[0]?0:1)}
+  showPart(o);return}});
+
+/* ---------- view, shell ---------- */
+const VIEWS={iso:[-560,420,640],front:[0,190,860],top:[0,980,60],side:[860,240,0],rear:[380,420,-700]};
+let tween=null,explodeT=S.shell==='explode'?1:0;
+const fitDist=()=>{const t=Math.tan(camera.fov*Math.PI/360);return Math.max(640/(2*t),840/(2*t*camera.aspect))};
+function viewPos(k){const ex=S.shell==='explode';return [new THREE.Vector3(...VIEWS[k]).normalize().multiplyScalar(fitDist()*(ex?1.3:1)),new THREE.Vector3(0,ex?240:175,0)]}
+function goView(k){const [to,tt]=viewPos(k);
+ if(reduce){camera.position.copy(to);controls.target.copy(tt);return}
+ tween={f:camera.position.clone(),to,tf:controls.target.clone(),tt,t:0};}
+$('#views').onclick=e=>{const b=e.target.closest('button');if(b)goView(b.dataset.v)};
+function setShell(s){S.shell=s;document.querySelectorAll('#shell button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+ const see=s!=='solid';mat.mdf.opacity=see?.14:1;mat.mdf.depthWrite=!see;mat.top.opacity=see?.42:1;mat.top.depthWrite=!see;mat.white.opacity=see?.38:1;mat.white.depthWrite=!see;
+ [gF,gR,gLw,gRw,gTop.children[0]].forEach(g=>g.traverse(o=>{if(o.isMesh)o.castShadow=!see}));
+ goView('iso');}
+$('#shell').onclick=e=>{const b=e.target.closest('button');if(b)setShell(b.dataset.s)};
+$('#lblBtn').onclick=()=>{S.labels=!S.labels;$('#lblBtn').setAttribute('aria-pressed',S.labels)};
+$('#spinBtn').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('#spinBtn').setAttribute('aria-pressed',controls.autoRotate)};
+
+/* ---------- theme ---------- */
+let ink='#131417',mute='#5b5f66';
+function readTheme(){const cs=getComputedStyle(stage);scene.background=new THREE.Color(cs.backgroundColor);
+ const d=getComputedStyle(document.body);ink=d.color;const p=document.createElement('i');p.style.color='var(--mute)';document.body.appendChild(p);mute=getComputedStyle(p).color;p.remove();
+ if(grid)scene.remove(grid);const c=new THREE.Color(ink);grid=new THREE.GridHelper(2000,40,c,c);grid.material.transparent=true;grid.material.opacity=.09;grid.position.y=-8.7;scene.add(grid);}
+new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
+
+/* ---------- audio ---------- */
+/* The team's files in audio/, unedited: create_backing.wav, feel_track.wav and events.csv from PULSYNC_Music_Files.zip,
+   and the four voice samples from PULSYNC/bela/audio. The tracks play at gain 1 straight to the output (no compressor).
+   Feel plays feel_track.wav only; events.csv animates the model but adds no sound. Synth drums are only a fallback. */
+const AUTH_BPM=PULSYNC.bpm; // the team plays the tracks at 90 BPM on the Bela (a beat every 0.667 s in events.csv); 129.33 s = 48.5 bars
+const A={create:null,feel:null,smp:[null,null,null,null]};
+let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null;
+function makeAC(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ makeOutputs();
+ noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+function makeOutputs(){
+ trackOut=ac.createGain();trackOut.connect(ac.destination);master=ac.createGain();master.gain.value=.8;compressor=ac.createDynamicsCompressor();master.connect(compressor);compressor.connect(ac.destination);}
+function initAudio(){if(native)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();restartTrack()};
+ if(ac.state==='running')go();else ac.resume().then(go,()=>{})}
+function sndLabel(){$('#snd').textContent=!unlocked?'Sound on':muted?'Unmute':'Mute'}
+$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;master.gain.value=muted?0:.8;trackOut.gain.value=muted?0:1;sndLabel()};
+const live=()=>!native&&ac&&ac.state==='running';
+const at=t=>ac.currentTime+Math.max(0,t-nowS())+.01;
+function env(g,t,peak,dec,a=.002){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
+function osc(type,f,t,dur,dest){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(t+dur);return o}
+function nz(t,dur,dest){const s=ac.createBufferSource();s.buffer=noise;s.connect(dest);s.start(t);s.stop(t+dur)}
+function gain(dest){const g=ac.createGain();g.connect(dest||master);return g}
+function filt(type,f,dest,q=.7){const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(dest);return b}
+function sound(vi,vel,T){if(!live())return;const t=at(T);
+ if(A.smp[vi]){const s=ac.createBufferSource(),g=gain();s.buffer=A.smp[vi];g.gain.value=vel;s.connect(g);s.start(t);return}
+ if(vi===0){const g=gain();env(g,t,vel,.34);const o=osc('sine',150,t,.45,g);o.frequency.exponentialRampToValueAtTime(44,t+.12)}
+ else if(vi===1){const g=gain();env(g,t,.5*vel,.17);nz(t,.25,filt('highpass',1400,g));const g2=gain();env(g2,t,.32*vel,.09);osc('triangle',185,t,.15,g2)}
+ else if(vi===3){const g=gain();env(g,t,.24*vel,.05);nz(t,.08,filt('highpass',7200,g))}
+ else{const g=gain();env(g,t,.5*vel,.42,.006);const lp=filt('lowpass',900,g,5);lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(180,t+.35);osc('sawtooth',55,t,.5,lp);osc('sine',55,t,.5,g)}}
+function stopTrack(){if(trackSrc){try{trackSrc.stop()}catch(e){}trackSrc=null}}
+function startTrack(T,off){stopTrack();const buf=S.mode==='create'?(S.backing?A.create:null):A.feel;if(!buf||!live())return;
+ const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackOut);
+ s.start(at(T),((off%buf.duration)+buf.duration)%buf.duration);trackSrc=s}
+const trackPos=T=>S.mode==='create'?(absStep-(nextT-T)/stepDur())*stepDur():T-feelStart;
+function restartTrack(){if(playing){const T=nowS()+.05;startTrack(T,trackPos(T))}}
+
+/* loading, with real progress */
+/* portfolio copy: the two backing tracks are 192 kbps MP3s made from the WAVs (same 129.33 s length) */
+const FILES=[['create_backing.mp3',3106202],['feel_track.mp3',3106202],['Kick.wav',34594],['Snare.wav',198970],['Bass.wav',176952],['HiHat.wav',35186],['events.csv',6439]];
+const got={};let loaded=false;
+const mb=b=>(b/1048576).toFixed(1);
+async function getFile(name,size){const r=await fetch('audio/'+name);if(!r.ok)throw new Error(name+' '+r.status);
+ const rd=r.body.getReader(),parts=[];let n=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got[name]=n;
+  const all=FILES.reduce((a,[f])=>a+(got[f]||0),0),tot=FILES.reduce((a,[,s])=>a+s,0);
+  if(!loaded)$('#load').textContent=`Loading the team's tracks: ${mb(all)} of ${mb(tot)} MB`}
+ const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
+const decode=b=>ac.decodeAudioData(b);
+function parseEvents(txt){const ev=[];
+ for(const line of txt.split(/\r?\n/)){const l=line.trim();if(!l||l[0]==='#')continue;const [s,v,vel]=l.split(',');
+  const vi=VOICES.findIndex(x=>x.id===(v||'').trim());const t=+s,g=+vel;if(vi<0||!Number.isFinite(t)||!s.trim()||t<0||t>=LOOP||!(g>0&&g<=1)||l.split(',').length!==3||
+     (ev.length&&t<ev[ev.length-1].s)||ev.some(e=>e.v===vi&&e.s===t))throw Error('Invalid event');ev.push({s:t,v:vi,vel:g})}
+ return ev.sort((a,b)=>a.s-b.s||a.v-b.v)}
+// Live timeline data must remain available if local audio decoding fails.
+const timelineFile=getFile('events.csv').then(csv=>{
+ const marks=parseEvents(new TextDecoder().decode(csv));
+ if(!authoredEvents(marks))throw Error('Invalid authored timeline');
+ FEEL=marks;FIRST=FEEL.length?FEEL[0].s:0;
+ return csv;
+}).catch(()=>null);
+async function loadAll(){makeAC();if(!ac){$('#load').textContent='This browser has no Web Audio, so the tracks cannot play.';return}
+ const missing=[];
+ const buffers=await Promise.all(FILES.slice(0,-1).map(async ([name,size],i)=>{
+  try{
+   const audio=await decode(await getFile(name,size));
+   if(i<2&&Math.abs(audio.duration-PULSYNC.frames/PULSYNC.rate)>.001)throw Error('duration');
+   return audio;
+  }catch{missing.push(name);return null}
+ }));
+ if(!await timelineFile)missing.push('events.csv');
+ A.create=buffers[0];A.feel=buffers[1];A.smp=buffers.slice(2);
+ loaded=true;
+ if(!native)$('#seek').max=LOOP.toFixed(1);
+ $('#load').textContent=missing.length?'Missing or invalid · '+missing.join(', ')+' · restore the files and reload.':
+  'Loaded both tracks, events.csv ('+FEEL.length+' beats) and all four voice samples.';
+ pkW=0;drawArr();
+ if(playing){if(S.mode==='feel'){pause();play()}else restartTrack()}
+ else if(S.mode==='feel'&&feelPaused===0)feelPaused=Math.max(0,FIRST-2*240/AUTH_BPM);
+}
+/* ---------- physical reactions ---------- */
+let launches=0,skipped=0,palm=false,fsrV=0;
+const tilt={x:0,z:0,t:0},bassBuzz={t:9,amp:0};
+const Q=[];function queueAt(t,fn){let i=Q.length;while(i>0&&Q[i-1].t>t)i--;Q.splice(i,0,{t,fn})}
+function ripple(x,y,col,max){const r=ripples.find(r=>r.t>=.6)||ripples[0];r.t=0;r.x=x;r.y=y;r.max=max;r.m.material.color.set(col);r.m.position.copy(Wp(x,y,121.6));r.m.visible=true}
+function launch(vi,vel,t){const l=L[vi];
+ if(l.st!=='ready'&&t-l.ft<S.recock-.004){skipped++;status(`<b>${VOICES[vi].name}</b> launcher still re-cocking, so that ball was skipped. Try a longer gap or a shorter re-cock time.`);return}
+ l.ft=t;l.st='cock';l.flash=1;launches++;
+ if(l.rest){l.rest=false;l.bz=106.7+STROKE;l.vz=Math.sqrt(2*9810*Math.max(.25,vel)*100)}}
+function haptic(vi,vel){const k=palm?1.35:1;
+ if(vi===2){bassBuzz.t=0;bassBuzz.amp=vel*k;ripple(201,66,VOICES[2].col,52*k);queueAt(nowS()+.09,()=>ripple(201,66,VOICES[2].col,40*k))}
+ else{const p=pins[vi];p.userData.kick=1;const s=VOICES[vi].sol;ripple(201+s[0],66+s[1],VOICES[vi].col,26*k*(.6+.4*vel))}}
+function fire(vi,vel,t,noLaunch,silent){if(!silent)sound(vi,vel,t);queueAt(t,()=>{if(!noLaunch)launch(vi,vel,t);haptic(vi,vel)})}
+function nudge(vi){const d=[[0,1],[-1,0],[1,0],[0,-1]][vi];tilt.x=d[0]*.35;tilt.z=d[1]*.35;tilt.t=.16;
+ const b=keyBtns[vi];b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),130)}
+function pressCap(i){caps[i].userData.p=1}
+
+/* ---------- sequencer ---------- */
+let playing=false,absStep=0,nextT=0,visStep=-1,allowBar=-1;const used=new Set();
+const stepDur=()=>60/S.bpm/4;
+let FEEL=[],LOOP=5703600/44100,FIRST=0;
+let feelStart=0,fi=0,fl=0,feelPaused=0;const judged=[];const score={on:0,close:0,off:0};
+const feelPos=()=>native?position():playing&&S.mode==='feel'?((nowS()-feelStart)%LOOP+LOOP)%LOOP:feelPaused;
+function tick(){if(!playing)return;const h=nowS()+.12;
+ if(S.mode==='create'){if(nextT<h-.4)nextT=h-.1;while(nextT<h){if(S.cv==='studio')stWrap();else if(S.backing&&A.create){const ls=Math.round(A.create.duration/stepDur());if(absStep>=ls)absStep-=ls}const n=absStep,s=n%16,t=nextT;
+   if(S.cv==='studio')stStep(t);else{for(let v=0;v<4;v++)if(S.pattern[v][s])fire(v,v===3?.75:1,t);queueAt(t,()=>setVisStep(s))}
+   absStep++;nextT+=stepDur();}}
+ else if(FEEL.length){for(;;){const e=FEEL[fi],t=feelStart+fl*LOOP+e.s;if(t>=h)break;
+   if(t>h-.3)fire(e.v,e.vel,t,false,true);
+   fi++;if(fi>=FEEL.length){fi=0;fl++}}}}
+let demoTimer=setInterval(tick,25);
+function play(){if(native||playing)return;
+ if(S.mode==='feel'&&loaded&&!A.feel){status('FEEL audio unavailable · restore feel_track.wav and reload.');return}
+ playing=true;const n=nowS()+.06;
+ if(S.mode==='create'){if(S.cv==='studio')stBeforePlay();nextT=n;startTrack(n,absStep*stepDur())}
+ else{feelStart=n-feelPaused;fl=0;fi=FEEL.findIndex(e=>e.s>=feelPaused);if(fi<0){fi=0;fl=1}startTrack(n,feelPaused)}
+ $('#play').textContent='Pause';tick()}
+function pause(){if(!playing)return;if(S.mode==='feel')feelPaused=feelPos();playing=false;Q.length=0;stopTrack();$('#play').textContent='Play'}
+const toggle=()=>{initAudio();playing?pause():play()};
+$('#play').onclick=toggle;
+function seekTo(x){const was=playing;pause();feelPaused=Math.max(0,Math.min(LOOP-.01,x));if(was)play()}
+$('#seek').oninput=e=>seekTo(+e.target.value);
+$('#toDrop').onclick=()=>{if(!FEEL.length)return status('Timeline unavailable.');initAudio();seekTo(Math.max(0,FIRST-2*240/AUTH_BPM));if(!playing)play()};
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function setMode(m,keepPlaying){if(native)return client.command('mode',{value:m});const was=playing;pause();S.mode=m;absStep=0;setVisStep(-1);stPos=0;stSlot=-1;stQueued=null;document.body.classList.toggle('studio',m==='create'&&S.cv==='studio');
+ feelPaused=m==='feel'&&loaded?Math.max(0,FIRST-2*240/AUTH_BPM):0;
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('#createView').hidden=m!=='create';$('#feelView').hidden=m!=='feel';$('#bpmCtl').hidden=m!=='create';$('#backCtl').hidden=m!=='create';
+ status(m==='create'?'<b>Create:</b> the backing track runs at 90 BPM, as on the Bela. Press an arrow while it plays to record that voice on the nearest step; each step takes one new live note per bar.':'<b>Feel:</b> feel_track.wav plays exactly as recorded; every line of events.csv fires its launcher and taps the pad, with no sound added. Tap along with the arrows; hold F to rest your palm.');
+ barControls();if(was||keepPlaying)play();resizeTL();}
+$('#modes').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.m);pressCap(b.dataset.m==='create'?0:1)}};
+
+/* grid */
+const gridEl=$('#grid');const cells=[[],[],[],[]],nums=[];
+gridEl.innerHTML='<span></span>'+Array.from({length:16},(_,i)=>`<span class="sn${i&&i%4===0?' q':''}">${i+1}</span>`).join('')+
+ VOICES.map((v,vi)=>`<span class="rl" style="--c:${v.col}"><i></i>${v.name} ${v.glyph}</span>`+Array.from({length:16},(_,s)=>`<button style="--c:${v.col}" class="${s&&s%4===0?'q':''}" data-v="${vi}" data-s="${s}" aria-label="${v.name} step ${s+1}"></button>`).join('')).join('');
+gridEl.querySelectorAll('.sn').forEach(e=>nums.push(e));gridEl.querySelectorAll('button').forEach(b=>cells[b.dataset.v][b.dataset.s]=b);
+function drawGrid(){cells.forEach((r,v)=>r.forEach((b,s)=>{b.classList.toggle('on',S.pattern[v][s]);b.setAttribute('aria-pressed',S.pattern[v][s])}))}
+gridEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v,s=+b.dataset.s;if(native)return client.command('add',{voice:v,step:s});S.pattern[v][s]=!S.pattern[v][s];drawGrid()};
+function setVisStep(s){if(visStep>=0){nums[visStep].classList.remove('now');cells.forEach(r=>r[visStep].classList.remove('now'))}
+ visStep=s;if(s>=0){nums[s].classList.add('now');cells.forEach(r=>r[s].classList.add('now'))}}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.pattern=mkPat(PRESETS[b.dataset.p]);drawGrid();used.clear()});
+function copy(txt,what){try{navigator.clipboard.writeText(txt).then(()=>status(`Copied ${what} to the clipboard.`),()=>status('The browser blocked copying here.'))}catch(e){status('The browser blocked copying here.')}}
+$('#copyPat').onclick=()=>{const rows=['# seconds,voice,velocity  (one bar at '+S.bpm+' BPM)'];
+ for(let s=0;s<16;s++)for(let v=0;v<4;v++)if(S.pattern[v][s])rows.push(`${(s*stepDur()).toFixed(4)},${VOICES[v].id},1`);copy(rows.join('\n'),'the pattern as events.csv')};
+
+/* ---------- Studio: the second Create version, a channel-rack beat maker (ideas from FL Studio and Ableton) ----------
+   8 channels (the 4 PULSYNC voices animate the model; 4 extra are sound only), 8 patterns with launch-at-bar
+   queueing, song slots, per-step velocity / pitch / chance, swing, mute / solo / volume / pan, master filter,
+   reverb, delay and kick ducking, Euclid and fill tools, undo, live recording and events.csv export. */
+const CHS=[{name:'Kick',key:'←',col:VOICES[0].col},{name:'Snare',key:'↑',col:VOICES[1].col},{name:'Bass',key:'↓',col:VOICES[2].col},{name:'Hi-hat',key:'→',col:VOICES[3].col},
+ {name:'Clap',key:'Z',col:'#e86fa6'},{name:'Open hat',key:'X',col:'#2fb5d6'},{name:'Rim',key:'C',col:'#9aa0a8'},{name:'808',key:'V',col:'#d9792b'}];
+const NCH=CHS.length,NP=8,MAXN=32,PL='ABCDEFGH';
+const blankPat=()=>CHS.map(()=>Array.from({length:MAXN},()=>({o:0,v:.8,p:0,c:1})));
+function demoStudio(){const P=Array.from({length:NP},blankPat),set=(p,c,st,v=.85,o={})=>st.forEach(i=>Object.assign(P[p][c][i],{o:1,v},o));
+ set(0,0,[0,6,8],1);set(0,1,[4,12],.95);set(0,2,[0,10],.9);for(let i=0;i<16;i+=2)set(0,3,[i],i%4?.55:.85);set(0,4,[12],.6);set(0,5,[14],.7);set(0,7,[0],.9);set(0,7,[7],.8,{p:3});
+ set(1,0,[0,6,8,11],1);set(1,1,[4,12,13,14,15],.9);P[1][1][13].v=.5;P[1][1][14].v=.65;set(1,2,[0,10],.9);for(let i=0;i<12;i+=2)set(1,3,[i],.7);set(1,6,[3,7,10],.6,{c:.75});set(1,7,[0],.9);set(1,7,[10],.8,{p:-2});
+ return P}
+let ST=null,storageWarning='';
+try{
+ const raw=localStorage.getItem('pulsync-studio-v1');
+ if(raw){
+  const parsed=JSON.parse(raw);
+  if(!validStudio(parsed))throw Error('Invalid Studio save');
+  ST=parsed;
+ }
+}catch(e){storageWarning='Studio save unavailable or damaged. Original preserved. Export edits before leaving.'}
+if(!ST||!Array.isArray(ST.pats)||ST.pats.length!==NP)ST={pats:demoStudio(),view:0,len:16,swing:0,rec:true,song:false,metro:false,slots:[0,0,0,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],ch:CHS.map(()=>({vol:.8,pan:0,m:0,s:0})),sel:0,lane:'v',k:5,mv:.9,cut:1,rev:.15,dly:0,duck:false};
+if(!Array.isArray(ST.clips)){ST.clips=[{l:0,bar:0,n:23,p:0},{l:0,bar:23,n:1,p:1},{l:0,bar:24,n:7,p:0},{l:0,bar:31,n:1,p:1},{l:0,bar:32,n:7,p:0},{l:0,bar:39,n:1,p:1},{l:0,bar:40,n:7,p:0},{l:0,bar:47,n:2,p:1}];ST.loop=true;ST.lA=24;ST.lB=32;ST.song=true;ST.full=false}
+let stPlay=ST.view,stPos=0,stQueued=null,stSlot=-1,stNow=-1,stNowPat=-1;
+const save=()=>{
+ if(!storageWarning)try{localStorage.setItem('pulsync-studio-v1',JSON.stringify(ST))}catch(e){
+  storageWarning='Storage unavailable. Export your bar before leaving.';
+ }
+ $('#storageWarning').textContent=storageWarning;
+};
+$('#storageWarning').textContent=storageWarning;
+const undoS=[],redoS=[];
+const stSnapStr=()=>JSON.stringify({p:ST.pats,c:ST.clips}),stRestore=t=>{const o=JSON.parse(t);ST.pats=o.p;ST.clips=o.c};
+function snap(){undoS.push(stSnapStr());if(undoS.length>60)undoS.shift();redoS.length=0}
+function undo(){if(!undoS.length)return;redoS.push(stSnapStr());stRestore(undoS.pop());drawSt();save();status('Undone.')}
+function redo(){if(!redoS.length)return;undoS.push(stSnapStr());stRestore(redoS.pop());drawSt();save();status('Redone.')}
+
+/* audio: channel strips -> studio bus -> filter -> master, with reverb and delay sends */
+let stBus=null,stLP=null,chN=[],revG=null,dlyG=null,dlyN=null;
+function makeFX(){if(stBus||!ac)return;stBus=ac.createGain();stLP=ac.createBiquadFilter();stLP.type='lowpass';stBus.connect(stLP);stLP.connect(master);
+ const conv=ac.createConvolver(),n=Math.floor(ac.sampleRate*2.2),ir=ac.createBuffer(2,n,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}conv.buffer=ir;
+ revG=ac.createGain();stLP.connect(revG);revG.connect(conv);conv.connect(master);
+ dlyN=ac.createDelay(2);const fb=ac.createGain();fb.gain.value=.35;dlyG=ac.createGain();stLP.connect(dlyG);dlyG.connect(dlyN);dlyN.connect(fb);fb.connect(dlyN);dlyN.connect(master);
+ chN=CHS.map(()=>{const g=ac.createGain(),p=ac.createStereoPanner();g.connect(p);p.connect(stBus);return {g,p}});stMix()}
+function audible(ci){const anyS=ST.ch.some(c=>c.s),c=ST.ch[ci];return !c.m&&(!anyS||c.s)}
+function stMix(){if(!stBus)return;ST.ch.forEach((c,i)=>{chN[i].g.gain.value=audible(i)?c.vol:0;chN[i].p.pan.value=c.pan});
+ stBus.gain.value=ST.mv;stLP.frequency.value=200*Math.pow(100,ST.cut);revG.gain.value=ST.rev;dlyG.gain.value=ST.dly;dlyN.delayTime.value=Math.min(2,3*stepDur())}
+function stVoice(ci,vel,semi,T){if(!live())return;makeFX();const t=at(T),out=chN[ci].g,r=2**(semi/12);
+ if(ci<4&&A.smp[ci]){const s=ac.createBufferSource(),g=gain(out);s.buffer=A.smp[ci];s.playbackRate.value=r;g.gain.value=vel;s.connect(g);s.start(t);return}
+ if(ci===4){for(let k=0;k<3;k++){const g=gain(out);env(g,t+k*.011,.45*vel,k<2?.02:.16);nz(t+k*.011,.2,filt('bandpass',1150*r,g,2.5))}return}
+ const g=gain(out);
+ if(ci===0){env(g,t,vel,.34);const o=osc('sine',150*r,t,.45,g);o.frequency.exponentialRampToValueAtTime(44*r,t+.12)}
+ else if(ci===1){env(g,t,.5*vel,.17);nz(t,.25,filt('highpass',1400,g));osc('triangle',185*r,t,.15,g)}
+ else if(ci===2){env(g,t,.5*vel,.42,.006);osc('sawtooth',55*r,t,.5,filt('lowpass',600,g,4))}
+ else if(ci===3){env(g,t,.24*vel,.05);nz(t,.08,filt('highpass',7200,g))}
+ else if(ci===5){env(g,t,.22*vel,.38);nz(t,.45,filt('highpass',6500*r,g))}
+ else if(ci===6){env(g,t,.35*vel,.045);osc('triangle',1650*r,t,.08,g);nz(t,.03,filt('bandpass',3000,g))}
+ else{env(g,t,.8*vel,.85,.004);const o=osc('sine',98*r,t,.95,g);o.frequency.exponentialRampToValueAtTime(49*r,t+.06)}}
+function stPlays(n){if(!ST.song)return [[stPlay,stPos]];const b=Math.floor(n/16),o=[];for(const c of ST.clips)if(b>=c.bar&&b<c.bar+c.n)o.push([c.p,(n-c.bar*16)%ST.len]);return o}
+function stStep(t){const n=absStep,sd=stepDur();
+ if(!ST.song&&stPos===0&&stQueued!=null){stPlay=stQueued;stQueued=null;queueAt(t,drawPats)}
+ const plays=stPlays(n);
+ if(ST.song&&plays.length){const np=(plays.find(q=>q[0]===ST.view)||plays[0])[0];if(np!==stPlay){stPlay=np;queueAt(t,drawPats)}}
+ const fired=new Set();
+ for(const [p,i] of plays){const tt=t+(i%2?ST.swing/100*sd*.5:0);
+  for(let c=0;c<NCH;c++){const s=ST.pats[p][c][i];if(!s.o||Math.random()>s.c||!audible(c))continue;
+   stVoice(c,s.v,s.p,tt);if(c<4&&!fired.has(c)){fired.add(c);const v=s.v;queueAt(tt,()=>{launch(c,v,tt);haptic(c,v)})}
+   if(c===0&&ST.duck&&trackOut&&live()&&!muted){const g=trackOut.gain,a=at(tt);g.cancelScheduledValues(a);g.setValueAtTime(.35,a);g.linearRampToValueAtTime(1,a+.22)}}}
+ if(ST.metro&&n%4===0&&live()){const g=gain();env(g,at(t),.22,.03);osc('square',n%16===0?1500:1000,at(t),.05,g)}
+ const vis=plays.find(q=>q[0]===ST.view)||plays[0]||[-1,-1];queueAt(t,()=>{stSetNow(vis[0],vis[1]);arrHead(n)});
+ stPos=(stPos+1)%ST.len}
+function stHit(ci){initAudio();if(ci<4)nudge(ci);stFlash(ci);const now=nowS();
+ const play1=()=>{stVoice(ci,.9,0,now);if(ci<4){launch(ci,.9,now);haptic(ci,.9)}};
+ if(!playing||!ST.rec){play1();if(!playing)status(`<b>${CHS[ci].name}</b> played. Press Play to record into pattern ${PL[ST.view]}.`);return}
+ const off=Math.round((now-nextT)/stepDur());let p,tgt;
+ if(ST.song){const a=absStep+off,b=Math.floor(a/16),cl=ST.clips.filter(c=>b>=c.bar&&b<c.bar+c.n),c=cl.find(c=>c.p===ST.view)||cl[0];
+  if(!c){play1();status(`<b>${CHS[ci].name}</b> played. Bar ${b+1} has no clip: place a pattern there to record into it.`);return}
+  p=c.p;tgt=((a-c.bar*16)%ST.len+ST.len)%ST.len}
+ else{p=stPlay;tgt=((stPos+off)%ST.len+ST.len)%ST.len}
+ const s=ST.pats[p][ci][tgt];
+ if(!s.o){snap();s.o=1;s.v=.9;s.c=1;if(p===ST.view){updCell(ci,tgt);if(ci===ST.sel)drawGraph()}drawPats();save()}
+ if(off<0)play1();
+ status(`<b>${CHS[ci].name}</b> recorded on step ${tgt+1} of pattern ${PL[p]}.`)}
+
+/* panel */
+const stView=$('#studioView');
+stView.innerHTML=`<div class="stbar">
+ <div class="seg" id="stPats" role="group" aria-label="Patterns">${[...PL].map((l,i)=>`<button data-p="${i}">${l}</button>`).join('')}</div>
+ <div class="seg" id="stSongSeg" role="group" aria-label="Play mode"><button data-s="0">Pattern</button><button data-s="1">Song</button></div><button class="tg" id="stLoop">Loop <span id="stLoopV"></span></button><button class="tg rec" id="stRec">● Rec</button>
+ <div class="seg" id="stLen" role="group" aria-label="Pattern length"><button data-n="16">16 steps</button><button data-n="32">32</button></div>
+ <label class="ctl">Swing <input type="range" id="stSwing" min="0" max="100" step="1"><b id="stSwingV"></b></label>
+ <button class="tg" id="stMetro">Metronome</button><button class="ghost" id="stUndo">Undo</button><button class="ghost" id="stRedo">Redo</button><button class="tg" id="stFull">Full screen</button></div>
+<div class="arr"><div class="arrHead"><div class="ar">Bar</div><div class="aa">Backing</div><div>Track 1</div><div>Track 2</div><div>Track 3</div><div>Track 4</div></div><div id="arrSc"><div id="arrIn"><canvas id="arrCv" aria-label="Arrangement: ruler with loop brace, backing track waveform and four clip tracks"></canvas><div id="arrPh"></div></div></div></div>
+<p class="arrTip">Drag along the ruler to set the loop; click it or the waveform to move the playhead. Click an empty track to place the pattern you are editing (drag to paint more). Drag a clip to move it, drag its right edge to lengthen it, click it to edit its pattern, right-click to delete it.</p>
+<div class="scroll"><div id="stRack"></div></div>
+<div class="stlow"><div>
+ <div class="row"><b id="stSelName"></b><div class="seg" id="stLane" role="group" aria-label="Step parameter"><button data-l="v">Velocity</button><button data-l="p">Pitch</button><button data-l="c">Chance</button></div><span>Drag across the bars to draw.</span></div>
+ <div id="stGraph"></div>
+ <div class="row">Fill every <button class="ghost" data-fill="2">2</button><button class="ghost" data-fill="4">4</button><button class="ghost" data-fill="8">8</button>
+  <label class="ctl">Euclid <input type="range" id="stK" min="1" max="16" step="1"><b id="stKV"></b></label><button class="ghost" id="stEuc">Apply</button>
+  <button class="ghost" id="stRotL" aria-label="Shift row left">◀</button><button class="ghost" id="stRotR" aria-label="Shift row right">▶</button><button class="ghost" id="stHum">Humanize</button><button class="ghost" id="stClrCh">Clear row</button></div>
+ </div><div>
+ <div class="mix">Master<input type="range" id="stMv" min="0" max="1" step=".01"><b id="stMvV"></b>Filter<input type="range" id="stCut" min="0" max="1" step=".01"><b id="stCutV"></b>Reverb<input type="range" id="stRev" min="0" max="1" step=".01"><b id="stRevV"></b>Delay<input type="range" id="stDly" min="0" max=".8" step=".01"><b id="stDlyV"></b></div>
+ <div class="row" style="margin-top:8px"><button class="tg" id="stDuck">Duck backing on kick</button><button class="ghost" id="stDup">Duplicate pattern</button><button class="ghost" id="stClr">Clear pattern</button><button class="ghost" id="stCopy">Copy arrangement as events.csv</button></div>
+ </div></div>`;
+function drawPats(){stView.querySelectorAll('#stPats button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===ST.view);b.classList.toggle('has',ST.pats[i].some(r=>r.some(s=>s.o)));b.classList.toggle('q',i===stQueued);b.classList.toggle('pl',playing&&i===stPlay&&i!==ST.view);b.style.setProperty('--pc',PCOL[i])})}
+const pitchTxt=s=>s.o&&s.p?(s.p>0?'+':'')+s.p:'';
+function cellCls(c,i){const s=ST.pats[ST.view][c][i];return (i&&i%4===0?'b ':'')+(s.o?'o ':'')+(s.o&&s.c<1?'chn ':'')+(stNowPat===ST.view&&i===stNow?'now':'')}
+function drawRack(){const n=ST.len,r=$('#stRack');r.style.setProperty('--n',n);
+ r.innerHTML=CHS.map((ch,c)=>{const m=ST.ch[c];return `<div class="chrow" style="--c:${ch.col}"><button class="chname${c===ST.sel?' sel':''}" data-sel="${c}" title="${c<4?'Animates the model':'Sound only'}"><i></i>${ch.name}<small>${ch.key}</small></button><button class="ms${m.m?' on':''}" data-m="${c}" aria-label="Mute ${ch.name}">M</button><button class="ms solo${m.s?' on':''}" data-s="${c}" aria-label="Solo ${ch.name}">S</button><input type="range" data-vol="${c}" min="0" max="1" step=".01" value="${m.vol}" aria-label="${ch.name} volume" title="Volume"><input type="range" data-pan="${c}" min="-1" max="1" step=".01" value="${m.pan}" aria-label="${ch.name} pan" title="Pan"><div class="stp">${Array.from({length:n},(_,i)=>{const s=ST.pats[ST.view][c][i];return `<button data-c="${c}" data-i="${i}" class="${cellCls(c,i)}" style="--a:${(.35+.65*s.v).toFixed(2)}" aria-label="${ch.name} step ${i+1}" aria-pressed="${!!s.o}">${pitchTxt(s)}</button>`}).join('')}</div></div>`}).join('')}
+function updCell(c,i){const b=$('#stRack').querySelector(`[data-c="${c}"][data-i="${i}"]`);if(!b)return;const s=ST.pats[ST.view][c][i];b.className=cellCls(c,i);b.style.setProperty('--a',(.35+.65*s.v).toFixed(2));b.textContent=pitchTxt(s);b.setAttribute('aria-pressed',!!s.o)}
+function drawGraph(){const g=$('#stGraph'),n=ST.len,c=ST.sel,L=ST.lane;g.style.setProperty('--n',n);g.style.setProperty('--c',CHS[c].col);g.classList.toggle('pitch',L==='p');
+ g.innerHTML=Array.from({length:n},(_,i)=>{const s=ST.pats[ST.view][c][i],h=L==='p'?Math.abs(s.p)/12*50:(L==='v'?s.v:s.c)*100;
+  return `<div class="${s.o?'':'off'}"><i style="${L==='p'?(s.p>=0?'bottom:50%;':'top:50%;bottom:auto;'):''}height:${h}%"></i></div>`}).join('');
+ $('#stSelName').textContent=CHS[c].name;stView.querySelectorAll('#stLane button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L))}
+function drawMaster(){[['stMv','mv',v=>Math.round(v*100)+'%'],['stCut','cut',v=>v>=.99?'Open':Math.round(200*100**v)+' Hz'],['stRev','rev',v=>Math.round(v*100)+'%'],['stDly','dly',v=>Math.round(v*100)+'%']].forEach(([id,k,f])=>{$('#'+id).value=ST[k];$('#'+id+'V').textContent=f(ST[k])});stMix()}
+function drawSt(){drawPats();drawRack();drawGraph();drawMaster();drawArr();document.body.classList.toggle('full',!!ST.full);$('#stLoopV').textContent=loopTxt();
+ stView.querySelectorAll('#stSongSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(ST.song?'1':'0')));
+ [['stRec','rec'],['stLoop','loop'],['stFull','full'],['stMetro','metro'],['stDuck','duck']].forEach(([id,k])=>$('#'+id).setAttribute('aria-pressed',!!ST[k]));
+ stView.querySelectorAll('#stLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===ST.len));
+ $('#stSwing').value=ST.swing;$('#stSwingV').textContent=ST.swing+'%';$('#stK').max=ST.len;$('#stK').value=ST.k;$('#stKV').textContent=ST.k+' / '+ST.len}
+function stSetNow(pp,i){const prev=stNow,pv=stNowPat;stNow=i;stNowPat=pp;
+ if(pv===ST.view&&prev>=0)for(let c=0;c<NCH;c++)updCell(c,prev);
+ if(pp===ST.view)for(let c=0;c<NCH;c++)updCell(c,i)}
+function stFlash(ci){const b=$('#stRack').querySelectorAll('.chname')[ci];if(!b)return;b.classList.add('fl');setTimeout(()=>b.classList.remove('fl'),120)}
+
+/* editing */
+const rack=$('#stRack');let paint=null;
+rack.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;e.preventDefault();snap();
+ const c=+b.dataset.c,i=+b.dataset.i,s=ST.pats[ST.view][c][i];paint=s.o?0:1;s.o=paint;updCell(c,i);
+ if(ST.sel!==c){ST.sel=c;rack.querySelectorAll('.chname').forEach((n,k)=>n.classList.toggle('sel',k===c))}drawGraph()});
+addEventListener('pointermove',e=>{if(paint===null)return;const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest('#stRack [data-i]');if(!b)return;
+ const c=+b.dataset.c,i=+b.dataset.i,s=ST.pats[ST.view][c][i];if(s.o!==paint){s.o=paint;updCell(c,i);if(c===ST.sel)drawGraph()}});
+addEventListener('pointerup',()=>{if(paint!==null){paint=null;save();drawPats()}});
+rack.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.i!=null&&e.detail===0){
+  snap();
+  const c=+t.dataset.c,i=+t.dataset.i,cell=ST.pats[ST.view][c][i];
+  cell.o=cell.o?0:1;updCell(c,i);drawGraph();drawPats();save();
+ }
+ else if(t.dataset.sel!=null){ST.sel=+t.dataset.sel;drawRack();drawGraph();save()}
+ else if(t.dataset.m!=null){const m=ST.ch[+t.dataset.m];m.m=m.m?0:1;drawRack();stMix();save()}
+ else if(t.dataset.s!=null){const m=ST.ch[+t.dataset.s];m.s=m.s?0:1;drawRack();stMix();save()}});
+rack.addEventListener('input',e=>{const t=e.target;if(t.dataset.vol!=null)ST.ch[+t.dataset.vol].vol=+t.value;else if(t.dataset.pan!=null)ST.ch[+t.dataset.pan].pan=+t.value;stMix();save()});
+const gEd=$('#stGraph');let gDown=false;
+function gSet(e){const r=gEd.getBoundingClientRect(),n=ST.len,i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n))),f=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),s=ST.pats[ST.view][ST.sel][i];
+ if(ST.lane==='v')s.v=Math.max(.05,Math.round(f*20)/20);else if(ST.lane==='c')s.c=Math.round(f*20)/20;else s.p=Math.round(f*24-12);drawGraph();updCell(ST.sel,i)}
+gEd.addEventListener('pointerdown',e=>{e.preventDefault();try{gEd.setPointerCapture(e.pointerId)}catch(x){}snap();gDown=true;gSet(e)});
+gEd.addEventListener('pointermove',e=>{if(gDown)gSet(e)});
+gEd.addEventListener('pointerup',()=>{gDown=false;save()});
+$('#stPats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=+b.dataset.p;ST.view=p;
+ if(!playing)stPlay=p;else if(!ST.song&&p!==stPlay){stQueued=p;status(`Pattern <b>${PL[p]}</b> starts when the current pattern ends.`)}else if(p===stPlay)stQueued=null;
+ drawSt();save()};
+$('#stRec').onclick=()=>{ST.rec=!ST.rec;drawSt();save()};
+$('#stLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.len=+b.dataset.n;if(stPos>=ST.len)stPos=0;ST.k=Math.min(ST.k,ST.len);drawSt();save()};
+$('#stSwing').oninput=e=>{ST.swing=+e.target.value;$('#stSwingV').textContent=ST.swing+'%';save()};
+$('#stMetro').onclick=()=>{ST.metro=!ST.metro;drawSt();save()};
+$('#stDuck').onclick=()=>{ST.duck=!ST.duck;drawSt();save()};
+$('#stUndo').onclick=undo;$('#stRedo').onclick=redo;
+$('#stLane').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.lane=b.dataset.l;drawGraph();save()};
+function rowEdit(fn){snap();const r=ST.pats[ST.view][ST.sel];fn(r,r.slice(0,ST.len).map(s=>({...s})),ST.len);drawRack();drawGraph();drawPats();save()}
+stView.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>rowEdit((r,_,n)=>{const k=+b.dataset.fill;for(let i=0;i<n;i++)r[i].o=i%k===0?1:0}));
+$('#stK').oninput=e=>{ST.k=+e.target.value;$('#stKV').textContent=ST.k+' / '+ST.len};
+$('#stEuc').onclick=()=>rowEdit((r,_,n)=>{for(let i=0;i<n;i++)r[i].o=(i*ST.k)%n<ST.k?1:0});
+$('#stRotL').onclick=()=>rowEdit((r,c,n)=>{for(let i=0;i<n;i++)r[i]=c[(i+1)%n]});
+$('#stRotR').onclick=()=>rowEdit((r,c,n)=>{for(let i=0;i<n;i++)r[i]=c[(i-1+n)%n]});
+$('#stHum').onclick=()=>rowEdit((r,_,n)=>{for(let i=0;i<n;i++)if(r[i].o)r[i].v=Math.max(.2,Math.min(1,r[i].v+(Math.random()-.5)*.3))});
+$('#stClrCh').onclick=()=>rowEdit(r=>{for(let i=0;i<MAXN;i++)r[i]={o:0,v:.8,p:0,c:1}});
+[['stMv','mv'],['stCut','cut'],['stRev','rev'],['stDly','dly']].forEach(([id,k])=>$('#'+id).oninput=e=>{ST[k]=+e.target.value;drawMaster();save()});
+$('#stDup').onclick=()=>{const to=ST.pats.findIndex((p,i)=>i!==ST.view&&!p.some(r=>r.some(s=>s.o)));if(to<0){status('All 8 patterns have notes. Clear one first.');return}
+ snap();ST.pats[to]=JSON.parse(JSON.stringify(ST.pats[ST.view]));ST.view=to;if(!playing)stPlay=to;drawSt();save();status(`Copied to pattern <b>${PL[to]}</b>.`)};
+$('#stClr').onclick=()=>{snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)};
+$('#stCopy').onclick=()=>{const sd=stepDur(),rows=[`# seconds from the start of create_backing.wav,voice,velocity  (PULSYNC Studio, ${S.bpm} BPM, swing ${ST.swing}%, hardware voices only)`],seen=new Set();
+ const add=(tt,c,v)=>{const r=`${tt.toFixed(6)},${VOICES[c].id},${Math.max(.05,v).toFixed(3)}`;if(!seen.has(r)){seen.add(r);rows.push(r)}};
+ if(ST.song){const N=stLenSteps();for(let n=0;n<N;n++){const b=Math.floor(n/16);for(const c of ST.clips)if(b>=c.bar&&b<c.bar+c.n){const i=(n-c.bar*16)%ST.len,tt=n*sd+(i%2?ST.swing/100*sd*.5:0);for(let v=0;v<4;v++){const s=ST.pats[c.p][v][i];if(s.o)add(tt,v,s.v)}}}}
+ else for(let i=0;i<ST.len;i++){const tt=i*sd+(i%2?ST.swing/100*sd*.5:0);for(let v=0;v<4;v++){const s=ST.pats[ST.view][v][i];if(s.o)add(tt,v,s.v)}}
+ copy(rows.join('\n'),ST.song?'the arrangement as events.csv':`pattern ${PL[ST.view]} as events.csv`)};
+/* ---------- Arrangement (FL playlist / Ableton arrangement): backing waveform, 4 clip lanes, loop brace ---------- */
+const PCOL=['#5b8def','#e5484d','#30a46c','#f5a524','#8e4ec6','#12a594','#e86fa6','#d9792b'];
+const NL=4,RH=24,AH=44,LH=30,BW=30;
+const stLenSteps=()=>S.backing&&A.create?Math.round(A.create.duration/stepDur()):64*16;
+const NB=()=>Math.ceil(stLenSteps()/16);
+const arrCv=$('#arrCv'),arrCx=arrCv.getContext('2d'),arrIn=$('#arrIn'),arrSc=$('#arrSc'),arrPh=$('#arrPh');
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const cssCol=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+let pk=null,pkW=0;
+function peaks(W){const b=A.create,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,spp=b.sampleRate*stepDur()*16/BW,o=new Float32Array(W);let mx=1e-6;
+ for(let x=0;x<W;x++){const a=Math.floor(x*spp),e=Math.min(b.length,Math.floor((x+1)*spp));let m=0;for(let i=a;i<e;i+=3){const v=Math.max(Math.abs(d0[i]),Math.abs(d1[i]));if(v>m)m=v}o[x]=m;if(m>mx)mx=m}
+ for(let x=0;x<W;x++)o[x]/=mx;return o}
+function drawArr(){const nb=NB(),W=nb*BW,H=RH+AH+NL*LH,d=Math.min(devicePixelRatio||1,2);
+ arrIn.style.width=W+'px';arrIn.style.height=H+'px';arrCv.style.width=W+'px';arrCv.style.height=H+'px';arrCv.width=W*d;arrCv.height=H*d;
+ const x=arrCx;x.setTransform(d,0,0,d,0,0);const C={line:cssCol('--line'),cell:cssCol('--cell'),panel:cssCol('--panel'),ink:cssCol('--ink'),mute:cssCol('--mute'),acc:cssCol('--acc')};
+ x.fillStyle=C.panel;x.fillRect(0,0,W,H);
+ for(let l=0;l<NL;l++){x.fillStyle=l%2?C.panel:C.cell;x.fillRect(0,RH+AH+l*LH,W,LH)}
+ if(ST.loop){x.globalAlpha=.1;x.fillStyle=C.acc;x.fillRect(ST.lA*BW,RH,(ST.lB-ST.lA)*BW,H-RH);x.globalAlpha=1}
+ for(let b=0;b<=nb;b++){x.fillStyle=C.line;x.globalAlpha=b%4?.45:1;x.fillRect(b*BW,RH,1,H-RH)}x.globalAlpha=1;
+ x.fillStyle=C.line;x.fillRect(0,RH,W,1);x.fillRect(0,RH+AH,W,1);
+ /* loop brace */
+ x.fillStyle=ST.loop?C.acc:C.mute;x.globalAlpha=ST.loop?.9:.35;x.beginPath();x.roundRect(ST.lA*BW+1,3,(ST.lB-ST.lA)*BW-2,RH-7,4);x.fill();x.globalAlpha=1;
+ x.font='600 11px Inter,sans-serif';x.textBaseline='middle';
+ for(let b=0;b<nb;b++)if(b%4===0){const inL=b>=ST.lA&&b<ST.lB;x.fillStyle=inL?'#fff':C.mute;x.fillText(b+1,b*BW+4,RH/2-1)}
+ /* backing waveform */
+ if(A.create&&S.backing){if(pkW!==W){pk=peaks(W);pkW=W}const cy=RH+AH/2,hh=AH/2-5;x.fillStyle=C.mute;x.globalAlpha=.75;for(let i=0;i<W;i++){const h=Math.max(.5,pk[i]*hh);x.fillRect(i,cy-h,1,2*h)}x.globalAlpha=1;
+  const endX=A.create.duration/(stepDur()*16)*BW;if(endX<W){x.fillStyle=C.cell;x.globalAlpha=.7;x.fillRect(endX,RH,W-endX,H-RH);x.globalAlpha=1}}
+ else{x.fillStyle=C.mute;x.fillText(S.backing?'Loading the backing track…':'Backing track off',8,RH+AH/2)}
+ /* clips */
+ const rep=ST.len/16;
+ for(const c of ST.clips){const cx=c.bar*BW+1,cy=RH+AH+c.l*LH+3,cw=c.n*BW-2,ch=LH-6;
+  x.fillStyle=PCOL[c.p];x.globalAlpha=.85;x.beginPath();x.roundRect(cx,cy,cw,ch,5);x.fill();x.globalAlpha=1;
+  x.fillStyle='rgba(255,255,255,.35)';for(let r=rep;r<c.n;r+=rep)x.fillRect(cx+r*BW-1,cy+4,1,ch-8);
+  if(c.p===ST.view){x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.roundRect(cx+1,cy+1,cw-2,ch-2,4);x.stroke()}
+  x.fillStyle='#fff';x.fillText(PL[c.p],cx+6,cy+ch/2+1);
+  x.fillStyle='rgba(255,255,255,.55)';x.fillRect(cx+cw-4,cy+7,2,ch-14)}
+ arrHead(absStep)}
+function arrHead(n){const px=n/16*BW;arrPh.style.transform=`translateX(${px}px)`;
+ if(playing&&S.cv==='studio'&&(px<arrSc.scrollLeft+10||px>arrSc.scrollLeft+arrSc.clientWidth-30))arrSc.scrollLeft=Math.max(0,px-60)}
+const clipAt=(l,b)=>ST.clips.find(c=>c.l===l&&b>=c.bar&&b<c.bar+c.n);
+const free=(l,b,n,ex)=>b>=0&&b+n<=NB()&&!ST.clips.some(c=>c!==ex&&c.l===l&&b<c.bar+c.n&&c.bar<b+n);
+function arrPt(e){const r=arrCv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ return {px,py,bar:Math.max(0,Math.min(NB()-1,Math.floor(px/BW))),zone:py<RH?'ruler':py<RH+AH?'audio':'lane',lane:Math.max(0,Math.min(NL-1,Math.floor((py-RH-AH)/LH)))}}
+function stSeek(bar){initAudio();if(ST.loop&&(bar<ST.lA||bar>=ST.lB)){ST.loop=false;drawSt();save();status(`Loop off, so playback can start from bar ${bar+1}.`)}
+ const was=playing;pause();absStep=bar*16;stPos=absStep%ST.len;arrHead(absStep);if(was)play()}
+function stBeforePlay(){if(ST.loop&&(absStep<ST.lA*16||absStep>=ST.lB*16)){absStep=ST.lA*16;stPos=absStep%ST.len}}
+function stWrap(){const N=stLenSteps(),lE=Math.min(ST.lB*16,N);
+ if(ST.loop&&ST.lA*16<N&&absStep===lE){absStep=ST.lA*16;stPos=absStep%ST.len;jumpTrack(nextT,absStep*stepDur())}
+ else if(absStep>=N){absStep-=N;stPos=absStep%ST.len}}
+function jumpTrack(T,off){const old=trackSrc;trackSrc=null;if(old)try{old.stop(at(T))}catch(e){}
+ const buf=S.backing?A.create:null;if(!buf||!live())return;const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackOut);s.start(at(T),off%buf.duration);trackSrc=s}
+let drag=null;
+arrCv.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const p=arrPt(e);try{arrCv.setPointerCapture(e.pointerId)}catch(x){}
+ if(p.zone==='ruler'){drag={k:'ruler',a:p.bar,moved:false};return}
+ if(p.zone==='audio'){stSeek(p.bar);return}
+ const c=clipAt(p.lane,p.bar);
+ if(c){snap();drag=p.px>(c.bar+c.n)*BW-8?{k:'size',c}:{k:'move',c,dx:p.bar-c.bar,moved:false};return}
+ const n=ST.len/16;if(free(p.lane,p.bar,n)){snap();ST.clips.push({l:p.lane,bar:p.bar,n,p:ST.view});drawArr();drag={k:'paint',l:p.lane}}
+ else status('No room there for a whole pattern. Shorten or move the next clip first.')});
+arrCv.addEventListener('pointermove',e=>{const p=arrPt(e);
+ if(!drag){const c=p.zone==='lane'&&clipAt(p.lane,p.bar);arrCv.style.cursor=p.zone==='ruler'?'col-resize':p.zone==='audio'?'pointer':c?(p.px>(c.bar+c.n)*BW-8?'ew-resize':'grab'):'copy';return}
+ if(drag.k==='ruler'){if(p.bar!==drag.a)drag.moved=true;if(drag.moved){ST.lA=Math.min(drag.a,p.bar);ST.lB=Math.max(drag.a,p.bar)+1;ST.loop=true;drawArr();$('#stLoop').setAttribute('aria-pressed',true);$('#stLoopV').textContent=loopTxt()}}
+ else if(drag.k==='size'){const c=drag.c,n=Math.max(1,p.bar-c.bar+1);if(n!==c.n&&free(c.l,c.bar,n,c)){c.n=n;drawArr()}}
+ else if(drag.k==='move'){const c=drag.c,nb=Math.max(0,Math.min(NB()-c.n,p.bar-drag.dx)),nl=p.zone==='lane'?p.lane:c.l;
+  if((nb!==c.bar||nl!==c.l)&&free(nl,nb,c.n,c)){c.bar=nb;c.l=nl;drag.moved=true;drawArr()}}
+ else if(drag.k==='paint'&&p.zone==='lane'&&p.lane===drag.l){const n=ST.len/16;if(!clipAt(p.lane,p.bar)&&free(p.lane,p.bar,n)){ST.clips.push({l:p.lane,bar:p.bar,n,p:ST.view});drawArr()}}});
+arrCv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+ if(d.k==='ruler'){if(d.moved){save();status(`Loop set to bars ${ST.lA+1}–${ST.lB}.`)}else stSeek(d.a)}
+ else if(d.k==='move'&&!d.moved){undoS.pop();ST.view=d.c.p;if(!playing)stPlay=ST.view;drawSt();save();status(`Editing pattern <b>${PL[ST.view]}</b>.`)}
+ else save()});
+arrCv.addEventListener('contextmenu',e=>{e.preventDefault();const p=arrPt(e);if(p.zone!=='lane')return;const c=clipAt(p.lane,p.bar);if(!c)return;snap();ST.clips.splice(ST.clips.indexOf(c),1);drawArr();save()});
+const loopTxt=()=>`bars ${ST.lA+1}–${ST.lB}`;
+$('#stLoop').onclick=()=>{ST.loop=!ST.loop;drawSt();save();status(ST.loop?`Looping ${loopTxt()}. Drag on the ruler to change it.`:'Loop off: plays to the end of the track.')};
+$('#stSongSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.song=b.dataset.s==='1';stQueued=null;stPos=absStep%ST.len;stPlay=ST.view;drawSt();save();
+ status(ST.song?'Song: the arrangement plays, clip by clip, in time with the backing track.':'Pattern: the pattern you are editing loops over the backing track.')};
+$('#stFull').onclick=()=>{ST.full=!ST.full;drawSt();save();const de=document.documentElement;
+ try{if(ST.full&&de.requestFullscreen&&!document.fullscreenElement)de.requestFullscreen().catch(()=>{});else if(!ST.full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(x){}
+ setTimeout(()=>{goView('iso');drawArr()},120)};
+function setCv(v){S.cv=v;barControls();document.querySelectorAll('#cvSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cv===v));
+ $('#demoView').hidden=v!=='demo';$('#studioView').hidden=v!=='studio';document.body.classList.toggle('studio',v==='studio'&&S.mode==='create');
+ $('#cvNote').textContent=v==='demo'?'Use the arrows to record · one new note per step each bar.':'Eight channels · the first four animate the model. Z X C V play the extra voices.';
+ stPos=absStep%ST.len;stQueued=null;stSlot=-1;stPlay=ST.view;if(v==='studio'){drawSt();setTimeout(drawArr,60)}else setVisStep(-1)}
+$('#cvSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCv(b.dataset.cv)};
+
+/* live input */
+function hit(vi){if(native)return;if(S.mode==='create'&&S.cv==='studio'){stHit(vi);return}initAudio();nudge(vi);const now=nowS(),v=VOICES[vi];
+ if(S.mode==='create'){
+  if(!playing){fire(vi,1,now);status(`<b>${v.name}</b> played. Press Play or Space to record.`);return}
+  const p=absStep-(nextT-now)/stepDur(),tgt=Math.round(p),s=((tgt%16)+16)%16,bar=Math.floor(tgt/16);
+  if(bar!==allowBar){allowBar=bar;used.clear()}
+  if(S.pattern[vi][s]){status(`<b>${v.name}</b> is already on step ${s+1}. Nothing changed.`);return}
+  if(used.has(s)){status(`Step ${s+1} already took a live note this bar. Try again next bar.`);return}
+  S.pattern[vi][s]=true;used.add(s);drawGrid();
+  if(tgt<absStep)fire(vi,1,now);
+  status(`<b>${v.name}</b> recorded on step ${s+1}.`);}
+ else{fire(vi,1,now,true,true);if(!playing){status(`<b>${v.name}</b>. Press Play to tap along with the track.`);return}
+  const pos=feelPos();let best=9;for(const e of FEEL)if(e.v===vi){let d=Math.abs(e.s-pos);d=Math.min(d,LOOP-d);if(d<best)best=d}
+  const k=best<=.07?'on':best<=.15?'close':'off';score[k]++;judged.push({vi,t:now,k});
+  $('#sOn').textContent='On beat '+score.on;$('#sClose').textContent='Close '+score.close;$('#sOff').textContent='Off '+score.off;}}
+const keyBtns=VOICES.map((v,i)=>{const b=document.createElement('button');b.className='k'+i;b.style.setProperty('--c',v.col);b.innerHTML=`<span>${v.glyph}</span>${v.name}`;
+ b.setAttribute('aria-label',v.name+' ('+v.key.replace('Arrow','')+' arrow)');b.onpointerdown=e=>{e.preventDefault();hit(i)};b.onclick=e=>{if(!e.detail)hit(i)};$('#keys').appendChild(b);return b});
+$('#keys').insertAdjacentHTML('beforeend','<p class="keynote">Arrow keys = joystick. Space plays or pauses; hold it 2 s to clear.</p>');
+let spaceT=null,spaceHeld=false;
+addEventListener('keydown',e=>{if(native||e.target.closest?.('#environment,#exchange,summary,#stRack [data-i],#grid button'))return;const stOn=S.mode==='create'&&S.cv==='studio';
+ if(stOn&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();(e.shiftKey||/y/i.test(e.key))?redo():undo();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(stOn&&!e.repeat&&e.target.tagName!=='INPUT'){const k='zxcv'.indexOf(e.key.toLowerCase());if(k>=0){e.preventDefault();stHit(4+k);return}}
+const vi=VOICES.findIndex(v=>v.key===e.key);
+ if(vi>=0){e.preventDefault();if(!e.repeat)hit(vi);return}
+ if(e.code==='Space'){e.preventDefault();if(e.repeat)return;spaceHeld=false;spaceT=setTimeout(()=>{spaceHeld=true;if(S.mode==='create'&&S.cv==='studio'){snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)}else{S.pattern=mkPat(PRESETS.empty);drawGrid();used.clear();status('Pattern cleared.')}},2000);return}
+ if(e.key==='f'||e.key==='F'){if(!e.repeat)setPalm(true)}
+ if(e.key==='m'||e.key==='M')setMode(S.mode==='create'?'feel':'create');});
+addEventListener('keyup',e=>{if(native||e.target.closest?.('#environment,#exchange,summary,#stRack [data-i],#grid button'))return;if(e.code==='Space'){e.preventDefault();clearTimeout(spaceT);if(!spaceHeld)toggle();spaceHeld=false}
+ if(e.key==='f'||e.key==='F')setPalm(false)});
+function setPalm(on){palm=on;$('#palm').setAttribute('aria-pressed',on)}
+const pb=$('#palm');pb.onpointerdown=()=>setPalm(true);pb.onpointerup=pb.onpointerleave=()=>setPalm(false);
+addEventListener('pointerdown',e=>{if(!e.target.closest('#snd,#environment'))initAudio()},{capture:true});
+
+/* controls */
+const bpm=$('#bpm'),rec=$('#recock');bpm.value=S.bpm;rec.value=S.recock;
+const showVals=()=>{$('#bpmV').textContent=S.bpm+' BPM'+(S.backing?' (track)':'');$('#recV').textContent=S.recock.toFixed(2)+' s'};
+bpm.oninput=()=>{S.bpm=+bpm.value;showVals();stMix();pkW=0;drawArr()};rec.oninput=()=>{S.recock=+rec.value;showVals()};
+function lockBpm(){bpm.disabled=S.backing;if(S.backing){const T=nowS(),p=playing&&S.mode==='create'?trackPos(T):0;S.bpm=AUTH_BPM;bpm.value=S.bpm;if(playing&&S.mode==='create'){absStep=Math.ceil(p/stepDur());nextT=T+(absStep*stepDur()-p)}}
+ $('#bpmCtl').title=S.backing?'Fixed at the backing track\'s authored tempo. Untick Backing loop to change it.':'';showVals()}
+$('#backing').checked=S.backing;$('#backing').onchange=e=>{S.backing=e.target.checked;lockBpm();if(playing&&S.mode==='create')restartTrack()};
+
+/* timeline */
+const tl=$('#tl'),tx=tl.getContext('2d');
+function resizeTL(){const r=tl.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);tl.width=Math.max(1,r.width*d);tl.height=Math.max(1,r.height*d);tx.setTransform(d,0,0,d,0,0)}
+const roTL=new ResizeObserver(resizeTL);roTL.observe(tl);
+function drawTL(now){const w=tl.clientWidth,h=tl.clientHeight;if(!w)return;tx.clearRect(0,0,w,h);
+ const lab=72,hitX=lab+(w-lab)*.2,ahead=3.4,behind=(hitX-lab)/((w-hitX)/ahead),pps=(w-hitX)/ahead,lh=h/4,pos=feelPos();
+ tx.font='600 12px Inter,sans-serif';tx.textBaseline='middle';
+ const BL=240/AUTH_BPM;for(let b=Math.floor((pos-behind)/BL);b<=Math.ceil((pos+ahead)/BL);b++){if(b<0||b*BL>=LOOP)continue;const x=hitX+(b*BL-pos)*pps;
+  tx.fillStyle=mute;tx.globalAlpha=.35;tx.fillRect(x,0,1,h);tx.globalAlpha=.8;if(x>lab+4)tx.fillText('bar '+(b+1),x+4,8)}
+ tx.globalAlpha=1;
+ VOICES.forEach((v,i)=>{tx.fillStyle=v.col;tx.fillText(v.name,10,lh*i+lh/2)});
+ let shown=0;for(const e of native&&!timelineMatches()?[]:FEEL){let d=e.s-pos;if(d<-LOOP/2)d+=LOOP;if(d>LOOP/2)d-=LOOP;if(d<-behind||d>ahead)continue;
+  tx.globalAlpha=d<0?.3:1;tx.fillStyle=VOICES[e.v].col;tx.beginPath();tx.arc(hitX+d*pps,lh*e.v+lh/2,4+5*e.vel,0,7);tx.fill();shown++}
+ if(!shown){tx.globalAlpha=1;tx.fillStyle=mute;tx.fillText(native?(!timelineMatches()?'Timeline unavailable':pos<64?'Intro · first event at 1:04':''):!loaded?'Loading feel_track…':!FEEL.length?'Timeline unavailable':pos<FIRST?`Intro: the first beat is at ${mmss(FIRST)}. Use Jump to first beat to skip ahead.`:'No beats here.',hitX+12,h/2)}
+ tx.globalAlpha=1;tx.fillStyle=ink;tx.fillRect(hitX-1,0,2,h);
+ while(judged.length&&now-judged[0].t>.7)judged.shift();
+ for(const j of judged){const a=1-(now-j.t)/.7;tx.globalAlpha=a;tx.fillStyle=j.k==='on'?VOICES[3].col:j.k==='close'?VOICES[1].col:VOICES[0].col;
+  tx.fillText(j.k==='on'?'On beat':j.k==='close'?'Close':'Off',hitX+8,lh*j.vi+lh/2-12*(1-a))}
+ tx.globalAlpha=1}
+
+/* ---------- frame loop ---------- */
+const ro=new ResizeObserver(()=>{
+ const w=stage.clientWidth,h=stage.clientHeight;
+ renderer.setSize(w,h,false);
+ const oldFit=fitDist();
+ camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+ const ratio=fitDist()/oldFit;
+ if(ratio!==1&&!tween)camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
+ // Resizing clears WebGL after rAF. Draw the resized viewport before paint.
+ renderer.render(scene,camera);placeLabels();
+});
+ro.observe(stage);
+let last=performance.now(),ageAt=0;
+function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS();
+ if(native&&snapshot&&ms>=ageAt&&$('#diagnostics').open){
+  ageAt=ms+100;
+  $('#age').textContent='Last browser receipt · '+Math.max(0,Date.now()-client.last)+' ms ago';
+ }
+ while(Q.length&&Q[0].t<=now)Q.shift().fn();
+ explodeT+=((S.shell==='explode'?1:0)-explodeT)*Math.min(1,dt*7);
+ for(const [g,x,y,z] of EXP)g.position.set(x*explodeT,y*explodeT,z*explodeT);
+ if(tween){tween.t=Math.min(1,tween.t+dt/.7);const e=1-(1-tween.t)**3;camera.position.lerpVectors(tween.f,tween.to,e);controls.target.lerpVectors(tween.tf,tween.tt,e);if(tween.t>=1)tween=null}
+ controls.update();
+ for(const l of L){
+  let phi=0,off=0;if(l.st==='cock'){phi=360*(now-l.ft)/S.recock;if(phi>=360){phi=0;l.st='ready'}else off=phi<360-TEETH?STROKE:STROKE*(360-phi)/TEETH}
+  l.pin.rotation.z=phi*Math.PI/180;l.rack.position.y=off;l.spr.scale.y=(36.7+off)/36.7;
+  const restZ=106.7+off;
+  if(!l.rest){l.vz-=9810*dt;l.bz+=l.vz*dt;if(l.bz<=restZ&&l.vz<0){if(-l.vz>260){l.vz=-l.vz*.32;l.bz=restZ}else l.rest=true}}
+  if(l.rest)l.bz=restZ;
+  l.ball.position.y=l.bz;
+  l.flash=Math.max(0,l.flash-dt*3.5);vmat[L.indexOf(l)].emissiveIntensity=l.flash*.9;}
+ pins.forEach(p=>{if(!p)return;const k=p.userData.kick||0;p.position.y=110.26+3*k;p.userData.kick=Math.max(0,k-dt*9)});
+ bassBuzz.t+=dt;const bz=bassBuzz.t<.38?bassBuzz.amp*(1-bassBuzz.t/.38):0;
+ foam.position.y=119.26+Math.sin(now*2*Math.PI*38)*.9*bz-(palm?.8:0);foam.position.x=Math.cos(now*2*Math.PI*31)*.5*bz;
+ cone.scale.y=1+Math.sin(now*2*Math.PI*38)*.25*bz;
+ for(const r of ripples){if(r.t>=.6){r.m.visible=false;continue}r.t+=dt;const k=Math.min(1,r.t/.6);r.m.scale.setScalar(3+r.max*(1-(1-k)**2));r.m.material.opacity=.9*(1-k)}
+ tilt.t-=dt;const tk=tilt.t>0?1:0;stick.rotation.z+=(-tilt.x*tk-stick.rotation.z)*Math.min(1,dt*30);stick.rotation.x+=(tilt.z*tk*-1-stick.rotation.x)*Math.min(1,dt*30);
+ caps.forEach(c=>{const p=c.userData.p||0;c.position.y=116.25-2.5*p;c.userData.p=Math.max(0,p-dt*5)});
+ fsrV+=((palm?.82:0)-fsrV)*Math.min(1,dt*8);$('#fsr').style.width=(fsrV*100)+'%';
+ if(selHelper)selHelper.update();
+ renderer.render(scene,camera);placeLabels();
+ if(native?snapshot?.mode==='feel':S.mode==='feel'){
+  drawTL(now);
+  const sk=$('#seek'),p=feelPos(),duration=native?+snapshot.duration_frames/snapshot.rate:LOOP;
+  if(document.activeElement!==sk)sk.value=p.toFixed(1);
+  const text=mmss(p)+' / '+mmss(duration);
+  if($('#seekV').textContent!==text)$('#seekV').textContent=text;
+ }
+ requestAnimationFrame(frame)}
+
+/* ---------- Native display. Demo composition and Studio remain separate. ---------- */
+const client=new LiveBela(renderNative);
+// Imported data is staged independently. Never upload during connect or refresh.
+let staged=null,backup=null;
+const reportBar=text=>$('#barResult').textContent=text;
+function currentBar(){
+ if(native)return snapshot.pattern;
+ if(S.cv==='demo')return S.pattern.map(r=>r.map(Number));
+ return ST.pats[ST.view].slice(0,4).map(row=>row.slice(0,16).map(c=>c.o?c.v:0));
+}
+function barControls(){
+ const s=snapshot,studio=!native&&S.cv==='studio';
+ $('#exchange').hidden=native?s?.mode!=='create':S.mode!=='create';
+ $('#barExport').disabled=native&&!s;
+ const canReplace=!native||!!(s?.pattern_replace&&s.ready&&[1,4].includes(s.transport)&&
+   !client.intent&&s.frame==='0'&&s.bpm===PULSYNC.bpm);
+ $('#barApply').disabled=!staged||!canReplace;
+ $('#barBackup').hidden=!backup;
+ const action=native?'Replace on Bela':studio?'Replace Studio notes':'Replace Demo';
+ if($('#barApply').textContent!==action)$('#barApply').textContent=action;
+ const help=native?
+  (!s?.pattern_replace?'Export only · replacement requires the Stage 3 project.':
+    canReplace?'Replace one stopped CREATE bar after review.':'Stop CREATE at 90 BPM to replace a bar.'):
+  studio?'Legacy one-bar file · selected pattern only · four voices, steps 1–16 and velocities. Use Studio project to keep everything.':
+   'One 90 BPM bar · Demo uses on/off steps. Studio and Bela retain velocities.';
+ if($('#barHelp').textContent!==help)$('#barHelp').textContent=help;
+ projControls();arrControls();
+}
+$('#barExport').onclick=()=>{
+ try{
+  if(!native&&(S.bpm!==PULSYNC.bpm||S.cv==='studio')&&
+     !confirm('Export a 90 BPM projection of the first four voices and first 16 steps only? Arrangement, other channels, pitch, chance, swing and mixer settings are excluded. Your original stays here.'))return;
+
+  if(native&&snapshot.bpm!==PULSYNC.bpm)throw Error('This composition is not at 90 BPM.');
+  downloadJSON('pulsync-bar',barFile(currentBar()));
+  reportBar('Bar exported · load the file to review or transfer it.');
+ }catch(e){reportBar(e.message)}
+};
+$('#barFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ staged=null;barControls();e.target.disabled=true;
+ try{
+  if(file.size>32768)throw Error('Bar file too large.');
+  staged=checkPattern(JSON.parse(await file.text()));
+  $('#preview').textContent=staged.map((row,v)=>VOICES[v].name+' '+row.map(x=>x?'●':'·').join('')).join('   ');
+  reportBar(file.name+' · '+staged.flat().filter(Boolean).length+' notes staged. Review before replacing.');
+ }catch(err){$('#preview').textContent='';reportBar(err instanceof SyntaxError?'Invalid JSON · choose an exported bar.':err.message)}
+ finally{e.target.disabled=false;e.target.value='';barControls()}
+};
+$('#barBackup').onclick=()=>downloadJSON('pulsync-previous-bar',backup);
+$('#barApply').onclick=()=>{
+ if(!staged||$('#barApply').disabled)return;
+ const studio=!native&&S.cv==='studio';
+ if(studio&&ST.len!==16)return reportBar('Select 16 steps before importing into Studio.');
+ if(!native&&S.bpm!==PULSYNC.bpm)return reportBar('Set the tempo to 90 BPM first.');
+ if(!native&&!studio&&staged.flat().some(v=>v!==0&&v!==1))
+  return reportBar('Use Studio for this bar. Demo cannot retain its velocities.');
+ const dest=native?'the entire stopped Bela pattern':studio?'the first four rows of pattern '+PL[ST.view]+' including pitch and chance':'the Demo grid';
+ if(!confirm('Replace '+dest+' with '+staged.flat().filter(Boolean).length+' notes? Export the original first if needed.'))return;
+ backup=barFile(currentBar());
+ if(native){
+  client.command('replace',{expected:backup.cells.flat(),cells:staged.flat()});
+  reportBar('Review the command status above before playing.');
+ }else{
+  pause();
+  if(studio){
+   snap();
+   staged.forEach((row,v)=>row.forEach((vel,k)=>{
+    ST.pats[ST.view][v][k]={o:vel?1:0,v:vel||.8,p:0,c:1};
+   }));
+   drawSt();save();
+  }else{S.pattern=staged.map(r=>r.map(Boolean));used.clear();drawGrid()}
+  reportBar('Bar loaded · press Play. Previous bar available until next replacement or reload.');
+ }
+ barControls();
+};
+/* ---------- AI-assisted Stage 4 (Claude Code): Studio projects and the Bela arrangement ---------- */
+// var, not let: barControls() may run before this block during start-up.
+var projStaged=null,studioBackup=null,arrStaged=null,arrFound=null,arrBusy=false;
+const studioTempo=()=>({bpm:S.bpm,backing:!!S.backing});
+const projReport=t=>$('#projResult').textContent=t,arrReport=t=>$('#arrResult').textContent=t;
+const listHtml=(title,items)=>items.length?'<div><b>'+title+'</b></div><ul>'+items.map(x=>'<li>'+x.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+'</li>').join('')+'</ul>':'';
+function projControls(){
+ const show=!native&&S.cv==='studio'&&S.mode==='create';
+ if($('#projectFiles').hidden===show)$('#projectFiles').hidden=!show;
+ $('#projApply').disabled=!projStaged;$('#projCancel').hidden=!projStaged;
+ $('#projBackup').hidden=$('#arrBackup').hidden=!studioBackup;
+}
+// Replace the whole browser Studio, keeping a backup of what was there.
+function loadStudioProject(project){
+ studioBackup=projectFromStudio(ST,studioTempo());
+ if(playing)pause();
+ ST=studioFromProject(project,ST);undoS.length=redoS.length=0;
+ S.backing=project.tempo.backing;$('#backing').checked=S.backing;
+ if(!S.backing){S.bpm=project.tempo.bpm;bpm.value=S.bpm}
+ lockBpm();save();drawSt();
+}
+$('#projSave').onclick=()=>{
+ try{const p=projectFromStudio(ST,studioTempo());downloadJSON('pulsync-studio-project',p);projReport('Saved · '+projectSummary(p).text)}
+ catch(e){projReport('Not saved · '+e.message)}
+};
+$('#projFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ projStaged=null;$('#projPreview').textContent='';projControls();
+ try{
+  if(file.size>STUDIO.maxFileBytes)throw Error('Project file too large (limit 256 KB).');
+  const read=readProjectFile(await file.text(),validStudio);
+  projStaged=read.project;
+  $('#projPreview').textContent=projectSummary(projStaged).text;
+  projReport(file.name+(read.legacy?' · older Studio save, converted':'')+' · review, then Replace Studio or Cancel. Nothing has changed yet.');
+ }catch(err){projReport(file.name+' · '+err.message)}
+ finally{e.target.value='';projControls()}
+};
+$('#projCancel').onclick=()=>{projStaged=null;$('#projPreview').textContent='';projReport('Cancelled · Studio unchanged.');projControls()};
+$('#projApply').onclick=()=>{
+ if(!projStaged)return;
+ if(!confirm('Replace the whole Studio (all patterns, clips, loop, tempo and mixer)? The current Studio is kept as a backup you can save.'))return;
+ loadStudioProject(projStaged);projStaged=null;$('#projPreview').textContent='';
+ projReport('Studio replaced · press Play. Save previous Studio to keep the old one.');projControls();
+};
+$('#projBackup').onclick=$('#arrBackup').onclick=()=>studioBackup&&downloadJSON('pulsync-studio-previous',studioBackup);
+const belaAtRest=s=>!!s&&s.ready&&[1,4].includes(s.transport)&&s.frame==='0';
+function arrControls(){
+ const s=native&&client.status==='Bela connected'?client.state:null,box=$('#belaArrangement');
+ box.hidden=!s||s.mode!=='create';
+ if(box.hidden)return;
+ const capable=s.arrangement_capability===1,busy=arrBusy||!!client.intent||!!client.job,a=s.arrangement;
+ const help=!capable?'This Bela build has no Studio arrangement support · rebuild with the Stage 4 project, or use the legacy one-bar exchange.':
+  (a?.active?'Bela holds Studio arrangement '+(a.id>>>0).toString(16).padStart(8,'0')+' (revision '+a.revision+', '+a.steps+' steps). Play uses it with the live pattern.':
+   'No Studio arrangement on Bela · Play uses the live four-voice pattern only.')+(belaAtRest(s)?'':' Stop CREATE to send or remove.');
+ if($('#arrHelp').textContent!==help)$('#arrHelp').textContent=help;
+ $('#arrReview').disabled=!capable||busy;$('#arrRead').disabled=!capable||busy||!a?.active;
+ $('#arrSend').hidden=!arrStaged;$('#arrSend').disabled=busy||!arrStaged||arrStaged.blocking.length>0||!belaAtRest(s);
+ $('#arrCancel').hidden=!arrStaged&&!client.job;$('#arrCancel').disabled=false;
+ $('#arrOpen').hidden=!arrFound;$('#arrOpen').disabled=busy;
+ $('#arrRemove').disabled=!capable||busy||!a?.active||!belaAtRest(s);
+ $('#arrProgress').hidden=!client.job;
+}
+function reviewArrangement(){
+ const s=client.state,project=projectFromStudio(ST,studioTempo()),payload=nativePayload(project);
+ const {blocking,notes}=nativeCompatibility(project,s,payload.length);
+ if(!belaAtRest(s))blocking.push('Stop CREATE on Bela first. Bela changes arrangements only at rest.');
+ if(s.arrangement?.active)notes.unshift('This replaces the arrangement now on Bela. Retrieve it first to keep a copy.');
+ return {project,payload,blocking,notes,crc:crc32(payload)};
+}
+$('#arrReview').onclick=()=>{
+ try{
+  arrFound=null;arrStaged=reviewArrangement();
+  $('#arrPreview').innerHTML=projectSummary(arrStaged.project).text.replace(/[<&]/g,'')+' · '+arrStaged.payload.length+' bytes'+
+   listHtml('Blocked',arrStaged.blocking)+listHtml('Differences on Bela',arrStaged.notes);
+  arrReport(arrStaged.blocking.length?'Not sent · resolve the blocked items.':'Review the differences, then Send to Bela or Cancel.');
+ }catch(e){arrStaged=null;arrReport('Cannot send · '+e.message)}
+ arrControls();
+};
+$('#arrCancel').onclick=()=>{
+ if(client.job){client.cancelTransfer();arrReport('Cancelling…');return}
+ arrStaged=null;$('#arrPreview').textContent='';arrReport('Cancelled · nothing sent.');arrControls();
+};
+$('#arrSend').onclick=async()=>{
+ const job=arrStaged;if(!job||$('#arrSend').disabled)return;
+ let fresh;
+ try{fresh=reviewArrangement()}catch(e){return arrReport(e.message)}
+ if(fresh.payload!==job.payload||fresh.blocking.length){arrStaged=null;arrControls();return arrReport('Studio or Bela changed since the review · review again.')}
+ arrBusy=true;arrControls();
+ try{
+  const transfer=await client.upload(job.payload,(i,n)=>{$('#arrProgress').value=i/n;arrReport('Sending '+i+' of '+n+' checked chunks…')});
+  arrReport('Received and checksum verified · applying at rest…');
+  arrBusy=false;
+  client.command('arrangement-commit',{transfer},{crc:job.crc});
+  if(!client.intent)arrReport('Not applied · '+(client.message||'Bela busy')+'. Bela kept its arrangement.');
+ }catch(e){arrReport(e.message+' · Bela kept its previous arrangement.');client.refresh()}
+ finally{arrBusy=false;arrStaged=null;$('#arrPreview').textContent='';arrControls()}
+};
+$('#arrRead').onclick=async()=>{
+ arrBusy=true;arrStaged=null;arrFound=null;arrControls();
+ try{
+  const r=await client.readback((i,n)=>{$('#arrProgress').value=i/n;arrReport('Retrieving '+i+' of '+n+' bytes…')});
+  if(!r){$('#arrPreview').textContent='';arrReport('No Studio arrangement on Bela.');return}
+  const {project}=projectFromPayload(r.text),here=projectFromStudio(ST,studioTempo());
+  arrFound={...project,preferences:here.preferences};
+  $('#arrPreview').textContent=projectSummary(arrFound).text;
+  arrReport('Retrieved revision '+r.revision+' · checksum verified · '+(sameMusic(arrFound,here)?'identical to this browser\'s Studio.':'differs from this browser\'s Studio. Open it to replace Studio (a backup is kept).'));
+ }catch(e){arrReport('Not retrieved · '+e.message)}
+ finally{arrBusy=false;client.refresh();arrControls()}
+};
+$('#arrOpen').onclick=()=>{
+ if(!arrFound||!confirm('Replace the whole browser Studio with the arrangement retrieved from Bela? The current Studio is kept as a backup you can save.'))return;
+ loadStudioProject(arrFound);arrFound=null;
+ arrReport('Opened in Studio · switch to Offline Demo › Studio to edit. Save previous Studio to keep the old one.');arrControls();
+};
+$('#arrRemove').onclick=()=>{
+ if(!confirm('Remove the Studio arrangement from Bela? The live four-voice pattern stays. Retrieve it first to keep a copy.'))return;
+ client.command('arrangement-clear');arrControls();
+};
+client.onResult=(command,ok,message)=>{
+ if(!command.startsWith('arrangement-'))return;
+ arrReport(ok?(command==='arrangement-commit'?'Confirmed · Bela plays this arrangement from Play. Retrieve it to compare.':'Removed · Bela plays the live pattern only.'):message+'. Bela kept its previous arrangement.');
+ arrControls();
+};
+const measureState=setupMeasurements($,()=>snapshot&&Date.now()-client.last<1000?snapshot:null);
+$('#disconnect').title='Release the session. Use Stop first to silence Bela.';
+$('#disconnect').textContent='Disconnect · keep audio';
+
+
+let restoreLive=false;
+try{
+ restoreLive=false; /* portfolio copy: always start offline */
+ const savedAddress=JSON.parse(localStorage.getItem('pulsync-address'));
+ if(savedAddress && LiveBela.endpoint(savedAddress.host,savedAddress.port)){
+  $('#host').value=savedAddress.host;$('#port').value=savedAddress.port;
+ }
+}catch{}
+const timelineMatches=()=>snapshot?.rate===PULSYNC.rate && +snapshot.duration_frames===PULSYNC.frames &&
+ snapshot.bpm===AUTH_BPM && +snapshot.feel_count===208 && FEEL.length===208;
+
+function resetMotion(){
+ Q.length=0;tilt.t=0;bassBuzz.t=9;
+ for(const l of L){l.rest=true;l.st='ready';l.flash=0}
+ for(const r of ripples)r.t=9;
+ for(const p of pins)if(p)p.userData.kick=0;
+ for(const b of keyBtns)b.classList.remove('hit');
+}
+function environment(on){
+ if(on===native)return;
+ $('#infoX').click();
+ clearTimeout(spaceT);setPalm(false);pause();stopTrack();resetMotion();judged.length=0;
+ clearInterval(demoTimer);
+ native=on;
+ try{sessionStorage.setItem('pulsync-live',on?'1':'0')}catch{}
+ document.body.classList.toggle('native',on);
+ document.body.classList.remove('studio');
+ $('#native').setAttribute('aria-pressed',on);$('#offline').setAttribute('aria-pressed',!on);
+ $('#seek').disabled=on;
+ keyBtns.forEach(b=>b.disabled=on);
+ $('#studioView').hidden=on;
+ $('#demoView').hidden=false;
+ $('#dock').scrollTop=0;
+ $('#diagnostics').open=false;
+ if(on){
+  if(ac){
+   for(const node of [master,trackOut]){
+    node.gain.cancelScheduledValues(0);node.gain.value=0;node.disconnect();
+   }
+   compressor.disconnect();dlyN?.disconnect();
+   stBus=stLP=revG=dlyG=dlyN=null;chN=[];
+   ac.suspend().catch(()=>{});
+   unlocked=false;
+  }
+  $('#play').onclick=()=>client.command(snapshot.running?'pause':snapshot.transport===3?'resume':'play');
+  $('.keynote').textContent='Musical events · simulated motion only';
+  client.close('Disconnected','Connect to PULSYNC_AUDIO_TEST');
+ }else{
+  client.close();snapshot=null;clock=null;$('#keys').hidden=false;$('#seek').max=LOOP.toFixed(1);
+  if(ac){makeOutputs();master.gain.value=muted?0:.8;trackOut.gain.value=muted?0:1}
+  sndLabel();
+  $('#play').onclick=toggle;$('#play').textContent='Play';
+  $('.keynote').textContent='Arrow keys = joystick. Space plays or pauses; hold it 2 s to clear.';
+  document.querySelectorAll('#play,#modes button,#grid button').forEach(b=>b.disabled=false);
+  setCv(S.cv);setMode(S.mode);drawGrid();
+  demoTimer=setInterval(tick,25);
+ }
+}
+/* portfolio copy: Live Bela disabled, there is no board to reach */
+$('#offline').onclick=()=>environment(false);
+$('#connection').onsubmit=e=>{e.preventDefault();client.connect($('#host').value.trim(),$('#port').value.trim())};
+$('#disconnect').onclick=()=>client.close();
+$('#refresh').onclick=()=>client.refresh();
+$('#stopNative').onclick=()=>client.command('stop');
+$('#restartNative').onclick=()=>client.command('restart');
+$('#clearNative').onclick=()=>{
+ if(confirm('Clear all four voices on Bela? This cannot be undone.'))client.command('clear');
+};
+
+$('#diagnostics').ontoggle=()=>{
+ if(snapshot && $('#diagnostics').open)$('#readout').textContent=diagnostics(snapshot);
+};
+function diagnostics(s){
+ const yes=x=>x===true?'yes':x===false?'no':'unknown';
+ const value=x=>Number.isFinite(x)?x.toFixed(3):'—';
+ const raw=s.fsr_acquiring && s.fsr_valid;
+ const calibrated=raw && s.fsr_calibrated;
+ const j=s.joystick;
+ return [
+  'PULSYNC '+PULSYNC.version+' · '+s.mode.toUpperCase()+' · '+client.status+' · '+$('#nativeClock').textContent+' · '+(+s.frame/s.rate).toFixed(3)+' s',
+  'Rejected requests '+(s.rejected??'unavailable')+' · '+(client.message||'session active')+' · CPU / underruns / source age unavailable',
+  'Scheduled and auditioned events '+s.events+' · latest '+(s.event_history.at(-1)?VOICES[s.event_history.at(-1).voice].name:'none')+' · FEEL '+s.feel_cursor+'/'+s.feel_count,
+  'Audio · '+s.rate+' Hz · frame '+s.frame+' · revision '+s.revision+' · ack '+s.ack+' · expired '+s.expired_commands+' · clipped '+s.clipped,
+  'Assets · backing '+yes(s.backing_loaded)+' · CREATE error '+s.create_error+' · FEEL error '+s.feel_error,
+  'Joystick state · '+(j.valid?'x '+value(j.x)+' · y '+value(j.y)+' · pressed '+yes(j.pressed)+' · neutral '+yes(j.neutral):'no valid sample'),
+  'Recording · bar index '+s.recording_bar+' · revision '+s.recording_revision+' · used steps '+(s.recording_used.flatMap((v,k)=>v?[k+1]:[]).join(', ')||'none'),
+  'Bass · '+(s.bass_ready?'enabled':'disabled')+' · waveform '+(s.bass_waveform?'loaded':'unavailable')+' · route '+yes(s.bass_route_assigned)+' · split '+yes(s.bass_split)+' · physical enable '+yes(s.bass_physical_enabled)+' · playing '+yes(s.bass_playing)+' · fault '+yes(s.bass_fault)+' · limit exceeded '+yes(s.bass_duration_exceeded),
+  'FSR402 · '+(s.fsr_acquiring?'acquiring':'unavailable')+' · raw '+(raw?value(s.fsr_raw):'—')+' · filtered '+(raw?value(s.fsr_filtered):'—')+' · '+(s.fsr_calibrated?'calibrated':'calibration required')+' · pressure '+(calibrated?value(s.fsr_pressure):'—')+' · activation '+yes(s.fsr_activation_enabled)+' · contact '+(calibrated?yes(s.fsr_contact):'—')+' · setup fault '+yes(s.fsr_setup_fault)+' · faults '+s.fsr_faults,
+  'A2 observed min / max / span · '+(raw?[s.fsr_min,s.fsr_max,s.fsr_range].map(value).join(' / '):'unavailable')+' · baseline '+(calibrated?value(s.fsr_baseline):'unmeasured'),
+  ...s.launchers.map(c=>'Simulation '+(c.channel_id+1)+' · '+(VOICES[c.assigned_voice]?.name||'unassigned')+' · state '+(c.state??'—')+' · completed '+(c.completed??'—')+' · busy '+(c.busy??'—')+' · faults '+(c.faults??'—')),
+  'Simulation '+yes(s.launcher_simulation)+' · accepted by channel · '+s.launchers.map(c=>(c.channel_id+1)+' '+(VOICES[c.assigned_voice]?.name||'unassigned')+' '+c.accepted).join(' / ')+' · no physical verification'
+ ].join('\n');
+}
+function animateSnapshot(s,prev){
+ if(!prev||prev.mode!==s.mode||+s.elapsed<+prev.elapsed||document.hidden)return;
+ const delta=BigInt(s.events)-BigInt(prev.events);
+ if(delta>0n){
+  for(const e of s.event_history.slice(-Number(delta))){
+   if(e.mode!==s.mode||+s.elapsed-Number(e.elapsed)>s.rate*.4)continue;
+   nudge(e.voice);haptic(e.voice,e.velocity);
+  }
+ }
+ if(s.launcher_simulation)for(const c of s.launchers){
+  if(BigInt(c.accepted)>BigInt(prev.launchers[c.channel_id].accepted))launch(c.channel_id,1,nowS());
+ }
+}
+function renderNative(link){
+ if(!native)return;
+ const s=link.status==='Bela connected'?link.state:null;
+ const locked=!s||!!link.intent;
+ const create=s?.mode==='create';
+ $('#connectionState').textContent=link.status;
+ $('#notice').textContent=link.message;
+ $('#connect').textContent=link.attempted&&!link.ws?'Reconnect':'Connect';
+ for(const id of ['host','port','connect'])$('#'+id).disabled=!!link.ws;
+ $('#disconnect').disabled=!link.ws;$('#refresh').disabled=locked;
+ $('#createView').hidden=!create;$('#feelView').hidden=s?.mode!=='feel';
+ $('#keys').hidden=!s;
+ $('#clearNative').hidden=!create;$('#clearNative').disabled=locked||!s.ready;
+ $('#play').disabled=$('#restartNative').disabled=locked||!s.ready;
+ $('#stopNative').disabled=locked||!s.ready;
+ $('#play').textContent=s?.running?'Pause':s?.transport===3?'Resume':'Play';
+ document.querySelectorAll('#modes button').forEach(b=>{
+  b.disabled=locked;b.setAttribute('aria-pressed',b.dataset.m===s?.mode);
+ });
+ $('#connectionState').dataset.ok=String(!!s);
+ $('#connectionState').dataset.error=String(['Connection error','Stale state'].includes(link.status));
+ measureState(s);
+ if(!s){
+  $('#exchange').hidden=true;
+  if(snapshot)resetMotion();
+  snapshot=null;clock=null;setVisStep(-1);
+  $('#nativeClock').textContent=$('#nativeNotes').textContent='';
+  $('#age').textContent='';
+  $('#readout').textContent='No current native snapshot';
+  return;
+ }
+ if(!snapshot){
+  try{localStorage.setItem('pulsync-address',JSON.stringify({host:$('#host').value.trim(),port:$('#port').value.trim()}))}catch{}
+ }
+ if(snapshot!==s){
+  if(snapshot && (snapshot.mode!==s.mode || +s.elapsed<+snapshot.elapsed))resetMotion();
+  animateSnapshot(s,snapshot);
+  snapshot=s;received=nowS();syncClock(s,received);
+  if(!create)$('#seek').max=String(+s.duration_frames/s.rate);
+ }
+ barControls();
+ const transport=['Loading','Ready','Playing','Paused','Stopped','Asset unavailable'][s.transport];
+ $('#nativeClock').textContent=transport+' · '+s.bpm+' BPM · Bar '+s.bar+' · '+(create?'Step '+(s.step+1):'Event '+s.feel_cursor+' / '+s.feel_count);
+ if($('#diagnostics').open)$('#readout').textContent=diagnostics(s);
+ if(visStep!==(create?s.step:-1))setVisStep(create?s.step:-1);
+ if(create){
+  cells.forEach((row,v)=>row.forEach((b,k)=>{
+   const on=s.pattern[v][k]>0;
+   const disabled=locked||!s.ready||on;
+   if(b.disabled!==disabled)b.disabled=disabled;
+   if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  }));
+ }
+ const result=['No new note','Inserted','Duplicate','Step used','Invalid'][s.recording_result];
+ $('#nativeNotes').textContent=s.mode_fault?s.requested_mode.toUpperCase()+' asset unavailable · select an available mode':
+  create?(s.pattern.some(r=>r.some(Boolean))?'Add notes on empty steps':'Empty pattern · choose a step to add a note')+' · '+result+(s.recording_result?' at step '+(s.recording_step+1):'')+' · Studio in Offline Demo':
+  timelineMatches()?'FullMix · '+(+s.duration_frames/s.rate).toFixed(3)+' s · '+(+s.frame/s.rate<64?'Music from 0:00 · feedback starts at 1:04':'Authored events'):'Event overlay unavailable · check the local CSV and native track';
+}
+
+
+readTheme();drawGrid();lockBpm();loadAll();loadCad();
+$('#lblBtn').setAttribute('aria-pressed',S.labels);$('#spinBtn').setAttribute('aria-pressed','false');
+{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()}
+setShell(S.shell);tween=null;{const [p,t]=viewPos('iso');camera.position.copy(p);controls.target.copy(t)}
+setCv(S.cv);setMode(S.mode);
+if(!reduce&&!restoreLive){playing=false;play()}
+status(S.mode==='create'?'Playing over the team\'s backing track. Click <b>Sound on</b> (or anywhere) to hear it, then press arrows to add beats.':$('#status').innerHTML);
+if(restoreLive)environment(true);
+requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
