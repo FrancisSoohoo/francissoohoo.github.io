@@ -212,7 +212,7 @@ main>section:not(.studio){scroll-margin-top:56px}
 
 /* documents: each section opens as a sheet of paper drawn out of its folder */
 .doc{--ink2:#3b3934;--bg:#f3efe4;--bg2:#ebe5d6;--panel:#fbf8f0;--line:#d8d0bd;--ink:#1d1c19;--mute:#6b665b;
- width:min(1080px,calc(100vw - 24px));max-height:90svh;padding:0;border:0;border-radius:3px;color:var(--ink);overflow:hidden;
+ width:min(860px,calc(100vw - 24px));height:min(92svh,1180px);max-height:92svh;padding:0;border:0;border-radius:3px;color:var(--ink);overflow:hidden;
  background:#f3efe4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
  box-shadow:0 1px 0 #fff inset,0 30px 80px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35);transform-origin:50% 120%}
 .doc::backdrop{background:rgba(3,3,5,.62);backdrop-filter:blur(3px)}
@@ -231,3 +231,9 @@ main>section:not(.studio){scroll-margin-top:56px}
 .doc .btn--ghost{color:var(--ink);border-color:var(--line)}
 .doc .mode,.doc .team-grid article,.doc .status{background:rgba(255,255,255,.45);border-color:var(--line)}
 @media (prefers-reduced-motion:reduce){.doc[open],.doc.out{animation:none}.studio .viz-boot{transition:none}.arriving .arrive{transition:none}}
+.doc.fly,.doc.fly.out{animation:none}
+.doc.fly{will-change:transform;backface-visibility:hidden}
+.doc.fly::backdrop{animation:docBd .6s ease}
+.doc.fly.back::backdrop{opacity:0;transition:opacity .45s}
+@keyframes docBd{from{opacity:0}}
+.doc>.doc-body{flex:1;min-height:0}

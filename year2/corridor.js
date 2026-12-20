@@ -176,7 +176,7 @@ pul.open = AJAR;
 /* ---------- the studio behind PULSYNC's door: the same set as the studio page ---------- */
 // room-kit.js works in mm with the entrance in its front wall (z = +3300) at x = 0. Here that wall is
 // the corridor's left wall, so the kit is turned a quarter, scaled to metres and slid behind the door.
-const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/' });
+const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/' });
 const room = kit.group;
 room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ);
 scene.add(room);
@@ -290,7 +290,7 @@ renderer.domElement.addEventListener('click', e => {
 // right-click: step back to where you were
 renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
-  ui.dataset.view = 'moving'; prefetch();
+  ui.dataset.view = 'moving'; prefetch(); embed();
   setMuffle(0.6, 0.12);
   flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
 }
@@ -318,15 +318,65 @@ function snapshot() {
   return c.toDataURL('image/jpeg', 0.82);
 }
 let frozen = false;
+/* ---------- seamless entry: the PULSYNC page is loaded underneath while you walk, waiting at the door ----------
+   It sits in a hidden full-window frame with the studio held at the spot where the walk ends; at the end of
+   the walk it fades in over the frozen corridor and walks on to the desk, and the address becomes /pulsync/.
+   Back (the browser's, the page's '← Year 2', or right-clicking out of the room) fades it away and walks you
+   back out to the door. If it is not ready in time, the page is opened the old way. */
+let emb = null, embReady = false, embIn = false, embWait = 0;
+const ORIGIN = location.origin, TITLE = document.title;
+function embed() {
+  if (emb || !('postMessage' in window)) return;
+  emb = document.createElement('iframe');
+  emb.id = 'pul-embed'; emb.title = 'PULSYNC studio'; emb.allow = 'autoplay; fullscreen'; emb.tabIndex = -1;
+  emb.setAttribute('aria-hidden', 'true');
+  emb.src = '../pulsync/?via=corridor';
+  document.body.appendChild(emb);
+}
+addEventListener('message', e => {
+  if (e.origin !== ORIGIN || !e.data || !emb || e.source !== emb.contentWindow) return;
+  const m = e.data.pulsyncEmbed;
+  if (m === 'ready') { embReady = true; if (embWait) { clearTimeout(embWait); embWait = 0; showEmbed(); } }
+  if (m === 'exit' && embIn) { if (history.state?.pulsync) history.back(); else hideEmbed(); }
+  if (m === 'title') document.title = e.data.title || TITLE;
+});
+function showEmbed() {
+  frozen = true; embIn = true;
+  try { ac?.suspend(); } catch (e) {}
+  emb.removeAttribute('aria-hidden'); emb.tabIndex = 0;
+  emb.classList.add('on'); document.documentElement.classList.add('in-studio');
+  emb.contentWindow.postMessage({ pulsyncEmbed: 'enter' }, ORIGIN);
+  if (!history.state?.pulsync) history.pushState({ pulsync: 1 }, '', '../pulsync/');
+  try { document.title = emb.contentDocument.title; } catch (e) {}
+  setTimeout(() => { try { emb.focus(); emb.contentWindow.focus(); } catch (e) {} }, 50);
+}
+function hideEmbed() {
+  if (!embIn) return; embIn = false;
+  emb.classList.remove('on'); emb.setAttribute('aria-hidden', 'true'); emb.tabIndex = -1;
+  document.documentElement.classList.remove('in-studio'); document.title = TITLE;
+  try { if (ac) ac.resume(); } catch (e) {}
+  clock.getDelta(); frozen = false; walk = null;
+  returnFromStudio();
+  setTimeout(() => { try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }, 700);
+}
+addEventListener('popstate', e => {
+  if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); entering = true; openTarget = pul.open = 1.65; showEmbed(); } }
+  else if (embIn) hideEmbed();
+});
 function go() {
+  if (emb && embReady) { showEmbed(); return; }
+  if (emb && !embWait) { frozen = true; embWait = setTimeout(() => { embWait = 0; goPage(); }, 8000); return; }
+  goPage();
+}
+function goPage() {
   let snap = null; try { snap = snapshot(); } catch (e) {}
   frozen = true;
   try { sessionStorage.setItem('pulsync-walk', '1'); if (snap) sessionStorage.setItem('pulsync-walk-snap', snap); } catch (e) { try { sessionStorage.removeItem('pulsync-walk-snap'); } catch (_) {} }
   location.href = '../pulsync/';
 }
 function enter() {
-  if (entering) return; entering = true;
-  prefetch();
+  if (entering || fly) return; entering = true;
+  prefetch(); embed();
   ui.dataset.view = 'entering';
   setMuffle(1, 1);
   openTarget = 1.65;
@@ -354,7 +404,7 @@ function returnFromStudio() {
   view = 'inside'; entering = true; ui.dataset.view = 'entering';
   cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); openTarget = pul.open = 1.65;
   camera.fov = 35; camera.updateProjectionMatrix();
-  const arrive = () => { entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); };
+  const arrive = () => { entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const path = new THREE.CatmullRomCurve3([VIEWS.inside.p.clone(), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone()]);
   walk = { path, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: 35, fov1: corridorFov(), fa: 0, fb: 0.5, k: 0, dur: 3.2, wait: 0.9,

@@ -360,7 +360,7 @@ const status=(h)=>{$('#status').innerHTML=h};
 const cv=$('#cv'),stage=$('#stage');
 let renderer;
 if(typeof THREE==='undefined'||!THREE.OrbitControls){status('<b>3D could not start:</b> the Three.js library did not load. Check the connection and reload.');return}
-try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){status('<b>3D could not start:</b> this browser has WebGL turned off.');return}
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:new URLSearchParams(location.search).has('room')})}catch(e){status('<b>3D could not start:</b> this browser has WebGL turned off.');return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
@@ -987,8 +987,10 @@ const vi=VOICES.findIndex(v=>v.key===e.key);
  if(vi>=0){e.preventDefault();if(!e.repeat)hit(vi);return}
  /* portfolio: R puts the machine back to how it started, without opening the controls */
  if((e.key==='r'||e.key==='R')&&!e.repeat&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();const was=playing;pause();absStep=0;setVisStep(-1);
-  if(S.mode==='feel'){feelPaused=0;status('Reset: Feel starts again from the top.')}else{S.pattern=mkPat(PRESETS.starter);drawGrid();used.clear();status('Reset: the starter beat, from step 1.')}
-  if(was)play();window.__pvReset?.(S.mode==='feel'?'Reset · Feel from the top':'Reset · starter beat from step 1');return}
+  if(S.mode==='feel'){feelPaused=0;status('Reset: Feel starts again from the top.')}
+  else if(S.cv==='studio'){snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)}
+  else{S.pattern=mkPat(PRESETS.empty);drawGrid();used.clear();status('Cleared: an empty pattern, still playing. Add beats with the arrow keys.')}
+  if(was)play();window.__pvReset?.(S.mode==='feel'?'Reset · Feel from the top':'Cleared · the pattern is empty, keep playing');return}
  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;spaceHeld=false;spaceT=setTimeout(()=>{spaceHeld=true;if(S.mode==='create'&&S.cv==='studio'){snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)}else{S.pattern=mkPat(PRESETS.empty);drawGrid();used.clear();status('Pattern cleared.')}},2000);return}
  if(e.key==='f'||e.key==='F'){if(!e.repeat)setPalm(true)}
  if(e.key==='m'||e.key==='M')setMode(S.mode==='create'?'feel':'create');});
@@ -1039,7 +1041,7 @@ const ro=new ResizeObserver(()=>{
 });
 ro.observe(stage);
 let last=performance.now(),ageAt=0;
-function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS();
+function frame(ms){if(window.__pvSkip?.(ms)){requestAnimationFrame(frame);return}const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS();
  if(native&&snapshot&&ms>=ageAt&&$('#diagnostics').open){
   ageAt=ms+100;
   $('#age').textContent='Last browser receipt · '+Math.max(0,Date.now()-client.last)+' ms ago';
@@ -1450,7 +1452,7 @@ function renderNative(link){
 readTheme();drawGrid();lockBpm();loadAll();const cadP=loadCad();
 $('#lblBtn').setAttribute('aria-pressed',S.labels);$('#spinBtn').setAttribute('aria-pressed','false');
 {const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()}
-setShell(S.shell);tween=null;{const [p,t]=viewPos('iso');camera.position.copy(p);controls.target.copy(t)}
+if(new URLSearchParams(location.search).has('room'))S.shell='solid';setShell(S.shell);tween=null;{const [p,t]=viewPos('iso');camera.position.copy(p);controls.target.copy(t)}
 setCv(S.cv);setMode(S.mode);
 if(!reduce&&!restoreLive){playing=false;play()}
 status(S.mode==='create'?'Playing over the team\'s backing track. Click <b>Sound on</b> (or anywhere) to hear it, then press arrows to add beats.':$('#status').innerHTML);
@@ -1460,7 +1462,7 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
   explodeT:()=>explodeT,cadReady:cadP,
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};

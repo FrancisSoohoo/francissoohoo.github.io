@@ -127,3 +127,9 @@ a{color:inherit}
 .returning.returned .ret-cover{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:reduce){.returning .ret-cover{transition:none}}
 @media (max-width:700px){.cor-door{left:12px;right:12px;bottom:12px}}
+
+/* the PULSYNC page, preloaded under the corridor and faded in at the end of the walk through the door */
+#pul-embed{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:300;background:transparent;opacity:0;pointer-events:none;transition:opacity .55s ease}
+#pul-embed.on{opacity:1;pointer-events:auto}
+html.in-studio,html.in-studio body{overflow:hidden}
+@media (prefers-reduced-motion:reduce){#pul-embed{transition:none}}

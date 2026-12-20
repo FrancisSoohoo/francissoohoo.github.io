@@ -8,8 +8,9 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="visualiser/vendor/fonts.css">
 <link rel="stylesheet" href="pulsync.css">
+<script>/* opened inside the Year 2 corridor (preloaded while you walk to the door): no covers, the corridor does the transition */if(/[?&]via=corridor/.test(location.search)&&window.parent!==window){document.documentElement.classList.add('embedded');if('scrollRestoration' in history)history.scrollRestoration='manual'}</script>
 <script>/* walked in through the Year 2 corridor door: the corridor's last frame covers the page until the
-   studio, standing at the same spot, is ready underneath; then it dissolves into it */try{const ss=sessionStorage,d=document.documentElement,w=ss.getItem('pulsync-walk')==='1',g=ss.getItem('pulsync-gate')==='1',snap=ss.getItem('pulsync-walk-snap');if(w||g){d.classList.add('arriving');if(w)d.classList.add('walked');if(w&&snap)d.style.setProperty('--arrive-img','url("'+snap+'")');if('scrollRestoration' in history)history.scrollRestoration='manual'}['pulsync-walk','pulsync-gate','pulsync-walk-snap'].forEach(k=>ss.removeItem(k))}catch(e){}</script>
+   studio, standing at the same spot, is ready underneath; then it dissolves into it */if(!document.documentElement.classList.contains('embedded'))try{const ss=sessionStorage,d=document.documentElement,w=ss.getItem('pulsync-walk')==='1',g=ss.getItem('pulsync-gate')==='1',snap=ss.getItem('pulsync-walk-snap');if(w||g){d.classList.add('arriving');if(w)d.classList.add('walked');if(w&&snap)d.style.setProperty('--arrive-img','url("'+snap+'")');if('scrollRestoration' in history)history.scrollRestoration='manual'}['pulsync-walk','pulsync-gate','pulsync-walk-snap'].forEach(k=>ss.removeItem(k))}catch(e){}</script>
 </head>
 <body>
 <div class="arrive" aria-hidden="true"></div>
@@ -75,7 +76,7 @@
       <li><kbd>&rarr;</kbd><span class="c-h">Hi-hat</span></li>
       <li><kbd>Space</kbd>play / pause</li>
       <li><kbd>F</kbd>palm on pad</li>
-      <li><kbd>R</kbd>reset the machine</li>
+      <li><kbd>R</kbd>clear the pattern (Feel: start again)</li>
       <li>Click to go in · right-click to go back</li>
       <li>Drag to pan · middle-drag to turn · scroll to zoom</li>
     </ul>
