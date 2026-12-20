@@ -183,7 +183,8 @@ scene.add(room);
 const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
 const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
-window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => parts.forEach(({ mesh }) => room.add(mesh))).catch(() => {});
+const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); room.add(prodC); balls.forEach(b => prodC.add(b)); // the machine, larger than life as in the studio
+window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => parts.forEach(({ mesh }) => prodC.add(mesh))).catch(() => {});
 room.updateMatrixWorld(true);
 // lights for the room (physical units here)
 const pulse = new THREE.PointLight(0xffffff, 0, 14, 1.6);
@@ -291,11 +292,11 @@ renderer.domElement.addEventListener('click', e => {
 renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
   ui.dataset.view = 'moving'; prefetch(); embed();
-  setMuffle(0.6, 0.12);
+  setMuffle(0.22, 0.08);
   flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
 }
 function back() {
-  ui.dataset.view = 'moving'; setMuffle(0.25, 0);
+  ui.dataset.view = 'moving'; setMuffle(0.08, 0);
   flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; });
 }
 let entering = false, walk = null;
@@ -378,7 +379,7 @@ function enter() {
   if (entering || fly) return; entering = true;
   prefetch(); embed();
   ui.dataset.view = 'entering';
-  setMuffle(1, 1);
+  setMuffle(0.5, 0.7);
   openTarget = 1.65;
   view = 'inside';
   if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
@@ -404,7 +405,8 @@ function returnFromStudio() {
   view = 'inside'; entering = true; ui.dataset.view = 'entering';
   cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); openTarget = pul.open = 1.65;
   camera.fov = 35; camera.updateProjectionMatrix();
-  const arrive = () => { entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
+  setMuffle(0.4, 0.5);
+  const arrive = () => { setMuffle(0.22, 0.08); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const path = new THREE.CatmullRomCurve3([VIEWS.inside.p.clone(), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone()]);
   walk = { path, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: 35, fov1: corridorFov(), fa: 0, fb: 0.5, k: 0, dur: 3.2, wait: 0.9,

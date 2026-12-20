@@ -12,9 +12,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const media = opt.media || '../media/';
   const bpBase = opt.blueprints || 'model/blueprints/';
   const SG = "'Space Grotesk', Inter, sans-serif";
+  const HAND = "'Segoe Print', 'Ink Free', 'Bradley Hand', 'Noteworthy', 'Comic Sans MS', cursive"; // handwriting, from the system
   const HAN = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif";
   const FLOOR = -770, TOP = -9.6, WX = 3300, WZ = -800, CEIL = 3100, FZ = 3300;
   const DOOR_W = 1000, DOOR_H = 2200;
+  let lightSwitch = null;
 
   const group = new THREE.Group(); group.name = 'pulsync-room';
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
@@ -101,10 +103,38 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     box(DOOR_W - 10, DOOR_H - 10, 50, M(0x2c2e36, { roughness: 0.6 }), -DOOR_W / 2, DOOR_H / 2, 0, false, leaf);
     mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), basic({ color: 0x0d0e12 }), 0, FLOOR + DOOR_H / 2, FZ + 90).rotation.y = Math.PI;
     // light switch by the door
-    const sw = node(-DOOR_W / 2 - 220, 1300 + FLOOR, FZ - 4, group, Math.PI); rbox(80, 120, 10, 3, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, sw); box(20, 40, 10, M(0xcfc8b8), 0, 0, 8, false, sw);
+    const sw = node(-DOOR_W / 2 - 200, 1250 + FLOOR, FZ - 4, group, Math.PI); rbox(100, 150, 12, 4, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, sw);
+    const rocker = box(46, 70, 14, M(0xcfc8b8, { roughness: .35 }), 0, 0, 10, false, sw); rocker.rotation.x = 0.25;
+    const swLed = mesh(new THREE.CircleGeometry(5, 10), basic({ color: 0xff8a3a }), 0, -55, 7, sw);
+    lightSwitch = { group: sw, rocker, led: swLed };
   }
   // sockets above the skirting on the back wall
   for (const x of [-1400, 1400]) { const s = node(x, FLOOR + 300, WZ + 4); rbox(140, 80, 12, 3, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, s); }
+
+  /* ---------- LED strip round the room (and under the desk) that bounces with the music ---------- */
+  const ledC = document.createElement('canvas'); ledC.width = 256; ledC.height = 4;
+  const ledTex = srgb(new THREE.CanvasTexture(ledC)); ledTex.magFilter = THREE.LinearFilter;
+  const ledMat = basic({ map: ledTex });
+  const ledStrip = (len, x, y, z, ry, parent = group) => { const m = mesh(new THREE.PlaneGeometry(len, 26), ledMat, x, y, z, parent); m.rotation.y = ry; m.receiveShadow = false; return m; };
+  const LEDY = CEIL - 330;
+  ledStrip(2 * WX - 40, 0, LEDY, WZ + 6, 0);
+  ledStrip(FZ - WZ - 40, -WX + 6, LEDY, (FZ + WZ) / 2, Math.PI / 2);
+  ledStrip(FZ - WZ - 40, WX - 6, LEDY, (FZ + WZ) / 2, -Math.PI / 2);
+  if (opt.frontWall) ledStrip(2 * WX - 40, 0, LEDY, FZ - 6, Math.PI);
+  // levels: 0..1 per voice (kick, snare, bass, hi-hat); the strip lights from its middle outwards
+  function drawLeds(levels = [0, 0, 0, 0], t = 0) {
+    const g = ledC.getContext('2d'), n = ledC.width, c = n / 2;
+    const L = Math.min(1, Math.max(...levels) * 1.1), idle = 0.08 + 0.04 * Math.sin(t * 1.3);
+    let best = 0; levels.forEach((v, i) => { if (v > levels[best]) best = i; });
+    g.fillStyle = '#050506'; g.fillRect(0, 0, n, 4);
+    for (let i = 0; i < n; i += 2) {
+      const d = Math.abs(i - c) / c, on = d < L * 0.95;
+      const col = on ? COLS[d < 0.35 ? best : d < 0.7 ? (best + 1) % 4 : (best + 2) % 4] : '#8a5cf6';
+      g.globalAlpha = on ? 0.95 - d * 0.4 : idle; g.fillStyle = col; g.fillRect(i, 0, 1.6, 4);
+    }
+    g.globalAlpha = 1; ledTex.needsUpdate = true;
+  }
+  drawLeds([0.5, 0.3, 0.2, 0.1]);
 
   /* ---------- track lights on a ceiling beam, aimed at the desk ---------- */
   const mBlack = M(0x101114, { roughness: 0.4, metalness: 0.5 });
@@ -165,6 +195,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   for (const [x, z] of [[DESK.x0 + 60, DESK.z0 + 60], [DESK.x1 - 60, DESK.z0 + 60], [DESK.x0 + 60, DESK.z1 - 60], [DESK.x1 - 60, DESK.z1 - 60]]) box(70, -FLOOR + TOP - 50, 70, mLeg, x, (FLOOR + TOP - 50) / 2, z, true);
   box(dW - 160, 90, 30, mLeg, 0, TOP - 95, DESK.z1 - 60); box(dW - 160, 90, 30, mLeg, 0, TOP - 95, DESK.z0 + 60);
   for (const sx of [-1, 1]) box(30, 90, dD - 160, mLeg, sx * (dW / 2 - 60), TOP - 95, dZ);
+  ledStrip(dW - 120, 0, TOP - 62, DESK.z1 - 30, 0).scale.y = 0.6;
   // a drawer unit under the left end
   const dr = node(-1250, FLOOR, -250); rbox(500, -FLOOR + TOP - 70, 640, 8, mLeg, 0, (-FLOOR + TOP - 70) / 2, 0, true, dr);
   for (let i = 0; i < 3; i++) { box(460, 200, 6, M(0x221811, { roughness: .5 }), 0, 120 + i * 230, 322, false, dr); box(120, 14, 14, M(0xb08a4a, { metalness: .8, roughness: .3 }), 0, 190 + i * 230, 330, false, dr); }
@@ -505,6 +536,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       else { g.strokeStyle = '#c9ccd2'; g.lineWidth = 1; g.beginPath(); for (let x = x0; x < W - 8; x += 2) { const a = Math.sin(x * 0.21) * Math.sin(x * 0.037) * (lh / 2 - 10); g.moveTo(x, y + lh / 2 - 1 - a); g.lineTo(x, y + lh / 2 - 1 + a); } g.stroke(); }
     }
     const px = x0 + ((step + (st.bar || 0) * 16) % 32 + 0.5) * bw; g.fillStyle = '#fff'; g.fillRect(px, top, 2, H - top);
+    // the write-up lives on the laptop
+    const bh = 92, by = H - bh; g.fillStyle = 'rgba(14,15,19,.94)'; g.fillRect(0, by, W, bh); g.fillStyle = '#6d7cff'; g.fillRect(0, by, W, 3);
+    g.fillStyle = '#eceef2'; g.font = '700 26px Inter, sans-serif'; g.fillText('Want to read it properly?', 18, by + 38);
+    g.fillStyle = '#a9adb6'; g.font = '500 18px Inter, sans-serif'; g.fillText('Click the laptop for the full write-up', 18, by + 70);
+    const pulse = 0.6 + 0.4 * Math.sin(t * 3); g.globalAlpha = pulse; g.fillStyle = '#6d7cff'; g.font = '700 40px Inter, sans-serif'; g.fillText('→', W - 60, by + 60); g.globalAlpha = 1;
     lapTex.needsUpdate = true;
   }
   drawDaw({ step: 0, playing: false });
@@ -559,16 +595,35 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     g.fillStyle = '#f2ecdc'; g.fillRect(0, 0, w, h); noise(g, w, h, 3000, .03, 0);
     g.strokeStyle = 'rgba(70,120,200,.28)'; g.lineWidth = 2; for (let y = 120; y < h; y += 56) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     g.strokeStyle = 'rgba(229,72,77,.4)'; g.beginPath(); g.moveTo(110, 0); g.lineTo(110, h); g.stroke();
-    g.fillStyle = '#5b5a55'; g.font = `500 italic 40px ${SG}`; g.fillText('scrap · pick up the pencil', 140, 90);
+    g.fillStyle = '#5b5a55'; g.font = `400 40px ${HAND}`; g.fillText('scrap · pick up a pen', 140, 90);
   });
-  const scrap = on(-20, 380, 0.08);
+  const scrap = on(-40, 400, 0.08);
   const scrapSheet = mesh(new THREE.PlaneGeometry(210, 210), M(0xffffff, { map: scrapTex, roughness: .95 }), 0, 1.5, 0, scrap); scrapSheet.rotation.x = -Math.PI / 2;
-  const pencil = node(150, 6, 20, scrap); pencil.rotation.y = 0.6;
-  cyl(5, 5, 170, M(0xf0c040, { roughness: .5 }), 0, 0, 0, true, pencil, 6).rotation.z = Math.PI / 2;
-  mesh(new THREE.ConeGeometry(5, 22, 6), M(0xd9b48a), -96, 0, 0, pencil).rotation.z = Math.PI / 2;
-  mesh(new THREE.ConeGeometry(1.6, 7, 6), M(0x222222), -108, 0, 0, pencil).rotation.z = Math.PI / 2;
-  cyl(5.4, 5.4, 18, M(0xe58fa0, { roughness: .8 }), 94, 0, 0, false, pencil, 8).rotation.z = Math.PI / 2;
-  const scribble = { sheet: scrapSheet, tex: scrapTex, canvas: scrapTex.userData.canvas, ctx: scrapTex.userData.ctx, pencil, holder: scrap, rest: { p: pencil.position.clone(), r: pencil.rotation.clone() } };
+  const scribble = { sheet: scrapSheet, tex: scrapTex, canvas: scrapTex.userData.canvas, ctx: scrapTex.userData.ctx, holder: scrap };
+  // pencils and pens lying about the desk: pick any up and draw on any paper
+  const pens = [];
+  function penObj(x, z, ry, body, ink, kind, name) {
+    const p = node(x, TOP + 6, z, group, ry), L = kind === 'pen' ? 150 : 170;
+    if (kind === 'pen') {
+      cyl(6, 6, L, M(body, { roughness: .35 }), 0, 0, 0, true, p, 14).rotation.z = Math.PI / 2;
+      cyl(6.6, 6.6, 52, M(0x16171a, { roughness: .4 }), L / 2 - 20, 0, 0, false, p, 14).rotation.z = Math.PI / 2;
+      box(30, 2, 3, mChrome, L / 2 - 26, 7, 0, false, p);
+      mesh(new THREE.ConeGeometry(5, 18, 12), M(0x9a9da4, { metalness: .8, roughness: .3 }), -L / 2 - 9, 0, 0, p).rotation.z = Math.PI / 2;
+    } else {
+      cyl(5, 5, L, M(body, { roughness: .5 }), 0, 0, 0, true, p, 6).rotation.z = Math.PI / 2;
+      mesh(new THREE.ConeGeometry(5, 22, 6), M(0xd9b48a), -L / 2 - 11, 0, 0, p).rotation.z = Math.PI / 2;
+      mesh(new THREE.ConeGeometry(1.8, 7, 6), M(ink), -L / 2 - 23, 0, 0, p).rotation.z = Math.PI / 2;
+      if (kind === 'pencil') cyl(5.4, 5.4, 18, M(0xe58fa0, { roughness: .8 }), L / 2 + 9, 0, 0, false, p, 8).rotation.z = Math.PI / 2;
+    }
+    const pen = { obj: p, name, ink: typeof ink === 'number' ? '#' + ink.toString(16).padStart(6, '0') : ink, kind, tip: new THREE.Vector3(-L / 2 - (kind === 'pen' ? 18 : 26), 0, 0), rest: { p: p.position.clone(), r: p.rotation.clone() } };
+    pens.push(pen); return pen;
+  }
+  penObj(150, 410, 0.6, 0xf0c040, 0x2a2a2e, 'pencil', 'Pencil');
+  penObj(-140, 440, 0.35, 0xd8333b, 0xd8333b, 'colour', 'Red pencil');
+  penObj(430, 480, -0.3, 0x2b5fc0, 0x2b5fc0, 'colour', 'Blue pencil');
+  penObj(-80, 470, 0.2, 0x1f9e78, 0x1f9e78, 'colour', 'Green pencil');
+  penObj(720, 380, 2.5, 0x2a2b30, 0x111116, 'pen', 'Fine pen');
+  penObj(-1050, 330, -0.9, 0xe8a10c, 0xe8a10c, 'colour', 'Orange pencil');
 
   /* ---------- balls for scenes that do not run the real model (the corridor) ---------- */
   const balls = [];
@@ -580,20 +635,23 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     { id: 'howto', title: 'How to play', no: '02', c: COLS[1], x: -980, z: 20, r: -0.14 },
     { id: 'system', title: 'How it works', no: '03', c: COLS[3], x: 540, z: 250, r: -0.16 },
     { id: 'wiring', title: 'Wiring', no: '04', c: COLS[2], x: 860, z: 20, r: 0.14 },
-    { id: 'build', title: 'Build', no: '05', c: '#9aa3b2', x: 270, z: 330, r: -0.06 },
+    { id: 'build', title: 'Build', no: '05', c: '#9aa3b2', x: 300, z: 340, r: -0.06 },
     { id: 'team', title: 'Team', no: '06', c: '#d6d5cf', x: -330, z: 330, r: 0.08 },
   ];
-  const head = (g, d, w, ink = '#121316', sub = '#6b6a64') => { g.fillStyle = d.c; g.fillRect(0, 0, w, 22); g.fillStyle = sub; g.font = `600 26px ${SG}`; g.fillText('PULSYNC · ' + d.no, 36, 72); g.fillStyle = ink; g.font = `700 ${d.title.length > 10 ? 64 : 80}px ${SG}`; g.fillText(d.title, 36, 160); };
+  // coloured-pencil marks: many thin, slightly jittered strokes with grain
+  const pencilLine = (g, pts, col, w = 6, passes = 3) => { g.save(); g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; for (let k = 0; k < passes; k++) { g.globalAlpha = 0.35 + rnd() * 0.25; g.lineWidth = w * (0.5 + rnd() * 0.5); g.beginPath(); pts.forEach(([x, y], i) => { const jx = (rnd() - .5) * w * .5, jy = (rnd() - .5) * w * .5; i ? g.lineTo(x + jx, y + jy) : g.moveTo(x + jx, y + jy); }); g.stroke(); } g.restore(); };
+  const hatch = (g, x, y, w, h, col) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col; g.lineWidth = 2.4; for (let i = -h; i < w; i += 7) { g.globalAlpha = 0.25 + rnd() * 0.3; g.beginPath(); g.moveTo(x + i + rnd() * 3, y + h); g.lineTo(x + i + h + rnd() * 3, y); g.stroke(); } g.restore(); };
+  const head = (g, d, w, ink = '#121316', sub = '#6b6a64') => { pencilLine(g, [[10, 16], [w * .5, 20], [w - 10, 14]], d.c, 14, 4); g.fillStyle = sub; g.font = `400 26px ${HAND}`; g.fillText('PULSYNC · ' + d.no, 36, 76); g.fillStyle = ink; g.font = `700 ${d.title.length > 10 ? 54 : 66}px ${HAND}`; g.fillText(d.title, 32, 160); pencilLine(g, [[34, 178], [150, 182], [Math.min(w - 40, 60 + d.title.length * 34), 176]], d.c, 7, 3); };
   const paper = (g, w, h, col = '#f3efe4') => { g.fillStyle = col; g.fillRect(0, 0, w, h); noise(g, w, h, 1500, .025, 0); g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); };
-  const lines = (g, x, y, w, n, gap = 30, col = '#cfc8b6') => { g.fillStyle = col; for (let i = 0; i < n; i++) g.fillRect(x, y + i * gap, w * (i % 4 === 3 ? .55 : .92), 10); };
+  const lines = (g, x, y, w, n, gap = 30, col = '#8f8a7c') => { for (let i = 0; i < n; i++) { const L = w * (i % 4 === 3 ? .55 : .92), pts = []; for (let k = 0; k <= L; k += 18) pts.push([x + k, y + i * gap + Math.sin(k * .21 + i) * 4]); pencilLine(g, pts, col, 3, 2); } };
   const arrowKey = (g, x, y, s, rot, col, label) => { g.save(); g.translate(x, y); g.fillStyle = '#fafaf7'; g.strokeStyle = '#121316'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, 12) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke(); g.rotate(rot); g.fillStyle = col; g.beginPath(); g.moveTo(0, -s * .3); g.lineTo(s * .24, 0); g.lineTo(s * .09, 0); g.lineTo(s * .09, s * .28); g.lineTo(-s * .09, s * .28); g.lineTo(-s * .09, 0); g.lineTo(-s * .24, 0); g.fill(); g.restore(); g.fillStyle = col; g.font = `700 24px ${SG}`; g.textAlign = 'center'; g.fillText(label, x, y + s / 2 + 30); g.textAlign = 'left'; };
   const coffeeRing = (g, x, y, r) => { g.strokeStyle = 'rgba(120,70,30,.22)'; g.lineWidth = 7; g.beginPath(); g.arc(x, y, r, 0.3, 5.6); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(x + 3, y + 2, r - 8, 1, 6); g.stroke(); };
   const DRAW = {
-    intro: (g, d, w, h) => { paper(g, w, h); head(g, d, w); g.fillStyle = '#3a3a36'; g.font = `500 italic 34px ${SG}`; g.fillText('A multisensory experience', 36, 214); COLS.forEach((c, i) => { g.fillStyle = c; g.fillRect(36 + i * 102, 250, 90, 150 - i * 22); }); lines(g, 36, 440, w - 72, 5); g.fillStyle = '#6b6a64'; g.font = `500 22px ${SG}`; g.fillText('F. Soo-Hoo · C. Afoka', 36, h - 40); },
-    howto: (g, d, w, h) => { paper(g, w, h); head(g, d, w); arrowKey(g, w / 2, 290, 96, 0, COLS[1], 'Snare'); arrowKey(g, w / 2 - 110, 400, 96, -Math.PI / 2, COLS[0], 'Kick'); arrowKey(g, w / 2, 400, 96, Math.PI, COLS[2], 'Bass'); arrowKey(g, w / 2 + 110, 400, 96, Math.PI / 2, COLS[3], 'Hi-hat'); g.fillStyle = '#121316'; g.font = `600 26px ${SG}`; g.fillText('Space  play / pause', 60, 530); g.fillText('R  clear · F  palm', 60, 572); coffeeRing(g, w - 120, h - 120, 70); },
+    intro: (g, d, w, h) => { paper(g, w, h); head(g, d, w); g.fillStyle = '#3a3a36'; g.font = `500 italic 34px ${HAND}`; g.fillText('A multisensory experience', 36, 214); COLS.forEach((c, i) => { hatch(g, 36 + i * 102, 250 + i * 22, 90, 150 - i * 22, c); pencilLine(g, [[36 + i * 102, 400], [36 + i * 102, 250 + i * 22], [126 + i * 102, 250 + i * 22], [126 + i * 102, 400]], c, 5, 2); }); lines(g, 36, 440, w - 72, 5); g.fillStyle = '#6b6a64'; g.font = `500 22px ${HAND}`; g.fillText('F. Soo-Hoo · C. Afoka', 36, h - 40); },
+    howto: (g, d, w, h) => { paper(g, w, h); head(g, d, w); arrowKey(g, w / 2, 290, 96, 0, COLS[1], 'Snare'); arrowKey(g, w / 2 - 110, 400, 96, -Math.PI / 2, COLS[0], 'Kick'); arrowKey(g, w / 2, 400, 96, Math.PI, COLS[2], 'Bass'); arrowKey(g, w / 2 + 110, 400, 96, Math.PI / 2, COLS[3], 'Hi-hat'); g.fillStyle = '#121316'; g.font = `600 26px ${HAND}`; g.fillText('Space  play / pause', 60, 530); g.fillText('R  clear · F  palm', 60, 572); coffeeRing(g, w - 120, h - 120, 70); },
     system: (g, d, w, h) => {
       paper(g, w, h); head(g, d, w);
-      const bx = (x, y, bw, bh, t, c) => { g.fillStyle = c; g.globalAlpha = .18; g.fillRect(x, y, bw, bh); g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 4; g.strokeRect(x, y, bw, bh); g.fillStyle = '#121316'; g.font = `600 22px ${SG}`; g.fillText(t, x + 10, y + bh / 2 + 8); };
+      const bx = (x, y, bw, bh, t, c) => { hatch(g, x, y, bw, bh, c); pencilLine(g, [[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh], [x, y]], c, 5, 2); g.fillStyle = '#121316'; g.font = `600 22px ${HAND}`; g.fillText(t, x + 10, y + bh / 2 + 8); };
       const ar = (x1, y1, x2, y2) => { g.strokeStyle = '#121316'; g.fillStyle = '#121316'; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 14 * Math.cos(a - .4), y2 - 14 * Math.sin(a - .4)); g.lineTo(x2 - 14 * Math.cos(a + .4), y2 - 14 * Math.sin(a + .4)); g.fill(); };
       ['Joystick', 'Palm pad', 'Switches'].forEach((t, i) => { bx(30, 220 + i * 100, 130, 64, t, '#6b6a64'); ar(160, 252 + i * 100, 200, 352); });
       bx(200, 300, 90, 110, 'Bela', '#121316');
@@ -603,12 +661,12 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     wiring: (g, d, w, h) => {
       g.fillStyle = '#1e3a78'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
       for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      head(g, d, w, '#ffffff', '#a9c0f0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(190, 250, 110, 260); g.fillStyle = '#fff'; g.font = `600 22px ${SG}`; g.fillText('BELA', 210, 385);
+      head(g, d, w, '#ffffff', '#a9c0f0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(190, 250, 110, 260); g.fillStyle = '#fff'; g.font = `600 22px ${HAND}`; g.fillText('BELA', 210, 385);
       for (let i = 0; i < 6; i++) { const y = 270 + i * 40; g.beginPath(); g.moveTo(190, y); g.lineTo(130, y); g.stroke(); g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(130 - k * 10, y + (k % 2 ? -10 : 10)); g.stroke(); g.beginPath(); g.moveTo(70, y); g.lineTo(40, y); g.stroke(); }
       for (let i = 0; i < 5; i++) { const y = 270 + i * 50; g.beginPath(); g.moveTo(300, y); g.lineTo(380, y); g.stroke(); g.beginPath(); g.arc(405, y, 22, 0, 7); g.stroke(); g.font = '600 18px monospace'; g.fillText('D' + i, 316, y - 6); }
-      g.fillStyle = '#ffd166'; g.font = `500 italic 24px ${SG}`; g.fillText('3.3 V only!', 250, 580);
+      g.fillStyle = '#ffd166'; g.font = `500 italic 24px ${HAND}`; g.fillText('3.3 V only!', 250, 580);
     },
-    build: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 470, w - 72, 4); g.fillStyle = '#6b6a64'; g.font = `500 22px ${SG}`; g.fillText('11 photos · laser-cut ply, 3D prints', 36, h - 40); },
+    build: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 470, w - 72, 4); g.fillStyle = '#6b6a64'; g.font = `500 22px ${HAND}`; g.fillText('11 photos · laser-cut ply, 3D prints', 36, h - 40); },
     team: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 520, w - 72, 3); },
   };
   const DW = 240, DH = 320, mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
@@ -636,8 +694,6 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       [['FRANCIS SOO-HOO', 'Launchers · haptics · pad', COLS[0]], ['CHINEMEREM AFOKA', 'App · integration', COLS[3]]].forEach(([n, role, c], k) => {
         const bt = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#fafaf7'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 70); g.fillStyle = '#fff'; g.font = `700 28px ${SG}`; g.fillText('PULSYNC', 20, 46); g.fillStyle = '#d6d5cf'; g.fillRect(64, 100, 128, 128); g.fillStyle = '#9a9a92'; g.beginPath(); g.arc(128, 150, 34, 0, 7); g.fill(); g.fillRect(78, 196, 100, 32); g.fillStyle = '#121316'; g.font = `700 20px ${SG}`; g.textAlign = 'center'; g.fillText(n, w / 2, 270); g.fillStyle = '#6b6a64'; g.font = `500 17px ${SG}`; g.fillText(role, w / 2, 302); });
         const badge = mesh(new THREE.BoxGeometry(84, 2, 118), M(0xffffff, { map: bt, roughness: .4 }), -52 + k * 104, 3 + k, 30 + k * 8, grp, true); badge.rotation.y = k ? 0.15 : -0.12; parts.push(badge); lift.push(badge);
-        const lan = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, -60], [30, 0, -130], [90, 0, -150], [140, 0, -90]].map(p => new THREE.Vector3(p[0] - 52 + k * 104, 3, p[2] + 30))), 20, 3, 5), M(c, { roughness: .6 }));
-        grp.add(lan); lift.push(lan);
       });
     }
     // the sheet's corners (top-left, top-right, bottom-right, bottom-left of its face), in the group's space
@@ -646,7 +702,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
 
   return {
-    group, screen, SCREEN, drawScreen, drawDaw, neon, neonMat, speakers, docs: DOCS, instruments, balls, candles, trackCans, keyboards, pedals: pedalList,
+    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitch,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },

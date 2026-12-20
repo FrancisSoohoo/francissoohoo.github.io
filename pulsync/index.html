@@ -8,6 +8,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="visualiser/vendor/fonts.css">
 <link rel="stylesheet" href="pulsync.css">
+<script>/* with 3D available the page is the studio alone (no scrolling): the write-up opens from the laptop on the desk, or from the Read button */try{var c=document.createElement('canvas');if(!/[?&]plain/.test(location.search)&&(c.getContext('webgl2')||c.getContext('webgl')))document.documentElement.classList.add('room')}catch(e){}</script>
 <script>/* opened inside the Year 2 corridor (preloaded while you walk to the door): no covers, the corridor does the transition */if(/[?&]via=corridor/.test(location.search)&&window.parent!==window){document.documentElement.classList.add('embedded');if('scrollRestoration' in history)history.scrollRestoration='manual'}</script>
 <script>/* walked in through the Year 2 corridor door: the corridor's last frame covers the page until the
    studio, standing at the same spot, is ready underneath; then it dissolves into it */if(!document.documentElement.classList.contains('embedded'))try{const ss=sessionStorage,d=document.documentElement,w=ss.getItem('pulsync-walk')==='1',g=ss.getItem('pulsync-gate')==='1',snap=ss.getItem('pulsync-walk-snap');if(w||g){d.classList.add('arriving');if(w)d.classList.add('walked');if(w&&snap)d.style.setProperty('--arrive-img','url("'+snap+'")');if('scrollRestoration' in history)history.scrollRestoration='manual'}['pulsync-walk','pulsync-gate','pulsync-walk-snap'].forEach(k=>ss.removeItem(k))}catch(e){}</script>
@@ -32,6 +33,7 @@
     <h1 id="hero-title" class="hero-title"><span>P</span><span>U</span><span>L</span><span>S</span><span>Y</span><span>N</span><span>C</span></h1>
     <p class="studio-sub">A multisensory experience · Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka</p>
     <button class="btn btn--glow btn--xl" id="viz-start" type="button">Step into the studio</button>
+    <button class="btn btn--ghost" id="read-btn" type="button">Or just read the write-up</button>
     <p class="studio-note">Loads the 3D model and the team's two music tracks (about 10&nbsp;MB). Best on a laptop in Chrome.</p>
   </div>
   <nav class="studio-docs" aria-label="Documents on the table">
@@ -186,6 +188,14 @@
   <div class="doc-bar"><span class="doc-tag" id="doc-title">Document</span><button type="button" class="doc-x" id="doc-x" aria-label="Close and go back to the studio">Close &times;</button></div>
   <div class="doc-body" id="doc-body"></div>
 </dialog>
+
+<dialog class="reader" id="reader" aria-labelledby="reader-title">
+  <div class="reader-bar"><span class="reader-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="reader-title" id="reader-title">PULSYNC · the full write-up</span><button type="button" class="doc-x reader-x" id="reader-x" aria-label="Close the write-up and go back to the studio">Close &times;</button></div>
+  <nav class="reader-nav" aria-label="Sections"><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#build">Build</a><a href="#team">Team</a></nav>
+  <div class="reader-body" id="reader-body"></div>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="pencil"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/></filter></svg>
 
 <footer class="foot">
   <a class="btn btn--ghost" href="../year2/">&larr; Back to Year 2</a>

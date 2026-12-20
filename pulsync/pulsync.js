@@ -73,11 +73,16 @@
   // Documents: a paper in the studio (or a button in the bar) lifts that section into a dialog.
   // The section itself moves in and back out, so its scripts (the wiring viewer) keep working.
   const DOC = { intro: '#intro', howto: '#howto', system: '#system', wiring: '#wiring-sec', build: '#build', team: '#team' };
+  const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', build: '#9aa3b2', team: '#8b867a' };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dlg = $('#doc'), body = $('#doc-body'), tag = $('#doc-title');
-  let held = null, mark = null;
-  function restore() { if (held) { mark.replaceWith(held); held = null; } }
-  // A paper clicked in the studio sends its four corners on screen: the dialog starts there, warped onto
-  // the paper (same perspective), and lifts to the front with the real section already on it.
+  const rdr = $('#reader'), rbody = $('#reader-body');
+  // sections move into a dialog while it is open and back to their place after, so their scripts keep working
+  let moved = [];
+  function take(secs, into) { restore(); moved = secs.map(sec => { const m = document.createComment('sec'); sec.before(m); into.appendChild(sec); sec.querySelectorAll('.reveal').forEach(e => e.classList.add('in')); return [m, sec]; }); }
+  function restore() { moved.forEach(([m, sec]) => m.replaceWith(sec)); moved = []; }
+  // A paper (or the laptop screen) in the studio sends its four corners on screen: the dialog starts there,
+  // warped onto it in the same perspective, and lifts to the front with the real text already on it.
   function rectToQuad(W, H, q) {
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
     const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
@@ -86,73 +91,83 @@
     const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
     return `matrix3d(${a / W},${d / W},0,${g / W},${b / H},${e / H},0,${h / H},0,0,1,0,${x0},${y0},0,1)`;
   }
-  let fromQuad = null, flying = 0;
-  function flyDoc(from, to, ms, done) {
-    const r = dlg.getBoundingClientRect(), W = dlg.offsetWidth, H = dlg.offsetHeight, t0 = performance.now(), id = ++flying;
+  let flying = 0;
+  function fly(el, from, to, ms, done) {
+    const r = el.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight, t0 = performance.now(), id = ++flying;
     const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     let fin = false; const finish = () => { if (fin || id !== flying) return; fin = true; done?.(); };
-    setTimeout(() => { if (!fin && id === flying) { dlg.style.transform = rectToQuad(W, H, to.map(([x, y]) => [x - r.left, y - r.top])); finish(); } }, ms + 250); // if frames stall (hidden tab)
+    setTimeout(() => { if (!fin && id === flying) { el.style.transform = rectToQuad(W, H, to.map(([x, y]) => [x - r.left, y - r.top])); finish(); } }, ms + 250); // if frames stall (hidden tab)
     const step = now => {
       if (id !== flying || fin) return;
       const k = Math.min(1, (now - t0) / ms), e = ease(k), lift = Math.sin(k * Math.PI) * 0.06;
-      const q = from.map((p, i) => { const c = to[i]; return [p[0] + (c[0] - p[0]) * e - r.left, p[1] + (c[1] - p[1]) * e - r.top - lift * H * 0.3]; });
-      dlg.style.transform = rectToQuad(W, H, q);
+      el.style.transform = rectToQuad(W, H, from.map((p, i) => { const c = to[i]; return [p[0] + (c[0] - p[0]) * e - r.left, p[1] + (c[1] - p[1]) * e - r.top - lift * H * 0.3]; }));
       if (k < 1) requestAnimationFrame(step); else finish();
     };
     step(t0);
   }
-  const rectQuad = () => { const r = dlg.getBoundingClientRect(); return [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]]; };
+  const rectQuad = el => { const r = el.getBoundingClientRect(); return [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]]; };
+  const quadIn = q => { if (!q) return null; const fr = frame.getBoundingClientRect(); return q.map(([x, y]) => [x + fr.left, y + fr.top]); };
+  function show(el, from) {
+    el.classList.remove('out'); el.fromQuad = null;
+    if (from && !calm.matches) {
+      el.fromQuad = from; el.classList.add('fly'); el.style.transformOrigin = '0 0';
+      el.showModal(); const to = rectQuad(el); el.style.transform = 'none';
+      fly(el, from, to, 700, () => { el.style.transform = ''; el.style.transformOrigin = ''; });
+    } else el.showModal();
+  }
+  function hide(el) {
+    if (!el.open || el.classList.contains('out')) return;
+    if (calm.matches) return el.close();
+    if (el.fromQuad) { el.classList.add('out', 'fly', 'back'); el.style.transformOrigin = '0 0'; fly(el, rectQuad(el), el.fromQuad, 520, () => el.close()); return; }
+    el.classList.add('out'); setTimeout(() => { el.classList.remove('out'); el.close(); }, 320);
+  }
   function openDoc(id, quad) {
     const sec = document.querySelector(DOC[id]); if (!sec) return;
-    if (dlg.open) dlg.close();
-    restore();
-    mark = document.createComment('doc'); sec.before(mark); body.appendChild(sec); held = sec;
-    sec.querySelectorAll('.reveal').forEach(e => e.classList.add('in'));
+    [dlg, rdr].forEach(d => { if (d.open) d.close(); });
+    take([sec], body); body.scrollTop = 0;
     tag.textContent = 'PULSYNC · ' + sec.querySelector('h2').textContent;
     dlg.style.setProperty('--doc-c', DOC_C[id] || '#e5484d');
-    dlg.classList.remove('out');
-    fromQuad = null;
-    if (quad && !calm.matches) {
-      const fr = frame.getBoundingClientRect();
-      fromQuad = quad.map(([x, y]) => [x + fr.left, y + fr.top]);
-      dlg.classList.add('fly'); dlg.style.transformOrigin = '0 0';
-      dlg.showModal(); body.scrollTop = 0;
-      const to = rectQuad();
-      dlg.style.transform = 'none';
-      flyDoc(fromQuad, to, 700, () => { dlg.style.transform = ''; dlg.style.transformOrigin = ''; });
-    } else { dlg.showModal(); body.scrollTop = 0; }
+    show(dlg, quadIn(quad));
   }
-  const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', build: '#9aa3b2', team: '#8b867a' };
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  function closeDoc() {
-    if (!dlg.open || dlg.classList.contains('out')) return;
-    if (calm.matches) return dlg.close();
-    if (fromQuad) {
-      dlg.classList.add('out', 'fly', 'back'); dlg.style.transformOrigin = '0 0';
-      flyDoc(rectQuad(), fromQuad, 520, () => { dlg.close(); });
-      return;
-    }
-    dlg.classList.add('out');
-    setTimeout(() => { dlg.classList.remove('out'); dlg.close(); }, 320);
+  // the full write-up, as it would read on the laptop
+  function openReader(quad, at) {
+    [dlg, rdr].forEach(d => { if (d.open) d.close(); });
+    take([...document.querySelectorAll('main>section:not(.studio)')], rbody);
+    show(rdr, quadIn(quad));
+    const t = at && rbody.querySelector(at); rbody.style.scrollBehavior = 'auto'; rbody.scrollTop = t ? t.offsetTop - 8 : 0; rbody.style.scrollBehavior = '';
   }
-  dlg.addEventListener('cancel', e => { e.preventDefault(); closeDoc(); });
-  dlg.addEventListener('close', () => {
-    if (dlg.open) return; flying++; restore();
-    dlg.classList.remove('out', 'fly', 'back'); dlg.style.transform = ''; dlg.style.transformOrigin = ''; fromQuad = null;
-    if (booted) try { frame.contentWindow.postMessage({ pulsyncRoom: 'docClosed' }, location.origin); frame.contentWindow.focus(); } catch (e) {}
-  });
-  $('#doc-x').addEventListener('click', closeDoc);
-  dlg.addEventListener('click', e => { if (e.target === dlg) closeDoc(); });
+  for (const d of [dlg, rdr]) {
+    d.addEventListener('cancel', e => { e.preventDefault(); hide(d); });
+    d.addEventListener('click', e => { if (e.target === d) hide(d); });
+    d.addEventListener('close', () => {
+      if (d.open) return; flying++; restore();
+      d.classList.remove('out', 'fly', 'back'); d.style.transform = ''; d.style.transformOrigin = ''; d.fromQuad = null;
+      if (booted) try { frame.contentWindow.postMessage({ pulsyncRoom: 'docClosed' }, location.origin); frame.contentWindow.focus(); } catch (e) {}
+    });
+  }
+  $('#doc-x').addEventListener('click', () => hide(dlg));
+  $('#reader-x').addEventListener('click', () => hide(rdr));
+  rdr.querySelectorAll('.reader-nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = rbody.querySelector(a.getAttribute('href')); if (t) rbody.scrollTo({ top: t.offsetTop - 8, behavior: calm.matches ? 'auto' : 'smooth' }); }));
+  $('#read-btn')?.addEventListener('click', () => openReader());
   document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.doc)));
+  // in the studio the page does not scroll: the header's section links open the write-up at that section
+  document.querySelectorAll('.top-nav a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    if (!root.classList.contains('room')) return;
+    e.preventDefault();
+    const h = a.getAttribute('href');
+    if (h === '#studio') { [dlg, rdr].forEach(hide); return; }
+    openReader(null, h);
+  }));
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data) return;
     if (DOC[e.data.pulsyncDoc]) openDoc(e.data.pulsyncDoc, e.data.quad);
+    if (e.data.pulsyncRead) openReader(e.data.quad);
     if (e.data.pulsyncRoom === 'ready') { arrived(); if (embedded) up({ pulsyncEmbed: 'ready' }); }
     if (e.data.pulsyncRoom === 'exit') exitTo(e.data.snap);
     if (embedded && e.source === parent) {
       const m = e.data.pulsyncEmbed;
       if (m === 'enter') { leaving = false; scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'enter' }, location.origin); frame.contentWindow.focus(); } catch (err) {} }
-      if (m === 'reset') { leaving = false; if (dlg.open) dlg.close(); scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'reset' }, location.origin); } catch (err) {} }
+      if (m === 'reset') { leaving = false; [dlg, rdr].forEach(d => { if (d.open) d.close(); }); scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'reset' }, location.origin); } catch (err) {} }
     }
   });
 
