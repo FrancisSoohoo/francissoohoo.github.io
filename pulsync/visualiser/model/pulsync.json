@@ -1,0 +1,3047 @@
+{
+"note": "PULSYNC assembled, from render 17 Dec/PULSYNC render.blend; units mm, visualiser frame; ex = exploded offset from PULSYNC product.blend",
+"materials": [
+{
+"name": "PCB / breadboard",
+"linear": [
+0.6921,
+0.6921,
+0.6383
+],
+"srgb": [
+0.85,
+0.85,
+0.82
+],
+"rough": 0.6,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Black PLA",
+"linear": [
+0.0049,
+0.0049,
+0.0054
+],
+"srgb": [
+0.06,
+0.06,
+0.065
+],
+"rough": 0.4,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Black paint (lid, walls)",
+"linear": [
+0.006,
+0.006,
+0.0066
+],
+"srgb": [
+0.07,
+0.07,
+0.075
+],
+"rough": 0.55,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "White PLA",
+"linear": [
+0.8481,
+0.8481,
+0.7874
+],
+"srgb": [
+0.93,
+0.93,
+0.9
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Burgundy cloth (haptic top)",
+"linear": [
+0.0397,
+0.0009,
+0.0031
+],
+"srgb": [
+0.22,
+0.012,
+0.04
+],
+"rough": 0.78,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Plywood base",
+"linear": [
+0.6038,
+0.3931,
+0.1873
+],
+"srgb": [
+0.8,
+0.66,
+0.47
+],
+"rough": 0.6,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Raw MDF / board",
+"linear": [
+0.3424,
+0.196,
+0.0946
+],
+"srgb": [
+0.62,
+0.48,
+0.34
+],
+"rough": 0.75,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "PLA green",
+"linear": [
+0.0452,
+0.4287,
+0.0704
+],
+"srgb": [
+0.2353,
+0.6863,
+0.2941
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Steel",
+"linear": [
+0.6,
+0.6,
+0.6
+],
+"srgb": [
+0.7977,
+0.7977,
+0.7977
+],
+"rough": 0.3,
+"metal": 1.0,
+"glass": false
+},
+{
+"name": "PLA pla blue",
+"linear": [
+0.0097,
+0.1559,
+0.6445
+],
+"srgb": [
+0.098,
+0.4314,
+0.8235
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "TT motor yellow",
+"linear": [
+0.9551,
+0.6038,
+0.01
+],
+"srgb": [
+0.98,
+0.8,
+0.1
+],
+"rough": 0.45,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "Clear acrylic tube",
+"linear": [
+1.0,
+1.0,
+1.0
+],
+"srgb": [
+1.0,
+1.0,
+1.0
+],
+"rough": 0.02,
+"metal": 0.0,
+"glass": true
+},
+{
+"name": "PLA blue",
+"linear": [
+0.007,
+0.2623,
+0.6795
+],
+"srgb": [
+0.0784,
+0.549,
+0.8431
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "PLA magenta",
+"linear": [
+0.6724,
+0.0262,
+0.2623
+],
+"srgb": [
+0.8392,
+0.1765,
+0.549
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+},
+{
+"name": "PLA yellow",
+"linear": [
+0.956,
+0.6105,
+0.0
+],
+"srgb": [
+0.9804,
+0.8039,
+0.0
+],
+"rough": 0.38,
+"metal": 0.0,
+"glass": false
+}
+],
+"objects": [
+{
+"name": "Breadboard half-size left (82.5x54.6x8.5 | Breadboard half",
+"mat": 0,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 0,
+"ioff": 360,
+"i32": false
+},
+{
+"name": "Breadboard half-size right (82.5x54.6x8. | Breadboard half",
+"mat": 0,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 432,
+"ioff": 792,
+"i32": false
+},
+{
+"name": "Corner bracket 30 (M3) - base corners:1 | Corner bracket",
+"mat": 1,
+"n": 830,
+"tri": 872,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 864,
+"ioff": 13316,
+"i32": false
+},
+{
+"name": "Corner bracket 30 (M3) - base corners:2 | Corner bracket",
+"mat": 1,
+"n": 830,
+"tri": 872,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 18548,
+"ioff": 31000,
+"i32": false
+},
+{
+"name": "Corner bracket 30 (M3) - base corners:3 | Corner bracket",
+"mat": 1,
+"n": 830,
+"tri": 872,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 36232,
+"ioff": 48684,
+"i32": false
+},
+{
+"name": "Corner bracket 30 (M3) - base corners:4 | Corner bracket",
+"mat": 1,
+"n": 830,
+"tri": 872,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 53916,
+"ioff": 66368,
+"i32": false
+},
+{
+"name": "Corner filler (finger joints)",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 71600,
+"ioff": 71960,
+"i32": false
+},
+{
+"name": "Corner filler (finger joints).001",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 72032,
+"ioff": 72392,
+"i32": false
+},
+{
+"name": "Corner filler (finger joints).002",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 72464,
+"ioff": 72824,
+"i32": false
+},
+{
+"name": "Corner filler (finger joints).003",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 72896,
+"ioff": 73256,
+"i32": false
+},
+{
+"name": "Front wall A 6 - removable door, notch 7 | Front wall A 6 (door)",
+"mat": 2,
+"n": 48,
+"tri": 28,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 73328,
+"ioff": 74048,
+"i32": false
+},
+{
+"name": "Haptic module (printed: box, pad v2 with | haptic box",
+"mat": 3,
+"n": 1784,
+"tri": 1632,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 74216,
+"ioff": 100976,
+"i32": false
+},
+{
+"name": "Haptic module (printed: box, pad v2 with | haptic pad v2",
+"mat": 4,
+"n": 2056,
+"tri": 2156,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 110768,
+"ioff": 141608,
+"i32": false
+},
+{
+"name": "Haptic module (printed: box, pad v2 with | speaker clamp ring",
+"mat": 3,
+"n": 1768,
+"tri": 1768,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 154544,
+"ioff": 181064,
+"i32": false
+},
+{
+"name": "Haptic top cloth (burgundy)",
+"mat": 4,
+"n": 296,
+"tri": 588,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 191672,
+"ioff": 196112,
+"i32": false
+},
+{
+"name": "Joystick cap",
+"mat": 1,
+"n": 1106,
+"tri": 2208,
+"ex": [
+0.0,
+400.0,
+-0.0
+],
+"off": 199640,
+"ioff": 216232,
+"i32": false
+},
+{
+"name": "Joystick dome",
+"mat": 1,
+"n": 4448,
+"tri": 2208,
+"ex": [
+0.0,
+400.0,
+-0.0
+],
+"off": 229480,
+"ioff": 296200,
+"i32": false
+},
+{
+"name": "Joystick pod (printed, JOB 4; J1-J3 stil | joystick pod",
+"mat": 1,
+"n": 3392,
+"tri": 3372,
+"ex": [
+0.0,
+400.0,
+-0.0
+],
+"off": 309448,
+"ioff": 360328,
+"i32": false
+},
+{
+"name": "Joystick stick",
+"mat": 1,
+"n": 192,
+"tri": 124,
+"ex": [
+0.0,
+400.0,
+-0.0
+],
+"off": 380560,
+"ioff": 383440,
+"i32": false
+},
+{
+"name": "L0 base 8.5:1 | L0 base 8.5",
+"mat": 5,
+"n": 1848,
+"tri": 1912,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 384184,
+"ioff": 411904,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (128,117)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 423376,
+"ioff": 426196,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (18,64)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 427276,
+"ioff": 430096,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (201,117)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 431176,
+"ioff": 433996,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (280,117)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 435076,
+"ioff": 437896,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (320,18)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 438976,
+"ioff": 441796,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (384,117)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 442876,
+"ioff": 445696,
+"i32": false
+},
+{
+"name": "L1 pillar risers x7 - 22x22 board F 6 of | riser at (384,64)",
+"mat": 6,
+"n": 188,
+"tri": 180,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 446776,
+"ioff": 449596,
+"i32": false
+},
+{
+"name": "L1 shelf - board D 6.5, one piece 386.5x | L1 shelf board D 6.5",
+"mat": 6,
+"n": 792,
+"tri": 812,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 450676,
+"ioff": 462556,
+"i32": false
+},
+{
+"name": "L1 shelf pillars x7 (printed; positions  | L1 shelf pillars x7 on risers",
+"mat": 1,
+"n": 5040,
+"tri": 4840,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 467428,
+"ioff": 543028,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Ball cup",
+"mat": 3,
+"n": 828,
+"tri": 820,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 572068,
+"ioff": 584488,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Guide rod",
+"mat": 7,
+"n": 371,
+"tri": 486,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 589408,
+"ioff": 594976,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Limit switch, big lever (simpl",
+"mat": 1,
+"n": 526,
+"tri": 536,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 597892,
+"ioff": 605784,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M3 nut x2",
+"mat": 3,
+"n": 140,
+"tri": 128,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 609000,
+"ioff": 611100,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M3 nut x2 (1)",
+"mat": 3,
+"n": 140,
+"tri": 128,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 611868,
+"ioff": 613968,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M3x16 bolt x2",
+"mat": 3,
+"n": 270,
+"tri": 292,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 614736,
+"ioff": 618788,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M3x16 bolt x2 (1)",
+"mat": 3,
+"n": 270,
+"tri": 292,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 620540,
+"ioff": 624592,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4 nut x4",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 626344,
+"ioff": 628684,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4 nut x4 (1)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 629548,
+"ioff": 631888,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4 nut x4 (2)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 632752,
+"ioff": 635092,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4 nut x4 (3)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 635956,
+"ioff": 638296,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4x25 button head (lid) x4",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 639160,
+"ioff": 644320,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4x25 button head (lid) x4 (1)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 646720,
+"ioff": 651880,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4x25 button head (lid) x4 (2)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 654280,
+"ioff": 659440,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | M4x25 button head (lid) x4 (3)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 661840,
+"ioff": 667000,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Motor box",
+"mat": 9,
+"n": 3254,
+"tri": 3260,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 669400,
+"ioff": 718212,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Motor box lid",
+"mat": 7,
+"n": 844,
+"tri": 816,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 737772,
+"ioff": 750432,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Pinion m1 22T (4 teeth)",
+"mat": 7,
+"n": 960,
+"tri": 904,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 755328,
+"ioff": 769728,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Plunger rack m1",
+"mat": 7,
+"n": 608,
+"tri": 608,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 775152,
+"ioff": 784272,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | Spring 8x50 (bought)",
+"mat": 8,
+"n": 2094,
+"tri": 2500,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 787920,
+"ioff": 819332,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought)",
+"mat": 10,
+"n": 804,
+"tri": 748,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 834332,
+"ioff": 846392,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (1)",
+"mat": 10,
+"n": 69,
+"tri": 67,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 850880,
+"ioff": 851916,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (10)",
+"mat": 10,
+"n": 18,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 852320,
+"ioff": 852592,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (11)",
+"mat": 10,
+"n": 26,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 852664,
+"ioff": 853056,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (12)",
+"mat": 10,
+"n": 30,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 853152,
+"ioff": 853604,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (13)",
+"mat": 10,
+"n": 58,
+"tri": 52,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 853700,
+"ioff": 854572,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (2)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 854884,
+"ioff": 857584,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (3)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 858640,
+"ioff": 861340,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (4)",
+"mat": 10,
+"n": 96,
+"tri": 92,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 862396,
+"ioff": 863836,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (5)",
+"mat": 10,
+"n": 749,
+"tri": 1106,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 864388,
+"ioff": 875624,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (6)",
+"mat": 10,
+"n": 160,
+"tri": 148,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 882260,
+"ioff": 884660,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (7)",
+"mat": 10,
+"n": 404,
+"tri": 484,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 885548,
+"ioff": 891608,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (8)",
+"mat": 10,
+"n": 1364,
+"tri": 1512,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 894512,
+"ioff": 914972,
+"i32": false
+},
+{
+"name": "Launcher Bass (big switch):1 | TT motor (bought) (9)",
+"mat": 10,
+"n": 308,
+"tri": 316,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 924044,
+"ioff": 928664,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Ball cup",
+"mat": 3,
+"n": 828,
+"tri": 820,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 930560,
+"ioff": 942980,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Guide rod",
+"mat": 3,
+"n": 371,
+"tri": 486,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 947900,
+"ioff": 953468,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Limit switch, big lever (simpl",
+"mat": 1,
+"n": 526,
+"tri": 536,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 956384,
+"ioff": 964276,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M3 nut x2",
+"mat": 3,
+"n": 140,
+"tri": 128,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 967492,
+"ioff": 969592,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M3 nut x2 (1)",
+"mat": 3,
+"n": 140,
+"tri": 128,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 970360,
+"ioff": 972460,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M3x16 bolt x2",
+"mat": 3,
+"n": 270,
+"tri": 292,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 973228,
+"ioff": 977280,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M3x16 bolt x2 (1)",
+"mat": 3,
+"n": 270,
+"tri": 292,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 979032,
+"ioff": 983084,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4 nut x4",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 984836,
+"ioff": 987176,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4 nut x4 (1)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 988040,
+"ioff": 990380,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4 nut x4 (2)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 991244,
+"ioff": 993584,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4 nut x4 (3)",
+"mat": 8,
+"n": 156,
+"tri": 144,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 994448,
+"ioff": 996788,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4x25 button head (lid) x4",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 997652,
+"ioff": 1002812,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4x25 button head (lid) x4 (1)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1005212,
+"ioff": 1010372,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4x25 button head (lid) x4 (2)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1012772,
+"ioff": 1017932,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | M4x25 button head (lid) x4 (3)",
+"mat": 8,
+"n": 344,
+"tri": 400,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1020332,
+"ioff": 1025492,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Motor box",
+"mat": 3,
+"n": 3254,
+"tri": 3260,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1027892,
+"ioff": 1076704,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Motor box lid",
+"mat": 3,
+"n": 844,
+"tri": 816,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1096264,
+"ioff": 1108924,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Pinion m1 22T (4 teeth)",
+"mat": 3,
+"n": 960,
+"tri": 904,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1113820,
+"ioff": 1128220,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Plunger rack m1",
+"mat": 3,
+"n": 608,
+"tri": 608,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1133644,
+"ioff": 1142764,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | Spring 8x50 (bought)",
+"mat": 8,
+"n": 2131,
+"tri": 2500,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1146412,
+"ioff": 1178380,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought)",
+"mat": 10,
+"n": 804,
+"tri": 748,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1193380,
+"ioff": 1205440,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (1)",
+"mat": 10,
+"n": 69,
+"tri": 67,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1209928,
+"ioff": 1210964,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (10)",
+"mat": 10,
+"n": 18,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1211368,
+"ioff": 1211640,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (11)",
+"mat": 10,
+"n": 26,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1211712,
+"ioff": 1212104,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (12)",
+"mat": 10,
+"n": 30,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1212200,
+"ioff": 1212652,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (13)",
+"mat": 10,
+"n": 58,
+"tri": 52,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1212748,
+"ioff": 1213620,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (2)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1213932,
+"ioff": 1216632,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (3)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1217688,
+"ioff": 1220388,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (4)",
+"mat": 10,
+"n": 96,
+"tri": 92,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1221444,
+"ioff": 1222884,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (5)",
+"mat": 10,
+"n": 749,
+"tri": 1106,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1223436,
+"ioff": 1234672,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (6)",
+"mat": 10,
+"n": 160,
+"tri": 148,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1241308,
+"ioff": 1243708,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (7)",
+"mat": 10,
+"n": 404,
+"tri": 484,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1244596,
+"ioff": 1250656,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (8)",
+"mat": 10,
+"n": 1364,
+"tri": 1512,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1253560,
+"ioff": 1274020,
+"i32": false
+},
+{
+"name": "Launcher Hi-hat (big switch):1 | TT motor (bought) (9)",
+"mat": 10,
+"n": 308,
+"tri": 316,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1283092,
+"ioff": 1287712,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Ball cup",
+"mat": 3,
+"n": 804,
+"tri": 796,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1289608,
+"ioff": 1301668,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Guide rod",
+"mat": 7,
+"n": 360,
+"tri": 468,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1306444,
+"ioff": 1311844,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Limit switch, small roller (si",
+"mat": 1,
+"n": 711,
+"tri": 656,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1314652,
+"ioff": 1325320,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M2 nut x2",
+"mat": 8,
+"n": 132,
+"tri": 120,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1329256,
+"ioff": 1331236,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M2 nut x2 (1)",
+"mat": 8,
+"n": 132,
+"tri": 120,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1331956,
+"ioff": 1333936,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M2x16 bolt x2",
+"mat": 8,
+"n": 256,
+"tri": 300,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1334656,
+"ioff": 1338496,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M2x16 bolt x2 (1)",
+"mat": 8,
+"n": 256,
+"tri": 300,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1340296,
+"ioff": 1344136,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4 nut x4",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1345936,
+"ioff": 1348216,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4 nut x4 (1)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1349056,
+"ioff": 1351336,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4 nut x4 (2)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1352176,
+"ioff": 1354456,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4 nut x4 (3)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1355296,
+"ioff": 1357576,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4x25 button head (lid) x4",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1358416,
+"ioff": 1363428,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4x25 button head (lid) x4 (1)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1365756,
+"ioff": 1370768,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4x25 button head (lid) x4 (2)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1373096,
+"ioff": 1378108,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | M4x25 button head (lid) x4 (3)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1380436,
+"ioff": 1385448,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Motor box",
+"mat": 9,
+"n": 3160,
+"tri": 3156,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1387776,
+"ioff": 1435176,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Motor box lid",
+"mat": 7,
+"n": 812,
+"tri": 784,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1454112,
+"ioff": 1466292,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Pinion m1 22T (4 teeth)",
+"mat": 7,
+"n": 960,
+"tri": 904,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1470996,
+"ioff": 1485396,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Plunger rack m1",
+"mat": 7,
+"n": 612,
+"tri": 604,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1490820,
+"ioff": 1500000,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | Spring 8x50 (bought)",
+"mat": 8,
+"n": 2168,
+"tri": 2500,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1503624,
+"ioff": 1536144,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought)",
+"mat": 10,
+"n": 791,
+"tri": 734,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1551144,
+"ioff": 1563012,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (1)",
+"mat": 10,
+"n": 68,
+"tri": 66,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1567416,
+"ioff": 1568436,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (10)",
+"mat": 10,
+"n": 18,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1568832,
+"ioff": 1569104,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (11)",
+"mat": 10,
+"n": 26,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1569176,
+"ioff": 1569568,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (12)",
+"mat": 10,
+"n": 30,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1569664,
+"ioff": 1570116,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (13)",
+"mat": 10,
+"n": 58,
+"tri": 52,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1570212,
+"ioff": 1571084,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (2)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1571396,
+"ioff": 1574096,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (3)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1575152,
+"ioff": 1577852,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (4)",
+"mat": 10,
+"n": 96,
+"tri": 92,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1578908,
+"ioff": 1580348,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (5)",
+"mat": 10,
+"n": 731,
+"tri": 1074,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1580900,
+"ioff": 1591868,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (6)",
+"mat": 10,
+"n": 160,
+"tri": 148,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1598312,
+"ioff": 1600712,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (7)",
+"mat": 10,
+"n": 398,
+"tri": 476,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1601600,
+"ioff": 1607572,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (8)",
+"mat": 10,
+"n": 1335,
+"tri": 1472,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1610428,
+"ioff": 1630456,
+"i32": false
+},
+{
+"name": "Launcher Kick (small switch):1 | TT motor (bought) (9)",
+"mat": 10,
+"n": 304,
+"tri": 312,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1639288,
+"ioff": 1643848,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Ball cup",
+"mat": 3,
+"n": 804,
+"tri": 796,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1645720,
+"ioff": 1657780,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Guide rod",
+"mat": 3,
+"n": 360,
+"tri": 468,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1662556,
+"ioff": 1667956,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Limit switch, small roller (si",
+"mat": 1,
+"n": 711,
+"tri": 656,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1670764,
+"ioff": 1681432,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M2 nut x2",
+"mat": 8,
+"n": 132,
+"tri": 120,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1685368,
+"ioff": 1687348,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M2 nut x2 (1)",
+"mat": 8,
+"n": 132,
+"tri": 120,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1688068,
+"ioff": 1690048,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M2x16 bolt x2",
+"mat": 8,
+"n": 256,
+"tri": 300,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1690768,
+"ioff": 1694608,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M2x16 bolt x2 (1)",
+"mat": 8,
+"n": 256,
+"tri": 300,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1696408,
+"ioff": 1700248,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4 nut x4",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1702048,
+"ioff": 1704328,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4 nut x4 (1)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1705168,
+"ioff": 1707448,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4 nut x4 (2)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1708288,
+"ioff": 1710568,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4 nut x4 (3)",
+"mat": 8,
+"n": 152,
+"tri": 140,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1711408,
+"ioff": 1713688,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4x25 button head (lid) x4",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1714528,
+"ioff": 1719540,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4x25 button head (lid) x4 (1)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1721868,
+"ioff": 1726880,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4x25 button head (lid) x4 (2)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1729208,
+"ioff": 1734220,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | M4x25 button head (lid) x4 (3)",
+"mat": 8,
+"n": 334,
+"tri": 388,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1736548,
+"ioff": 1741560,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Motor box",
+"mat": 3,
+"n": 3160,
+"tri": 3156,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1743888,
+"ioff": 1791288,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Motor box lid",
+"mat": 3,
+"n": 812,
+"tri": 784,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1810224,
+"ioff": 1822404,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Pinion m1 22T (4 teeth)",
+"mat": 3,
+"n": 960,
+"tri": 904,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1827108,
+"ioff": 1841508,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Plunger rack m1",
+"mat": 3,
+"n": 612,
+"tri": 604,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1846932,
+"ioff": 1856112,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | Spring 8x50 (bought)",
+"mat": 8,
+"n": 2139,
+"tri": 2500,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1859736,
+"ioff": 1891824,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought)",
+"mat": 10,
+"n": 791,
+"tri": 734,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1906824,
+"ioff": 1918692,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (1)",
+"mat": 10,
+"n": 68,
+"tri": 66,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1923096,
+"ioff": 1924116,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (10)",
+"mat": 10,
+"n": 18,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1924512,
+"ioff": 1924784,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (11)",
+"mat": 10,
+"n": 26,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1924856,
+"ioff": 1925248,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (12)",
+"mat": 10,
+"n": 30,
+"tri": 16,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1925344,
+"ioff": 1925796,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (13)",
+"mat": 10,
+"n": 58,
+"tri": 52,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1925892,
+"ioff": 1926764,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (2)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1927076,
+"ioff": 1929776,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (3)",
+"mat": 10,
+"n": 180,
+"tri": 176,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1930832,
+"ioff": 1933532,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (4)",
+"mat": 10,
+"n": 96,
+"tri": 92,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1934588,
+"ioff": 1936028,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (5)",
+"mat": 10,
+"n": 731,
+"tri": 1074,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1936580,
+"ioff": 1947548,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (6)",
+"mat": 10,
+"n": 160,
+"tri": 148,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1953992,
+"ioff": 1956392,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (7)",
+"mat": 10,
+"n": 398,
+"tri": 476,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1957280,
+"ioff": 1963252,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (8)",
+"mat": 10,
+"n": 1335,
+"tri": 1472,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1966108,
+"ioff": 1986136,
+"i32": false
+},
+{
+"name": "Launcher Snare (small switch):1 | TT motor (bought) (9)",
+"mat": 10,
+"n": 304,
+"tri": 312,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 1994968,
+"ioff": 1999528,
+"i32": false
+},
+{
+"name": "Left wall B 6 (as cut):1 | Left wall B 6",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 2001400,
+"ioff": 2001760,
+"i32": false
+},
+{
+"name": "Lid v2 - board F 6 MDF (tube + joystick  | Lid v2",
+"mat": 2,
+"n": 2488,
+"tri": 2564,
+"ex": [
+0.0,
+400.0,
+-0.0
+],
+"off": 2001832,
+"ioff": 2039152,
+"i32": false
+},
+{
+"name": "Pillar A left wall Y138 (printed, JOB 3; | pillar A left wall Y138",
+"mat": 1,
+"n": 778,
+"tri": 740,
+"ex": [
+0.0,
+310.0,
+-0.0
+],
+"off": 2054536,
+"ioff": 2066208,
+"i32": false
+},
+{
+"name": "Pillar A left wall Y160 (printed, JOB 3; | pillar A left wall Y160",
+"mat": 1,
+"n": 778,
+"tri": 740,
+"ex": [
+0.0,
+310.0,
+-0.0
+],
+"off": 2070648,
+"ioff": 2082320,
+"i32": false
+},
+{
+"name": "Pillar A right wall Y138 (printed, JOB 3 | pillar A right wall Y138",
+"mat": 1,
+"n": 778,
+"tri": 740,
+"ex": [
+0.0,
+310.0,
+-0.0
+],
+"off": 2086760,
+"ioff": 2098432,
+"i32": false
+},
+{
+"name": "Pillar A right wall Y160 (printed, JOB 3 | pillar A right wall Y160",
+"mat": 1,
+"n": 778,
+"tri": 740,
+"ex": [
+0.0,
+310.0,
+-0.0
+],
+"off": 2102872,
+"ioff": 2114544,
+"i32": false
+},
+{
+"name": "Power board left (envelope approx 62x30, | Power board envelope",
+"mat": 0,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 2118984,
+"ioff": 2119344,
+"i32": false
+},
+{
+"name": "Power board right (envelope approx 62x30 | Power board envelope",
+"mat": 0,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 2119416,
+"ioff": 2119776,
+"i32": false
+},
+{
+"name": "Rear wall C 8.5 (as cut):1 | Rear wall C 8.5",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 2119848,
+"ioff": 2120208,
+"i32": false
+},
+{
+"name": "Right wall F 6 (as cut):1 | Right wall F 6",
+"mat": 2,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+0.0,
+-0.0
+],
+"off": 2120280,
+"ioff": 2120640,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Shim 2 mm (printed) rear left ",
+"mat": 8,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2120712,
+"ioff": 2121072,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Shim 2 mm (printed) rear right",
+"mat": 8,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2121144,
+"ioff": 2121504,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid body front (20 mm pin",
+"mat": 8,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2121576,
+"ioff": 2121936,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid body rear left (18 mm",
+"mat": 8,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2122008,
+"ioff": 2122368,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid body rear right (18 m",
+"mat": 8,
+"n": 24,
+"tri": 12,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2122440,
+"ioff": 2122800,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid pin front (20 mm pin,",
+"mat": 8,
+"n": 502,
+"tri": 592,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2122872,
+"ioff": 2130404,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid pin rear left (18 mm ",
+"mat": 8,
+"n": 502,
+"tri": 592,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2133956,
+"ioff": 2141488,
+"i32": false
+},
+{
+"name": "Solenoids x3 JF-0530B (bought) + 2 mm sh | Solenoid pin rear right (18 mm",
+"mat": 8,
+"n": 502,
+"tri": 592,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2145040,
+"ioff": 2152572,
+"i32": false
+},
+{
+"name": "Speaker 50 mm (bought, measured 2 Dec):1 | Speaker 50x20",
+"mat": 8,
+"n": 1040,
+"tri": 1036,
+"ex": [
+0.0,
+250.0,
+60.0
+],
+"off": 2156124,
+"ioff": 2171724,
+"i32": false
+},
+{
+"name": "Tube Bass (OD 50.5 ID 44.5, ~130 long ES | Tube Bass",
+"mat": 11,
+"n": 852,
+"tri": 1136,
+"ex": [
+0.0,
+510.0,
+-0.0
+],
+"off": 2177940,
+"ioff": 2190720,
+"i32": false
+},
+{
+"name": "Tube Hi-hat (OD 50.5 ID 44.5, ~130 long  | Tube Hi-hat",
+"mat": 11,
+"n": 852,
+"tri": 1136,
+"ex": [
+0.0,
+510.0,
+-0.0
+],
+"off": 2197536,
+"ioff": 2210316,
+"i32": false
+},
+{
+"name": "Tube Kick (OD 50.5 ID 44.5, ~130 long ES | Tube Kick",
+"mat": 11,
+"n": 852,
+"tri": 1136,
+"ex": [
+0.0,
+510.0,
+-0.0
+],
+"off": 2217132,
+"ioff": 2229912,
+"i32": false
+},
+{
+"name": "Tube Snare (OD 50.5 ID 44.5, ~130 long E | Tube Snare",
+"mat": 11,
+"n": 852,
+"tri": 1136,
+"ex": [
+0.0,
+510.0,
+-0.0
+],
+"off": 2236728,
+"ioff": 2249508,
+"i32": false
+},
+{
+"name": "Tube socket Bass - pocket + collar (prin | collar 3",
+"mat": 1,
+"n": 4689,
+"tri": 4684,
+"ex": [
+0.0,
+455.0,
+-0.0
+],
+"off": 2256324,
+"ioff": 2326660,
+"i32": false
+},
+{
+"name": "Tube socket Bass - pocket + collar (prin | pocket 3",
+"mat": 3,
+"n": 4825,
+"tri": 4832,
+"ex": [
+0.0,
+345.0,
+-0.0
+],
+"off": 2354764,
+"ioff": 2427140,
+"i32": false
+},
+{
+"name": "Tube socket Hi-hat - pocket + collar (pr | collar 4",
+"mat": 1,
+"n": 4689,
+"tri": 4684,
+"ex": [
+0.0,
+455.0,
+-0.0
+],
+"off": 2456132,
+"ioff": 2526468,
+"i32": false
+},
+{
+"name": "Tube socket Hi-hat - pocket + collar (pr | pocket 4",
+"mat": 3,
+"n": 4825,
+"tri": 4832,
+"ex": [
+0.0,
+345.0,
+-0.0
+],
+"off": 2554572,
+"ioff": 2626948,
+"i32": false
+},
+{
+"name": "Tube socket Kick - pocket + collar (prin | collar 1",
+"mat": 1,
+"n": 4689,
+"tri": 4684,
+"ex": [
+0.0,
+455.0,
+-0.0
+],
+"off": 2655940,
+"ioff": 2726276,
+"i32": false
+},
+{
+"name": "Tube socket Kick - pocket + collar (prin | pocket 1",
+"mat": 3,
+"n": 4825,
+"tri": 4832,
+"ex": [
+0.0,
+345.0,
+-0.0
+],
+"off": 2754380,
+"ioff": 2826756,
+"i32": false
+},
+{
+"name": "Tube socket Snare - pocket + collar (pri | collar 2",
+"mat": 1,
+"n": 4689,
+"tri": 4684,
+"ex": [
+0.0,
+455.0,
+-0.0
+],
+"off": 2855748,
+"ioff": 2926084,
+"i32": false
+},
+{
+"name": "Tube socket Snare - pocket + collar (pri | pocket 2",
+"mat": 3,
+"n": 4825,
+"tri": 4832,
+"ex": [
+0.0,
+345.0,
+-0.0
+],
+"off": 2954188,
+"ioff": 3026564,
+"i32": false
+},
+{
+"name": "Tube top cap Bass (printed, tube_cap.py  | Cap Bass",
+"mat": 1,
+"n": 2504,
+"tri": 2556,
+"ex": [
+0.0,
+595.0,
+-0.0
+],
+"off": 3055556,
+"ioff": 3093116,
+"i32": false
+},
+{
+"name": "Tube top cap Hi-hat (printed, tube_cap.p | Cap Hi-hat",
+"mat": 12,
+"n": 2504,
+"tri": 2556,
+"ex": [
+0.0,
+595.0,
+-0.0
+],
+"off": 3108452,
+"ioff": 3146012,
+"i32": false
+},
+{
+"name": "Tube top cap Kick (printed, tube_cap.py  | Cap Kick",
+"mat": 13,
+"n": 2504,
+"tri": 2556,
+"ex": [
+0.0,
+595.0,
+-0.0
+],
+"off": 3161348,
+"ioff": 3198908,
+"i32": false
+},
+{
+"name": "Tube top cap Snare (printed, tube_cap.py | Cap Snare",
+"mat": 14,
+"n": 2504,
+"tri": 2556,
+"ex": [
+0.0,
+595.0,
+-0.0
+],
+"off": 3214244,
+"ioff": 3251804,
+"i32": false
+}
+]
+}

@@ -521,6 +521,7 @@ $('#infoX').onclick=()=>{info.hidden=true;disposeSelection()};
 const ray=new THREE.Raycaster(),pm=new THREE.Vector2();let down=null;
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];controls.autoRotate=false;$('#spinBtn').setAttribute('aria-pressed','false')});
 cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ if(window.__pvPick?.(e))return; /* portfolio studio: the room takes clicks on its own things first */
  const r=cv.getBoundingClientRect();pm.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pm,camera);
  for(const h of ray.intersectObjects(scene.children,true)){const m=h.object.material;if(!m||(m.transparent&&m.opacity<.5)||!h.object.visible)continue;
   let o=h.object;while(o&&!o.userData.part)o=o.parent;if(!o)continue;
@@ -1446,7 +1447,7 @@ function renderNative(link){
 }
 
 
-readTheme();drawGrid();lockBpm();loadAll();loadCad();
+readTheme();drawGrid();lockBpm();loadAll();const cadP=loadCad();
 $('#lblBtn').setAttribute('aria-pressed',S.labels);$('#spinBtn').setAttribute('aria-pressed','false');
 {const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()}
 setShell(S.shell);tween=null;{const [p,t]=viewPos('iso');camera.position.copy(p);controls.target.copy(t)}
@@ -1459,8 +1460,12 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)}};
- const kitS=document.createElement('script');kitS.src='room-kit.js';kitS.onload=()=>{const sc=document.createElement('script');sc.src='studio-room.js';document.body.appendChild(sc)};document.body.appendChild(kitS);
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},
+  explodeT:()=>explodeT,cadReady:cadP,
+  model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
+  snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
+ const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
+ Promise.all([load('room-kit.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

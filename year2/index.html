@@ -16,8 +16,11 @@
 (function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d'))d.classList.remove('has3d')},9000)}})();
 </script>
+<script>/* walking back out of the PULSYNC studio: its last frame covers the page until the corridor draws the same spot */
+try{var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsync-exit-snap');if(ss.getItem('pulsync-exit')==='1'){var d=document.documentElement;d.classList.add('returning');if(snap)d.style.setProperty('--ret-img','url("'+snap+'")');if(!d.classList.contains('has3d')){ss.removeItem('pulsync-exit');d.classList.add('returned')}setTimeout(function(){d.classList.add('returned')},6000)}}catch(e){}</script>
 </head>
 <body>
+<div class="ret-cover" aria-hidden="true"></div>
 <div class="corridor" id="corridor">
   <div class="cor-ui" id="cor-ui" data-view="hall">
     <div class="cor-top">
@@ -39,8 +42,8 @@ if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout
         <button class="cor-btn cor-btn--go" id="cor-enter" type="button">Enter <span aria-hidden="true">&rarr;</span></button>
         <button class="cor-btn cor-btn--ghost" id="cor-back" type="button">Back</button>
       </div>
-      <p class="cor-hint cor-hint--door">Click to walk in · right-click to step back</p>
-    </div>
+          </div>
+    <p class="cor-door-tip" aria-hidden="true">Click to walk in · right-click to step back</p>
     <p class="cor-toast" id="cor-toast" role="status"></p>
   </div>
 </div>

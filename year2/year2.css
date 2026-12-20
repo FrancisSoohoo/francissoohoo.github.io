@@ -111,7 +111,19 @@ a{color:inherit}
 .cor-ui[data-view=entering] .cor-top{opacity:0;transition:opacity .4s}
 .cor-toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);margin:0;padding:.7em 1.1em;background:rgba(8,8,10,.8);border:1px solid #2c2c29;font-size:.95rem;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
 .cor-toast.on{opacity:1;transform:translate(-50%,0)}
-#cor-fade{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in}
-#cor-fade.on{opacity:1}
-@media (hover:none){.cor-hint--door{display:none}}
+@media (hover:none){.cor-door-tip{display:none}}
 @media (max-width:700px){.cor-door{left:12px;right:12px;top:auto;bottom:12px;transform:translateY(20px);max-width:none;padding:20px}.cor-ui[data-view=pulsync] .cor-door{transform:none}.cor-toast{white-space:normal;width:calc(100vw - 32px);text-align:center}}
+
+/* the door's card is gone: its words are on the sign beside the door; the buttons stay for keyboards and show when focused */
+.cor-door{left:clamp(16px,5vw,80px);top:auto;bottom:24px;transform:none!important;padding:0;background:none;border:0;backdrop-filter:none;max-width:none}
+.cor-door>:not(.cor-row){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cor-door .cor-row{opacity:0;transition:opacity .2s}
+.cor-door:has(:focus-visible) .cor-row{opacity:1}
+.cor-door-tip{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);margin:0;color:var(--mute);font-size:.85rem;text-shadow:0 1px 10px #000;pointer-events:none;transition:opacity .6s}
+.cor-ui:not([data-view=pulsync]) .cor-door-tip{opacity:0}
+/* back from the studio */
+.ret-cover{display:none}
+.returning .ret-cover{display:block;position:fixed;inset:0;z-index:200;background:#000 var(--ret-img,none) center/cover no-repeat;pointer-events:none;transition:opacity .9s ease-in-out,visibility 0s .9s}
+.returning.returned .ret-cover{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.returning .ret-cover{transition:none}}
+@media (max-width:700px){.cor-door{left:12px;right:12px;bottom:12px}}

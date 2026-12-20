@@ -28,9 +28,33 @@
   // Arriving from the corridor: the black frame lifts once the studio says it is ready (or after 9 s regardless).
   const arrived = () => root.classList.add('arrived');
   if (root.classList.contains('arriving')) {
+    scrollTo(0, 0);
     if (gl) { bootStudio(); setTimeout(arrived, 9000); }
     else setTimeout(arrived, 200);
   }
+
+  // the header lies clear over the studio and turns solid once you scroll into the write-up
+  const top = $('.top');
+  const overTop = () => top.classList.toggle('over', scrollY < studio.offsetHeight - 60);
+  addEventListener('scroll', overTop, { passive: true }); overTop();
+
+  // Back to Year 2: from the studio you walk back out through the door; the corridor picks up from there
+  const SNAP = 'pulsync-exit-snap';
+  let leaving = false;
+  function exitTo(snap) {
+    if (leaving === 'gone') return; leaving = 'gone';
+    try { sessionStorage.setItem('pulsync-exit', '1'); if (snap) sessionStorage.setItem(SNAP, snap); } catch (e) { try { sessionStorage.removeItem(SNAP); } catch (_) {} }
+    if (snap) { root.style.setProperty('--leave-img', 'url("' + snap + '")'); root.classList.add('leaving'); }
+    location.href = '../year2/';
+  }
+  document.querySelectorAll('a[href="../year2/"]').forEach(a => a.addEventListener('click', e => {
+    if (!booted || !studio.classList.contains('live') || scrollY > studio.offsetHeight / 2 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); if (leaving) return; leaving = true;
+    try { frame.contentWindow.postMessage({ pulsyncRoom: 'leave' }, location.origin); } catch (err) {}
+    setTimeout(() => exitTo(null), 3500); // if the studio does not answer, just go
+  }));
+
+  addEventListener('pageshow', e => { if (e.persisted) { root.classList.remove('leaving'); leaving = false; } });
 
   full.addEventListener('click', () => {
     (studio.requestFullscreen || studio.webkitRequestFullscreen || (() => {})).call(studio);
@@ -50,16 +74,27 @@
     mark = document.createComment('doc'); sec.before(mark); body.appendChild(sec); held = sec;
     sec.querySelectorAll('.reveal').forEach(e => e.classList.add('in'));
     tag.textContent = 'PULSYNC · ' + sec.querySelector('h2').textContent;
-    dlg.showModal(); body.scrollTop = 0;
+    dlg.style.setProperty('--doc-c', DOC_C[id] || '#e5484d');
+    dlg.classList.remove('out'); dlg.showModal(); body.scrollTop = 0;
   }
+  const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', build: '#9aa3b2', team: '#8b867a' };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function closeDoc() {
+    if (!dlg.open || dlg.classList.contains('out')) return;
+    if (calm.matches) return dlg.close();
+    dlg.classList.add('out');
+    setTimeout(() => { dlg.classList.remove('out'); dlg.close(); }, 320);
+  }
+  dlg.addEventListener('cancel', e => { e.preventDefault(); closeDoc(); });
   dlg.addEventListener('close', () => { if (dlg.open) return; restore(); if (booted) try { frame.contentWindow.focus(); } catch (e) {} });
-  $('#doc-x').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  $('#doc-x').addEventListener('click', closeDoc);
+  dlg.addEventListener('click', e => { if (e.target === dlg) closeDoc(); });
   document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.doc)));
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data) return;
     if (DOC[e.data.pulsyncDoc]) openDoc(e.data.pulsyncDoc);
     if (e.data.pulsyncRoom === 'ready') arrived();
+    if (e.data.pulsyncRoom === 'exit') exitTo(e.data.snap);
   });
 
   // Section reveals
