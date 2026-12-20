@@ -984,6 +984,10 @@ addEventListener('keydown',e=>{if(native||e.target.closest?.('#environment,#exch
  if(stOn&&!e.repeat&&e.target.tagName!=='INPUT'){const k='zxcv'.indexOf(e.key.toLowerCase());if(k>=0){e.preventDefault();stHit(4+k);return}}
 const vi=VOICES.findIndex(v=>v.key===e.key);
  if(vi>=0){e.preventDefault();if(!e.repeat)hit(vi);return}
+ /* portfolio: R puts the machine back to how it started, without opening the controls */
+ if((e.key==='r'||e.key==='R')&&!e.repeat&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();const was=playing;pause();absStep=0;setVisStep(-1);
+  if(S.mode==='feel'){feelPaused=0;status('Reset: Feel starts again from the top.')}else{S.pattern=mkPat(PRESETS.starter);drawGrid();used.clear();status('Reset: the starter beat, from step 1.')}
+  if(was)play();window.__pvReset?.(S.mode==='feel'?'Reset · Feel from the top':'Reset · starter beat from step 1');return}
  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;spaceHeld=false;spaceT=setTimeout(()=>{spaceHeld=true;if(S.mode==='create'&&S.cv==='studio'){snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)}else{S.pattern=mkPat(PRESETS.empty);drawGrid();used.clear();status('Pattern cleared.')}},2000);return}
  if(e.key==='f'||e.key==='F'){if(!e.repeat)setPalm(true)}
  if(e.key==='m'||e.key==='M')setMode(S.mode==='create'?'feel':'create');});
@@ -1455,8 +1459,8 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()}};
- const sc=document.createElement('script');sc.src='studio-room.js';document.body.appendChild(sc);
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)}};
+ const kitS=document.createElement('script');kitS.src='room-kit.js';kitS.onload=()=>{const sc=document.createElement('script');sc.src='studio-room.js';document.body.appendChild(sc)};document.body.appendChild(kitS);
 }
 requestAnimationFrame(frame);
 }

@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 
 const host = document.getElementById('corridor');
 const ui = document.getElementById('cor-ui');
@@ -146,69 +147,40 @@ makeDoor({ id: 'elec', side: 'R', z: -9.0, title: 'Electronics 2', locked: true,
 const AJAR = 0.65; // radians, PULSYNC's resting gap
 pul.open = AJAR;
 
-/* ---------- the studio behind PULSYNC's door (what you glimpse through the gap) ---------- */
-const room = new THREE.Group(); scene.add(room);
-const RX0 = -W / 2 - 0.2, RX1 = RX0 - 4.2, RZ0 = PZ + 2.2, RZ1 = PZ - 2.2; // room box
-const mRoom = std(0x15161c, { roughness: 0.9 });
-add(boxG(RX0 - RX1, 0.1, RZ0 - RZ1), std(0x121317, { roughness: 0.5, metalness: 0.2 }), (RX0 + RX1) / 2, -0.05, (RZ0 + RZ1) / 2, room);
-add(boxG(RX0 - RX1 + 0.4, 0.1, RZ0 - RZ1 + 0.4), mRoom, (RX0 + RX1) / 2, H + 0.05, (RZ0 + RZ1) / 2, room);
-add(boxG(0.2, H + 0.4, RZ0 - RZ1), mRoom, RX1 - 0.1, H / 2, (RZ0 + RZ1) / 2, room);
-add(boxG(RX0 - RX1, H + 0.4, 0.2), mRoom, (RX0 + RX1) / 2, H / 2, RZ0 + 0.1, room);
-add(boxG(RX0 - RX1, H + 0.4, 0.2), mRoom, (RX0 + RX1) / 2, H / 2, RZ1 - 0.1, room);
-// table, product silhouette, papers, screen
-const TX = RX0 - 2.2, TZ = PZ;
-const mTable = std(0x3b2a1e, { roughness: 0.55 });
-add(boxG(1.6, 0.05, 0.9), mTable, TX, 0.76, TZ, room);
-for (const [dx, dz] of [[-0.74, -0.38], [0.74, -0.38], [-0.74, 0.38], [0.74, 0.38]]) add(boxG(0.05, 0.74, 0.05), mTable, TX + dx, 0.37, TZ + dz, room);
-const prod = new THREE.Group(); prod.position.set(TX, 0.785, TZ); prod.rotation.y = Math.PI / 2 - 0.35; room.add(prod);
-add(boxG(0.4, 0.17, 0.21), std(0xd8b98d), 0, 0.085, 0, prod);
-add(boxG(0.4, 0.012, 0.21), std(0xf2f1ec), 0, 0.176, 0, prod);
-const tubeM = new THREE.MeshStandardMaterial({ color: 0xe6f3f8, transparent: true, opacity: 0.25, roughness: 0.1 });
-const balls = [];
-for (let i = 0; i < 4; i++) {
-  const x = -0.12 + i * 0.08;
-  add(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 16, 1, true), tubeM, x, 0.39, -0.06, prod, false);
-  const b = add(new THREE.SphereGeometry(0.014, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: VOICE[[0, 1, 3, 2][i]], emissiveIntensity: 0 }), x, 0.2, -0.06, prod);
-  balls.push(b);
-}
-for (let i = 0; i < 6; i++) {
-  const p = add(new THREE.PlaneGeometry(0.21, 0.297), std(0xe9e6dc, { roughness: 0.95 }), TX - 0.6 + Math.random() * 1.2, 0.79, TZ - 0.35 + Math.random() * 0.7, room, false);
-  p.rotation.set(-Math.PI / 2, 0, Math.random() * 1.4 - 0.7);
-}
-for (let i = 0; i < 4; i++) {
-  const p = add(new THREE.PlaneGeometry(0.21, 0.297), std(0xd9d5c9, { roughness: 0.95 }), TX - 1.2 + Math.random() * 2.4, 0.003, TZ + 0.6 + Math.random() * 0.9, room, false);
-  p.rotation.set(-Math.PI / 2, 0, Math.random() * 3);
-}
-// big screen facing the table, on the near (corridor-side) wall, so you see its glow, not its face
-const seqCanvas = document.createElement('canvas'); seqCanvas.width = 512; seqCanvas.height = 256;
-const seqTex = new THREE.CanvasTexture(seqCanvas); seqTex.colorSpace = THREE.SRGBColorSpace;
-const screen = add(new THREE.PlaneGeometry(1.9, 0.95), new THREE.MeshBasicMaterial({ map: seqTex, toneMapped: false }), TX, 1.75, RZ1 + 0.02, room, false);
-add(boxG(2.0, 1.05, 0.05), std(0x050507), TX, 1.75, RZ1 - 0.01, room, false);
-const PAT = [[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],[1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0]];
-const PAT_C = ['#e5484d', '#f0a20b', '#12a58a', '#8a5cf6'];
-function drawSeq(step) {
-  const g = seqCanvas.getContext('2d'), w = 512, h = 256;
-  g.fillStyle = '#0d0e12'; g.fillRect(0, 0, w, h);
-  const cw = (w - 40) / 16, ch = (h - 40) / 4;
-  for (let v = 0; v < 4; v++) for (let s = 0; s < 16; s++) {
-    const on = PAT[v][s];
-    g.fillStyle = on ? PAT_C[v] : (s === step ? '#2a2d36' : '#1a1c22');
-    g.globalAlpha = on && s === step ? 1 : on ? 0.75 : 1;
-    g.fillRect(20 + s * cw + 2, 20 + v * ch + 3, cw - 4, ch - 6);
-  }
-  g.globalAlpha = 1; seqTex.needsUpdate = true;
-}
-drawSeq(0);
-// the pulse: one light, changing colour on each beat, with shadows so it spills through the gap
+/* ---------- the studio behind PULSYNC's door: the same set as the studio page ---------- */
+// room-kit.js works in mm with the entrance in its front wall (z = +3300) at x = 0. Here that wall is
+// the corridor's left wall, so the kit is turned a quarter, scaled to metres and slid behind the door.
+const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/' });
+const room = kit.group;
+room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ);
+scene.add(room);
+const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
+const TX = -5.0, TZ = PZ; // the table
+const balls = kit.balls; // kick, snare, bass, hi-hat
+room.updateMatrixWorld(true);
+// lights for the room (physical units here)
 const pulse = new THREE.PointLight(0xffffff, 0, 14, 1.6);
-pulse.position.set(RX0 - 1.3, 2.1, PZ + 0.35); pulse.castShadow = true;
+pulse.position.set(-3.2, 2.4, PZ + 0.3); pulse.castShadow = true;
 pulse.shadow.mapSize.set(512, 512); pulse.shadow.bias = -0.002; pulse.shadow.normalBias = 0.03; pulse.shadow.camera.near = 0.1; pulse.shadow.camera.far = 12;
-room.add(pulse);
-const lampR = new THREE.PointLight(0xffd9a8, 1.2, 4, 2); lampR.position.set(TX + 0.5, 1.4, TZ + 0.3); room.add(lampR);
+scene.add(pulse);
+const lampR = new THREE.SpotLight(0xffd9a8, 1.3, 3, 0.75, 0.6, 2);
+kit.lamp.head.getWorldPosition(lampR.position); lampR.target.position.copy(S2C(kit.lamp.aim.x, kit.lamp.aim.y, kit.lamp.aim.z));
+scene.add(lampR, lampR.target);
+const screenGlow = new THREE.PointLight(0x6d7cff, 5, 6, 2); screenGlow.position.copy(S2C(0, kit.SCREEN.y, kit.SCREEN.z + 700)); scene.add(screenGlow);
+const neonL = new THREE.PointLight(0xffffff, 3, 5, 2); neonL.position.copy(S2C(0, 2400, kit.WZ + 400)); scene.add(neonL);
+const moonL = new THREE.PointLight(0x6d7fc9, 5, 8, 2); moonL.position.copy(S2C(-kit.WX + 500, 1400, -1400)); scene.add(moonL);
+const key = new THREE.SpotLight(0xfff1d6, 14, 7, 0.42, 0.7, 2); key.position.copy(S2C(380, 2900, 900)); key.target.position.copy(S2C(0, 0, 0)); scene.add(key, key.target); // the track light on the desk
+const kitL = new THREE.PointLight(0xffc89a, 4, 4, 2); kitL.position.copy(S2C(1900, 900, -1100)); scene.add(kitL);
+let seqStep = -1;
+function drawSeq(step) { if (step === seqStep) return; seqStep = step; kit.drawScreen({ step, playing: true }); }
+drawSeq(0);
 // gap glow strip (feeds the bloom)
 const gapM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const gapStrip = add(new THREE.PlaneGeometry(0.035, DOOR_H - 0.05), gapM, -W / 2 - 0.16, DOOR_H / 2, PZ + DOOR_W / 2 - 0.05, scene, false);
 gapStrip.rotation.y = Math.PI / 2; gapStrip.castShadow = false; gapStrip.receiveShadow = false;
+// an invisible pane across the doorway, so clicking the gap counts as clicking the door
+const doorway = add(new THREE.PlaneGeometry(DOOR_W, DOOR_H), new THREE.MeshBasicMaterial({ visible: false }), -W / 2 - 0.12, DOOR_H / 2, PZ, scene, false);
+doorway.rotation.y = Math.PI / 2; doorway.userData.door = 'pulsync';
 
 /* ---------- post ---------- */
 const composer = new EffectComposer(renderer);
@@ -221,7 +193,7 @@ composer.addPass(new OutputPass());
 const VIEWS = {
   hall: { p: new THREE.Vector3(0.35, 1.62, 2.4), t: new THREE.Vector3(-0.25, 1.35, -6) },
   pulsync: { p: new THREE.Vector3(0.2, 1.52, PZ + 0.74), t: new THREE.Vector3(-3.9, 1.05, PZ + 0.12) },
-  inside: { p: new THREE.Vector3(-W / 2 - 0.7, 1.5, PZ + 0.25), t: new THREE.Vector3(TX, 0.95, TZ) },
+  inside: { p: S2C(-1250, 1000, 1650), t: S2C(0, 40, 60) },
 };
 const cam = { p: VIEWS.hall.p.clone(), t: VIEWS.hall.t.clone() };
 let fly = null, view = 'hall';
@@ -264,7 +236,7 @@ function rattle() {
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-const hits = doors.flatMap(d => [d.slab, d.plate]);
+const hits = doors.flatMap(d => [d.slab, d.plate]).concat(doorway);
 let hover = null;
 function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
@@ -274,7 +246,7 @@ function pick(e) {
   return h ? doors.find(d => d.id === h.object.userData.door) : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
-  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.id === 'pulsync' ? pul : null) : null);
+  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : null);
   renderer.domElement.style.cursor = hover ? 'pointer' : '';
 });
 const toast = document.getElementById('cor-toast');
@@ -282,12 +254,16 @@ let toastT = 0;
 function say(html) { toast.innerHTML = html; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); }
 renderer.domElement.addEventListener('click', e => {
   audioOn(); if (ac?.state === 'suspended') ac.resume();
-  const d = pick(e); if (!d || fly) return;
-  if (d.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
-  if (view === 'hall') approach(); else if (view === 'pulsync') enter();
+  if (fly) return;
+  const d = pick(e);
+  if (d?.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
+  if (view === 'pulsync') enter(); // at the door, a click anywhere goes in
+  else if (d && view === 'hall') approach();
 });
+// right-click: step back to where you were
+renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
-  ui.dataset.view = 'moving';
+  ui.dataset.view = 'moving'; prefetch();
   setMuffle(0.6, 0.12);
   flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
 }
@@ -295,19 +271,50 @@ function back() {
   ui.dataset.view = 'moving'; setMuffle(0.25, 0);
   flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; });
 }
-let entering = false;
+let entering = false, walk = null;
+const fade = document.createElement('div'); fade.id = 'cor-fade'; host.appendChild(fade);
+// Load the studio's files while the visitor stands at the door, so the room is ready when they walk in.
+let fetched = false;
+function prefetch() {
+  if (fetched) return; fetched = true;
+  const v = '../pulsync/visualiser/';
+  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js',
+   v + 'cad/launcher-small.json', v + 'cad/launcher-big.json', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3', v + 'audio/feel_track.mp3']
+    .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); });
+}
+function go() {
+  try { sessionStorage.setItem('pulsync-walk', '1'); } catch (e) {}
+  location.href = '../pulsync/';
+}
 function enter() {
   if (entering) return; entering = true;
+  prefetch();
   ui.dataset.view = 'entering';
   setMuffle(1, 1);
   openTarget = 1.65;
-  flyTo('inside', 1.4, () => { setMuffle(0, 1); document.getElementById('gate-enter').click(); });
+  view = 'inside';
+  if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); fade.classList.add('on'); setTimeout(go, 350); return; }
+  // through the doorway (the door swings first), then across the room towards the desk
+  const path = new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), VIEWS.inside.p.clone()]);
+  walk = { path, ft: cam.t.clone(), tt: VIEWS.inside.t.clone(), fov0: camera.fov, k: 0, dur: 3.4, wait: 0.35 };
+}
+function stepWalk(dt) {
+  if (walk.wait > 0) { walk.wait -= dt; return; }
+  walk.k = Math.min(1, walk.k + dt / walk.dur);
+  const k = walk.k < 0.5 ? 2 * walk.k * walk.k : 1 - Math.pow(-2 * walk.k + 2, 2) / 2;
+  cam.p.copy(walk.path.getPoint(k));
+  cam.p.y += Math.abs(Math.sin(k * Math.PI * 5)) * 0.03 * Math.sin(k * Math.PI); // footsteps
+  cam.t.lerpVectors(walk.ft, walk.tt, Math.min(1, k * 1.25));
+  // ease into the studio camera's lens over the last stretch
+  const f = Math.max(0, (k - 0.55) / 0.45); camera.fov = walk.fov0 + (35 - walk.fov0) * f * f * (3 - 2 * f); camera.updateProjectionMatrix();
+  if (walk.k > 0.86 && !fade.classList.contains('on')) { fade.classList.add('on'); setMuffle(0, 1); }
+  if (walk.k >= 1) { walk = null; setTimeout(go, 380); }
 }
 document.getElementById('cor-go').onclick = () => { audioOn(); approach(); };
 document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
 document.getElementById('cor-back').onclick = back;
 addEventListener('keydown', e => { if (e.key === 'Escape' && view === 'pulsync') back(); });
-addEventListener('pageshow', e => { if (e.persisted) { entering = false; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
+addEventListener('pageshow', e => { if (e.persisted) { entering = false; walk = null; fade.classList.remove('on'); resize(); openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
 let openTarget = AJAR;
@@ -332,7 +339,11 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
   drawSeq(Math.floor(t / (BEAT / 4)) % 16);
-  balls.forEach((m, i) => { m.position.y = 0.2 + (m.material.emissiveIntensity > 0 ? 0.16 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
+  balls.forEach((m, i) => { m.position.y = 210 + (m.material.emissiveIntensity > 0 ? 160 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
+  const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
+  if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
+  if (!reduce) kit.woofers.forEach(w => { w.position.z = 170 + (kv === 2 ? 18 * env : 0); });
+  kit.neonMat.opacity = 0.75 + 0.25 * env;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : 4));
   if (!reduce) pul.open += Math.sin(t * 0.9) * 0.0006; // draught
@@ -347,10 +358,11 @@ function frame() {
   const far = lamps[2]; const fl = reduce ? 1 : (Math.sin(t * 13) > 0.97 || Math.sin(t * 3.1) > 0.995) ? 0.25 : 1;
   far.l.intensity = far.base * fl; far.panel.material.emissiveIntensity = 1.2 * fl;
   // camera
+  if (walk) stepWalk(dt);
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
   lookS.lerp(look, Math.min(1, dt * 3));
   camera.position.copy(cam.p);
-  const par = reduce ? 0 : (view === 'hall' ? 0.5 : 0.18);
+  const par = reduce || walk || entering ? 0 : (view === 'hall' ? 0.5 : 0.18);
   camera.position.x += lookS.x * 0.25 * par; camera.position.y -= lookS.y * 0.12 * par;
   camera.lookAt(cam.t.x + lookS.x * 1.2 * par, cam.t.y - lookS.y * 0.6 * par, cam.t.z);
   composer.render();
@@ -359,6 +371,7 @@ function frame() {
 const mDoorH = std(0x363946, { roughness: 0.55, emissive: 0x111318 });
 // Redraw the canvas textures once the web fonts are in (the first draw may have used a fallback).
 Promise.all([document.fonts.load("900 100px Archivo"), document.fonts.load("italic 600 40px Archivo"), document.fonts.load("700 60px 'Noto Sans TC'")]).catch(() => {}).then(() => texts.forEach(f => f()));
+document.fonts.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
 camera.position.copy(cam.p); camera.lookAt(cam.t);
 document.documentElement.classList.add('ready3d');
 requestAnimationFrame(frame);

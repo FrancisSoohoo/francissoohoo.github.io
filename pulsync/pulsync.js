@@ -11,7 +11,7 @@
     if (booted) return; booted = true;
     const t0 = performance.now();
     start.disabled = true; start.textContent = 'Opening the studio…';
-    frame.src = 'visualiser/?theme=dark&room=1';
+    frame.src = 'visualiser/?theme=dark&room=1' + (root.classList.contains('walked') ? '&arrive=1' : '');
     frame.hidden = false;
     full.disabled = false;
     frame.addEventListener('load', () => {
@@ -25,7 +25,12 @@
   }
   start.addEventListener('click', () => bootStudio());
   let gl = null; try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
-  if (root.classList.contains('arriving') && gl) bootStudio(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100);
+  // Arriving from the corridor: the black frame lifts once the studio says it is ready (or after 9 s regardless).
+  const arrived = () => root.classList.add('arrived');
+  if (root.classList.contains('arriving')) {
+    if (gl) { bootStudio(); setTimeout(arrived, 9000); }
+    else setTimeout(arrived, 200);
+  }
 
   full.addEventListener('click', () => {
     (studio.requestFullscreen || studio.webkitRequestFullscreen || (() => {})).call(studio);
@@ -54,6 +59,7 @@
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data) return;
     if (DOC[e.data.pulsyncDoc]) openDoc(e.data.pulsyncDoc);
+    if (e.data.pulsyncRoom === 'ready') arrived();
   });
 
   // Section reveals

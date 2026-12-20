@@ -39,6 +39,7 @@ if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout
         <button class="cor-btn cor-btn--go" id="cor-enter" type="button">Enter <span aria-hidden="true">&rarr;</span></button>
         <button class="cor-btn cor-btn--ghost" id="cor-back" type="button">Back</button>
       </div>
+      <p class="cor-hint cor-hint--door">Click to walk in · right-click to step back</p>
     </div>
     <p class="cor-toast" id="cor-toast" role="status"></p>
   </div>
@@ -71,7 +72,6 @@ if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout
         <p class="gate-what">A multisensory rhythm instrument: joystick, four ball launchers, a haptic palm pad and a full 3D model you can play.</p>
         <p class="gate-ask">Ready to dive into the world of PULSYNC?</p>
         <a class="gate-enter" id="gate-enter" href="../pulsync/"><span>Enter</span><span class="gate-arrow" aria-hidden="true">&rarr;</span></a>
-        <p class="gate-sound mono" id="gate-sound">Sound on · 90 BPM</p>
       </div>
     </article>
 
@@ -87,12 +87,7 @@ if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout
   <a href="../#contact">Contact</a>
 </footer>
 
-<!-- cut-scene stage -->
-<div class="cut" id="cut" aria-hidden="true" hidden>
-  <div class="cut-flash" id="cut-flash"></div>
-  <p class="cut-word" id="cut-word"></p>
-  <div class="cut-crt" id="cut-crt"></div>
-</div>
+<div class="cut" id="cut" aria-hidden="true"></div>
 
 <script src="year2.js"></script>
 <script type="module" src="corridor.js"></script>

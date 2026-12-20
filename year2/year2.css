@@ -69,21 +69,9 @@ a{color:inherit}
 .foot{display:flex;gap:24px;padding:28px var(--gut) 48px;border-top:2px solid var(--ink);font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.92rem}
 .foot a{text-decoration:none}.foot a:hover{color:var(--zinc)}
 
-/* cut-scene */
-.cut{position:fixed;inset:0;z-index:1000;background:#000;display:grid;place-items:center;overflow:hidden}
-.cut[hidden]{display:none}
-.cut-flash{position:absolute;inset:0;opacity:0}
-.cut-word{position:relative;margin:0;font-weight:900;font-variation-settings:'wdth' 62;font-size:clamp(5rem,22vw,20rem);line-height:.8;text-transform:uppercase;color:#000;opacity:0}
-.cut-crt{position:absolute;inset:0;background:#fff;opacity:0;transform-origin:center}
-.cut.hit .cut-flash{animation:flash calc(var(--beat)*.9) ease-out forwards}
-.cut.hit .cut-word{animation:word calc(var(--beat)*.9) cubic-bezier(.2,1.4,.4,1) forwards}
-@keyframes flash{0%{opacity:1}100%{opacity:.08}}
-@keyframes word{0%{opacity:1;color:#000;transform:scale(1.5)}25%{color:#000;transform:scale(1)}100%{opacity:1;color:var(--c,#fff);transform:scale(.96)}}
-.cut.hit .cut-word.shake{animation:word calc(var(--beat)*.9) cubic-bezier(.2,1.4,.4,1) forwards,shake .25s linear}
-@keyframes shake{0%,100%{transform:none}20%{transform:translate(-14px,6px)}40%{transform:translate(12px,-8px)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-2px)}}
-.cut.off .cut-word,.cut.off .cut-flash{opacity:0;animation:none}
-.cut.off .cut-crt{animation:crt .7s cubic-bezier(.7,0,.2,1) forwards}
-@keyframes crt{0%{opacity:1;transform:scale(1,1)}45%{opacity:1;transform:scale(1,.004)}80%{opacity:1;transform:scale(.6,.004)}100%{opacity:1;transform:scale(0,.004)}}
+/* Enter: a short fade to black, then the PULSYNC page fades up */
+.cut{position:fixed;inset:0;z-index:1000;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in}
+.cut.on{opacity:1;pointer-events:auto}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -123,4 +111,7 @@ a{color:inherit}
 .cor-ui[data-view=entering] .cor-top{opacity:0;transition:opacity .4s}
 .cor-toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);margin:0;padding:.7em 1.1em;background:rgba(8,8,10,.8);border:1px solid #2c2c29;font-size:.95rem;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
 .cor-toast.on{opacity:1;transform:translate(-50%,0)}
+#cor-fade{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in}
+#cor-fade.on{opacity:1}
+@media (hover:none){.cor-hint--door{display:none}}
 @media (max-width:700px){.cor-door{left:12px;right:12px;top:auto;bottom:12px;transform:translateY(20px);max-width:none;padding:20px}.cor-ui[data-view=pulsync] .cor-door{transform:none}.cor-toast{white-space:normal;width:calc(100vw - 32px);text-align:center}}

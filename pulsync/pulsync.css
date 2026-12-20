@@ -171,21 +171,11 @@ kbd{font:600 12px Inter,sans-serif;min-width:26px;height:24px;padding:0 6px;disp
 
 .foot{display:flex;flex-wrap:wrap;gap:12px;padding:40px var(--gut) 60px;border-top:1px solid var(--line)}
 
-/* arrival half of the cut-scene: a bright line opens into the page */
+/* arrival from the corridor: you walked through the door in the dark, and the studio fades up */
 .arrive{display:none}
-.arriving .arrive{display:grid;place-items:center;position:fixed;inset:0;z-index:100;background:#000;pointer-events:none;animation:arriveOut .5s ease-in .75s forwards}
-.arriving .arrive i{display:block;width:100%;height:3px;background:#fff;box-shadow:0 0 40px 8px rgba(255,255,255,.7),0 0 120px 30px rgba(138,92,246,.5);animation:lineOpen .75s cubic-bezier(.7,0,.2,1) forwards}
-@keyframes lineOpen{0%{transform:scaleX(0)}45%{transform:scaleX(1);height:3px}100%{transform:scaleX(1);height:100vh;opacity:.0}}
-@keyframes arriveOut{to{opacity:0;visibility:hidden}}
-.arriving .hero-title span{opacity:0;animation:slam .45s cubic-bezier(.2,1.4,.4,1) forwards}
-.arriving .hero-title span:nth-child(1){animation-delay:.95s}
-.arriving .hero-title span:nth-child(2){animation-delay:1.03s}
-.arriving .hero-title span:nth-child(3){animation-delay:1.11s}
-.arriving .hero-title span:nth-child(4){animation-delay:1.19s}
-.arriving .hero-title span:nth-child(5){animation-delay:1.27s}
-.arriving .hero-title span:nth-child(6){animation-delay:1.35s}
-.arriving .hero-title span:nth-child(7){animation-delay:1.43s}
-@keyframes slam{0%{opacity:0;transform:translateY(-.25em) scale(1.6);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+.arriving .arrive{display:block;position:fixed;inset:0;z-index:100;background:#000;pointer-events:none;transition:opacity .7s ease-out,visibility 0s .7s}
+.arriving.arrived .arrive{opacity:0;visibility:hidden}
+.arriving .viz-boot{visibility:hidden}
 
 /* reveal on scroll */
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
@@ -194,8 +184,6 @@ kbd{font:600 12px Inter,sans-serif;min-width:26px;height:24px;padding:0 6px;disp
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
-  .arriving .arrive{display:none}
-  .arriving .hero-title span{opacity:1}
   .reveal{opacity:1;transform:none}
 }
 
