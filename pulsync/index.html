@@ -87,17 +87,55 @@
 <section class="system" id="system" aria-labelledby="system-title">
   <div class="sec-head">
     <h2 id="system-title">How it works</h2>
-    <p>One Bela board owns the audio clock; everything physical follows it.</p>
+    <p>One Bela board owns the audio clock; every motor, solenoid and speaker follows it.</p>
   </div>
-  <ol class="flow">
-    <li class="node node--in"><b>Joystick</b><span>KY-023 · four directions = four voices · press to pause, hold to clear</span></li>
-    <li class="node node--in"><b>Palm pad</b><span>FSR402 force sensor under a 3D-printed pad</span></li>
-    <li class="node node--core"><b>Bela</b><span>Real-time C++ on a PocketBeagle 2 · 44.1&nbsp;kHz · sequencer, sample bank and Feel event cursor</span></li>
-    <li class="node node--out k"><b>Four launchers</b><span>DC motor, rack and pinion, limit switch: each voice cocks and fires a ball up its tube</span></li>
-    <li class="node node--out b"><b>Bass haptics</b><span>A 180&nbsp;Hz tone through a tactile exciter, felt in the pad</span></li>
-    <li class="node node--out s"><b>Sound</b><span>Stereo mix of the samples and backing track</span></li>
-    <li class="node node--out h"><b>3D visualiser</b><span>Browser model that mirrors the board over a WebSocket, or runs on its own offline</span></li>
-  </ol>
+
+  <div class="flow-wrap">
+    <svg class="flow-wires" id="flow-wires" aria-hidden="true"></svg>
+    <ol class="flow" id="flow">
+      <li class="node node--in" data-c="#9aa3b2"><b>Joystick</b><span>KY-023 · four directions = four voices · press to pause, hold to clear</span></li>
+      <li class="node node--in" data-c="#9aa3b2"><b>Palm pad</b><span>FSR402 force sensor under the pad: knows when your hand is resting</span></li>
+      <li class="node node--in" data-c="#9aa3b2"><b>Limit switches</b><span>One per launcher · reads LOW when it is cocked</span></li>
+      <li class="node node--core"><b>Bela</b><span>Gem Stereo on a PocketBeagle 2 · real-time C++ at 44.1&nbsp;kHz · sequencer, sample bank and Feel event cursor</span></li>
+      <li class="node node--out k" data-c="#e5484d"><b>Four launchers</b><span>TT gear motors on 2 × DRV8833: rack and pinion cocks, then fires a ball up its tube</span></li>
+      <li class="node node--out s" data-c="#f0a20b"><b>Solenoid tappers</b><span>Kick, Snare and Hi-hat tap your palm through the pad</span></li>
+      <li class="node node--out b" data-c="#8a5cf6"><b>Bass haptic</b><span>180&nbsp;Hz pulses through a PAM8302 amp into a speaker under the pad</span></li>
+      <li class="node node--out h" data-c="#12a58a"><b>3D visualiser</b><span>Browser model that mirrors the board over a WebSocket, or runs offline</span></li>
+    </ol>
+  </div>
+
+  <div class="wiring" id="wiring">
+    <div class="wiring-head">
+      <h3>The wiring, in detail</h3>
+      <div class="tabs" role="tablist" aria-label="Drawing">
+        <button role="tab" id="tab-sch" aria-selected="true" aria-controls="wv">Schematic</button>
+        <button role="tab" id="tab-bb" aria-selected="false" aria-controls="wv" tabindex="-1">Breadboard layout</button>
+      </div>
+    </div>
+    <div class="circuits" role="group" aria-label="Show one circuit">
+      <button type="button" data-id="joy" style="--c:#9aa3b2">Joystick</button>
+      <button type="button" data-id="fsr" style="--c:#f0a20b">Palm pressure</button>
+      <button type="button" data-id="sw" style="--c:#4b8df8">Limit switches</button>
+      <button type="button" data-id="mot" style="--c:#e5484d">Launcher motors</button>
+      <button type="button" data-id="tap" style="--c:#c084fc">Solenoid tappers</button>
+      <button type="button" data-id="bass" style="--c:#8a5cf6">Bass haptic</button>
+      <button type="button" data-id="pwr" style="--c:#f87171">Power</button>
+      <button type="button" data-id="" class="c-all" aria-pressed="true">Whole board</button>
+    </div>
+    <div class="wv-grid">
+      <div class="wv" id="wv" role="tabpanel" aria-label="Wiring drawing. Drag to pan; use the zoom buttons or Ctrl and scroll to zoom.">
+        <div class="wv-svg" id="wv-svg"></div>
+        <div class="wv-zoom">
+          <button type="button" id="wv-in" aria-label="Zoom in">+</button>
+          <button type="button" id="wv-out" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="wv-fit" aria-label="Fit whole drawing">&#x2922;</button>
+        </div>
+        <p class="wv-hint">Drag to pan · Ctrl + scroll or +/− to zoom · pick a circuit</p>
+      </div>
+      <aside class="wcard" id="wcard" aria-live="polite"></aside>
+    </div>
+    <p class="note">Drawn by Francis from the final build (17 Dec 2026). Bela I/O is 3.3&nbsp;V: nothing at 5&nbsp;V ever reaches a Bela pin.</p>
+  </div>
 </section>
 
 <section class="build" id="build" aria-labelledby="build-title">
@@ -142,5 +180,6 @@
 </footer>
 
 <script src="pulsync.js"></script>
+<script src="wiring.js"></script>
 </body>
 </html>

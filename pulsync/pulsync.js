@@ -19,7 +19,7 @@
   });
 
   // Section reveals
-  const els = document.querySelectorAll('main>section:not(.hero) .sec-head, .mode, .node, .team-grid article, .status');
+  const els = document.querySelectorAll('main>section:not(.hero) .sec-head, .mode, .team-grid article, .status');
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
     els.forEach((el, i) => { el.classList.add('reveal'); el.style.transitionDelay = (i % 4) * 60 + 'ms'; io.observe(el); });
