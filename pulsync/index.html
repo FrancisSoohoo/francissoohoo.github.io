@@ -186,13 +186,29 @@
 
 <dialog class="doc" id="doc" aria-labelledby="doc-title">
   <div class="doc-bar"><span class="doc-tag" id="doc-title">Document</span><button type="button" class="doc-x" id="doc-x" aria-label="Close and go back to the studio">Close &times;</button></div>
-  <div class="doc-body" id="doc-body"></div>
+  <div class="doc-body" id="doc-body" tabindex="-1" autofocus></div>
 </dialog>
 
 <dialog class="reader" id="reader" aria-labelledby="reader-title">
   <div class="reader-bar"><span class="reader-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="reader-title" id="reader-title">PULSYNC · the full write-up</span><button type="button" class="doc-x reader-x" id="reader-x" aria-label="Close the write-up and go back to the studio">Close &times;</button></div>
   <nav class="reader-nav" aria-label="Sections"><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#build">Build</a><a href="#team">Team</a></nav>
-  <div class="reader-body" id="reader-body"></div>
+  <div class="reader-body" id="reader-body" tabindex="-1" autofocus>
+    <div class="reader-end">
+      <p class="reader-end-k">That's the write-up</p>
+      <h3>Exit the laptop</h3>
+      <div class="reader-end-b">
+        <button type="button" class="btn btn--glow" data-exit="room">Sit back into the studio</button>
+        <button type="button" class="btn btn--ghost" data-exit="corridor">Straight back to the corridor</button>
+      </div>
+      <p class="reader-end-h">Right-click or <kbd>Esc</kbd> also sits you back.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="lightbox" id="lightbox" aria-label="Photo, enlarged">
+  <figure><img id="lb-img" alt=""><figcaption id="lb-cap"></figcaption></figure>
+  <p class="lb-h" aria-hidden="true">Click or right-click to close · ← → for the next photo</p>
+  <button type="button" class="lb-x" id="lb-x" aria-label="Close the photo">Close</button>
 </dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="pencil"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/></filter></svg>

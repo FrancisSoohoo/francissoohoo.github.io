@@ -559,7 +559,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
    Feel plays feel_track.wav only; events.csv animates the model but adds no sound. Synth drums are only a fallback. */
 const AUTH_BPM=PULSYNC.bpm; // the team plays the tracks at 90 BPM on the Bela (a beat every 0.667 s in events.csv); 129.33 s = 48.5 bars
 const A={create:null,feel:null,smp:[null,null,null,null]};
-let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null;
+let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null,duckK=1;
 function makeAC(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  makeOutputs();
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
@@ -568,7 +568,7 @@ function makeOutputs(){
 function initAudio(){if(native)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();restartTrack()};
  if(ac.state==='running')go();else ac.resume().then(go,()=>{})}
 function sndLabel(){$('#snd').textContent=!unlocked?'Sound on':muted?'Unmute':'Mute'}
-$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;master.gain.value=muted?0:.8;trackOut.gain.value=muted?0:1;sndLabel()};
+$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;master.gain.value=muted?0:.8*duckK;trackOut.gain.value=muted?0:duckK;sndLabel()};
 const live=()=>!native&&ac&&ac.state==='running';
 const at=t=>ac.currentTime+Math.max(0,t-nowS())+.01;
 function env(g,t,peak,dec,a=.002){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
@@ -1332,7 +1332,7 @@ function environment(on){
   client.close('Disconnected','Connect to PULSYNC_AUDIO_TEST');
  }else{
   client.close();snapshot=null;clock=null;$('#keys').hidden=false;$('#seek').max=LOOP.toFixed(1);
-  if(ac){makeOutputs();master.gain.value=muted?0:.8;trackOut.gain.value=muted?0:1}
+  if(ac){makeOutputs();master.gain.value=muted?0:.8*duckK;trackOut.gain.value=muted?0:duckK}
   sndLabel();
   $('#play').onclick=toggle;$('#play').textContent='Play';
   $('.keynote').textContent='Arrow keys = joystick. Space plays or pauses; hold it 2 s to clear.';
@@ -1462,7 +1462,7 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:k=>{pScale=k},audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:k=>{pScale=k},duck:k=>{duckK=k;if(!ac||muted)return;const t=ac.currentTime;master.gain.setTargetAtTime(.8*k,t,.12);trackOut.gain.setTargetAtTime(k,t,.12)},audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
   explodeT:()=>explodeT,cadReady:cadP,
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};

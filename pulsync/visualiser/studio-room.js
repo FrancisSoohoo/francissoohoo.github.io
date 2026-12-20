@@ -126,7 +126,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     roomLights.forEach(l => { l.visible = on; });
     amb.forEach(([o, I]) => { o.intensity = on ? I : (o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0); });
     moon.intensity = on ? 0.4 : 0.22;
-    if (kit.lightSwitch) { kit.lightSwitch.rocker.rotation.x = on ? -0.25 : 0.25; kit.lightSwitch.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); }
+    kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; sw.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); });
   }
 
   /* ---------- realism: colour-managed output, filmic tone mapping, soft reflections ---------- */
@@ -291,9 +291,33 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     function env(g, t, peak, dec, a = 0.003) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
     // small sounds of the room: paper being picked up or put down, switches, a pencil on the desk
     function grain(t, dur, f, q, amp) { const n = ac.createBufferSource(), len = Math.max(64, Math.floor(ac.sampleRate * dur)), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5); n.buffer = b; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const g = ac.createGain(); g.gain.value = amp; n.connect(bp); bp.connect(g); g.connect(master); n.start(t); }
+    // paper: a soft swish of air plus many tiny crackles as the sheet flexes (bursts of noise, most small, a few loud)
+    function paperBuf(kind) {
+      const sr = ac.sampleRate, dur = kind === 'up' ? 0.55 : 0.42, len = Math.floor(sr * dur), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0);
+      const moves = kind === 'up' ? [[0.04, 0.16, 1], [0.2, 0.22, 0.7]] : [[0.02, 0.2, 0.8]];
+      const env = x => moves.reduce((m, [s, w, a]) => { const u = (x - s) / w; return u < 0 || u > 1 ? m : Math.max(m, a * Math.sin(Math.PI * u) ** 0.8); }, 0);
+      let y = 0;
+      for (let i = 0; i < len; i++) { y += ((Math.random() * 2 - 1) - y) * 0.35; d[i] = y * env(i / sr) * 0.09; }
+      const n = kind === 'up' ? 150 : 90;
+      for (let c = 0; c < n; c++) {
+        let x; do { x = Math.random() * dur; } while (Math.random() > env(x));
+        const A = 0.04 + Math.pow(Math.random(), 3) * 0.5, tau = (0.0002 + Math.random() * 0.0012) * sr, s0 = Math.floor(x * sr);
+        for (let k = 0; k < tau * 5 && s0 + k < len; k++) d[s0 + k] += A * (Math.random() * 2 - 1) * Math.exp(-k / tau);
+      }
+      if (kind === 'down') { const s0 = Math.floor(0.2 * sr); let z = 0; for (let k = 0; k < 0.05 * sr && s0 + k < len; k++) { z += ((Math.random() * 2 - 1) - z) * 0.06; d[s0 + k] += z * 0.5 * Math.exp(-k / (0.012 * sr)); } }
+      return b;
+    }
+    const paperBank = { up: [0, 1, 2].map(() => paperBuf('up')), down: [0, 1, 2].map(() => paperBuf('down')) };
+    function paper(kind) {
+      const src = ac.createBufferSource(); src.buffer = paperBank[kind][Math.floor(Math.random() * 3)]; src.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 450; const pk = ac.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3800; pk.gain.value = 4; pk.Q.value = 0.8;
+      const lp2 = ac.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 11000; const g = ac.createGain(); g.gain.value = 1.4;
+      src.connect(hp); hp.connect(pk); pk.connect(lp2); lp2.connect(g); g.connect(master); src.start();
+    }
     function sfx(kind) {
       const t = ac.currentTime + 0.01;
-      if (kind === 'paper') { for (let i = 0; i < 9; i++) grain(t + i * 0.03 + Math.random() * 0.03, 0.03 + Math.random() * 0.06, 2200 + Math.random() * 4500, 0.8, 0.35 + Math.random() * 0.35); grain(t + 0.12, 0.25, 1200, 0.4, 0.12); }
+      if (kind === 'paper' || kind === 'paperUp') paper('up');
+      else if (kind === 'paperDown') paper('down');
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
     }
@@ -319,7 +343,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   tag(kit.board.eraser, { kind: 'eraser', name: 'Eraser' });
   tag(kit.scribble.holder, { kind: 'scrap', name: 'Scrap paper · pick up a pen to draw' });
   kit.pens.forEach(pn => tag(pn.obj, { kind: 'pen', name: pn.name + ' · pick it up and draw on any paper', pen: pn }));
-  if (kit.lightSwitch) tag(kit.lightSwitch.group, { kind: 'switch', name: 'Light switch' });
+  kit.lightSwitches.forEach(sw => tag(sw.group, { kind: 'switch', name: 'Light switch · the room lights' }));
   tag(kit.laptop.group, { kind: 'laptop', name: 'Laptop · read the full write-up' });
   const partOf = o => { while (o) { if (o.userData?.part) return o; o = o.parent; } return null; };
 
@@ -353,10 +377,12 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
         : m === 'guitar' ? ck + ' the guitar to strum (C, G, Am, F) · ' + ck.toLowerCase() + ' pedals and amps to switch them · ' + bk + ' to put it down'
           : m === 'board' ? 'Drag to draw · ' + ck.toLowerCase() + ' a marker to change colour, the eraser to rub out · ' + bk + ' to step back'
             : m === 'pen' ? 'Drag on any paper to draw · ' + ck.toLowerCase() + ' another pen to swap · ' + bk + ' to put it down'
+              : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
               : HINT_ROOM);
   }
   function back() {
     if (mode === 'screen') return toRoom();
+    if (mode === 'laptop' && !walk) { duck(1); lap = null; setMode('flying'); const prev = hist.pop() || roomHome(); walkTo(prev[0], prev[1], 0.9, () => setMode('room')); return; }
     if (walk || mode === 'flying' || mode === 'leaving' || mode === 'held') return;
     if (mode === 'pen') putPen();
     if (mode !== 'room') setMode('room');
@@ -386,13 +412,47 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const c = obj.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(obj.getWorldQuaternion(new THREE.Quaternion()));
     const [p, t] = fitTo(c, n, w * 1.25, h * 1.25); go(p, t, 1.0, after);
   }
-  // the laptop holds the full write-up: walk up to it, then the page opens out of its screen
+  // The laptop shows the write-up. Click it to sit at it; scroll and the screen grows until it IS your screen,
+  // then the page takes over with the real text. The music drops back while you read.
   const lapPts = [[-155, 97], [155, 97], [155, -97], [-155, -97]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  let lap = null; // { c, n, d0, d1, k, s, merged }
+  const duck = k => { try { P.duck?.(k); } catch (e) { } };
+  function lapGeom() {
+    const o = kit.laptop.screen; o.updateMatrixWorld();
+    const c = o.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    const t = Math.tan(camera.fov * Math.PI / 360), W = 310, H = 194;
+    const fit = Math.max((H / 2) / t, (W / 2) / (t * camera.aspect)) * 1.4, cover = Math.min((H / 2) / t, (W / 2) / (t * camera.aspect)) * 0.97;
+    return { c, n, d0: fit, d1: cover };
+  }
   function openReader() {
     if (!inFrame) { location.href = '../#intro'; return; }
-    setMode('flying');
-    toPanel(kit.laptop.screen, 310, 194, () => { setMode('room'); sfx('click'); post({ pulsyncRead: true, quad: screenQuad(kit.laptop.screen, lapPts) }); });
+    if (mode === 'laptop') { lap.k = 1; return; }
+    const g = lapGeom(); setMode('flying'); sfx('click');
+    go(g.c.clone().addScaledVector(g.n, g.d0), g.c.clone(), 1.0, () => { lap = Object.assign(g, { k: 0, s: 0, merged: false }); setMode('laptop'); });
   }
+  function lapNudge(dk) { if (mode !== 'laptop' || !lap || lap.merged) return; lap.k = Math.min(1, Math.max(0, lap.k + dk)); }
+  cv.addEventListener('wheel', e => { if (mode !== 'laptop') return; e.preventDefault(); e.stopImmediatePropagation(); lapNudge((e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) / 1100); }, { passive: false, capture: true });
+  let lapY = null;
+  cv.addEventListener('pointerdown', e => { if (mode === 'laptop') lapY = e.clientY; });
+  cv.addEventListener('pointermove', e => { if (mode === 'laptop' && lapY != null && e.buttons) { lapNudge((lapY - e.clientY) / 500); lapY = e.clientY; } });
+  addEventListener('pointerup', () => { lapY = null; });
+  addEventListener('keydown', e => { if (mode === 'laptop' && (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); lapNudge(e.key === 'ArrowDown' ? 0.12 : 0.35); } }, true);
+  function lapTick(dt) {
+    if (mode !== 'laptop' || !lap || walk) return;
+    lap.s += (lap.k - lap.s) * Math.min(1, dt * (reduce ? 30 : 7));
+    const e = lap.s * lap.s * (3 - 2 * lap.s);
+    camera.position.copy(lap.c).addScaledVector(lap.n, lap.d0 + (lap.d1 - lap.d0) * e); controls.target.copy(lap.c); camera.lookAt(lap.c);
+    duck(1 - 0.7 * e);
+    if (!lap.merged && lap.s > 0.985) { lap.merged = true; setMode('reading'); camera.updateMatrixWorld(); post({ pulsyncRead: true, full: true, quad: screenQuad(kit.laptop.screen, lapPts) }); }
+  }
+  // out of the laptop: lean back from the screen and you are in the room again
+  function sitBack() {
+    duck(1); lap = null; setMode('flying');
+    const g = lapGeom(), prev = hist.pop() || roomHome();
+    const lean = g.c.clone().addScaledVector(g.n, g.d0 * 2.6); lean.y += 260;
+    walkTo(lean, g.c.clone().add(new THREE.Vector3(0, -60, 0)), 0.75, () => walkTo(prev[0], prev[1], 1.0, () => setMode('room')));
+  }
+  function leaveLaptop(to) { duck(1); lap = null; hist.length = 0; if (to === 'corridor') { setMode('room'); leave(true); } else sitBack(); }
 
   /* ---------- the lamp ---------- */
   const bulbOn = new THREE.Color(0xffe7c2).convertSRGBToLinear(), bulbOff = new THREE.Color(0x2a2622).convertSRGBToLinear();
@@ -562,7 +622,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   window.__pvPick = e => {
     if (e.button === 2) { back(); return true; }
     if (e.button !== 0 || walk) return true;
-    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys') return true;
+    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'reading') return true;
+    if (mode === 'laptop') { if (pick(e)?.kind === 'laptop') lapNudge(1); return true; }
     const t = pick(e);
     if (mode === 'pen') { if (t?.kind === 'pen') pickPen(t.pen); return true; }
     if (mode === 'drums') { if (t?.ins && t.ins.voice != null) { P.hit(t.ins.voice); t.ins.kick = 1; } return true; }
@@ -601,11 +662,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (docOpen) return;
     if (!inFrame) { location.href = '../#' + d.id; return; }
     const quad = screenQuad(d.grp, d.corners);
-    docOpen = d; hover = null; sfx('paper');
+    docOpen = d; hover = null; sfx('paperUp');
     post({ pulsyncDoc: d.id, quad });
     if (quad) requestAnimationFrame(() => d.lift.forEach(o => { o.visible = false; }));
   }
-  function docClosed() { if (!docOpen) return; sfx('paper'); docOpen.lift.forEach(o => { o.visible = true; }); docOpen = null; }
+  function docClosed() { if (!docOpen) return; sfx('paperDown'); docOpen.lift.forEach(o => { o.visible = true; }); docOpen = null; }
 
   /* ---------- the control screen: the real panel, behind a hole in the canvas ---------- */
   const dock = $('#dock');
@@ -672,6 +733,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (m === 'screen') toScreen();
     if (m === 'room') toRoom();
     if (m === 'docClosed') docClosed();
+    if (m === 'readerClosed' && mode !== 'held' && mode !== 'leaving') { if (e.data.to === 'corridor') { if (mode === 'screen') { document.body.classList.remove('onscreen'); } leaveLaptop('corridor'); } else if (mode === 'reading' || mode === 'laptop') leaveLaptop(); }
     if (m === 'leave') { if (mode === 'screen') { document.body.classList.remove('onscreen'); setMode('room'); } hist.length = 0; leave(); }
     if (m === 'enter') enter();
     if (m === 'reset') hold();
@@ -679,20 +741,21 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   window.__pvReset = msg => toast(msg);
 
   /* ---------- out through the door: walk back to where you came in, then the corridor takes over ---------- */
-  function leave() {
+  function leave(fast) {
     if (!inFrame) { toast('Open the PULSYNC page to walk back out through the door', 2200); return; }
     if (mode === 'leaving' || mode === 'held') return;
     if (mode === 'pen') putPen();
     setMode('leaving');
-    walkTo(ARRIVE[0], ARRIVE[1], 1.1, () => {
+    walkTo(ARRIVE[0], ARRIVE[1], fast ? 0.55 : 1.1, () => {
       let snap = null; if (!params.has('hold')) try { snap = P.snap(0.8); } catch (e) { }
       post({ pulsyncRoom: 'exit', snap });
       if (params.has('hold')) hold();
       else setTimeout(() => { if (mode === 'leaving') setMode('room'); }, 3000); // if the page stays, carry on
-    }, true, DOOR_FOV);
+    }, !fast, DOOR_FOV);
   }
   // preloaded by the corridor: wait at the door, drawing only now and then, until you walk in
   function hold() {
+    if (lap || mode === 'reading') { lap = null; duck(1); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     if (mode === 'pen') putPen();
     camera.position.copy(ARRIVE[0]); controls.target.copy(ARRIVE[1]); setFov(DOOR_FOV); camera.lookAt(ARRIVE[1]);
@@ -730,6 +793,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (!reduce) ins.obj.scale.copy(ins.base).multiplyScalar(1 + f * (ins.kind === 'keys' ? 0.004 : 0.035));
     });
     keyHi.forEach(h => { h.k = Math.max(0, h.k - dt * 3); h.m.material.opacity = h.k * 0.7; });
+    lapTick(dt);
     if (walk) {
       walk.k = Math.min(1, walk.k + dt / walk.dur);
       const k = walk.k < 0.5 ? 2 * walk.k * walk.k : 1 - Math.pow(-2 * walk.k + 2, 2) / 2;

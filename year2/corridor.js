@@ -68,6 +68,28 @@ const lx = -W / 2 - 0.1;
 add(boxG(0.2, H + 0.4, L0 - (PZ + DOOR_W / 2)), mWall, lx, H / 2, (L0 + PZ + DOOR_W / 2) / 2);
 add(boxG(0.2, H + 0.4, (PZ - DOOR_W / 2) - L1), mWall, lx, H / 2, (PZ - DOOR_W / 2 + L1) / 2);
 add(boxG(0.2, H - DOOR_H, DOOR_W), mWall, lx, DOOR_H + (H - DOOR_H) / 2, PZ);
+// on the floor before the door: how the mouse works inside
+{
+  const mouse = (g, x, y, which, col) => {
+    g.lineWidth = 7; g.strokeStyle = col; g.beginPath(); g.roundRect(x - 46, y - 70, 92, 140, 46); g.stroke();
+    g.beginPath(); g.moveTo(x, y - 70); g.lineTo(x, y - 12); g.moveTo(x - 46, y - 12); g.lineTo(x + 46, y - 12); g.stroke();
+    g.fillStyle = col; g.beginPath(); if (which < 0) { g.moveTo(x, y - 70); g.arcTo(x - 46, y - 70, x - 46, y - 12, 46); g.lineTo(x - 46, y - 12); g.lineTo(x, y - 12); } else { g.moveTo(x, y - 70); g.arcTo(x + 46, y - 70, x + 46, y - 12, 46); g.lineTo(x + 46, y - 12); g.lineTo(x, y - 12); } g.closePath(); g.fill();
+  };
+  const t = canvasTex(1024, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.textBaseline = 'middle';
+    const ink = 'rgba(232,230,222,.92)';
+    mouse(g, 110, 150, -1, ink); mouse(g, 110, 370, 1, ink);
+    g.fillStyle = ink; g.font = "800 64px Archivo, 'Arial Narrow', sans-serif"; g.fillText('LEFT CLICK', 200, 120); g.fillText('RIGHT CLICK', 200, 340);
+    g.font = "600 44px Inter, Arial, sans-serif"; g.fillStyle = 'rgba(232,230,222,.8)';
+    g.fillText('go in · pick things up · open a paper', 202, 186); g.fillText('step back · put it down · close', 202, 406);
+    // worn paint
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 900; i++) { g.globalAlpha = Math.random() * 0.5; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 3); }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(-0.62, 0.004, PZ + 0.2); scene.add(m); // reads as you walk up to the door
+}
 // end wall with the volume mark
 const endTex = canvasTex(1024, 512, (g, w, h) => {
   g.fillStyle = '#24252b'; g.fillRect(0, 0, w, h);
@@ -241,14 +263,14 @@ let ac = null, lp = null, out = null; const smp = [];
 function audioOn() {
   if (ac || muted || vol === 0) return;
   try { ac = new AudioContext(); } catch (e) { return; }
-  lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
+  lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
   out = ac.createGain(); out.gain.value = 0; lp.connect(out).connect(ac.destination);
   ['Kick', 'Snare', 'HiHat', 'Bass'].forEach((n, i) => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(d => { smp[i] = d; }).catch(() => {}));
 }
 function setMuffle(level, open) { // level 0..1 loudness, open 0..1 filter
   if (!ac) return; const t = ac.currentTime;
   out.gain.setTargetAtTime(level * vol * 0.9, t, 0.25);
-  lp.frequency.setTargetAtTime(380 + open * 4000, t, 0.25);
+  lp.frequency.setTargetAtTime(260 + open * open * 4200, t, 0.25);
 }
 function thump(v) { if (!ac || !smp[v]) return; const s = ac.createBufferSource(); s.buffer = smp[v]; s.connect(lp); s.start(); }
 function rattle() {
@@ -292,11 +314,11 @@ renderer.domElement.addEventListener('click', e => {
 renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
   ui.dataset.view = 'moving'; prefetch(); embed();
-  setMuffle(0.22, 0.08);
+  setMuffle(0.09, 0.02);
   flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
 }
 function back() {
-  ui.dataset.view = 'moving'; setMuffle(0.08, 0);
+  ui.dataset.view = 'moving'; setMuffle(0.03, 0);
   flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; });
 }
 let entering = false, walk = null;
@@ -379,7 +401,7 @@ function enter() {
   if (entering || fly) return; entering = true;
   prefetch(); embed();
   ui.dataset.view = 'entering';
-  setMuffle(0.5, 0.7);
+  setMuffle(0.35, 0.6);
   openTarget = 1.65;
   view = 'inside';
   if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
@@ -405,8 +427,8 @@ function returnFromStudio() {
   view = 'inside'; entering = true; ui.dataset.view = 'entering';
   cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); openTarget = pul.open = 1.65;
   camera.fov = 35; camera.updateProjectionMatrix();
-  setMuffle(0.4, 0.5);
-  const arrive = () => { setMuffle(0.22, 0.08); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
+  setMuffle(0.2, 0.3);
+  const arrive = () => { setMuffle(0.09, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const path = new THREE.CatmullRomCurve3([VIEWS.inside.p.clone(), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone()]);
   walk = { path, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: 35, fov1: corridorFov(), fa: 0, fb: 0.5, k: 0, dur: 3.2, wait: 0.9,

@@ -277,3 +277,30 @@ html:not(.room) #read-btn{display:none}
 .doc .doc-body :is(.mode h3,.team-grid h3,.status h3){font-weight:700;letter-spacing:.01em}
 .doc .doc-body :is(code,kbd,pre,svg text){font-family:'JetBrains Mono',ui-monospace,monospace}
 .doc .doc-body img{filter:sepia(.15) contrast(.95);border:2px solid #cfc6b0;transform:rotate(-.6deg)}
+
+/* the laptop, scrolled into: the page is the whole screen */
+.reader.full{width:100vw;height:100svh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;box-shadow:none}
+.reader.full .reader-bar{display:none}
+.reader.full::backdrop{background:#0b0c0f}
+.reader-body:focus{outline:none}
+.reader-end{display:grid;justify-items:center;gap:14px;text-align:center;padding:96px 24px 120px;border-top:1px solid #1d1f25;margin-top:40px}
+.reader-end-k{margin:0;font:600 12px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8f939c}
+.reader-end h3{margin:0;font-size:clamp(1.8rem,4vw,2.6rem)}
+.reader-end-b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:10px}
+.reader-end-h{margin:4px 0 0;color:#8f939c;font-size:14px}
+/* papers: no header bar; left click opens, right click (or Esc) puts it back */
+.doc .doc-bar{position:absolute;top:10px;right:10px;z-index:2;padding:0;border:0;background:none}
+.doc .doc-bar .doc-tag{display:none}
+.doc .doc-bar .doc-x{position:absolute;right:0;top:0;opacity:0;pointer-events:none}
+.doc .doc-bar .doc-x:focus-visible{opacity:1;pointer-events:auto}
+.doc-body:focus{outline:none}
+/* a build photo, full page */
+.gallery figure{cursor:zoom-in}
+.lightbox{width:100vw;height:100svh;max-width:none;max-height:none;margin:0;inset:0;padding:0;border:0;background:rgba(4,4,6,.94);color:#eceef2;cursor:zoom-out}
+.lightbox[open]{display:grid;place-items:center;animation:docBd .3s ease}
+.lightbox::backdrop{background:transparent}
+.lightbox figure{margin:0;display:grid;justify-items:center;gap:14px;max-width:94vw}
+.lightbox img{max-width:94vw;max-height:84svh;object-fit:contain;border-radius:4px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.lightbox figcaption{font:400 15px Inter,sans-serif;color:#c9ccd2;max-width:70ch;text-align:center}
+.lb-h{position:fixed;bottom:14px;left:0;right:0;margin:0;text-align:center;font:500 12px Inter,sans-serif;color:#6b6f78}
+.lb-x{position:fixed;top:12px;right:12px;opacity:0}.lb-x:focus-visible{opacity:1}

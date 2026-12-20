@@ -79,7 +79,7 @@
   const rdr = $('#reader'), rbody = $('#reader-body');
   // sections move into a dialog while it is open and back to their place after, so their scripts keep working
   let moved = [];
-  function take(secs, into) { restore(); moved = secs.map(sec => { const m = document.createComment('sec'); sec.before(m); into.appendChild(sec); sec.querySelectorAll('.reveal').forEach(e => e.classList.add('in')); return [m, sec]; }); }
+  function take(secs, into) { restore(); const end = into.querySelector('.reader-end'); moved = secs.map(sec => { const m = document.createComment('sec'); sec.before(m); into.insertBefore(sec, end); sec.querySelectorAll('.reveal').forEach(e => e.classList.add('in')); return [m, sec]; }); }
   function restore() { moved.forEach(([m, sec]) => m.replaceWith(sec)); moved = []; }
   // A paper (or the laptop screen) in the studio sends its four corners on screen: the dialog starts there,
   // warped onto it in the same perspective, and lifts to the front with the real text already on it.
@@ -107,12 +107,12 @@
   }
   const rectQuad = el => { const r = el.getBoundingClientRect(); return [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]]; };
   const quadIn = q => { if (!q) return null; const fr = frame.getBoundingClientRect(); return q.map(([x, y]) => [x + fr.left, y + fr.top]); };
-  function show(el, from) {
+  function show(el, from, ms = 700) {
     el.classList.remove('out'); el.fromQuad = null;
     if (from && !calm.matches) {
       el.fromQuad = from; el.classList.add('fly'); el.style.transformOrigin = '0 0';
       el.showModal(); const to = rectQuad(el); el.style.transform = 'none';
-      fly(el, from, to, 700, () => { el.style.transform = ''; el.style.transformOrigin = ''; });
+      fly(el, from, to, ms, () => { el.style.transform = ''; el.style.transformOrigin = ''; });
     } else el.showModal();
   }
   function hide(el) {
@@ -130,10 +130,13 @@
     show(dlg, quadIn(quad));
   }
   // the full write-up, as it would read on the laptop
-  function openReader(quad, at) {
+  // full: you scrolled into the laptop in the studio, so the page becomes your whole screen
+  let exitTo2 = null;
+  function openReader(quad, at, full) {
     [dlg, rdr].forEach(d => { if (d.open) d.close(); });
     take([...document.querySelectorAll('main>section:not(.studio)')], rbody);
-    show(rdr, quadIn(quad));
+    rdr.classList.toggle('full', !!full); exitTo2 = null;
+    show(rdr, quadIn(quad), full ? 420 : 700);
     const t = at && rbody.querySelector(at); rbody.style.scrollBehavior = 'auto'; rbody.scrollTop = t ? t.offsetTop - 8 : 0; rbody.style.scrollBehavior = '';
   }
   for (const d of [dlg, rdr]) {
@@ -142,9 +145,29 @@
     d.addEventListener('close', () => {
       if (d.open) return; flying++; restore();
       d.classList.remove('out', 'fly', 'back'); d.style.transform = ''; d.style.transformOrigin = ''; d.fromQuad = null;
-      if (booted) try { frame.contentWindow.postMessage({ pulsyncRoom: 'docClosed' }, location.origin); frame.contentWindow.focus(); } catch (e) {}
+      const to = d === rdr ? exitTo2 : null; exitTo2 = null;
+      if (to === 'corridor' && !booted) { if (embedded) up({ pulsyncEmbed: 'exit' }); else location.href = '../year2/'; return; }
+      if (booted) try { frame.contentWindow.postMessage(d === rdr ? { pulsyncRoom: 'readerClosed', to } : { pulsyncRoom: 'docClosed' }, location.origin); frame.contentWindow.focus(); } catch (e) {}
     });
+    // left click opens things; right click puts them back
+    d.addEventListener('contextmenu', e => { e.preventDefault(); hide(d); });
   }
+  rdr.querySelectorAll('[data-exit]').forEach(b => b.addEventListener('click', () => {
+    exitTo2 = b.dataset.exit;
+    if (exitTo2 === 'corridor') rdr.close(); else hide(rdr);
+  }));
+  // build photos: click one to see it full page
+  const lb = $('#lightbox'), lbImg = $('#lb-img'), lbCap = $('#lb-cap');
+  let lbList = [], lbI = 0;
+  function lbShow(i) { lbI = (i + lbList.length) % lbList.length; const f = lbList[lbI], im = f.querySelector('img'); lbImg.src = im.currentSrc || im.src; lbImg.alt = im.alt; lbCap.textContent = f.querySelector('figcaption')?.textContent || ''; }
+  document.querySelectorAll('.gallery figure').forEach((f, i, all) => {
+    const open = () => { lbList = [...all]; lbShow(i); if (!lb.open) lb.showModal(); };
+    f.addEventListener('click', open);
+    f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  lb.addEventListener('click', () => lb.close());
+  lb.addEventListener('contextmenu', e => { e.preventDefault(); lb.close(); });
+  lb.addEventListener('keydown', e => { if (e.key === 'ArrowRight') lbShow(lbI + 1); if (e.key === 'ArrowLeft') lbShow(lbI - 1); });
   $('#doc-x').addEventListener('click', () => hide(dlg));
   $('#reader-x').addEventListener('click', () => hide(rdr));
   rdr.querySelectorAll('.reader-nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = rbody.querySelector(a.getAttribute('href')); if (t) rbody.scrollTo({ top: t.offsetTop - 8, behavior: calm.matches ? 'auto' : 'smooth' }); }));
@@ -161,7 +184,7 @@
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data) return;
     if (DOC[e.data.pulsyncDoc]) openDoc(e.data.pulsyncDoc, e.data.quad);
-    if (e.data.pulsyncRead) openReader(e.data.quad);
+    if (e.data.pulsyncRead) openReader(e.data.quad, null, e.data.full);
     if (e.data.pulsyncRoom === 'ready') { arrived(); if (embedded) up({ pulsyncEmbed: 'ready' }); }
     if (e.data.pulsyncRoom === 'exit') exitTo(e.data.snap);
     if (embedded && e.source === parent) {

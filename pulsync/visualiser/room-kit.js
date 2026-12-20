@@ -16,7 +16,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const HAN = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif";
   const FLOOR = -770, TOP = -9.6, WX = 3300, WZ = -800, CEIL = 3100, FZ = 3300;
   const DOOR_W = 1000, DOOR_H = 2200;
-  let lightSwitch = null;
+  // light switches: a plate, a rocker that flips, and a little orange light so you can find it in the dark
+  const lightSwitches = [];
+  function makeSwitch(x, y, z, ry) {
+    const sw = node(x, y, z, group, ry); rbox(100, 150, 12, 4, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, sw);
+    const rocker = box(46, 70, 14, M(0xcfc8b8, { roughness: .35 }), 0, 0, 10, false, sw); rocker.rotation.x = 0.25;
+    const led = mesh(new THREE.CircleGeometry(5, 10), basic({ color: 0xff8a3a }), 0, -55, 7, sw);
+    const s = { group: sw, rocker, led }; lightSwitches.push(s); return s;
+  }
 
   const group = new THREE.Group(); group.name = 'pulsync-room';
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
@@ -99,15 +106,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     box(70, DOOR_H + 70, 120, mFr, -DOOR_W / 2 - 35, FLOOR + (DOOR_H + 70) / 2, FZ + 20);
     box(70, DOOR_H + 70, 120, mFr, DOOR_W / 2 + 35, FLOOR + (DOOR_H + 70) / 2, FZ + 20);
     box(DOOR_W + 140, 70, 120, mFr, 0, FLOOR + DOOR_H + 35, FZ + 20);
-    const leaf = new THREE.Group(); leaf.position.set(DOOR_W / 2, FLOOR, FZ - 10); leaf.rotation.y = -(Math.PI - 0.35); // swung open, nearly flat to the wall group.add(leaf);
+    const leaf = new THREE.Group(); leaf.position.set(DOOR_W / 2, FLOOR, FZ - 10); leaf.rotation.y = -(Math.PI - 0.35); group.add(leaf); // swung open, nearly flat to the wall
     box(DOOR_W - 10, DOOR_H - 10, 50, M(0x2c2e36, { roughness: 0.6 }), -DOOR_W / 2, DOOR_H / 2, 0, false, leaf);
     mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), basic({ color: 0x0d0e12 }), 0, FLOOR + DOOR_H / 2, FZ + 90).rotation.y = Math.PI;
     // light switch by the door
-    const sw = node(-DOOR_W / 2 - 200, 1250 + FLOOR, FZ - 4, group, Math.PI); rbox(100, 150, 12, 4, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, sw);
-    const rocker = box(46, 70, 14, M(0xcfc8b8, { roughness: .35 }), 0, 0, 10, false, sw); rocker.rotation.x = 0.25;
-    const swLed = mesh(new THREE.CircleGeometry(5, 10), basic({ color: 0xff8a3a }), 0, -55, 7, sw);
-    lightSwitch = { group: sw, rocker, led: swLed };
+    makeSwitch(-DOOR_W / 2 - 200, 1250 + FLOOR, FZ - 4, Math.PI);
   }
+  // and one on the wall right in front of you at the desk
+  makeSwitch(-760, TOP + 400, WZ + 6, 0);
   // sockets above the skirting on the back wall
   for (const x of [-1400, 1400]) { const s = node(x, FLOOR + 300, WZ + 4); rbox(140, 80, 12, 3, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, s); }
 
@@ -522,28 +528,31 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const lid = new THREE.Group(); lid.position.set(0, 14, -115); lid.rotation.x = -0.28; lap.add(lid);
   rbox(330, 220, 8, 3, mAlu, 0, 110, 0, true, lid);
   const lapScreen = mesh(new THREE.PlaneGeometry(310, 194), basic({ map: lapTex }), 0, 112, 4.5, lid); lapScreen.receiveShadow = false;
-  function drawDaw(st) {
-    const t = st.t || 0, step = st.step < 0 ? 0 : st.step, P = st.pattern || pattern(), g = lapCanvas.getContext('2d'), W = 640, H = 400;
-    g.fillStyle = '#1b1d22'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#26292f'; g.fillRect(0, 0, W, 26); g.fillStyle = '#9aa0aa'; g.font = '600 13px Inter, sans-serif';
-    g.fillText('PULSYNC session · ' + (st.bpm || 90) + ' BPM · 4/4', 10, 17);
-    g.fillStyle = st.playing ? '#4cf08a' : '#e5484d'; g.beginPath(); g.arc(W - 20, 13, 6, 0, 7); g.fill();
-    const names = ['Kick', 'Snare', 'Bass', 'Hi-hat', 'Backing'], top = 34, lh = (H - top - 8) / 5, x0 = 86, bw = (W - x0 - 8) / 32;
-    for (let v = 0; v < 5; v++) {
-      const y = top + v * lh; g.fillStyle = v % 2 ? '#202228' : '#23262c'; g.fillRect(0, y, W, lh - 2);
-      g.fillStyle = v < 4 ? COLS[v] : '#9aa0aa'; g.fillRect(0, y, 6, lh - 2); g.fillStyle = '#c9ccd2'; g.font = '600 12px Inter, sans-serif'; g.fillText(names[v], 12, y + lh / 2 + 4);
-      if (v < 4) { for (let s = 0; s < 32; s++) if (P[v][s % 16]) { g.fillStyle = COLS[v]; g.globalAlpha = .85; g.fillRect(x0 + s * bw + 1, y + 6, bw - 2, lh - 14); } g.globalAlpha = 1; }
-      else { g.strokeStyle = '#c9ccd2'; g.lineWidth = 1; g.beginPath(); for (let x = x0; x < W - 8; x += 2) { const a = Math.sin(x * 0.21) * Math.sin(x * 0.037) * (lh / 2 - 10); g.moveTo(x, y + lh / 2 - 1 - a); g.lineTo(x, y + lh / 2 - 1 + a); } g.stroke(); }
-    }
-    const px = x0 + ((step + (st.bar || 0) * 16) % 32 + 0.5) * bw; g.fillStyle = '#fff'; g.fillRect(px, top, 2, H - top);
-    // the write-up lives on the laptop
-    const bh = 92, by = H - bh; g.fillStyle = 'rgba(14,15,19,.94)'; g.fillRect(0, by, W, bh); g.fillStyle = '#6d7cff'; g.fillRect(0, by, W, 3);
-    g.fillStyle = '#eceef2'; g.font = '700 26px Inter, sans-serif'; g.fillText('Want to read it properly?', 18, by + 38);
-    g.fillStyle = '#a9adb6'; g.font = '500 18px Inter, sans-serif'; g.fillText('Click the laptop for the full write-up', 18, by + 70);
-    const pulse = 0.6 + 0.4 * Math.sin(t * 3); g.globalAlpha = pulse; g.fillStyle = '#6d7cff'; g.font = '700 40px Inter, sans-serif'; g.fillText('→', W - 60, by + 60); g.globalAlpha = 1;
-    lapTex.needsUpdate = true;
+  // the laptop shows the write-up itself (the same page that opens full screen when you scroll in)
+  lapCanvas.width = 1024; lapCanvas.height = 640;
+  const lapPage = document.createElement('canvas'); lapPage.width = 1024; lapPage.height = 640;
+  {
+    const g = lapPage.getContext('2d'), W = 1024, H = 640, IN = "Inter, 'Segoe UI', sans-serif";
+    g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#101116'; g.fillRect(0, 0, W, 44); g.fillStyle = '#1d1f25'; g.fillRect(0, 44, W, 1);
+    g.font = `500 15px ${IN}`; let x = 18; for (const n of ['Introduction', 'How to play', 'How it works', 'Wiring', 'Build', 'Team']) { g.fillStyle = n === 'Introduction' ? '#eceef2' : '#a9adb6'; g.fillText(n, x, 28); x += g.measureText(n).width + 26; }
+    g.fillStyle = '#eceef2'; g.font = `700 56px ${SG}`; g.fillText('Introduction', 48, 130);
+    const wrap = (txt, x0, y0, w, lh, font, col, colour = {}) => { g.font = font; let x = x0, y = y0; for (const word of txt.split(' ')) { const ww = g.measureText(word + ' ').width; if (x + ww > x0 + w) { x = x0; y += lh; } g.fillStyle = colour[word.replace(/[^A-Z]/g, '')] || col; g.fillText(word + ' ', x, y); x += ww; } return y; };
+    let y = wrap('A multisensory rhythm instrument. Build a beat in CREATE, or feel a recorded performance in FEEL: four balls leap up clear tubes and a palm pad taps out every beat.', 48, 196, 640, 34, `400 23px ${IN}`, '#d6d5cf', { CREATE: '#e5484d', FEEL: '#12a58a' });
+    g.fillStyle = '#8f939c'; g.font = `400 15px ${IN}`; g.fillText('Francis Soo-Hoo & Chinemerem "Chine" Afoka · Physical Computing · Imperial College London', 48, y + 44);
+    const card = (cx, title, col, txt) => { g.fillStyle = '#16171c'; g.beginPath(); g.roundRect(cx, y + 80, 450, 260, 14); g.fill(); g.fillStyle = col; g.fillRect(cx + 10, y + 80, 430, 4); g.font = `700 38px ${SG}`; g.fillText(title, cx + 30, y + 140); wrap(txt, cx + 30, y + 186, 390, 28, `400 19px ${IN}`, '#c9ccd2'); };
+    card(48, 'CREATE', '#e5484d', 'A 16-step loop at 90 BPM over the backing track. Push the joystick while it plays and that voice is recorded on the nearest step.');
+    card(526, 'FEEL', '#12a58a', 'Plays a recorded track exactly as mixed. Each of its 208 authored events fires a launcher and taps the palm pad.');
   }
-  drawDaw({ step: 0, playing: false });
+  function drawLap(t = 0) {
+    const g = lapCanvas.getContext('2d'), W = 1024, H = 640; g.drawImage(lapPage, 0, 0);
+    const a = 0.55 + 0.45 * Math.sin(t * 2.6), grd = g.createLinearGradient(0, H - 150, 0, H); grd.addColorStop(0, 'rgba(11,12,15,0)'); grd.addColorStop(1, 'rgba(11,12,15,.96)'); g.fillStyle = grd; g.fillRect(0, H - 150, W, 150);
+    g.globalAlpha = a; g.fillStyle = '#eceef2'; g.font = "600 22px Inter, sans-serif"; g.textAlign = 'center'; g.fillText('Scroll to read on', W / 2, H - 48);
+    g.strokeStyle = '#eceef2'; g.lineWidth = 3; g.beginPath(); const ay = H - 30 + Math.sin(t * 2.6) * 4; g.moveTo(W / 2 - 12, ay); g.lineTo(W / 2, ay + 10); g.lineTo(W / 2 + 12, ay); g.stroke();
+    g.globalAlpha = 1; g.textAlign = 'left'; lapTex.needsUpdate = true;
+  }
+  const drawDaw = st => drawLap(st?.t || 0);
+  drawLap(0);
   // desk lamp (click to switch)
   const lampG = on(-1380, -560, 0.3); const mLampC = M(0x1f6b5a, { roughness: 0.4, metalness: 0.25 });
   cyl(70, 80, 22, mLampC, 0, 11, 0, true, lampG);
@@ -702,7 +711,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
 
   return {
-    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitch,
+    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },
