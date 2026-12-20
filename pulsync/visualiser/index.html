@@ -1061,6 +1061,7 @@ function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS(
  caps.forEach(c=>{const p=c.userData.p||0;c.position.y=116.25-2.5*p;c.userData.p=Math.max(0,p-dt*5)});
  fsrV+=((palm?.82:0)-fsrV)*Math.min(1,dt*8);$('#fsr').style.width=(fsrV*100)+'%';
  if(selHelper)selHelper.update();
+ window.__pvTick?.(dt,now);
  renderer.render(scene,camera);placeLabels();
  if(native?snapshot?.mode==='feel':S.mode==='feel'){
   drawTL(now);
@@ -1449,6 +1450,14 @@ setCv(S.cv);setMode(S.mode);
 if(!reduce&&!restoreLive){playing=false;play()}
 status(S.mode==='create'?'Playing over the team\'s backing track. Click <b>Sound on</b> (or anywhere) to hear it, then press arrows to add beats.':$('#status').innerHTML);
 if(restoreLive)environment(true);
+/* portfolio: ?room=1 puts the model in the PULSYNC studio (studio-room.js); these hooks are all it needs */
+if(new URLSearchParams(location.search).has('room')){
+ window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
+  state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
+  fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()}};
+ const sc=document.createElement('script');sc.src='studio-room.js';document.body.appendChild(sc);
+}
 requestAnimationFrame(frame);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

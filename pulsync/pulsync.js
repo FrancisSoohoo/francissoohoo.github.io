@@ -5,7 +5,7 @@
 
   // The visualiser fetches ~10 MB (model, music), so it loads only when asked.
   $('#viz-start').addEventListener('click', () => {
-    frame.src = 'visualiser/?theme=dark';
+    frame.src = 'visualiser/?theme=dark&room=1';
     frame.hidden = false;
     boot.remove();
     full.disabled = false;
@@ -16,6 +16,13 @@
     const el = viz;
     (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
     try { frame.contentWindow.focus(); } catch (e) {}
+  });
+
+  // Papers in the 3D studio ask for a section: scroll to it (interim, until the document overlays are built).
+  const DOC = { intro: '#modes', howto: '#play', system: '#system', wiring: '#system', build: '#build', team: '#team' };
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || !DOC[e.data.pulsyncDoc]) return;
+    document.querySelector(DOC[e.data.pulsyncDoc])?.scrollIntoView({ behavior: 'smooth' });
   });
 
   // Section reveals
