@@ -17,53 +17,31 @@
   <a class="top-back" href="../year2/">&larr; Year 2</a>
   <span class="top-mark">PULSYNC</span>
   <nav class="top-nav" aria-label="On this page">
-    <a href="#play">Play</a><a href="#modes">Modes</a><a href="#system">System</a><a href="#build">Build</a><a href="#team">Team</a>
+    <a href="#studio">Studio</a><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#build">Build</a><a href="#team">Team</a>
   </nav>
 </header>
 
 <main>
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-bars" aria-hidden="true"><i class="k"></i><i class="s"></i><i class="b"></i><i class="h"></i></div>
-  <p class="hero-meta">Physical Computing · Year 2 · Dec 2026</p>
-  <h1 id="hero-title" class="hero-title"><span>P</span><span>U</span><span>L</span><span>S</span><span>Y</span><span>N</span><span>C</span></h1>
-  <p class="hero-lede">A multisensory rhythm instrument. Build a beat in <b class="c-k">CREATE</b>, or feel a recorded performance in <b class="c-h">FEEL</b>: four balls leap up clear tubes and a palm pad taps out every beat.</p>
-  <div class="hero-cta">
-    <a class="btn btn--glow" href="#play">Play it in 3D</a>
-    <a class="btn btn--ghost" href="#build">See the build</a>
+<section class="studio" id="studio" aria-label="The PULSYNC studio in 3D">
+  <iframe id="viz-frame" title="PULSYNC studio: the 3D model on a table, a control screen on the wall and a paper for each section" allow="autoplay; fullscreen" hidden></iframe>
+  <div class="viz-boot" id="viz-boot">
+    <div class="viz-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="hero-meta">Physical Computing · Year 2 · Dec 2026</p>
+    <h1 id="hero-title" class="hero-title"><span>P</span><span>U</span><span>L</span><span>S</span><span>Y</span><span>N</span><span>C</span></h1>
+    <p class="studio-sub">A multisensory experience · Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka</p>
+    <button class="btn btn--glow btn--xl" id="viz-start" type="button">Step into the studio</button>
+    <p class="studio-note">Loads the 3D model and the team's two music tracks (about 10&nbsp;MB). Best on a laptop in Chrome.</p>
   </div>
-  <p class="hero-credit">Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka · Dyson School of Design Engineering, Imperial College London</p>
+  <nav class="studio-docs" aria-label="Documents on the table">
+    <button type="button" data-doc="intro">Introduction</button><button type="button" data-doc="howto">How to play</button><button type="button" data-doc="system">How it works</button><button type="button" data-doc="wiring">Wiring</button><button type="button" data-doc="build">Build</button><button type="button" data-doc="team">Team</button>
+    <button type="button" class="studio-full" id="viz-full" disabled>Full screen</button>
+  </nav>
 </section>
 
-<section class="play" id="play" aria-labelledby="play-title">
-  <div class="sec-head">
-    <h2 id="play-title">Play it</h2>
-    <p>The same 3D model and browser instrument the team used to design and demo PULSYNC. Arrow keys are the joystick.</p>
-  </div>
-  <div class="viz" id="viz">
-    <iframe id="viz-frame" title="PULSYNC 3D visualiser: orbit the model, build a beat, play Feel mode" allow="autoplay; fullscreen" hidden></iframe>
-    <div class="viz-boot" id="viz-boot">
-      <div class="viz-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <button class="btn btn--glow btn--xl" id="viz-start" type="button">Boot PULSYNC</button>
-      <p>Loads the 3D model and the team's two music tracks (about 10&nbsp;MB). Best on a laptop in Chrome.</p>
-    </div>
-  </div>
-  <div class="viz-bar">
-    <button class="btn btn--ghost btn--sm" id="viz-full" type="button" disabled>Full screen</button>
-    <ul class="keys" aria-label="Controls">
-      <li><kbd>&larr;</kbd><span class="c-k">Kick</span></li>
-      <li><kbd>&uarr;</kbd><span class="c-s">Snare</span></li>
-      <li><kbd>&darr;</kbd><span class="c-b">Bass</span></li>
-      <li><kbd>&rarr;</kbd><span class="c-h">Hi-hat</span></li>
-      <li><kbd>Space</kbd>play / pause</li>
-      <li><kbd>F</kbd>palm on pad</li>
-      <li>Drag to orbit · scroll to zoom · click a part</li>
-    </ul>
-  </div>
-  <p class="note">Motion in the model is simulated from the design, not measured. The Live Bela mode that drives the real board is switched off in this web copy.</p>
-</section>
-
-<section class="modes" id="modes" aria-labelledby="modes-title">
-  <div class="sec-head"><h2 id="modes-title">Two ways to play</h2></div>
+<section class="intro modes" id="intro" aria-labelledby="intro-title">
+  <div class="sec-head"><h2 id="intro-title">Introduction</h2></div>
+  <p class="intro-lede">A multisensory rhythm instrument. Build a beat in <b class="c-k">CREATE</b>, or feel a recorded performance in <b class="c-h">FEEL</b>: four balls leap up clear tubes and a palm pad taps out every beat.</p>
+  <p class="intro-credit">Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026</p>
   <div class="mode-grid">
     <article class="mode mode--create">
       <h3>CREATE</h3>
@@ -83,6 +61,25 @@
     </article>
   </div>
 </section>
+
+<section class="howto" id="howto" aria-labelledby="howto-title">
+  <div class="sec-head">
+    <h2 id="howto-title">How to play</h2>
+    <p>In the studio, click the big screen for the controls. Arrow keys are the joystick.</p>
+  </div>
+  <ul class="keys" aria-label="Controls">
+      <li><kbd>&larr;</kbd><span class="c-k">Kick</span></li>
+      <li><kbd>&uarr;</kbd><span class="c-s">Snare</span></li>
+      <li><kbd>&darr;</kbd><span class="c-b">Bass</span></li>
+      <li><kbd>&rarr;</kbd><span class="c-h">Hi-hat</span></li>
+      <li><kbd>Space</kbd>play / pause</li>
+      <li><kbd>F</kbd>palm on pad</li>
+      <li>Drag to orbit · scroll to zoom · click a part</li>
+    </ul>
+  <p class="note">Motion in the model is simulated from the design, not measured. The Live Bela mode that drives the real board is switched off in this web copy.</p>
+</section>
+
+
 
 <section class="system" id="system" aria-labelledby="system-title">
   <div class="sec-head">
@@ -104,9 +101,16 @@
     </ol>
   </div>
 
+</section>
+
+<section class="wiring-sec" id="wiring-sec" aria-labelledby="wiring-title">
+  <div class="sec-head">
+    <h2 id="wiring-title">Wiring</h2>
+    <p>Every circuit on the board, from Francis's own schematic and breadboard drawings.</p>
+  </div>
   <div class="wiring" id="wiring">
     <div class="wiring-head">
-      <h3>The wiring, in detail</h3>
+      <h3>Pick a circuit</h3>
       <div class="tabs" role="tablist" aria-label="Drawing">
         <button role="tab" id="tab-sch" aria-selected="true" aria-controls="wv">Schematic</button>
         <button role="tab" id="tab-bb" aria-selected="false" aria-controls="wv" tabindex="-1">Breadboard layout</button>
@@ -140,7 +144,7 @@
 
 <section class="build" id="build" aria-labelledby="build-title">
   <div class="sec-head">
-    <h2 id="build-title">The build</h2>
+    <h2 id="build-title">Build</h2>
     <p>Laser-cut plywood, 3D-printed launchers and a lot of wiring.</p>
   </div>
   <details class="photos">
@@ -162,7 +166,7 @@
 </section>
 
 <section class="team" id="team" aria-labelledby="team-title">
-  <div class="sec-head"><h2 id="team-title">Who did what</h2></div>
+  <div class="sec-head"><h2 id="team-title">Team</h2></div>
   <div class="team-grid">
     <article><h3>Francis Soo-Hoo</h3><p>Launcher, bass-haptic and pressure-pad hardware: mechanisms, wiring and bench firmware, tested on the Bela, then handed over with every measurement labelled by confidence.</p></article>
     <article><h3>Chinemerem &ldquo;Chine&rdquo; Afoka</h3><p>The main PULSYNC application: integrating the hardware into CREATE, FEEL and the 3D visualiser.</p></article>
@@ -173,6 +177,11 @@
   </div>
 </section>
 </main>
+
+<dialog class="doc" id="doc" aria-labelledby="doc-title">
+  <div class="doc-bar"><span class="doc-tag" id="doc-title">Document</span><button type="button" class="doc-x" id="doc-x" aria-label="Close and go back to the studio">Close &times;</button></div>
+  <div class="doc-body" id="doc-body"></div>
+</dialog>
 
 <footer class="foot">
   <a class="btn btn--ghost" href="../year2/">&larr; Back to Year 2</a>

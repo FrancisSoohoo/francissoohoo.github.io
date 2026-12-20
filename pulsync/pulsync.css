@@ -198,3 +198,35 @@ kbd{font:600 12px Inter,sans-serif;min-width:26px;height:24px;padding:0 6px;disp
   .arriving .hero-title span{opacity:1}
   .reveal{opacity:1;transform:none}
 }
+
+/* ---------- the studio (opening view) ---------- */
+main>section.studio{position:relative;height:calc(100svh - 50px);min-height:520px;padding:0;border-top:0;overflow:hidden;background:#07080b}
+.studio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.studio .viz-boot{z-index:2;background:radial-gradient(ellipse at 50% 60%,#14121c,#07080b 70%);transition:opacity .8s}
+.studio .viz-boot.gone{opacity:0;pointer-events:none}
+.studio .viz-boot .hero-meta{margin:0}
+.studio .hero-title{justify-content:center;font-size:clamp(3.4rem,12vw,10rem);background:linear-gradient(90deg,var(--kick),var(--snare),var(--bass),var(--hihat));-webkit-background-clip:text;background-clip:text;color:transparent}
+.studio .hero-title span{color:transparent}
+.studio .viz-boot .studio-sub{max-width:none;margin:0;color:#d6d5cf;font-size:clamp(1rem,1.6vw,1.2rem)}
+.studio-note{margin:0;color:var(--mute);font-size:14px;max-width:44ch}
+.studio-docs{position:absolute;z-index:3;left:12px;top:12px;right:200px;display:flex;flex-wrap:wrap;gap:6px}
+.studio-docs button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(11,12,15,.78);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+.studio-docs button:hover{background:var(--ink);color:#0b0c0f}
+.studio-docs .studio-full{margin-left:8px;color:var(--mute)}
+.studio-docs .studio-full:disabled{display:none}
+.studio:fullscreen{height:100vh}
+.intro-lede{max-width:52ch;font-size:clamp(1.1rem,1.9vw,1.4rem);line-height:1.45;margin:0 0 12px;color:#d6d5cf}
+.intro-credit{margin:0 0 36px;color:var(--mute);font-size:14px}
+/* documents */
+.doc{width:min(1120px,calc(100vw - 24px));max-height:90svh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);overflow:hidden}
+.doc::backdrop{background:rgba(3,3,5,.72);backdrop-filter:blur(4px)}
+.doc[open]{display:flex;flex-direction:column;animation:docIn .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes docIn{from{opacity:0;transform:translateY(24px) scale(.98)}}
+.doc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px 10px 20px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.doc-tag{font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.doc-x{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.doc-x:hover{background:var(--ink);color:#0b0c0f}
+.doc-body{overflow:auto;overscroll-behavior:contain}
+.doc-body>section{padding:28px clamp(16px,4vw,44px) 40px!important;border-top:0!important}
+@media (max-width:640px){.studio-docs{right:12px}.studio-docs button{height:30px;padding:0 9px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.doc[open]{animation:none}.studio .viz-boot{transition:none}}

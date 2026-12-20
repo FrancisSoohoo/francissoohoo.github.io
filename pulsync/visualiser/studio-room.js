@@ -22,9 +22,9 @@ body.roomview #stage{background:#07080b}
 #roomHint button:hover{background:#eceef2;color:#0b0c10}
 #roomBack{display:none;position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;height:34px;padding:0 14px;border-radius:8px;border:1px solid #3a3d46;background:#0e0f13;color:#eceef2}
 body.roomview.onscreen #roomBack{display:block}
-body.roomview.onscreen #dock{display:grid;position:fixed;z-index:5;overflow:auto;border:0;border-radius:6px;max-height:none;background:rgba(12,13,17,.94);box-shadow:0 0 0 1px #24262d,0 0 60px rgba(120,140,255,.12)}
+body.roomview.onscreen #dock{display:grid;position:fixed;z-index:5;overflow:auto;border:0;border-radius:6px;max-height:none;background:rgba(12,13,17,.985);box-shadow:0 0 0 1px #24262d,0 0 60px rgba(120,140,255,.12)}
 body.roomview.onscreen #roomHint,body.roomview.onscreen .tools,body.roomview.onscreen #info{display:none}
-@media(max-width:760px){body.roomview.onscreen #dock{left:6px!important;right:6px;width:auto!important;top:52px!important;height:calc(100% - 60px)!important}}`;
+@media(max-width:760px){#roomHint{bottom:92px}#roomHint span{display:none}body.roomview.onscreen #dock{left:6px!important;right:6px;width:auto!important;top:52px!important;height:calc(100% - 60px)!important}}`;
   document.head.appendChild(css);
   const hint = document.createElement('div'); hint.id = 'roomHint';
   hint.innerHTML = '<span>Drag to look around · click the big screen to play · click a paper to read it</span><button type="button" id="roomScreen">Open the control screen</button>';
@@ -201,9 +201,6 @@ body.roomview.onscreen #roomHint,body.roomview.onscreen .tools,body.roomview.ons
     const pad = 10;
     Object.assign(dock.style, { left: Math.round(x0 + pad) + 'px', top: Math.round(Math.max(52, y0 + pad)) + 'px', width: Math.round(x1 - x0 - 2 * pad) + 'px', height: Math.round(y1 - Math.max(52, y0 + pad) - pad) + 'px' });
   }
-  addEventListener('resize', () => {
-    if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); requestAnimationFrame(place); }
-  });
   $('#roomScreen').onclick = toScreen;
   backBtn.onclick = toRoom;
   addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'screen') { e.preventDefault(); toRoom(); } });
@@ -230,7 +227,7 @@ body.roomview.onscreen #roomHint,body.roomview.onscreen .tools,body.roomview.ons
       d.mesh.position.y += (want - d.mesh.position.y) * Math.min(1, dt * 10);
       d.mesh.material.emissiveIntensity = hover === d.mesh ? 0.22 : 0.06;
     }
-    if (mode === 'screen') place();
+    if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); place(); }
   };
 
   // Establishing shot: start back by the door and walk in to the usual view.
