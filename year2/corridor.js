@@ -314,16 +314,25 @@ function startLoop(barMs) { // barMs: when a bar started, in absolute ms (the st
   const at = ac.currentTime + 0.03, off = (((performance.now() / 1000 + 0.03 - p0) % BAR) + BAR) % BAR;
   src = ac.createBufferSource(); src.buffer = bar; src.loop = true; src.connect(lp); src.start(at, off); loopT0 = at - off;
 }
-function audioOn() {
+// Opening the sound device can stop everything for a fifth of a second, so that is done early, while the visitor stands in
+// the hall (warmRoom); it stays silent until they click something.
+let mixed = null, soundOn = false;
+function audioReady() {
   if (ac || muted || vol === 0) return;
   try { ac = new AudioContext(); } catch (e) { return; }
+  ac.suspend().catch(() => {});
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
   out = ac.createGain(); out.gain.value = 0; lp.connect(out).connect(ac.destination);
-  Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
-    .then(s => { bar = mixBar(s); return ac.resume(); }).then(() => { if (!embIn) startLoop(); }).catch(() => {});
+  mixed = Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
+    .then(s => { bar = mixBar(s); });
+}
+function audioOn() {
+  audioReady(); if (!ac || soundOn) return; soundOn = true;
+  ac.resume().catch(() => {}); // (in the click itself, or some browsers refuse)
+  mixed.then(() => ac.resume()).then(() => { if (!embIn) startLoop(); }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { // the beat rests while the tab is hidden, as on the Year 1 page
-  if (!ac || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
+  if (!soundOn || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
 });
 const HALL = 0.012, DOOR = 0.075; // barely there in the hall; a soft thud through the door
 function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
@@ -452,7 +461,7 @@ function hideEmbed() {
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
   let at = null; try { at = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvOut(); } catch (e) {} // where you stood, and the studio's beat
   const barMs = at?.bar;
-  if (ac) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
+  if (soundOn) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;
   returnFromStudio(at);
   resetDue = true;
@@ -541,6 +550,7 @@ function warmRoom() {
   const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
   const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
   renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
+  setTimeout(audioReady, 300);
 }
 const clock = new THREE.Clock(); let lastBeat = -1;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
