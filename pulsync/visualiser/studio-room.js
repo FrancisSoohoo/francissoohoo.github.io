@@ -160,6 +160,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   /* ---------- the latest model (Blender), fitted onto the visualiser's rigs ---------- */
   const Mo = P.model;
   const blendMats = {};
+  const leds = Mo ? Mo.L.map((l, i) => { l.ball.material = kit.ledBall(l.ball.material, VOICES[i].col); return l.ball.material.userData.led; }) : [];
   let modelReady = Promise.resolve();
   if (window.loadPulsyncModel && Mo) {
     const VI = { Kick: 0, Snare: 1, Bass: 2, 'Hi-hat': 3 };
@@ -796,6 +797,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const st = P.state();
     if (now - dawAt > 1 / 15) { dawAt = now; kit.drawDaw({ pattern: S.pattern.map(r => r.map(Number)), step: st.step, playing: st.playing, flash: st.flash, t: now, bpm: S.bpm }); }
     const maxF = Math.max(...st.flash);
+    leds.forEach((set, i) => set(0.22 + (reduce ? 0.2 : 1.25) * st.flash[i] ** 1.5));
     st.flash.forEach((f, i) => { wash[i].intensity = reduce ? 0.12 : 0.06 + f * 1.5; });
     if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); let bi = 0; st.flash.forEach((f, i) => { if (f > st.flash[bi]) bi = i; }); sideWash.forEach(l => { l.color.set(VOICES[bi].col).convertSRGBToLinear(); l.intensity = reduce ? 0.1 : 0.05 + maxF * 0.9; }); }
     glow.intensity = 0.3 + (st.playing ? 0.12 : 0) + maxF * 0.15;

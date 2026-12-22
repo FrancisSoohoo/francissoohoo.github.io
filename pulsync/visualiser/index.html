@@ -948,7 +948,7 @@ function arrHead(n){const px=n/16*BW;arrPh.style.transform=`translateX(${px}px)`
  if(playing&&S.cv==='studio'&&(px<arrSc.scrollLeft+10||px>arrSc.scrollLeft+arrSc.clientWidth-30))arrSc.scrollLeft=Math.max(0,px-60)}
 const clipAt=(l,b)=>ST.clips.find(c=>c.l===l&&b>=c.bar&&b<c.bar+c.n);
 const free=(l,b,n,ex)=>b>=0&&b+n<=NB()&&!ST.clips.some(c=>c!==ex&&c.l===l&&b<c.bar+c.n&&c.bar<b+n);
-function arrPt(e){const r=arrCv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+function arrPt(e){const r=arrCv.getBoundingClientRect(),px=(e.clientX-r.left)*(arrCv.offsetWidth/r.width||1),py=(e.clientY-r.top)*(arrCv.offsetHeight/r.height||1);
  return {px,py,bar:Math.max(0,Math.min(NB()-1,Math.floor(px/BW))),zone:py<RH?'ruler':py<RH+AH?'audio':'lane',lane:Math.max(0,Math.min(NL-1,Math.floor((py-RH-AH)/LH)))}}
 function stSeek(bar){initAudio();if(ST.loop&&(bar<ST.lA||bar>=ST.lB)){ST.loop=false;drawSt();save();status(`Loop off, so playback can start from bar ${bar+1}.`)}
  const was=playing;pause();absStep=bar*16;stPos=absStep%ST.len;arrHead(absStep);if(was)play()}
@@ -1041,7 +1041,8 @@ $('#backing').checked=S.backing;$('#backing').onchange=e=>{S.backing=e.target.ch
 
 /* timeline */
 const tl=$('#tl'),tx=tl.getContext('2d');
-function resizeTL(){const r=tl.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);tl.width=Math.max(1,r.width*d);tl.height=Math.max(1,r.height*d);tx.setTransform(d,0,0,d,0,0)}
+/* layout size, not getBoundingClientRect: on the studio wall the panel is shown in perspective, and the rect is that projection */
+function resizeTL(){const w=tl.clientWidth,h=tl.clientHeight,d=Math.min(devicePixelRatio,2);tl.width=Math.max(1,Math.round(w*d));tl.height=Math.max(1,Math.round(h*d));tx.setTransform(d,0,0,d,0,0)}
 const roTL=new ResizeObserver(resizeTL);roTL.observe(tl);
 function drawTL(now){const w=tl.clientWidth,h=tl.clientHeight;if(!w)return;tx.clearRect(0,0,w,h);
  const lab=72,hitX=lab+(w-lab)*.2,ahead=3.4,behind=(hitX-lab)/((w-hitX)/ahead),pps=(w-hitX)/ahead,lh=h/4,pos=feelPos();

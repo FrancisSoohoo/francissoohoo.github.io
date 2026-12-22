@@ -503,7 +503,6 @@ function frame() {
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
     lastBeat = b; pulse.color.setHex(VOICE[v]); gapM.color.setHex(VOICE[v]);
-    balls.forEach((m, i) => { m.material.emissiveIntensity = i === [0, 1, 3, 2].indexOf(v) ? 2 : 0; });
   }
   const env = reduce ? 0.6 : Math.exp(-ph * 3.2);
   const outside = view !== 'inside';
@@ -516,7 +515,7 @@ function frame() {
   lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
-  balls.forEach((m, i) => { m.position.y = 106.7 + (m.material.emissiveIntensity > 0 ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
+  balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
   if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 152 + k * 16; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); });

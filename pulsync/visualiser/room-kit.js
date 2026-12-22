@@ -644,9 +644,25 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   penObj(720, 380, 2.5, 0x2a2b30, 0x111116, 'pen', 'Fine pen');
   penObj(-1050, 330, -0.9, 0xe8a10c, 0xe8a10c, 'colour', 'Orange pencil');
 
+  /* ---------- a small LED inside each ball: a soft core of light seen through the shell, brighter on a hit ---------- */
+  function ledBall(mat, colour) {
+    const m = mat.clone(), u = { ledC: { value: new THREE.Color(colour) }, ledK: { value: 0.2 } };
+    if (!THREE.ColorManagement?.enabled) u.ledC.value.convertSRGBToLinear();
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 ledC; uniform float ledK;\nvoid main() {')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float ledF = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ledC, pow(ledF, 2.5) * min(0.85, 0.35 + 0.5 * ledK));
+        totalEmissiveRadiance += (ledC * (0.08 + 1.1 * pow(ledF, 4.0)) + vec3(0.3) * pow(ledF, 60.0)) * ledK;`);
+    };
+    m.customProgramCacheKey = () => 'led-ball';
+    m.userData.led = k => { u.ledK.value = k; };
+    return m;
+  }
   /* ---------- balls for scenes that do not run the real model (the corridor) ---------- */
   const balls = [];
-  if (opt.product) [-120, -40, 40, 120].forEach((x, i) => balls.push(mesh(new THREE.SphereGeometry(20, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: new THREE.Color(COLS[i]), emissiveIntensity: 0, roughness: .45 }), x, 106.7, -67, group, true)));
+  if (opt.product) [-120, -40, 40, 120].forEach((x, i) => balls.push(mesh(new THREE.SphereGeometry(20, 20, 14), ledBall(new THREE.MeshStandardMaterial({ color: 0xfbfbf8, roughness: .42 }), COLS[i]), x, 106.7, -67, group, true)));
 
   /* ---------- documents, one per section, spread on the desk ---------- */
   const DOCS = [
@@ -721,7 +737,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
 
   return {
-    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
+    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },
