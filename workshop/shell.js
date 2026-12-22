@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Build, thing, print, flat, paint, write, dotsOn, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, MONO, SEAL } from './look.js';
 
 import { buildOutside } from './outside.js';
+import { buildExit } from './exit.js';
 
 export const HALL = { x: 5500, back: -27500, eave: 4700, ridge: 6150 };
 export const DOOR = { x: 1200, w: 960, h: 2100 };
@@ -88,7 +89,7 @@ export function buildShell(scene, line) {
   }
 
   S.cast = true;
-  street(S, sx0, sx1, sh, out); exitDoor(S, scene, out);
+  street(S, sx0, sx1, sh, out); buildExit(S, scene, out, EXIT, HALL);
   S.done(scene); out.outside = buildOutside(scene);
   out.door = frontDoor(scene, S); S.done(scene);
   return out;
@@ -162,13 +163,3 @@ function frontDoor(scene, S) {
 }
 
 /* ---------- exit, to Year 2 ---------- */
-function exitDoor(S, scene, out) {
-  const { x, w, h } = EXIT, z = HALL.back, s = -1; for (const k of [-1, 1]) S.box(80, h + 80, 240, x + k * (w / 2 + 40), (h + 80) / 2, z - 90, INK, { line: 0 }); S.box(w + 160, 80, 240, x, h + 40, z - 90, INK, { line: 0 });
-  const t = paint(900, 300, g => { write(g, 'EXIT', 60, 226, 230, { w: 900, wide: 'condensed' }); write(g, '出口', 500, 214, 170, { w: 900, track: 6 }); }, { bg: '#E3B505' }); S.box(900, 310, 110, x, h + 330, z + 55, INK); S.sign(t, 860, 280, x, h + 330, z + 111, { m: { amb: 1, glow: 1 } });
-  // the passage behind it: dark, because Year 2 is
-  S.box(w + 700, 60, 2600, x, -30, z - 1500, INK, { line: 0, m: { amb: .2 } }); S.box(120, 3000, 2600, x - w / 2 - 350, 1500, z - 1500, INK, { line: 0 }); S.box(120, 3000, 2600, x + w / 2 + 350, 1500, z - 1500, INK, { line: 0 }); S.box(w + 700, 60, 2600, x, 2700, z - 1500, INK, { line: 0 }); S.box(w + 700, 3000, 60, x, 1500, z - 2800, INK, { line: 0 });
-  const pivot = new THREE.Group(); pivot.position.set(x - w / 2, 0, z - 40); const l = doorLeaf(w - 8, h - 6, PAPER, 1060); l.position.set(4, 4, 0); pivot.add(l); scene.add(pivot);
-  const y2 = paint(512, 200, g => { write(g, 'YEAR 2', 256, 118, 130, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '二年級', 256, 184, 54, { w: 900, align: 'center', track: 10 }); }); thing(b => b.sign(y2, 420, 164, w / 2, 760, 28, { m: { amb: .5 } }), l);
-  const pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, 80), flat(INK)); pick.visible = false; pick.position.set(w / 2, h / 2, 0); pivot.add(pick);
-  out.exit = { pivot, pick, open: 0, set(k) { this.open = k; pivot.rotation.y = k * 1.7; } };
-}

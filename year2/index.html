@@ -20,7 +20,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',p=n+'examples/jsm/postproces
 [n+'build/three.module.min.js',p+'EffectComposer.js',p+'RenderPass.js',p+'UnrealBloomPass.js',p+'OutputPass.js',p+'ShaderPass.js',p+'MaskPass.js',p+'Pass.js',s+'CopyShader.js',s+'LuminosityHighPassShader.js',s+'OutputShader.js',v+'room-kit.js',v+'model/load.js','corridor.js'].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})}})();
 </script>
 <script>/* walking back out of the PULSYNC studio: its last frame covers the page until the corridor draws the same spot */
-try{if(sessionStorage.getItem('year1-walk')){sessionStorage.removeItem('year1-walk');var h=document.documentElement;h.classList.add('returning');if(!h.classList.contains('has3d'))h.classList.add('returned');setTimeout(function(){h.classList.add('returned')},6000)}/* in from the workshop's exit: out of the dark passage */
+try{if(sessionStorage.getItem('year1-walk')){sessionStorage.removeItem('year1-walk');var h=document.documentElement,y1=sessionStorage.getItem('year1-snap');sessionStorage.removeItem('year1-snap');h.classList.add('returning');if(y1)h.style.setProperty('--ret-img','url("'+y1+'")');if(!h.classList.contains('has3d'))h.classList.add('returned');setTimeout(function(){h.classList.add('returned')},6000)}/* in from the workshop's exit: its last frame is this corridor, held until the real one is drawn */
 var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsync-exit-snap');if(ss.getItem('pulsync-exit')==='1'){var d=document.documentElement;d.classList.add('returning');if(snap)d.style.setProperty('--ret-img','url("'+snap+'")');if(!d.classList.contains('has3d')){ss.removeItem('pulsync-exit');d.classList.add('returned')}setTimeout(function(){d.classList.add('returned')},6000)}}catch(e){}</script>
 </head>
 <body>
@@ -34,8 +34,9 @@ var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsyn
       <a class="cor-link" href="?plain">List view</a>
     </div>
     <div class="cor-hall">
-      <p class="cor-lede">Four doors. One of them is open.</p>
-      <button class="cor-btn" id="cor-go" type="button">Walk to the open door</button>
+      <p class="cor-lede">Four doors. One of them is unlocked.</p>
+      <button class="cor-btn" id="cor-go" type="button">Walk to the first door</button>
+      <p class="cor-tip"><span class="on-mouse">or scroll</span><span class="on-touch">or swipe up</span></p>
     </div>
     <div class="cor-help" role="region" aria-labelledby="cor-help-title">
       <div class="cor-help-text">

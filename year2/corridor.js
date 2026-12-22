@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { foley } from '../js/foley.js';
 import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
 
@@ -52,6 +53,7 @@ function canvasTex(w, h, draw) {
 const mWall = std(0x34363d, { roughness: 0.92 });
 const mFloor = std(0x101114, { roughness: 0.38, metalness: 0.2 });
 const mCeil = std(0x0d0d10);
+mWall.shadowSide = mCeil.shadowSide = mFloor.shadowSide = THREE.DoubleSide; // the far face of a wall stops the light too, or a bright line shows along every edge
 const mFrame = std(0x3a3c44, { roughness: 0.55, metalness: 0.35 });
 const mDoor = std(0x2c2e36, { roughness: 0.6 });
 const mDoorP = std(0x1b1c22, { roughness: 0.5 });
@@ -60,8 +62,8 @@ const mSteel = std(0x9aa0aa, { roughness: 0.35, metalness: 0.9 });
 
 /* ---------- corridor shell (left wall has an opening for PULSYNC) ---------- */
 const PZ = -2.6; // PULSYNC door centre z
-add(boxG(W, 0.1, L0 - L1), mFloor, 0, -0.05, (L0 + L1) / 2, scene, false);
-add(boxG(W + 0.4, 0.1, L0 - L1), mCeil, 0, H + 0.05, (L0 + L1) / 2, scene);
+add(boxG(W + 0.4, 0.1, L0 - L1), mFloor, 0, -0.05, (L0 + L1) / 2, scene);
+add(boxG(W + 0.4, 0.3, L0 - L1), mCeil, 0, H + 0.15, (L0 + L1) / 2, scene);
 // right wall
 add(boxG(0.2, H + 0.4, L0 - L1), mWall, W / 2 + 0.1, H / 2, (L0 + L1) / 2, scene, false);
 // left wall in segments around the PULSYNC opening
@@ -209,8 +211,7 @@ const sign = new THREE.Group(); sign.position.set(-W / 2 + 0.02, 1.42, PZ + DOOR
 add(boxG(0.66, 0.54, 0.025), mFrame, 0, 0, -0.005, sign, false);
 const signFace = add(new THREE.PlaneGeometry(0.62, 0.497), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35, metalness: 0.1, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.55 }), 0, 0, 0.01, sign, false);
 signFace.userData.door = 'pulsync';
-const AJAR = 0.65; // radians, PULSYNC's resting gap
-pul.open = AJAR;
+const AJAR = 0.8; // radians: half open, once you have come up to it. Until then it is shut, dark and quiet
 
 /* ---------- the studio behind PULSYNC's door: the same set as the studio page ---------- */
 // room-kit.js works in mm with the entrance in its front wall (z = +3300) at x = 0. Here that wall is
@@ -323,23 +324,26 @@ function audioReady() {
   ac.suspend().catch(() => {});
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
   out = ac.createGain(); out.gain.value = 0; lp.connect(out).connect(ac.destination);
+  stepOut = ac.createGain(); stepOut.gain.value = vol * 1.3; stepOut.connect(ac.destination);
   mixed = Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
     .then(s => { bar = mixBar(s); });
 }
 function audioOn() {
   audioReady(); if (!ac || soundOn) return; soundOn = true;
   ac.resume().catch(() => {}); // (in the click itself, or some browsers refuse)
-  mixed.then(() => ac.resume()).then(() => { if (!embIn) startLoop(); }).catch(() => {});
+  feet.warm(); mixed.then(() => ac.resume()).then(() => { if (!embIn) startLoop(); }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { // the beat rests while the tab is hidden, as on the Year 1 page
   if (!soundOn || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
 });
-const HALL = 0.012, DOOR = 0.075; // barely there in the hall; a soft thud through the door
+const HALL = 0.028, DOOR = 0.11; // faint in the hall once the door is open; a soft thud beside it
 function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
   if (!ac) return; const t = ac.currentTime;
   out.gain.setTargetAtTime(level * vol * 0.9, t, tc);
   lp.frequency.setTargetAtTime(260 + open * open * 4200, t, 0.25);
 }
+// footsteps, and the door: recordings, shared with the workshop
+const feet = foley(() => ac && soundOn && ac.state === 'running' && !muted ? { c: ac, to: stepOut } : null); let stepOut = null;
 function rattle() {
   if (!ac) return; const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   for (let i = 0; i < 3; i++) {
@@ -386,15 +390,32 @@ function setHelp() { const th = Math.tan(corridorFov() * Math.PI / 360), d = Mat
 function openHelp() { if (fly || walk || entering || view !== 'hall') return; setHelp(); hover = null; ui.dataset.view = 'moving'; flyTo('help', 1.4, () => { ui.dataset.view = 'help'; document.getElementById('cor-help-back').focus({ preventScroll: true }); }); }
 function closeHelp() { if (fly || view !== 'help') return; ui.dataset.view = 'moving'; flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; document.getElementById('cor-controls').focus({ preventScroll: true }); }); }
 document.getElementById('cor-controls').onclick = openHelp; document.getElementById('cor-help-back').onclick = closeHelp;
+// The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
+let met = false;
+function meet() {
+  if (met) return; met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(DOOR, 0.03, 0.9);
+}
+function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(DOOR, 0.03); setTimeout(embed, 60); }
 function approach() {
-  ui.dataset.view = 'moving'; if (!emb) prefetch();
-  setMuffle(DOOR, 0.02);
-  flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); setTimeout(embed, 60); }); // (loading it is heavy: never during the walk)
+  ui.dataset.view = 'moving'; if (!emb) prefetch(); if (reduce) meet();
+  if (met) setMuffle(DOOR, 0.03);
+  flyTo('pulsync', 2.3, () => { wk = wkS = 1; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); setTimeout(embed, 60); }); // (loading it is heavy: never during the walk)
 }
 function back() {
   ui.dataset.view = 'moving'; setMuffle(HALL, 0);
-  flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; });
+  flyTo('hall', 1.7, () => { wk = wkS = 0; ui.dataset.view = 'hall'; });
 }
+// scrolling (or a finger moved up the screen) walks you to the door, and on through it
+let wk = 0, wkS = 0, push = 0;
+function walkBy(d) {
+  if (fly || walk || entering || embIn) return; if (view === 'help') { if (d < 0) closeHelp(); return; }
+  audioOn(); if (reduce) { push += d; if (Math.abs(push) > 160) { const on = push > 0; push = 0; if (view === 'hall') { if (on) approach(); } else if (on) enter(); else back(); } return; }
+  if (view === 'pulsync' && d > 0 && wk === 1) { if ((push += d) > 380) { push = 0; enter(); } return; }
+  push = 0; wk = Math.min(1, Math.max(0, wk + d / 1100)); if (wk > 0.1 && !emb) prefetch();
+}
+host.addEventListener('wheel', e => { e.preventDefault(); walkBy(Math.min(160, Math.max(-160, e.deltaY * (e.deltaMode ? 32 : 1)))); }, { passive: false });
+let ty = null; renderer.domElement.addEventListener('touchstart', e => { ty = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+renderer.domElement.addEventListener('touchmove', e => { if (ty === null) return; const y = e.touches[0].clientY; walkBy((ty - y) * 3); ty = y; }, { passive: true });
 let entering = false, walk = null;
 // Load the studio's files while the visitor stands at the door, so the room is ready when they walk in.
 let fetched = false;
@@ -470,7 +491,7 @@ function hideEmbed() {
 let resetDue = false;
 function resetStudio() { if (!resetDue) return; resetDue = false; try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }
 addEventListener('popstate', e => {
-  if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; setInside(); dark = 1; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); entering = true; openTarget = pul.open = 1.65; showEmbed(); } }
+  if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; setInside(); dark = 1; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); entering = met = true; wk = wkS = 1; openTarget = pul.open = 1.65; showEmbed(); } }
   else if (embIn) hideEmbed();
 });
 function go() {
@@ -489,6 +510,7 @@ function enter() {
   embed();
   ui.dataset.view = 'entering';
   setMuffle(0.26, 0.7, 0.9);
+  met = true; if (openTarget < 1) feet.play('creak', 0.12, { at: 0.4, len: 1.4 });
   openTarget = 1.65;
   view = 'inside';
   if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
@@ -512,7 +534,7 @@ const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
 // Back from the studio: you stand exactly where you stood in there, and back out through the door in one move.
 // The room stays as dark as you left it; the light behind the door comes up again once you are outside.
 function returnFromStudio(at) {
-  view = 'inside'; entering = true; ui.dataset.view = 'entering'; setInside();
+  view = 'inside'; entering = met = true; wk = wkS = 1; ui.dataset.view = 'entering'; setInside();
   kit.placeThings(at?.things); shade = true; // anything moved about in the studio lies where it was left
   if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampOn = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
@@ -531,10 +553,10 @@ document.getElementById('cor-go').onclick = () => { audioOn(); approach(); };
 document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
 document.getElementById('cor-back').onclick = back;
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (view === 'help') closeHelp(); });
-addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
+addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); met = true; wk = wkS = 1; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
-let openTarget = AJAR, dark = 0, roomLit = false; // dark 0..1: the room as seen from inside (as dark as the studio), roomLit: its lights were left on
+let openTarget = 0, dark = 0, roomLit = false; // dark 0..1: the room as seen from inside (as dark as the studio), roomLit: its lights were left on
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
@@ -568,13 +590,13 @@ function frame() {
   const env = reduce ? 0.6 : Math.exp(-ph * 3.2);
   const outside = view !== 'inside';
   dark += ((outside ? 0 : 1) - dark) * Math.min(1, dt * (outside ? 1.6 : 2.2));
-  const near = view === 'hall' ? 1 : 1.15, D = 1 - dark;
+  const near = view === 'hall' ? 1 : 1.15, D0 = 1 - dark, glow = Math.min(1, pul.open / 0.5), D = D0 * glow * glow * (3 - 2 * glow); // no light at all while the door is shut
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
-  hemi.intensity = 1.1 * D + (roomLit ? 0.6 : 0.12) * dark;
+  hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark; kit.group.visible = pul.open > 0.002;
   lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
-  gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
+  gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
@@ -582,11 +604,11 @@ function frame() {
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
-  floorArrow.material.emissiveIntensity = (reduce ? 0.42 : 0.34 + 0.18 * env) * D; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D); // it lights itself, so the light from the door never washes over the words
+  floorArrow.material.emissiveIntensity = (reduce || !met ? 0.44 : 0.34 + 0.18 * env) * D0; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D0); // it lights itself, so the light from the door never washes over the words
   kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
-  pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : 4));
-  if (!reduce) pul.open += Math.sin(t * 0.9) * 0.0006; // draught
+  pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : openTarget > pul.open ? 1.7 : 4));
+  if (!reduce && met) pul.open += Math.sin(t * 0.9) * 0.0006; // draught
   for (const d of doors) {
     const s = d.shake > 0 ? Math.sin(d.shake * 60) * 0.03 * d.shake : 0;
     d.shake = Math.max(0, d.shake - dt * 2.2);
@@ -601,6 +623,13 @@ function frame() {
   // camera
   if (walk) stepWalk(dt);
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
+  if (!met && view !== 'help' && (fly ? view === 'pulsync' && fly.t > 0.4 : wkS > 0.45)) meet();
+  if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {
+    if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; const k = wkS * wkS * (3 - 2 * wkS); cam.p.lerpVectors(VIEWS.hall.p, VIEWS.pulsync.p, k); cam.t.lerpVectors(VIEWS.hall.t, VIEWS.pulsync.t, k); }
+    if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; setMuffle(HALL, 0); }
+    if (view === 'hall') { const u = wkS > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
+  }
+  feet.walk(dt, cam.p.x * 1000, cam.p.z * 1000, cam.p.x < -1.75 ? 'wood' : 'hard', 0.3);
   lookS.lerp(look, Math.min(1, dt * 3));
   camera.position.copy(cam.p);
   const par = reduce || walk || entering ? 0 : (view === 'hall' ? 0.5 : 0.18);

@@ -92,7 +92,7 @@ a{color:inherit}
 .cor-link{text-decoration:none;font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.82rem;color:var(--mute)}
 .cor-link:hover{color:var(--ink)}
 .cor-hall,.cor-door{position:absolute;transition:opacity .6s,transform .6s}
-.cor-hall{left:50%;bottom:4.5vh;transform:translateX(-50%);text-align:center}
+.cor-hall{left:50%;bottom:2.2vh;transform:translateX(-50%);text-align:center}
 .cor-lede{margin:0 0 14px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.4rem,2.6vw,2.2rem);text-transform:uppercase;text-shadow:0 2px 18px #000}
 .cor-top button.cor-link{padding:10px 0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
 .cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
@@ -151,3 +151,5 @@ a{color:inherit}
 #pul-embed.on{opacity:1;pointer-events:auto}
 html.in-studio,html.in-studio body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#pul-embed{transition:none}}
+.cor-tip{margin:.4rem 0 0;font-size:.95rem;font-weight:600;color:#b4b7be}.cor-tip .on-touch{display:none}@media (pointer:coarse){.cor-tip .on-touch{display:inline}.cor-tip .on-mouse{display:none}}
+.corridor canvas{touch-action:none}
