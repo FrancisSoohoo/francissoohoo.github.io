@@ -333,10 +333,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       const lp2 = ac.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 11000; const g = ac.createGain(); g.gain.value = 1.4;
       src.connect(hp); hp.connect(pk); pk.connect(lp2); lp2.connect(g); g.connect(master); src.start();
     }
+    // a sheet pushed along the desk: a short, soft piece of the same recording
+    function brush(vel, len) { const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + .02); g.gain.setTargetAtTime(0, t + len * .45, len * .16); g.connect(master); cut('down', vel, 1.05 + Math.random() * .2, g); setTimeout(() => g.disconnect(), 1500); }
     function sfx(kind) {
       const t = ac.currentTime + 0.01;
       if (kind === 'paper' || kind === 'paperUp') cut('turn', 1.7, .94 + Math.random() * .14) || paper('up'); // a sheet sweeping through the air
-      else if (kind === 'paperDown' || kind === 'slide') cut('down', kind === 'slide' ? .8 : 1.1, .94 + Math.random() * .16) || paper('down');
+      else if (kind === 'slide') brush(.3, .2); // taken hold of on the desk: hardly anything
+      else if (kind === 'slideEnd') brush(.38, .24);
+      else if (kind === 'paperDown') cut('down', 1, .94 + Math.random() * .16) || paper('down');
       else if (kind === 'crumple') paper('up');
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
@@ -948,7 +952,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (hand) { const v = from ? Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) / Math.max(4, e.timeStamp - from.timeStamp) : 0; AU?.scratch(line && v > .02 ? Math.min(1, v / 1.5) : 0); } // pixels a millisecond
   });
   const release = () => {
-    if (hand?.drag) drop(); if (slide) { const q = slide; slide = null; letGoAt = performance.now(); if (q.bin) crumple(q.s); else sfx('paperDown'); }
+    if (hand?.drag) drop(); if (slide) { const q = slide; slide = null; letGoAt = performance.now(); if (q.bin) crumple(q.s); else sfx(q.top > 60 ? 'paperDown' : 'slideEnd'); }
     if (inkOn) { inkOn = false; lineEnd(); AU?.scratch(0); if (hand) { hand.b.off = false; PH.wake(hand.b); hand.b.v.set(0, 0, 0); hand.b.w.set(0, 0, 0); } }
     if (press) { press = null; syncCtl(); }
   };
@@ -960,10 +964,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const levelAt = (y, out) => { sheetPlane.constant = -y; return ray.ray.intersectPlane(sheetPlane, out); };
   function slideStart(pr) {
     const s = pr.t.doc || pr.t.sheet; setRay({ clientX: pr.x, clientY: pr.y }); const p = ray.ray.intersectPlane(planeOf(s), V3(0, 0, 0)); if (!s || !p) return;
-    p.sub(s.grp.position).setY(0).applyAxisAngle(UP, -s.grp.rotation.y); slide = { s, l: p, vx: 0, vz: 0, up: 0 }; s.back = null; kit.restack(s); audio(); sfx('slide'); syncCtl();
+    p.sub(s.grp.position).setY(0).applyAxisAngle(UP, -s.grp.rotation.y); slide = { s, l: p, vx: 0, vz: 0, up: 0, top: 0 }; s.back = null; kit.restack(s); audio(); sfx('slide'); syncCtl();
   }
   function slideMove(e) {
-    setRay(e); const { s, l } = slide, g = s.grp, D = kit.desk, BN = kit.bin; touchPoint();
+    slide.top = Math.max(slide.top, slide.up); setRay(e); const { s, l } = slide, g = s.grp, D = kit.desk, BN = kit.bin; touchPoint();
     slide.bin = !!touched?.bin && !!s.ball;
     if (slide.bin) { g.position.x = BN.x; g.position.z = BN.z; return; }
     let t = levelAt(TOP + slide.up, hp2), desk = !!t && t.x > D.x0 && t.x < D.x1 && t.z > D.z0 - 400 && t.z < D.z1 && camera.position.y > TOP;
@@ -1241,6 +1245,21 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
   const beatC = new THREE.Color(), lo = new THREE.Vector3(-3000, -700, -600), hi = new THREE.Vector3(3000, 2600, 3100), d0 = new THREE.Vector3();
+  // Turning or backing away never takes you through a wall or into the furniture: the view comes closer instead, and goes back
+  // out by itself once there is room again. (rad: how far away you asked to be; held: how far away you were put last frame)
+  const IN = { a: [-kit.WX + 150, kit.FLOOR + 260, WZ + 150], b: [kit.WX - 150, kit.CEIL - 300, kit.FZ - 150] }, cd = new THREE.Vector3(); let rad = 0, held = 0;
+  const bulky = PH.solids.filter(s => !s.bin && s.a.x1 - s.a.x0 > 160 && s.a.y1 - s.a.y0 > 160 && s.a.z1 - s.a.z0 > 120);
+  function keepIn(dt) {
+    if (walk || (mode !== 'room' && mode !== 'pen')) { held = 0; return; }
+    const T = controls.target, now = cd.copy(camera.position).sub(T).length(); if (now < 1) return; cd.multiplyScalar(1 / now);
+    if (!held) rad = now; else if (now < held * .9995) rad = now; else if (now > held * 1.0005) rad = Math.min(3400, rad * now / held);
+    let far = 1e9; for (let i = 0; i < 3; i++) { const d = cd.getComponent(i), o = T.getComponent(i); if (d > 1e-5) far = Math.min(far, (IN.b[i] - o) / d); else if (d < -1e-5) far = Math.min(far, (IN.a[i] - o) / d); } far = Math.max(130, far);
+    for (let n = 0, r = Math.min(rad, far), again = true; again && n < 4; n++) { again = false; for (const { a } of bulky) { // standing inside something big: come out on the near side
+      const x = T.x + cd.x * r, y = T.y + cd.y * r, z = T.z + cd.z * r, m = 70; if (x < a.x0 - m || x > a.x1 + m || y < a.y0 - m || y > a.y1 + m || z < a.z0 - m || z > a.z1 + m) continue;
+      let t0 = 0; for (const [o, d, l, h] of [[T.x, cd.x, a.x0 - m, a.x1 + m], [T.y, cd.y, a.y0 - m, a.y1 + m], [T.z, cd.z, a.z0 - m, a.z1 + m]]) if (Math.abs(d) > 1e-5) t0 = Math.max(t0, Math.min((l - o) / d, (h - o) / d)); if (t0 > 130 && t0 < r) { r = far = t0; again = true; } } }
+    let r = Math.min(rad, far); if (held && r > held) r = Math.min(r, now > held * 1.0005 ? now : held + (r - held) * (1 - Math.exp(-dt * 5))); held = r; if (Math.abs(r - now) > .01) camera.position.copy(T).addScaledVector(cd, r);
+  }
+  let feet = null; import('../../js/foley.js').then(m => { feet = m.foley(() => { const a = AU && P.audio?.(); return a && a.ac.state === 'running' && !a.muted() ? { c: a.ac, to: a.master } : null; }); }).catch(() => { });
   let tickAt = 0;
   window.__pvTick = (dt, now) => {
     if (scene.background !== BG) scene.background = BG; // readTheme() replaces it on theme changes
@@ -1277,7 +1296,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       camera.lookAt(controls.target);
       if (walk.k >= 1) { const w = walk; walk = null; controls.enabled = ctlOn(); w.after?.(); }
     }
+    if (feet) feet.walk(dt, walk ? camera.position.x : NaN, walk ? camera.position.z : 0, 'wood', .16);
     if (mode === 'room' && !walk) { d0.copy(controls.target).clamp(lo, hi).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
+    keepIn(dt);
     document.body.classList.toggle('nearprod', mode === 'room' && !walk && productNear());
     const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; if (!tipMode && mode !== 'strings') hover = null;
     if (mode === 'strings') hoverEv = null;
