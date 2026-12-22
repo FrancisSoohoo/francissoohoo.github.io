@@ -653,7 +653,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     g.fillStyle = '#ecebe6'; g.font = `700 ${h2}px ${SG}`; g.fillText('Introduction', pad, bar + 32 + h2 * 1.115);
     y = bar + 32 + h2 * 1.55 + 32;
     y = wrap('A multisensory rhythm instrument. Build a beat in CREATE, or feel a recorded performance in FEEL: four balls leap up clear tubes and a palm pad taps out every beat.', pad, y + le * 1.08, Math.min(735, right - pad), le * 1.45, `400 ${le}px ${IN}`, '#d6d5cf', { CREATE: '#e5484d', FEEL: '#12a58a' }) + le * 0.37;
-    y = wrap('Francis Soo-Hoo & Chinemerem \u201cChine\u201d Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026', pad, y + 13 + 15.5, right - pad, 21.7, `400 14px ${IN}`, '#a2a6ad') + 6;
+    y = wrap('Francis Soo-Hoo & Chinemerem Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026', pad, y + 13 + 15.5, right - pad, 21.7, `400 14px ${IN}`, '#a2a6ad') + 6;
     const two = cw > 760, gap = 20, cwd = two ? (right - pad - gap) / 2 : right - pad;
     const card = (cx, cy, title, col, paras) => {
       g.fillStyle = '#1b1d21'; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, cwd, two ? 356 : 480, 14) : g.rect(cx, cy, cwd, two ? 356 : 480); g.fill(); g.fillStyle = col; g.fillRect(cx + 12, cy, cwd - 24, 4);
@@ -730,7 +730,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     n.rotation.set(-Math.PI / 2, 0, [-0.2, 0.25, 0.1][i]);
   });
   const ruler = on(-960, -560, 0.15); box(300, 3, 34, M(0xc3c7cd, { roughness: .32, metalness: .85 }), 0, 3, 0, true, ruler); prop(ruler, 'Steel ruler', ['box', 300, 3, 34, [0, 3, 0], 1.4], 90, 'metal');
-  const bb = on(660, -330, 0.3); box(165, 10, 55, M(0xf2f1ec, { roughness: .7 }), 0, 5, 0, true, bb);
+  const bb = on(712, -345, 0.3); box(165, 10, 55, M(0xf2f1ec, { roughness: .7 }), 0, 5, 0, true, bb);
   for (let i = 0; i < 8; i++) cyl(2.5, 2.5, 60, M(COLS[i % 4]), -60 + i * 17, 22, 0, false, bb, 6).rotation.x = Math.PI / 2 - .5;
   prop(bb, 'Breadboard', ['box', 165, 10, 55, [0, 5, 0]], 70, 'plastic');
   // scrap paper and a pencil to pick up
@@ -746,30 +746,38 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const scribble = { sheet: scrapSheet, tex: scrapTex, canvas: scrapTex.userData.canvas, ctx: scrapTex.userData.ctx, holder: scrap };
   // pencils and pens lying about the desk: pick any up and draw on any paper
   const pens = [];
+  const PEN = { pen: { L: 150, r: 6.4, n: 18, m: 12 }, pencil: { L: 170, r: 5, n: 26, m: 7 }, felt: { L: 138, r: 6.6, n: 17, m: 11 }, marker: { L: 122, r: 10.6, n: 20, m: 24 }, high: { L: 112, r: 10.6, n: 17, m: 20 } }; // length, radius, nose, grams
   function penObj(x, z, ry, body, ink, kind, name) {
-    const p = node(x, TOP + (kind === 'pen' ? 8 : 6.6), z, group, ry), L = kind === 'pen' ? 150 : 170;
+    const { L, r, n, m } = PEN[kind], p = node(x, TOP + r + 1.6, z, group, ry), X = o => { o.rotation.z = Math.PI / 2; return o; };
     if (kind === 'pen') {
-      cyl(6, 6, L, M(body, { roughness: .35 }), 0, 0, 0, true, p, 14).rotation.z = Math.PI / 2;
-      cyl(6.6, 6.6, 52, M(0x16171a, { roughness: .4 }), L / 2 - 20, 0, 0, false, p, 14).rotation.z = Math.PI / 2;
+      X(cyl(6, 6, L, M(body, { roughness: .35 }), 0, 0, 0, true, p, 14));
+      X(cyl(6.6, 6.6, 52, M(0x16171a, { roughness: .4 }), L / 2 - 20, 0, 0, false, p, 14));
       box(30, 2, 3, mChrome, L / 2 - 26, 7, 0, false, p);
-      mesh(new THREE.ConeGeometry(5, 18, 12), M(0x9a9da4, { metalness: .8, roughness: .3 }), -L / 2 - 9, 0, 0, p).rotation.z = Math.PI / 2;
-    } else {
-      cyl(5, 5, L, M(body, { roughness: .5 }), 0, 0, 0, true, p, 6).rotation.z = Math.PI / 2;
-      mesh(new THREE.ConeGeometry(5, 22, 6), M(0xd9b48a), -L / 2 - 11, 0, 0, p).rotation.z = Math.PI / 2;
-      mesh(new THREE.ConeGeometry(1.8, 7, 6), M(ink), -L / 2 - 23, 0, 0, p).rotation.z = Math.PI / 2;
-      if (kind === 'pencil') cyl(5.4, 5.4, 18, M(0xe58fa0, { roughness: .8 }), L / 2 + 9, 0, 0, false, p, 8).rotation.z = Math.PI / 2;
+      X(mesh(new THREE.ConeGeometry(5, 18, 12), M(0x9a9da4, { metalness: .8, roughness: .3 }), -L / 2 - 9, 0, 0, p));
+    } else if (kind === 'pencil') {
+      X(cyl(5, 5, L, M(body, { roughness: .5 }), 0, 0, 0, true, p, 6));
+      X(mesh(new THREE.ConeGeometry(5, 22, 6), M(0xd9b48a), -L / 2 - 11, 0, 0, p));
+      X(mesh(new THREE.ConeGeometry(1.8, 7, 6), M(ink), -L / 2 - 23, 0, 0, p));
+      X(cyl(5.4, 5.4, 18, M(0xe58fa0, { roughness: .8 }), L / 2 + 9, 0, 0, false, p, 8));
+    } else { // a barrel, its cap pushed on the back, a collar and a nib in the ink's colour
+      const fat = kind !== 'felt', mC = M(body, { roughness: .28 }), cap = fat ? 50 : 46;
+      X(cyl(r - .9, r - .9, L, kind === 'high' ? mC : M(fat ? 0xf1efe8 : 0x1d1e22, { roughness: .35 }), 0, 0, 0, true, p, 20));
+      X(cyl(r, r - .3, cap, mC, L / 2 - cap / 2 + 6, 0, 0, true, p, 20)); box(cap * .7, 1.8, 3.4, mC, L / 2 - cap / 2 + 4, r + .8, 0, false, p);
+      if (fat) X(cyl(r - .7, r - .7, 16, M(kind === 'high' ? 0x1d1e22 : body, { roughness: .3 }), -L / 2 + 14, 0, 0, false, p, 20));
+      X(cyl(r - 1.2, fat ? 4.4 : 2.2, n - 6, M(0x1d1e22, { roughness: .4 }), -L / 2 - (n - 6) / 2, 0, 0, false, p, 16));
+      if (kind === 'high') box(8, 4.6, 5, M(ink, { roughness: .9 }), -L / 2 - n + 4, 0, 0, false, p); else X(cyl(fat ? 2.6 : 1.1, fat ? 1.9 : .6, 7, M(ink, { roughness: .8 }), -L / 2 - n + 3.5, 0, 0, false, p, 10));
     }
-    const pen = { obj: p, name, ink: typeof ink === 'number' ? '#' + ink.toString(16).padStart(6, '0') : ink, kind, tip: new THREE.Vector3(-L / 2 - (kind === 'pen' ? 18 : 26), 0, 0), slot: null, tipLen: L / 2 + (kind === 'pen' ? 18 : 26) };
-    pen.prop = prop(p, name, ['rod', L + (kind === 'pen' ? 18 : 34), kind === 'pen' ? 6.4 : 5, [kind === 'pen' ? -9 : -8, 0, 0]], kind === 'pen' ? 12 : 7, kind === 'pen' ? 'plastic' : 'wood', { pen, e: .32, mu: .4, roll: 1.1 });
+    const pen = { obj: p, name, ink: '#' + ink.toString(16).padStart(6, '0'), kind, tip: new THREE.Vector3(-L / 2 - n, 0, 0), slot: null, tipLen: L / 2 + n };
+    pen.prop = prop(p, name, ['rod', kind === 'pencil' ? L + 34 : L + n, r, [kind === 'pencil' ? -8 : -n / 2, 0, 0]], m, kind === 'pencil' ? 'wood' : 'plastic', { pen, e: .32, mu: .4, roll: 1.1 });
     pens.push(pen); return pen;
   }
-  penObj(150, 410, 0.6, 0xf0c040, 0x2a2a2e, 'pencil', 'Pencil');
-  penObj(-140, 440, 0.35, 0xd8333b, 0xd8333b, 'colour', 'Red pencil');
-  penObj(430, 480, -0.3, 0x2b5fc0, 0x2b5fc0, 'colour', 'Blue pencil');
-  penObj(-80, 470, 0.2, 0x1f9e78, 0x1f9e78, 'colour', 'Green pencil');
-  penObj(720, 380, 2.5, 0x2a2b30, 0x111116, 'pen', 'Fine pen');
-  penObj(-1050, 330, -0.9, 0xe8a10c, 0xe8a10c, 'colour', 'Orange pencil');
-  [[0x7a4fd0, 0x7a4fd0, 'colour', 'Purple pencil'], [0x1b3a8a, 0x1b3a8a, 'pen', 'Blue pen'], [0xf0c040, 0x2a2a2e, 'pencil', 'Pencil'], [0xb0282e, 0xb0282e, 'pen', 'Red pen'], [0x5fb4e0, 0x5fb4e0, 'colour', 'Light blue pencil'], [0x6b4226, 0x6b4226, 'colour', 'Brown pencil']]
+  penObj(150, 410, 0.6, 0x0b3fd8, 0x0b3fd8, 'felt', 'Blue felt pen'); // the first one is what you get by clicking a sheet of paper
+  penObj(-140, 440, 0.35, 0xe0101c, 0xe0101c, 'marker', 'Red marker');
+  penObj(430, 480, -0.3, 0x00933f, 0x00933f, 'felt', 'Green felt pen');
+  penObj(-80, 470, 0.2, 0x7a1fd6, 0x7a1fd6, 'felt', 'Purple felt pen');
+  penObj(720, 380, 2.5, 0x2a2b30, 0x0c0c10, 'pen', 'Fine pen');
+  penObj(-1050, 330, -0.9, 0xffe11a, 0xffee2e, 'high', 'Yellow highlighter');
+  [[0xf0c040, 0x232327, 'pencil', 'Pencil'], [0x141416, 0x101014, 'marker', 'Black marker'], [0xff6a00, 0xff6a00, 'felt', 'Orange felt pen'], [0xe0101c, 0xe0101c, 'felt', 'Red felt pen'], [0x0097e6, 0x0097e6, 'marker', 'Sky blue marker'], [0xff5fa8, 0xff8cc6, 'high', 'Pink highlighter']]
     .forEach(([body, ink, kind, name], i) => { const pn = penObj(0, 0, 0, body, ink, kind, name), s = slotAt(i, pn.tipLen); pn.slot = i; pn.obj.position.copy(s.p); pn.obj.quaternion.copy(s.q); });
 
   /* ---------- a small LED inside each ball: a soft core of light seen through the shell, brighter on a hit ---------- */
@@ -800,6 +808,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     { id: 'wiring', title: 'Wiring', no: '04', c: COLS[2], x: 905, z: -70, r: 0.27 },
     { id: 'build', title: 'Build', no: '05', c: '#9aa3b2', x: 285, z: 265, r: 0.13 },
     { id: 'team', title: 'Team', no: '06', c: '#d6d5cf', x: -225, z: 250, r: -0.19 },
+    { id: 'bela', title: 'Bela handbook', no: '07', c: COLS[3], x: 468, z: -196, r: -0.06, thick: 7 },
   ];
   // coloured-pencil marks: many thin, slightly jittered strokes with grain
   const pencilLine = (g, pts, col, w = 6, passes = 3) => { g.save(); g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; for (let k = 0; k < passes; k++) { g.globalAlpha = 0.35 + rnd() * 0.25; g.lineWidth = w * (0.5 + rnd() * 0.5); g.beginPath(); pts.forEach(([x, y], i) => { const jx = (rnd() - .5) * w * .5, jy = (rnd() - .5) * w * .5; i ? g.lineTo(x + jx, y + jy) : g.moveTo(x + jx, y + jy); }); g.stroke(); } g.restore(); };
@@ -831,6 +840,12 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     },
     build: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 470, w - 72, 4); g.fillStyle = '#6b6a64'; g.font = `500 22px ${HAND}`; g.fillText('11 photos · laser-cut ply, 3D prints', 36, h - 40); },
     team: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 520, w - 72, 3); },
+    bela: (g, d, w, h) => { // the cover of a small spiral-bound book
+      g.fillStyle = '#0f5f52'; g.fillRect(0, 0, w, h); noise(g, w, h, 2600, .05, 0); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, 54, h);
+      g.fillStyle = '#eafff8'; g.font = `700 84px ${SG}`; g.fillText('Bela', 84, 150); g.font = `500 34px ${SG}`; g.fillText('handbook', 88, 200); g.fillStyle = 'rgba(234,255,248,.75)'; g.font = `400 24px ${HAND}`; g.fillText('PULSYNC · 07', 88, 250);
+      g.strokeStyle = 'rgba(234,255,248,.85)'; g.lineWidth = 3; g.strokeRect(150, 340, 210, 130); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(234,255,248,.85)'; g.fillRect(166 + i * 23, 326, 10, 14); g.fillRect(166 + i * 23, 470, 10, 14); } g.font = '600 26px monospace'; g.fillText('BELA', 222, 414);
+      g.beginPath(); for (let x = 0; x <= 320; x += 4) { const y = 560 + Math.sin(x * .07) * 30 * Math.sin(x / 320 * Math.PI); x ? g.lineTo(90 + x, y) : g.moveTo(90, y); } g.stroke();
+    },
   };
   const DW = 240, DH = 320, mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
   DOCS.forEach((d, i) => {
@@ -842,6 +857,10 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     const flat = (w, h, m, x, y, z) => { const p = mesh(new THREE.PlaneGeometry(w, h), m, x, y, z, grp); p.rotation.x = -Math.PI / 2; parts.push(p); return p; };
     if (d.id === 'intro') { flat(DW + 40, DH + 20, M(0x9a7a46, { roughness: .9 }), 14, -0.6, 10); flat(90, 30, M(0x9a7a46, { roughness: .9 }), -60, -0.6, -DH / 2 - 10); }
     if (d.id === 'howto') { const c = mesh(new THREE.BoxGeometry(DW, 3, DH), M(0xf3efe4), 0, -1.6, 0, grp); parts.push(c); lift.push(c); }
+    if (d.id === 'bela') { // pages, back cover, and the wire down the spine
+      sheet.position.y = 6.4; const c = mesh(new THREE.BoxGeometry(DW - 5, 5, DH - 5), M(0xf3efe4, { roughness: .95 }), 1, 3.6, 0, grp, true), bk = mesh(new THREE.BoxGeometry(DW, 1, DH), M(0x0b463c, { roughness: .7 }), 0, .6, 0, grp), cv = mesh(new THREE.BoxGeometry(DW, .6, DH), bk.material, 0, 6, 0, grp); parts.push(c, bk, cv); lift.push(c, bk, cv);
+      const coil = new THREE.InstancedMesh(new THREE.TorusGeometry(6.5, .9, 6, 16), mClip, 24), o3 = new THREE.Object3D(); for (let i = 0; i < 24; i++) { o3.position.set(-DW / 2 + 5, 4.4, -DH / 2 + 14 + i * 12.7); o3.updateMatrix(); coil.setMatrixAt(i, o3.matrix); } grp.add(coil); parts.push(coil); lift.push(coil);
+    }
     if (d.id === 'system') { const clip = box(30, 2, 4, mClip, -DW / 2 + 26, 1, -DH / 2 + 20, false, grp); clip.rotation.y = .7; lift.push(clip); for (let k = 1; k < 3; k++) flat(DW, DH, M(0xe4e0d4, { roughness: .95 }), k * 5, -k * .5, k * 6); }
     if (d.id === 'build') {
       const ph = new THREE.Group(); ph.position.set(4, 2, -18); ph.rotation.y = -0.12; grp.add(ph); lift.push(ph);
@@ -906,13 +925,26 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   sheetOf('To-do list', 100, 150, 462, 55, 0.27, (g, w, h) => { plain(g, w, h, '#fff6c9'); hand(g, 'To do', 10, 18, 12, '#222', 700); ['milk', 'solder', 'AA batteries', 'new strings', 'tidy the desk', 'sleep'].forEach((t, i) => { const y = 36 + i * 17; g.strokeStyle = '#444'; g.lineWidth = .6; g.strokeRect(10, y - 7, 7, 7); hand(g, t, 23, y, 10); if (i < 2) pencilLine(g, [[10, y - 5], [13, y], [21, y - 10]], '#12a58a', 1.4, 2); if (i === 4) pencilLine(g, [[22, y - 3], [80, y - 4]], '#b0282e', 1, 2); }); });
   sheetOf('Noughts and crosses', 120, 120, 842, 398, -0.31, (g, w, h) => { plain(g, w, h); const L = p => pencilLine(g, p, '#2b2b30', 1.2, 2); L([[46, 16], [45, 102]]); L([[76, 16], [77, 102]]); L([[16, 44], [104, 45]]); L([[16, 74], [104, 73]]); const X = (x, y) => { pencilLine(g, [[x - 8, y - 8], [x + 8, y + 8]], '#b0282e', 1.5, 2); pencilLine(g, [[x + 8, y - 8], [x - 8, y + 8]], '#b0282e', 1.5, 2); }, O = (x, y) => { const p = []; for (let a = 0; a < 6.5; a += .4) p.push([x + Math.cos(a) * 9, y + Math.sin(a) * 9]); pencilLine(g, p, '#1b3a8a', 1.5, 2); }; X(60, 59); O(30, 30); X(91, 30); O(30, 89); hand(g, 'your turn', 62, 114, 9, '#8a8880'); });
   sheetOf('Receipt', 58, 140, 1405, 175, 0.74, (g, w, h) => { plain(g, w, h, '#fbfbf8'); g.fillStyle = '#444'; g.textAlign = 'center'; g.font = '700 6px monospace'; g.fillText('TEA', w / 2, 12); g.font = '400 4.6px monospace'; ['- - - - - - - -', '1 x milk tea', 'less sugar', 'no ice', '1 x egg waffle', '- - - - - - - -', 'number 88', 'thank you'].forEach((t, i) => g.fillText(t, w / 2, 24 + i * 9)); for (let i = 0; i < 34; i++) if (rnd() > .4) g.fillRect(10 + i * 1.1, 104, .4 + rnd() * .6, 18); g.textAlign = 'left'; crease(g, w, h, 6); });
-  sheetOf('Blank sheet', 210, 148, 505, -195, 0.32, (g, w, h) => plain(g, w, h));
+  sheetOf('Blank sheet', 210, 148, -905, -175, 0.32, (g, w, h) => plain(g, w, h));
   sheetOf('Blank sheet', 210, 297, -1345, 300, 0.22, (g, w, h) => { plain(g, w, h); crease(g, w, h, 5); });
   const RUG = FLOOR + 10;
   sheetOf('Half-finished blueprint', 420, 297, -620, 900, 0.7, (g, w, h) => { bpGrid(g, w, h); g.strokeStyle = '#eaf1ff'; g.lineWidth = 1; dash(g, [[60, 220], [60, 90], [150, 90]], false); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = .4; g.strokeRect(60, 90, 250, 130); hand(g, 'LID v3 ?', 24, 36, 14, '#fff', 700); pencilLine(g, [[70, 100], [300, 210]], '#e5484d', 2.4, 3); pencilLine(g, [[300, 100], [70, 212]], '#e5484d', 2.4, 3); crease(g, w, h, 16); }, { y: RUG, k: 2 });
   sheetOf('Blank sheet', 210, 297, 420, 1290, -0.5, (g, w, h) => { plain(g, w, h); crease(g, w, h, 12); }, { y: RUG, k: 2 });
 
   /* ---------- small things with weight ---------- */
+  // the Bela itself: a Gem on its PocketBeagle (drawn at the machine's scale)
+  const belaT = canvasTex(360, 560, (g, w, h) => {
+    g.fillStyle = '#15171c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,150,140,.25)'; g.lineWidth = 3; for (let i = 0; i < 26; i++) { const x = 70 + (i * 53) % 220, y = 40 + (i * 97) % 460; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30, y + 30); g.lineTo(x + 30, y + 80); g.stroke(); }
+    g.fillStyle = '#c9a84a'; for (const x of [22, 318]) for (let i = 0; i < 18; i++) { g.beginPath(); g.arc(x, 60 + i * 26, 7, 0, 7); g.arc(x + (x < 99 ? 24 : -24) * .9, 60 + i * 26, 7, 0, 7); g.fill(); }
+    g.fillStyle = '#f2f2ee'; g.font = `700 54px ${SG}`; g.fillText('Bela', 108, 96); g.font = `500 22px ${SG}`; g.fillText('GEM STEREO', 108, 126); g.font = '600 18px monospace'; g.fillText('3.3 V I/O', 116, 520);
+  });
+  const belaB = on(664, -205, .2), belaLeds = [];
+  { const Z = 1.5, g = node(0, 0, 0, belaB); g.scale.setScalar(Z); const pcb = M(0x15171c, { roughness: .5 }), pin = M(0x0d0e10, { roughness: .5 }), tin = M(0xbfc3ca, { metalness: .85, roughness: .3 });
+    box(35, 1.6, 55, pcb, 0, 3, 0, true, g); box(36, 1.6, 56, pcb, 0, 12.4, 0, true, g); const top = mesh(new THREE.PlaneGeometry(36, 56), M(0xffffff, { map: belaT, roughness: .42 }), 0, 13.3, 0, g); top.rotation.x = -Math.PI / 2;
+    for (const s of [-1, 1]) box(5, 8, 46, pin, s * 14.2, 8, 0, true, g); box(13, 1.6, 13, pin, 0, 14, 5, true, g); box(7, 1.4, 7, pin, -1, 14, -9, false, g); box(9, 3.4, 7, tin, 0, 5.2, 26, false, g); // the chips, the USB socket
+    for (const s of [-1, 1]) box(8.5, 5.4, 7, M(0xf1efe8, { roughness: .5 }), s * 6.5, 15.6, -23.5, true, g); // the audio in and out plugs
+    for (let i = 0; i < 4; i++) { const m = new THREE.MeshBasicMaterial({ color: 0x2f7bff }); belaLeds.push(mesh(new THREE.BoxGeometry(1.8, .9, 1.1), m, -6 + i * 4, 13.8, 19, g)); }
+    prop(belaB, 'Bela board', ['box', 54, 22, 84, [0, 12, 0]], 60, 'plastic', { id: 'bela', up: true, tip: ' · the brain of PULSYNC' }); }
   const mBlk = M(0x17181b, { roughness: .45 }), mRub = M(0x101113, { roughness: .9 });
   // screwed-up paper, and a wire bin to throw it at
   const ballGeo = (() => { const g = new THREE.IcosahedronGeometry(31, 3), p = g.attributes.position, h = (x, y, z) => { const s = Math.sin(Math.round(x * 9) * 12.99 + Math.round(y * 9) * 78.2 + Math.round(z * 9) * 37.7) * 43758.5; return s - Math.floor(s); }; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .8 + .26 * h(x, y, z); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
@@ -931,7 +963,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   [[566, 462, .4], [600, 440, 1.2]].forEach(([x, z, r]) => { const d = node(x, TOP + 10.6, z, group, r); mesh(dieGeo, M(0xffffff, { map: dieTex, roughness: .3 }), 0, 0, 0, d, true); prop(d, 'Die', ['box', 18, 18, 18], 8, 'plastic', { id: 'die', e: .42, tip: ' · click to roll' }); });
   [[770, -190, .5], [800, -168, .9]].forEach(([x, z, r]) => { const b = node(x, TOP + 8.6, z, group, r); cyl(7, 7, 33, M(0x1b1c20, { roughness: .3, metalness: .4 }), -8, 0, 0, true, b, 20).rotation.z = Math.PI / 2; cyl(7.05, 7.05, 16, M(0xc98a2b, { roughness: .25, metalness: .8 }), 16, 0, 0, true, b, 20).rotation.z = Math.PI / 2; cyl(2.6, 2.6, 2, mChrome, 25, 0, 0, false, b, 12).rotation.z = Math.PI / 2; prop(b, 'AA battery', ['rod', 50, 7], 23, 'metal', { roll: .5 }); });
   { const e = on(268, 478, -.3); box(46, 14, 22, M(0xf4f3ef, { roughness: .9 }), 6, 8.5, 0, true, e); box(30, 14.6, 22.6, M(0x2b5fc0, { roughness: .7 }), -8, 8.5, 0, true, e); prop(e, 'Rubber', ['box', 58, 14, 22, [0, 8.5, 0]], 18, 'rubber', { id: 'rubber', e: .5, mu: .9 }); }
-  { const s = node(585, TOP + 13, -52, group, .85); const h = mesh(new THREE.LatheGeometry([[0, 0], [9, 0], [11, 6], [10, 30], [11.5, 60], [8, 78], [5, 82], [0, 82]].map(([x, y]) => new THREE.Vector2(x, y)), 16), M(0xc23b22, { roughness: .35 }), 10, 0, 0, s, true); h.rotation.z = -Math.PI / 2; cyl(2.6, 2.6, 92, mChrome, -34, 0, 0, true, s, 10).rotation.z = Math.PI / 2; box(9, 1.2, 5, mChrome, -82, 0, 0, false, s); prop(s, 'Screwdriver', ['rod', 178, 8, [4, 0, 0]], 70, 'metal', { roll: .9 }); }
+  { const s = node(668, TOP + 13, -22, group, .85); const h = mesh(new THREE.LatheGeometry([[0, 0], [9, 0], [11, 6], [10, 30], [11.5, 60], [8, 78], [5, 82], [0, 82]].map(([x, y]) => new THREE.Vector2(x, y)), 16), M(0xc23b22, { roughness: .35 }), 10, 0, 0, s, true); h.rotation.z = -Math.PI / 2; cyl(2.6, 2.6, 92, mChrome, -34, 0, 0, true, s, 10).rotation.z = Math.PI / 2; box(9, 1.2, 5, mChrome, -82, 0, 0, false, s); prop(s, 'Screwdriver', ['rod', 178, 8, [4, 0, 0]], 70, 'metal', { roll: .9 }); }
   { const t = on(-425, -625); mesh(new THREE.LatheGeometry([[25, 1.5], [36, 1.5], [36, 20], [25, 20], [25, 1.5]].map(([x, y]) => new THREE.Vector2(x, y)), 36), M(0xd8cfa6, { roughness: .2, transparent: true, opacity: .92 }), 0, 0, 0, t, true); cyl(25.4, 25.4, 18, M(0xb98f5a, { roughness: .9, side: THREE.DoubleSide }), 0, 10.7, 0, false, t, 36).geometry = new THREE.CylinderGeometry(25.4, 25.4, 18.4, 36, 1, true); prop(t, 'Sticky tape', ['can', 36, 19, [0, 11, 0]], 40, 'plastic', { roll: .6 }); }
   // studio headphones: padded band, steel sliders, cups with soft rings
   { const h = on(1050, 330, .8), mCup = M(0x1b1c20, { roughness: .32, metalness: .35 }), mPad = M(0x0f0f11, { roughness: .85 }), arc = (R, z0, y, a0, a1, r, m, sq = 1) => { const p = []; for (let i = 0; i <= 20; i++) { const a = a0 + (a1 - a0) * i / 20; p.push(new THREE.Vector3(Math.cos(a) * R * .92, y, z0 - Math.sin(a) * R)); } const t = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, r, 10), m, 0, 0, 0, h, true); t.scale.y = sq; t.position.y = y * (1 - sq); return t; };
@@ -958,20 +990,21 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     box(26, 44, 20, mMaple, 0, 340, F - 4, true, v); const sc = cyl(13, 13, 22, mMaple, 0, 372, F - 8, true, v, 20); sc.rotation.z = Math.PI / 2; mesh(new THREE.TorusGeometry(7, 2.2, 6, 18), mEbony, 11.4, 372, F - 8, v).rotation.y = Math.PI / 2;
     for (let i = 0; i < 4; i++) { const p = cyl(3.2, 4.6, 46, mEbony, (i % 2 ? 1 : -1) * 16, 328 + i * 9, F - 4, false, v, 8); p.rotation.z = Math.PI / 2; }
     box(42, 4, 28, M(0xd9b27a, { roughness: .6 }), 0, -14, F + 14, true, v); const tp = box(34, 96, 7, mEbony, 0, -104, F + 14, true, v); tp.rotation.x = .05; if (s < 2) mesh(new THREE.SphereGeometry(30, 18, 10), mEbony, -52, -140, F + 8, v, true).scale.set(1.15, .8, .28); // chin rest
-    for (let i = 0; i < 4; i++) { const st = cyl(.7, .7, 380, mChrome, -9 + i * 6, 130, F + 22, false, v, 4); st.rotation.x = -.028; }
+    for (let i = 0; i < 4; i++) { const w = [1, .85, .7, .5][i], st = cyl(w, w, 346, mChrome, -9 + i * 6, 148, F + 21.4, false, v, 5); st.rotation.x = -.028; const tl = cyl(w * .9, w * .9, 44, mChrome, -9 + i * 5, -36, F + 22.6, false, v, 4); tl.rotation.x = .13; }
+    box(30, 4, 9, M(0xe9dfc6, { roughness: .5 }), 0, 322, F + 14, false, v);
     return v;
   }
   function bowOf(parent, x, y, z, rz, s = 1) { const b = node(x, y, z, parent); b.rotation.z = rz; b.scale.setScalar(s); cyl(3, 4, 720, mMaple, 0, 0, 0, true, b, 8); box(3, 690, 1.6, M(0xefe9dc, { roughness: .8 }), 15, -4, 0, false, b); box(16, 34, 12, mEbony, 9, -330, 0, true, b); box(14, 10, 8, M(0xf0ead8), 7, 346, 0, false, b); return b; }
   const wallPlate = (x, y) => { const h = node(x, y, WZ + 2); rbox(70, 110, 18, 5, M(0x3a2417, { roughness: .5 }), 0, 0, 9, false, h); for (const s of [-1, 1]) { const c = cyl(5, 5, 60, mBlk, s * 22, 0, 45, false, h, 8); c.rotation.x = Math.PI / 2; } return h; };
-  const violin = node(-1490, 1420, WZ + 26); wallPlate(-1490, 1420 + 1.35 * 315); fiddle(violin, 0, 0, 14, 1.35, 30); bowOf(violin, 190, 60, 20, .05, 1.15); instruments.push({ obj: violin, name: 'Violin', kind: 'violin', tip: 'Violin · play a note' });
+  const violin = node(-1490, 1420, WZ + 26); wallPlate(-1490, 1420 + 1.35 * 315); const vio = fiddle(violin, 0, 0, 14, 1.35, 30), vioBow = bowOf(violin, 190, 60, 20, .05, 1.15); instruments.push({ obj: violin, name: 'Violin', kind: 'violin', tip: 'Violin · take it down and play', str: { node: vio, nut: 320, saddle: -14, end: 57, z: 58.4, open: [55, 62, 69, 76], names: 'GDAE', bow: vioBow, mid: 98, len: 590, out: true } });
   const cello = node(2390, FLOOR, WZ + 330, group, -.35);
-  { const c = node(0, 0, 0, cello); c.rotation.x = -.13; fiddle(c, 0, 520, 0, 2.15, 48); cyl(5, 5, 170, mChrome, 0, 70, 45, true, c, 8); for (const s of [-1, 1]) { const l = cyl(9, 9, 560, mBlk, s * 150, 250, -90, true, cello, 8); l.rotation.set(.32, 0, s * .22); } box(360, 16, 30, mBlk, 0, 330, -20, true, cello); bowOf(c, 285, 560, 90, .02, 1.05); }
-  instruments.push({ obj: cello, name: 'Cello', kind: 'cello', tip: 'Cello · play a note' });
+  { const c = node(0, 0, 0, cello); c.rotation.x = -.13; cello.userData.v = fiddle(c, 0, 520, 0, 2.15, 48); cyl(5, 5, 170, mChrome, 0, 70, 45, true, c, 8); for (const s of [-1, 1]) { const l = cyl(9, 9, 560, mBlk, s * 150, 250, -90, true, cello, 8); l.rotation.set(.32, 0, s * .22); } box(360, 16, 30, mBlk, 0, 330, -20, true, cello); cello.userData.bow = bowOf(c, 285, 560, 90, .02, 1.05); }
+  instruments.push({ obj: cello, name: 'Cello', kind: 'cello', tip: 'Cello · sit down and play', str: { node: cello.userData.v, nut: 320, saddle: -14, end: 57, z: 76.4, open: [36, 43, 50, 57], names: 'CGDA', bow: cello.userData.bow, mid: 120, len: 470, turn: .62 } });
   // a ukulele on the other side of the screen
   const uke = node(1490, 1400, WZ + 26); wallPlate(1490, 1400 + 345);
   { const b = new THREE.Shape(); b.moveTo(0, -140); b.bezierCurveTo(80, -142, 102, -95, 92, -50); b.bezierCurveTo(84, -16, 66, -12, 68, 18); b.bezierCurveTo(72, 40, 76, 62, 70, 84); b.bezierCurveTo(60, 116, 30, 122, 0, 122); b.bezierCurveTo(-30, 122, -60, 116, -70, 84); b.bezierCurveTo(-76, 62, -72, 40, -68, 18); b.bezierCurveTo(-66, -12, -84, -16, -92, -50); b.bezierCurveTo(-102, -95, -80, -142, 0, -140);
-    const g = node(0, 0, 14, uke); g.scale.setScalar(1.35); mesh(new THREE.ExtrudeGeometry(b, { depth: 52, bevelEnabled: true, bevelThickness: 3, bevelSize: 3, bevelSegments: 2, curveSegments: 16 }), M(0xb9793a, { roughness: .3 }), 0, 0, 0, g, true); mesh(new THREE.CircleGeometry(27, 30), M(0x120b07), 0, 26, 55.4, g); mesh(new THREE.RingGeometry(28, 33, 36), M(0xf0e2bd, { roughness: .5 }), 0, 26, 55.5, g); box(66, 12, 8, mEbony, 0, -66, 58, true, g); box(34, 250, 12, M(0x6e3f1c, { roughness: .4 }), 0, 215, 52, true, g); box(33, 196, 4, mEbony, 0, 190, 60, false, g); for (let i = 0; i < 11; i++) box(33, 1.6, 1.4, mChrome, 0, 282 - i * 17, 62.4, false, g); rbox(50, 76, 13, 5, M(0x6e3f1c, { roughness: .4 }), 0, 338, 50, true, g); for (let i = 0; i < 4; i++) { cyl(.9, .9, 356, M(0xf4f2ea), -9 + i * 6, 112, 64, false, g, 4); cyl(5, 5, 10, M(0xf0ead8), (i % 2 ? 1 : -1) * 31, 322 + (i >> 1) * 30, 50, false, g, 10).rotation.z = Math.PI / 2; } }
-  instruments.push({ obj: uke, name: 'Ukulele', kind: 'uke', tip: 'Ukulele · strum it' });
+    const g = node(0, 0, 14, uke); g.scale.setScalar(1.35); mesh(new THREE.ExtrudeGeometry(b, { depth: 52, bevelEnabled: true, bevelThickness: 3, bevelSize: 3, bevelSegments: 2, curveSegments: 16 }), M(0xb9793a, { roughness: .3 }), 0, 0, 0, g, true); mesh(new THREE.CircleGeometry(27, 30), M(0x120b07), 0, 26, 55.4, g); mesh(new THREE.RingGeometry(28, 33, 36), M(0xf0e2bd, { roughness: .5 }), 0, 26, 55.5, g); box(66, 12, 8, mEbony, 0, -66, 58, true, g); box(34, 250, 12, M(0x6e3f1c, { roughness: .4 }), 0, 215, 52, true, g); box(33, 196, 4, mEbony, 0, 190, 60, false, g); for (let i = 1; i <= 12; i++) box(33, 1.6, 1.4, mChrome, 0, 290 - 356 * (1 - 2 ** (-i / 12)), 62.4, false, g); for (const i of [5, 7, 10]) { const y = n => 290 - 356 * (1 - 2 ** (-n / 12)), d = mesh(new THREE.CircleGeometry(2.4, 14), M(0xf4f2ea, { roughness: .4 }), 0, (y(i) + y(i - 1)) / 2, 62.1, g); } box(34, 4, 6, M(0xf0ead8, { roughness: .5 }), 0, 291, 62, false, g); uke.userData.v = g; rbox(50, 76, 13, 5, M(0x6e3f1c, { roughness: .4 }), 0, 338, 50, true, g); for (let i = 0; i < 4; i++) { cyl(.9, .9, 356, M(0xf4f2ea), -9 + i * 6, 112, 64, false, g, 4); cyl(5, 5, 10, M(0xf0ead8), (i % 2 ? 1 : -1) * 31, 322 + (i >> 1) * 30, 50, false, g, 10).rotation.z = Math.PI / 2; } }
+  instruments.push({ obj: uke, name: 'Ukulele', kind: 'uke', tip: 'Ukulele · take it down and play', str: { node: uke.userData.v, nut: 290, saddle: -66, end: 104, z: 64, open: [67, 60, 64, 69], names: 'GCEA', frets: 12, mid: 118, len: 540, out: true } });
   // a box drum to sit on, a glockenspiel on the rug
   const cajon = node(-1800, FLOOR, 1230, group, .55); rbox(300, 470, 300, 8, M(0x9b6a3a, { roughness: .45, map: woodTex }), 0, 247, 0, true, cajon); box(288, 456, 5, M(0xd2a469, { roughness: .4 }), 0, 247, 151, false, cajon); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]]) cyl(5, 5, 3, mChrome, x * 134, 247 + y * 214, 154.5, false, cajon, 8).rotation.x = Math.PI / 2; mesh(new THREE.CircleGeometry(55, 28), M(0x0c0806), 0, 247, -151, cajon).rotation.y = Math.PI; for (const x of [-1, 1]) for (const z of [-1, 1]) cyl(14, 14, 12, mRub, x * 120, 6, z * 120, false, cajon, 12);
   instruments.push({ obj: cajon, name: 'Cajón', kind: 'cajon', tip: 'Cajón · hit it: low in the middle, sharp at the top' });
@@ -986,6 +1019,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   { const t = node(-960, RUG + 24, 1120, group, .3); mesh(new THREE.LatheGeometry([[112, -22], [122, -22], [122, 22], [112, 22], [112, -22]].map(([x, y]) => new THREE.Vector2(x, y)), 48), M(0xb9793a, { roughness: .4, side: THREE.DoubleSide }), 0, 0, 0, t, true); const jg = new THREE.CylinderGeometry(19, 19, 1.6, 18); const J = new THREE.InstancedMesh(jg, mBrass, 14), o = new THREE.Object3D(); for (let i = 0; i < 14; i++) { const a = Math.floor(i / 2) / 7 * 6.283; o.position.set(Math.cos(a) * 117, i % 2 ? 3 : -3, Math.sin(a) * 117); o.updateMatrix(); J.setMatrixAt(i, o.matrix); } J.castShadow = SHADOW; t.add(J); mesh(new THREE.CylinderGeometry(118, 118, 1.5, 40), mHead, 0, 21, 0, t);
     prop(t, 'Tambourine', ['can', 124, 46, [0, 0, 0], 18], 300, 'wood', { id: 'tambourine', shake: 'tambourine', e: .2, roll: .7, tip: ' · click it, or pick it up and shake it' }); }
 
+  // any loose sheet can be screwed up and binned: its ball waits here, hidden, until then
+  const mBlueP = M(0x24488c, { roughness: 1, flatShading: true });
+  sheets.forEach((s, i) => { if (s.id) return; const b = node(BIN.x, FLOOR + 400, BIN.z, group, i); b.visible = false; mesh(ballGeo, /blueprint/.test(s.name) ? mBlueP : mPaper, 0, 0, 0, b, true); s.ball = prop(b, 'Screwed-up paper', ['ball', 27], 9, 'paper', { id: 'ball', of: s, e: .3, mu: .8, roll: 5, air: .9, tip: ' · throw it in the bin' }); });
   // furniture that things can land on or bounce off (boxes round these objects)
   const solids = [lap.children[0], lid, lampG.children[0], penPot, iron, ...trayParts, dr, rad, plant.children[0], ...chair.children.filter(o => o.isMesh), ...candles.map(c => c.obj), throne.children[throne.children.length - 1],
     ...speakers.flatMap(s => s.cab.parent.children), ...instruments.filter(i => !['Crash', 'Ride', 'Hi-hat', 'Mic'].includes(i.name)).map(i => i.obj)];
@@ -995,22 +1031,30 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const overlap = (p, q) => { for (const [ax, az] of [p.u, p.v, q.u, q.v]) { const r = o => o.a * Math.abs(o.u[0] * ax + o.u[1] * az) + o.b * Math.abs(o.v[0] * ax + o.v[1] * az); if (Math.abs((p.x - q.x) * ax + (p.z - q.z) * az) > r(p) + r(q)) return false; } return true; };
   function restack(top) { // top: the sheet that was moved last, so it lies above the others
     if (top) { sheets.splice(sheets.indexOf(top), 1); sheets.push(top); }
-    const rs = sheets.map(rectOf), lv = [];
-    sheets.forEach((s, i) => { let l = 0; for (let k = 0; k < i; k++) if (overlap(rs[i], rs[k])) l = Math.max(l, lv[k] + 1); lv.push(l); s.y0 = (s.base ?? TOP) + 1 + l * 0.7; });
+    const rs = sheets.map(rectOf), lv = [], B = s => s.base ?? TOP;
+    sheets.forEach((s, i) => { let l = 0; for (let k = 0; k < i; k++) if (!sheets[k].gone && Math.abs(B(s) - B(sheets[k])) < 20 && overlap(rs[i], rs[k])) l = Math.max(l, lv[k] + (sheets[k].thick || 0.7)); lv.push(l); s.y0 = B(s) + 1 + l; });
   }
-  restack(); sheets.forEach(s => { s.grp.position.y = s.y0; });
+  // the machine is solid: a sheet that is pushed into it slides along its edge instead
+  const FOOT = { x: 0, z: PROD_Z - 6.5, u: [1, 0], v: [0, 1], a: 330, b: 182 };
+  function clearOf(s) {
+    if ((s.base ?? TOP) < TOP - 20) return; const p = rectOf(s); let best = 1e9, bx = 0, bz = 0;
+    for (const [ax, az] of [p.u, p.v, FOOT.u, FOOT.v]) { const r = o => o.a * Math.abs(o.u[0] * ax + o.u[1] * az) + o.b * Math.abs(o.v[0] * ax + o.v[1] * az), d = (p.x - FOOT.x) * ax + (p.z - FOOT.z) * az, over = r(p) + r(FOOT) - Math.abs(d); if (over <= 0) return; if (over < best) { best = over; const g = d < 0 ? -1 : 1; bx = ax * g; bz = az * g; } }
+    s.grp.position.x += bx * best; s.grp.position.z += bz * best;
+  }
+  sheets.forEach(clearOf); restack(); sheets.forEach(s => { s.grp.rotation.order = 'YXZ'; s.grp.position.y = s.y0; });
   const sheetIds = sheets.slice();
   // the studio hands over where everything was left, so the corridor's copy of the room matches as you walk out
   function placeThings(t) {
     if (!t) return;
     if (t.blinds != null) setBlinds(t.blinds); t.drawers?.forEach((v, i) => { drawers[i].obj.position.z = v * 300; }); t.candles?.forEach((v, i) => { candles[i].flame.visible = !!v; }); if (t.chair != null) chair.rotation.y = t.chair;
     t.props?.forEach((v, i) => { const p = props[i]; if (p) { p.obj.position.fromArray(v); p.obj.quaternion.fromArray(v, 3); } });
+    t.sheets?.forEach(([i, , , , , gone]) => { const s = sheetIds[i]; if (s && s.ball) { s.grp.visible = !gone; s.ball.obj.visible = !!gone; } });
     t.sheets?.forEach(([i, x, y, z, r]) => { const s = sheetIds[i]; if (s) { s.grp.position.set(x, y, z); s.grp.rotation.y = r; } });
   }
 
   return {
     group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
-    COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, placeThings, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
+    COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },

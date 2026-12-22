@@ -50,7 +50,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const hint = document.createElement('div'); hint.id = 'roomHint'; stage.appendChild(hint);
   const touch = matchMedia('(hover: none)').matches;
   const HINT_ROOM = touch ? 'Tap things to go to them · drag things to move or throw them · two fingers to turn and zoom'
-    : 'Click things to go to them · drag things to move them · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up</span>';
+    : 'Click things to go to them · drag things to move them (scroll to lift) · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up</span>';
   const setHint = h => { hint.innerHTML = h; };
   setHint(HINT_ROOM);
   const tip = document.createElement('div'); tip.id = 'roomTip'; stage.appendChild(tip);
@@ -61,7 +61,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Play the violin', 'cello:Play the cello', 'uke:Strum the ukulele', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
@@ -229,6 +229,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
 
   /* ---------- sound for the instruments (through the visualiser's master, so Mute works) ---------- */
+  // Recordings, cut into one small file: page turns, a pen writing, a shaker (credited in the page's Team section). [start, length] in seconds.
+  const CUTS = { turn: [[.05, .92], [1.06, .91], [2.06, 1], [3.15, 1.15], [4.39, 1.02], [5.5, .82]], down: [[6.41, .78], [7.28, .48], [7.85, .56], [8.5, .6]], shake: [[9.19, .38], [9.66, .33], [10.08, .31], [10.48, .23], [10.8, .23], [11.12, .24]], write: [[11.45, 1.38]] };
+  const recFile = fetch('audio/room.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   let AU = null;
   function audio() {
     if (AU) return AU;
@@ -261,6 +264,12 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       choG.gain.value = fx.chorus ? 0.7 : 0; dlyG.gain.value = fx.delay ? 0.45 : 0; revG.gain.value = fx.reverb ? 0.55 : 0;
     }
     const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    let rec = null; recFile.then(b => b && ac.decodeAudioData(b)).then(b => { rec = b || null; }).catch(() => { });
+    const lastCut = {};
+    function cut(kind, vel = 1, rate = 1, out = master, when = 0) { // plays one of that kind, never the same one twice running; false if the recording is not in yet
+      if (!rec) return false; const list = CUTS[kind]; let i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastCut[kind]); lastCut[kind] = i;
+      const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = rec; n.playbackRate.value = rate; g.gain.value = vel; n.connect(g); g.connect(out); n.start(ac.currentTime + when, ...list[i]); return true;
+    }
     // a plucked string (Karplus-Strong), rendered once per pitch and cached
     const strings = new Map();
     function pluck(m) {
@@ -321,30 +330,66 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     }
     function sfx(kind) {
       const t = ac.currentTime + 0.01;
-      if (kind === 'paper' || kind === 'paperUp') paper('up');
-      else if (kind === 'paperDown') paper('down');
+      if (kind === 'paper' || kind === 'paperUp') cut('turn', .85, .94 + Math.random() * .14) || paper('up'); // a sheet sweeping through the air
+      else if (kind === 'paperDown' || kind === 'slide') cut('down', kind === 'slide' ? .5 : .8, .94 + Math.random() * .16) || paper('down');
+      else if (kind === 'crumple') paper('up');
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
     }
     // the new instruments
     function pluckTo(m, t, vel, out) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = pluck(m); g.gain.value = vel; b.connect(g); g.connect(out); b.start(t); }
-    let ui = 0; const UKE = [['C', [67, 60, 64, 72]], ['Am', [69, 60, 64, 69]], ['F', [69, 60, 65, 69]], ['G7', [67, 62, 65, 71]]];
-    function uke() { const [n, ns] = UKE[ui]; ui = (ui + 1) % UKE.length; const t = ac.currentTime + .01; ns.forEach((m, i) => pluckTo(m, t + i * .022, .34, kOut)); return n; }
-    function bow(m, dur, low) { // two reedy strings through the body of the instrument, with a little vibrato that comes in late
-      const t = ac.currentTime + .01, f = hz(m), lp = ac.createBiquadFilter(), p1 = ac.createBiquadFilter(), p2 = ac.createBiquadFilter(), g = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
-      lp.type = 'lowpass'; lp.frequency.value = Math.min(6200, f * 8); lp.Q.value = .4; p1.type = p2.type = 'peaking'; p1.frequency.value = low ? 230 : 480; p1.gain.value = 5; p2.frequency.value = low ? 900 : 2700; p2.gain.value = 5; p2.Q.value = 1.2;
-      vib.frequency.value = low ? 5 : 5.8; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .007, t + .45); vib.connect(vg); vib.start(t); vib.stop(t + dur + .4);
-      for (const [d, a] of [[-3, .6], [4, .5]]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; og.gain.value = a; vg.connect(o.frequency); o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + .4); }
-      lp.connect(p1); p1.connect(p2); p2.connect(g); g.connect(kOut); const A = low ? .19 : .17; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(A, t + .13); g.gain.setValueAtTime(A, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .3);
+    // the body of an instrument: the ring of its own wood and air, as a short echo that every note goes through
+    function body(modes, size, hill) {
+      const sr = ac.sampleRate, len = Math.floor(sr * .16), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), all = modes.map(([f, q, a]) => [f, q, a]);
+      for (let f = 1500 * size; f < 7000; f *= 1.045 + Math.random() * .03) all.push([f, 26 + Math.random() * 16, (.16 + hill * Math.exp(-(((f / size - 2600) / 900) ** 2))) * (Math.random() < .5 ? -1 : 1)]);
+      for (const [f, q, a] of all) { const w = 2 * Math.PI * f / sr, k = Math.exp(-Math.PI * f / q / sr); let e = a * Math.sqrt(f / 400); for (let n = 0; n < len; n++) { d[n] += e * Math.sin(w * n); e *= k; } }
+      const c = ac.createConvolver(); c.buffer = b; return c;
     }
-    const TUNE = { violin: [78, 78, 79, 81, 81, 79, 78, 76, 74, 74, 76, 78, 78, 76, 76], cello: [43, 50, 59, 57, 59, 50, 59, 50, 43, 52, 60, 59, 60, 52, 60, 52] }, tn = { violin: 0, cello: 0 }; // both long out of copyright
-    function bowed(k) { const T = TUNE[k]; bow(T[tn[k]++ % T.length], k === 'cello' ? 1 : .8, k === 'cello'); }
+    const BODY = {
+      violin: () => body([[275, 14, .9], [405, 18, .3], [462, 22, 1], [552, 24, 1.1], [700, 24, .4], [850, 26, .5], [1010, 28, .45], [1240, 30, .5]], 1, .9),
+      cello: () => body([[98, 12, .9], [178, 18, 1], [203, 20, .9], [290, 22, .5], [385, 24, .55], [510, 26, .5], [640, 28, .4]], .42, .8),
+      uke: () => body([[262, 11, 1], [415, 16, .9], [560, 18, .6], [735, 20, .5], [980, 22, .4]], 1.1, .35),
+    }, bodies = {};
+    const bodyOf = k => bodies[k] ||= (() => { const c = BODY[k](), g = ac.createGain(); g.gain.value = { violin: 22, cello: 14, uke: 24 }[k]; c.connect(g); g.connect(kOut); return c; })();
+    let hiss = null; const noiseBuf = () => hiss ||= (() => { const b = ac.createBuffer(1, ac.sampleRate * 1.7, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
+    // a bow on a string: the string sticks and slips (a saw), the hair hisses, vibrato comes in once the note has settled
+    function bowOn(m, kind) {
+      const t = ac.currentTime + .005, low = kind === 'cello', f = hz(m), A = low ? .2 : .15, g = ac.createGain(), lp = ac.createBiquadFilter(), oscs = [[0, .8], [4, .35]].map(([d, a]) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.setValueAtTime(d - 28, t); o.detune.setTargetAtTime(d, t, .03); og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); return o; });
+      lp.type = 'lowpass'; lp.Q.value = .3; lp.frequency.setValueAtTime(1400, t); lp.frequency.setTargetAtTime(low ? 3600 : 6800, t + .02, .07); lp.connect(g);
+      const n = ac.createBufferSource(), nb = ac.createBiquadFilter(), ng = ac.createGain(); n.buffer = noiseBuf(); n.loop = true; nb.type = 'bandpass'; nb.frequency.value = low ? 1500 : 3400; nb.Q.value = .5; ng.gain.setValueAtTime(.3, t); ng.gain.setTargetAtTime(.055, t + .03, .05); n.connect(nb); nb.connect(ng); ng.connect(g); n.start(t);
+      const v = ac.createOscillator(), vg = ac.createGain(), v2 = ac.createOscillator(), v2g = ac.createGain(); v.frequency.value = low ? 5.1 : 5.9; vg.gain.setValueAtTime(0, t); vg.gain.setValueAtTime(0, t + .22); vg.gain.linearRampToValueAtTime(low ? 13 : 16, t + .7); v2.frequency.value = .83; v2g.gain.value = 3; v.connect(vg); v2.connect(v2g); for (const o of oscs) { vg.connect(o.detune); v2g.connect(o.detune); } v.start(t); v2.start(t);
+      const am = ac.createGain(); am.gain.value = 0; v.connect(am); am.connect(g.gain); am.gain.setTargetAtTime(A * .09, t + .3, .2); // the wood answers the vibrato
+      g.connect(bodyOf(kind)); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(A * 1.12, t + .075); g.gain.setTargetAtTime(A, t + .08, .12);
+      let on = true;
+      return { to(m2, glide = .035) { oscs.forEach(o => o.frequency.setTargetAtTime(hz(m2), ac.currentTime, glide)); }, off() { if (!on) return; on = false; const e = ac.currentTime; g.gain.cancelScheduledValues(e); g.gain.setTargetAtTime(0, e, .055); am.gain.cancelScheduledValues(e); am.gain.setTargetAtTime(0, e, .03); [...oscs, n, v, v2].forEach(o => o.stop(e + .5)); } };
+    }
+    // a nylon string plucked with a finger: tuned to the exact pitch, softening as it rings
+    const nylons = new Map();
+    function nylon(m) {
+      if (nylons.has(m)) return nylons.get(m);
+      const sr = ac.sampleRate, P0 = sr / hz(m), N = Math.floor(P0 - .5 - .3), fr = P0 - .5 - N, c = (1 - fr) / (1 + fr), len = Math.floor(sr * 2), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(N), T60 = 2.1 * Math.pow(2, -(m - 60) / 20), g = Math.pow(10, -3 * P0 / (sr * T60));
+      let y = 0, z = 0; for (let i = 0; i < N; i++) { y += ((Math.random() * 2 - 1) - y) * .55; z += (y - z) * .6; ring[i] = z; }
+      const pk = Math.max(1, Math.round(N * .19)), ex = ring.slice(); let mean = 0; for (let i = 0; i < N; i++) { ring[i] = ex[i] - ex[(i + N - pk) % N]; mean += ring[i] / N; } for (let i = 0; i < N; i++) ring[i] -= mean; // plucked a fifth of the way along
+      let p = 0, last = 0, ax = 0, ay = 0, mx = 0;
+      for (let i = 0; i < len; i++) { const x = ring[p], av = (x + last) * .5 * g; last = x; const o = c * av + ax - c * ay; ax = av; ay = o; ring[p] = o; d[i] = x; mx = Math.max(mx, Math.abs(x)); p = (p + 1) % N; }
+      for (let i = 0; i < len; i++) d[i] *= .9 / mx * Math.min(1, i / 30) * Math.min(1, (len - i) / 2000);
+      nylons.set(m, b); return b;
+    }
+    const ringing = [null, null, null, null]; // one note at a time on each string
+    function pluckU(i, m, vel = .5, when = 0) { const t = ac.currentTime + .004 + when, n = ac.createBufferSource(), g = ac.createGain(), dry = ac.createGain(); ringing[i]?.gain.setTargetAtTime(0, t, .012); n.buffer = nylon(m); g.gain.value = vel; dry.gain.value = .35; n.connect(g); g.connect(bodyOf('uke')); g.connect(dry); dry.connect(kOut); n.start(t); ringing[i] = g; }
     let hi = 0; function harp() { const ch = [[60, 64, 67, 72], [62, 65, 71, 74], [64, 67, 72, 76], [62, 65, 69, 74]][hi++ % 4], t = ac.currentTime + .01, g = ac.createGain(), bp = ac.createBiquadFilter(), tr = ac.createOscillator(), tg = ac.createGain(); bp.type = 'peaking'; bp.frequency.value = 1700; bp.gain.value = 7; tr.frequency.value = 5.2; tg.gain.value = .018; tr.connect(tg); tg.connect(g.gain); tr.start(t); tr.stop(t + 1.3); ch.forEach(m => { for (const d of [-5, 5]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'square'; o.frequency.value = hz(m); o.detune.value = d; og.gain.value = .27; o.connect(og); og.connect(bp); o.start(t); o.stop(t + 1.3); } }); bp.connect(g); g.connect(kOut); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.085, t + .06); g.gain.setValueAtTime(.085, t + .75); g.gain.linearRampToValueAtTime(.0001, t + 1.15); }
     const ring = (f, parts, vel) => { const t = ac.currentTime + .005; for (const [h, a, d] of parts) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * h; o.connect(g); g.connect(kOut); env(g, t, Math.max(.0002, a * vel), d, .002); o.start(t); o.stop(t + d + .1); } };
     let ki = 0; function kalimba() { const T = [60, 67, 72, 64, 76, 69, 67, 72]; [0, 1].forEach(i => setTimeout(() => { ring(hz(T[ki++ % T.length]), [[1, 1, 1.1], [2, .12, .5], [5.4, .16, .09]], .26); grain(ac.currentTime, .01, 1800, 2, .12); }, i * 170)); }
     const glock = n => { ring(hz([72, 74, 76, 77, 79, 81, 83, 84][n] + 12), [[1, 1, 1.5], [2.76, .35, .7], [5.4, .16, .3]], .17); };
     function cajon(top) { const t = ac.currentTime + .005; if (top > .72) { grain(t, .09, 2100, .7, .9); ring(260, [[1, .3, .08]], 1); } else { ring(82, [[1, .6, .28], [1.9, .2, .1]], 1); grain(t, .02, 700, 1, .5); } }
-    function shake(kind, k) { const t = ac.currentTime + .003; if (kind === 'maraca') grain(t, .055, 6200, .8, .75 * k); else { for (let i = 0; i < 4; i++) grain(t + i * .012 * Math.random(), .11, 6800 + Math.random() * 3000, 5, .7 * k); ring(5100 + Math.random() * 900, [[1, .03, .12], [1.51, .025, .1]], k); } }
+    let tamb = null;
+    function shake(kind, k) {
+      const v = .3 + .75 * Math.min(1, k), t = ac.currentTime + .003;
+      if (kind === 'maraca') { if (!cut('shake', v * 1.25, .94 + Math.random() * .14)) grain(t, .055, 6200, .8, .75 * k); return; }
+      if (!tamb) { tamb = ac.createBiquadFilter(); tamb.type = 'highpass'; tamb.frequency.value = 4200; tamb.connect(master); }
+      cut('shake', v * .8, 1.35 + Math.random() * .15, tamb); // seven pairs of little cymbals, none of them quite in step
+      for (let i = 0; i < 5; i++) { const at = t + i * .011 * Math.random(), f0 = 4300 + Math.random() * 1500; for (const [h, a, d] of [[1, .05, .16], [1.34, .045, .2], [1.79, .035, .13], [2.2, .02, .1]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f0 * h; o.connect(g); g.connect(kOut); env(g, at, a * v, d * (.7 + Math.random() * .6), .001); o.start(at); o.stop(at + .4); } }
+    }
     // things landing: a short knock and a few ringing tones, by what they are made of
     const RING = { wood: [[1150, .035, .5], [430, .05, .8]], plastic: [[1900, .03, .5], [820, .04, .6]], metal: [[2150, .3, .35], [3420, .22, .25], [5300, .14, .15]], glass: [[2650, .28, .4], [4180, .2, .22], [6900, .1, .1]],
       mug: [[1480, .11, .6], [2790, .08, .3]], pot: [[880, .16, .5], [1770, .14, .35], [2960, .1, .2]], book: [[130, .09, 1], [240, .05, .5]], paper: [], rubber: [[310, .05, .6]] };
@@ -353,14 +398,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       grain(t, mat === 'paper' ? 0.06 : 0.012, mat === 'book' ? 500 : 2600, 1, A * (mat === 'paper' ? .7 : 1));
       for (const [f, d, a] of RING[mat] || RING.wood) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * jit; o.connect(g); g.connect(kOut); env(g, t, Math.max(0.0002, A * a), d, 0.001); o.start(t); o.stop(t + d + 0.05); }
     }
-    // a pencil moving on paper
+    // a pen moving on paper: the recording loops, and is only heard while the pen moves (faster is louder and a little brighter)
     let scr = null;
     function scratch(v) {
-      if (!scr) { if (!v) return; const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); let y = 0; for (let i = 0; i < d.length; i++) { y += ((Math.random() * 2 - 1) - y) * 0.6; d[i] = y * (0.6 + 0.4 * Math.sin(i / 37)); } const n = ac.createBufferSource(), bp = ac.createBiquadFilter(); n.buffer = b; n.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2900; bp.Q.value = 0.7; scr = ac.createGain(); scr.gain.value = 0; n.connect(bp); bp.connect(scr); scr.connect(master); n.start(); }
-      scr.gain.setTargetAtTime(v * 0.09, ac.currentTime, 0.03); if (v) scr.gain.setTargetAtTime(0, ac.currentTime + 0.12, 0.05);
+      if (!scr) { if (!v || !rec) return; const n = ac.createBufferSource(), [at, len] = CUTS.write[0]; n.buffer = rec; n.loop = true; n.loopStart = at + .05; n.loopEnd = at + .05 + len; scr = ac.createGain(); scr.gain.value = 0; scr.src = n; n.connect(scr); scr.connect(master); n.start(0, at + .05); }
+      const t = ac.currentTime; scr.gain.cancelScheduledValues(t); scr.gain.setTargetAtTime(v ? .5 + v * 1.2 : 0, t, .025); if (v) { scr.src.playbackRate.setTargetAtTime(.88 + v * .3, t, .05); scr.gain.setTargetAtTime(0, t + .09, .04); }
     }
     update();
-    return (AU = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, uke, bowed, harp, kalimba, glock, cajon, shake });
+    return (AU = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, cut, bowOn, pluckU, harp, kalimba, glock, cajon, shake });
   }
 
   const sfx = k => { try { audio()?.sfx(k); } catch (e) { } };
@@ -412,6 +457,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function go(p, t, dur = 0.9, after, fov) { hist.push(here()); if (hist.length > 16) hist.shift(); walkTo(p, t, dur, after, false, fov); }
   const fitTo = (center, normal, w, h, pad = 1.12) => { const t = Math.tan(camera.fov * Math.PI / 360); const d = Math.max((h / 2) / t, (w / 2) / (t * camera.aspect)) * pad; return [center.clone().add(normal.clone().normalize().multiplyScalar(d)), center.clone()]; };
   function setMode(m) {
+    if (play && play.to && mode === 'strings' && m !== 'strings') putBack(m === 'leaving' || m === 'held');
     mode = m;
     document.body.classList.toggle('drawing', m === 'board' || m === 'pen');
     syncCtl();
@@ -420,6 +466,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     setHint(m === 'drums' ? ck + ' a drum' + (touch ? '' : ' or use the arrow keys') + ' · in Create, while playing, every hit is recorded · ' + bk + ' to stand up'
       : m === 'keys' ? ck + ' or drag across the keys' + (touch ? '' : ' · or type <kbd>A</kbd>–<kbd>K</kbd>, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd>') + ' · top: piano, bottom: synth · ' + bk + ' to step back'
         : m === 'guitar' ? ck + ' the guitar to strum (C, G, Am, F) · ' + ck.toLowerCase() + ' pedals and amps to switch them · ' + bk + ' to put it down'
+          : m === 'strings' ? (play?.S.bow ? 'Hold a string to bow it' : ck + ' a string to pluck it, drag across them to strum') + ' · where you press along the neck sets the note' + (touch ? '' : play?.S.bow ? ' · slide along it, or type <kbd>A</kbd>–<kbd>K</kbd>' : ' · <kbd>1</kbd>–<kbd>4</kbd> hold a chord') + ' · ' + bk + ' to put it back'
           : m === 'board' ? 'Drag to draw · ' + ck.toLowerCase() + ' a marker to change colour, the eraser to rub out · ' + bk + ' to step back'
             : m === 'pen' ? (hand ? 'Drag on paper to draw · ' + ck.toLowerCase() + ' off the paper' + (touch ? '' : ' or right-click') + ' to let go · let go while moving to throw it' : ck + ' a pen to draw · drag anything to move or throw it' + (touch ? '' : ' · <kbd>T</kbd> to tidy up') + ' · ' + bk + ' to step back')
               : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
@@ -542,11 +589,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (Math.abs(spin) > .01) { kit.chair.rotation.y += (reduce ? 0 : spin) * dt; spin *= Math.exp(-dt * 1.1); }
   }
   function playIns(ins, n) {
-    const a = audio(); ins.kick = 1;
+    const a = audio(); if (!ins.str) ins.kick = 1;
     if (!a) { toast('Sound is not available in this browser', 1600); return; }
     if (ins.kind === 'guitar') { const c = a.strum(); toast(c, 500); }
-    else if (ins.kind === 'violin' || ins.kind === 'cello') a.bowed(ins.kind);
-    else if (ins.kind === 'uke') toast(a.uke(), 500);
+    else if (ins.str) toStrings(ins);
     else if (ins.kind === 'cajon') a.cajon(hitAt ? (hitAt.y - kit.FLOOR) / 480 : 0);
     else if (ins.kind === 'glock') a.glock(n ?? Math.floor(Math.random() * 8));
     else if (ins.kind === 'amp') { const on = !a.amps.get(ins); a.amps.set(ins, on); setLed(ins, on, 0xff3030); a.update(); if (on) a.thump(); toast(ins.name + (on ? ' on' : ' off'), 900); }
@@ -559,6 +605,96 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('Check, one, two. Pul sync.'); u.rate = 0.95; u.pitch = 0.8; speechSynthesis.cancel(); speechSynthesis.speak(u); }
       else toast('Check, one, two', 1200);
     }
+  }
+  /* ---------- violin, cello, ukulele: take it down and play it, string by string ---------- */
+  // Clicking one brings it off the wall and lays it across the view, neck to the left. Where you press along a string sets
+  // the note, as on the real thing; past the end of the fingerboard (where you would bow or strum) the string rings open.
+  const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], noteName = m => NOTE[m % 12] + (Math.floor(m / 12) - 1);
+  const CHORD = { 1: ['C', [0, 0, 0, 3]], 2: ['Am', [2, 0, 0, 0]], 3: ['F', [2, 0, 1, 0]], 4: ['G7', [0, 2, 1, 2]] };
+  let play = null, bowing = null, plucking = null;
+  const sGeo = (() => { const n = 20, p = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(Math.PI * t); p.push(-w, t, 0, w, t, 0); if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
+  const glowM = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const wob = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(sGeo, glowM(0xfff0cf, .5)); m.visible = false; return { m, k: 0, hold: false }; }); // a sounding string blurs into a thin lens
+  const dots = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(2.7, 20), glowM(0xf0a20b, .95)); m.visible = false; return m; }), finger = new THREE.Mesh(new THREE.CircleGeometry(3, 22), glowM(0xffffff, .5)); finger.visible = false;
+  const inv = new THREE.Matrix4(), so = new THREE.Vector3(), sd = new THREE.Vector3(), RZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  const stringX = i => -9 + i * 6, fretY = (S, f) => S.nut - (S.nut - S.saddle) * (1 - Math.pow(2, -f / 12));
+  function toStrings(ins) {
+    if (play || mode !== 'room') return; const S = ins.str, o = ins.obj, sc = S.node.scale.x, fov = roomFov(), th = Math.tan(fov * Math.PI / 360);
+    const c = new THREE.Vector3(), n = new THREE.Vector3(0, .1, 1).normalize(), q1 = o.quaternion.clone(), p1 = o.position.clone(); let d;
+    if (S.out) {
+      c.set(Math.sign(o.position.x) * 900, 1180, WZ + 1050); d = Math.max(S.len * sc / 2 / (th * camera.aspect), 210 / th) * 1.12;
+      q1.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(RZ); p1.copy(c).sub(new THREE.Vector3(0, S.mid, S.z).multiplyScalar(sc).add(S.node.position).applyQuaternion(q1));
+    } else { S.node.updateWorldMatrix(true, false); c.set(0, S.mid, S.z); S.node.localToWorld(c); n.set(0, 0, 1).applyQuaternion(S.node.getWorldQuaternion(new THREE.Quaternion())).applyAxisAngle(UP, S.turn || 0); d = Math.max(S.len * sc / 2 / th, 230 / (th * camera.aspect)) * 1.08; }
+    play = { ins, S, p0: o.position.clone(), q0: o.quaternion.clone(), p1, q1, k: 0, to: 1, chord: null, f: -1, u: 0, dir: 1, b0: S.bow && { p: S.bow.position.clone(), q: S.bow.quaternion.clone() }, pool: [pool.position.clone(), pool.target.position.clone(), pool.intensity, pool.angle] };
+    for (const w of wob) { S.node.add(w.m); w.k = 0; w.m.visible = false; } dots.forEach(m => { S.node.add(m); m.visible = false; }); S.node.add(finger);
+    pool.position.copy(c).addScaledVector(n, d * .8).add(new THREE.Vector3(-260, 620, 0)); pool.target.position.copy(c); pool.intensity = .62; pool.angle = .75;
+    sfx('tick'); fly(c.clone().addScaledVector(n, d), c, 1.1, 'strings', null, fov);
+  }
+  function putBack(now) { // hang it up again
+    if (!play) return; if (bowing) { bowing.v.off(); bowing = null; } plucking = null; play.to = 0; finger.visible = false; dots.forEach(m => { m.visible = false; }); wob.forEach(w => { w.k = 0; w.hold = false; w.m.visible = false; });
+    [pool.position, pool.target.position].forEach((v, i) => v.copy(play.pool[i])); pool.intensity = play.pool[2]; pool.angle = play.pool[3];
+    if (now || reduce) { play.k = 0; playTick(0); }
+  }
+  // which string is under the pointer, and how far along it
+  function stringAt(e) {
+    const S = play.S; setRay(e); S.node.updateWorldMatrix(true, false); inv.copy(S.node.matrixWorld).invert(); so.copy(ray.ray.origin).applyMatrix4(inv); sd.copy(ray.ray.origin).add(ray.ray.direction).applyMatrix4(inv).sub(so);
+    const t = (S.z - so.z) / sd.z, x = so.x + sd.x * t, y = so.y + sd.y * t; if (!(t > 0) || Math.abs(x) > 17 || y < S.saddle - 14 || y > S.nut + 18) return null;
+    const i = Math.max(0, Math.min(3, Math.round((x + 9) / 6))), r = Math.max(.001, Math.min(1, (y - S.saddle) / (S.nut - S.saddle))); let f = 0;
+    if (y > S.end) { const st = -12 * Math.log2(r); f = S.frets ? Math.max(0, Math.min(S.frets, Math.ceil(st - .12))) : Math.max(0, Math.round(st)); } else if (play.chord) f = CHORD[play.chord][1][i];
+    return { i, f, y, open: y <= S.end, m: S.open[i] + f, at: f ? (S.frets && !S.free ? (fretY(S, f) + fretY(S, f - 1)) / 2 : fretY(S, f)) : S.nut };
+  }
+  function showFinger(h) { finger.visible = !!h && h.f > 0 && !h.open; if (finger.visible) finger.position.set(stringX(h.i), h.at, play.S.z + 1.4); }
+  function sound(h, hold) { const w = wob[h.i], S = play.S; w.k = 1; w.hold = hold; w.m.position.set(stringX(h.i), S.saddle, S.z + .6); w.m.scale.set(1, (h.f ? fretY(S, h.f) : S.nut) - S.saddle, 1); w.m.visible = true; }
+  const label = h => (h ? play.S.names[h.i] + ' string · ' + noteName(h.m) + (h.open && play.chord ? ' (' + CHORD[play.chord][0] + ')' : h.f ? '' : ' open') : null);
+  function say(h, e) { const r = stage.getBoundingClientRect(); hoverXY = [e.clientX - r.left, e.clientY - r.top - 14]; const n = label(h); hover = n ? { name: n } : null; }
+  function strDown(e) {
+    const h = stringAt(e), a = audio(); if (!h || !a) return; try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+    if (play.S.bow) { bowing = { v: a.bowOn(h.m, play.ins.kind), i: h.i, m: h.m }; sound(h, true); } else { a.pluckU(h.i, h.m, .55); sound(h, false); plucking = { i: h.i, f: h.f }; }
+    showFinger(h); say(h, e);
+  }
+  function strMove(e) {
+    const evs = e.getCoalescedEvents?.() || [], a = AU; if (!a) return;
+    for (const c of evs.length ? evs : [e]) {
+      const h = stringAt(c); if (!h) continue;
+      if (bowing) { if (h.i !== bowing.i) { wob[bowing.i].hold = false; bowing.v.off(); bowing = { v: a.bowOn(h.m, play.ins.kind), i: h.i, m: h.m }; } else if (h.m !== bowing.m) { bowing.v.to(h.m); bowing.m = h.m; } sound(h, true); }
+      else if (plucking) {
+        if (h.i !== plucking.i) { const st = Math.sign(h.i - plucking.i); for (let i = plucking.i + st; ; i += st) { const f = h.open ? (play.chord ? CHORD[play.chord][1][i] : 0) : h.f, g = { i, f }; a.pluckU(i, play.S.open[i] + f, .5); sound(g, false); if (i === h.i) break; } plucking = { i: h.i, f: h.f }; }
+        else if (h.f !== plucking.f && !h.open) { a.pluckU(h.i, h.m, .34); sound(h, false); plucking.f = h.f; }
+      }
+      showFinger(h); say(h, e);
+    }
+  }
+  function strUp() { if (bowing) { wob[bowing.i].hold = false; bowing.v.off(); bowing = null; } plucking = null; }
+  cv.addEventListener('pointerdown', e => { if (mode === 'strings' && e.button === 0) strDown(e); }, true);
+  cv.addEventListener('pointermove', e => { if (mode === 'strings') { if (bowing || plucking) strMove(e); else if (!e.buttons || e.pointerType === 'touch') { const h = stringAt(e); showFinger(h); say(h, e); cv.style.cursor = h ? 'pointer' : ''; } } });
+  addEventListener('pointerup', strUp); addEventListener('pointercancel', strUp); addEventListener('blur', strUp);
+  function setChord(n) { play.chord = play.chord === n ? null : n; const c = play.chord && CHORD[n][1]; dots.forEach((m, i) => { m.visible = !!c && c[i] > 0; if (m.visible) m.position.set(stringX(i), (fretY(play.S, c[i]) + fretY(play.S, c[i] - 1)) / 2, play.S.z + 1.2); }); toast(c ? CHORD[n][0] + ' · strum near the sound hole' : 'Open strings', 1400); }
+  function strumAll() { const a = audio(); if (!a) return; for (let i = 0; i < 4; i++) { const f = play.chord ? CHORD[play.chord][1][i] : 0; a.pluckU(i, play.S.open[i] + f, .5, i * .02); sound({ i, f }, false); } }
+  // from the keyboard: the same letters as the pianos; on the ukulele 1 to 4 hold a chord and Enter strums it
+  const strKeys = new Map();
+  addEventListener('keydown', e => {
+    if (mode !== 'strings' || !play || e.ctrlKey || e.metaKey || e.altKey) return; const S = play.S, k = e.key.toLowerCase();
+    if (!S.bow && (CHORD[k] || k === '0')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) setChord(k === '0' ? play.chord : +k); return; }
+    if (!S.bow && k === 'enter' && !e.target.closest?.('button')) { e.preventDefault(); strumAll(); return; }
+    const st = TYPE[k]; if (st == null) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || strKeys.has(k)) return;
+    const m = (play.ins.kind === 'cello' ? 48 : 60) + st, a = audio(); if (!a) return; let i = 0; S.open.forEach((o, j) => { if (o <= m && (S.open[i] > m || o > S.open[i])) i = j; }); const h = { i, f: m - S.open[i], m, open: false }; h.at = fretY(S, h.f);
+    if (S.bow) { const v = a.bowOn(m, play.ins.kind); strKeys.set(k, { v, i }); sound(h, true); play.u = 0; } else { a.pluckU(i, m, .5); sound(h, false); strKeys.set(k, null); } showFinger(h);
+  }, true);
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(), r = strKeys.get(k); strKeys.delete(k); if (r) { r.v.off(); if (![...strKeys.values()].some(q => q?.i === r.i)) wob[r.i].hold = false; } });
+  const bq = new THREE.Quaternion(), RY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), YA = new THREE.Vector3(0, 1, 0), bp = new THREE.Vector3();
+  function playTick(dt) {
+    if (!play) return; const P1 = play, { S } = P1, o = P1.ins.obj;
+    P1.k = reduce ? P1.to : P1.k + Math.max(-dt / .8, Math.min(dt / 1.0, P1.to - P1.k)); const k = P1.k * P1.k * (3 - 2 * P1.k);
+    o.position.lerpVectors(P1.p0, P1.p1, k); if (S.out) o.position.z += Math.sin(Math.PI * k) * 120; o.quaternion.copy(P1.q0).slerp(P1.q1, k);
+    const live = bowing || [...strKeys.values()].find(Boolean);
+    if (S.bow) { // the bow lies across the strings; it moves while a note sounds, and turns round at each end
+      const B = S.bow, bs = B.scale.x, sc = S.node.scale.x, i = live ? live.i : 1.5; P1.i = (P1.i ?? 1.5) + (i - (P1.i ?? 1.5)) * Math.min(1, dt * 16);
+      if (live) { P1.u += P1.dir * dt * 420; if (Math.abs(P1.u) > 230) { P1.dir = -Math.sign(P1.u); P1.u = Math.sign(P1.u) * 230; } } P1.lift = (P1.lift ?? 1) + ((live ? 0 : 1) - (P1.lift ?? 1)) * Math.min(1, dt * 14);
+      const roll = (P1.i - 1.5) * .07; bq.setFromAxisAngle(YA, roll).multiply(RZ).multiply(RY); bp.set((-9 + P1.i * 6) * sc, 24 * sc, (S.z + .8) * sc + 16 * bs + P1.lift * 26).add(S.node.position); bp.x += P1.u * Math.cos(roll); bp.z -= P1.u * Math.sin(roll);
+      B.position.copy(P1.b0.p).lerp(bp, k); B.quaternion.copy(P1.b0.q).slerp(bq, k);
+    }
+    for (const w of wob) if (w.k > 0) { w.k = w.hold ? 1 : w.k * Math.exp(-dt * (S.bow ? 14 : 2.6)); w.m.scale.x = 1.5 * w.k * (reduce ? 1 : .75 + .25 * Math.random()); w.m.material.opacity = .55 * Math.min(1, w.k * 1.5); if (w.k < .03) { w.k = 0; w.m.visible = false; } }
+    if (P1.to === 0 && P1.k <= 0) { o.position.copy(P1.p0); o.quaternion.copy(P1.q0); if (S.bow) { S.bow.position.copy(P1.b0.p); S.bow.quaternion.copy(P1.b0.q); } play = null; }
   }
   // keyboards: which key is under the pointer
   const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -639,17 +775,17 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function lineEnd() { if (line) { curve(line, line.cx, line.cy, line.cx, line.cy); line = null; } }
   function curve(l, qx, qy, x, y) { // from the last midpoint, bending through q, to (x, y)
     const g = l.surf.ctx, t = l.tool, u = l.u; g.save(); g.lineCap = g.lineJoin = 'round';
-    if (t.kind === 'marker' || t.kind === 'pen') {
-      g.strokeStyle = t.ink; g.lineWidth = t.size || 0.8 * u; g.beginPath(); g.moveTo(l.mx, l.my); g.quadraticCurveTo(qx, qy, x, y); g.stroke();
+    if (t.kind !== 'pencil') { // ink: one solid stroke. A highlighter tints what is under it, however often you go over it
+      g.strokeStyle = t.ink; g.lineWidth = t.size || { pen: .9, felt: 1.8, marker: 4.4, high: 9 }[t.kind] * u; if (t.kind === 'high') g.globalCompositeOperation = 'darken'; g.beginPath(); g.moveTo(l.mx, l.my); g.quadraticCurveTo(qx, qy, x, y); g.stroke();
     } else {
-      const colour = t.kind === 'colour', w = (colour ? 1.9 : 1.05) * u, gap = 0.22 * w, len = Math.hypot(qx - l.mx, qy - l.my) + Math.hypot(x - qx, y - qy);
+      const w = 1.35 * u, gap = 0.2 * w, len = Math.hypot(qx - l.mx, qy - l.my) + Math.hypot(x - qx, y - qy);
       g.fillStyle = t.ink;
       for (let d = l.left; ; d += gap) {
         if (d > len) { l.left = d - len; break; }
         const k = len ? d / len : 0, a = (1 - k) * (1 - k), b = 2 * k * (1 - k), c = k * k, px = a * l.mx + b * qx + c * x, py = a * l.my + b * qy + c * y;
-        for (let i = 0; i < (colour ? 5 : 4); i++) { // the paper's tooth takes some grains and misses others
+        for (let i = 0; i < 7; i++) { // the paper's tooth takes some grains and misses others
           const r = Math.sqrt(Math.random()) * w / 2, th = Math.random() * 6.283, s = (0.16 + Math.random() * 0.2) * u;
-          g.globalAlpha = (colour ? 0.3 : 0.32) + Math.random() * 0.3; g.fillRect(px + Math.cos(th) * r - s / 2, py + Math.sin(th) * r - s / 2, s, s);
+          g.globalAlpha = 0.5 + Math.random() * 0.4; g.fillRect(px + Math.cos(th) * r - s / 2, py + Math.sin(th) * r - s / 2, s, s);
         }
       }
     }
@@ -665,19 +801,21 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     PH.solid(V3((D.x0 + D.x1) / 2, TOP - 23.5, (D.z0 + D.z1) / 2), V3((D.x1 - D.x0) / 2, 25, (D.z1 - D.z0) / 2)); // its top sits a hair above the wood, on the paper
     PH.solid(V3(0, TOP + 113, kit.PROD_Z), V3(201 * PS, 113, 105 * PS)); PH.solid(V3(0, 247 * PS, kit.PROD_Z - 67 * PS), V3(148 * PS, 106 * PS, 28 * PS)); // the machine, its tubes
     kit.solids.forEach(o => PH.solidFrom(o));
-    kit.boxes.forEach(b => PH.solid(V3(...b.c), V3(...b.h), new THREE.Quaternion().setFromAxisAngle(UP, b.ry || 0)));
+    kit.boxes.forEach((b, i) => { PH.solid(V3(...b.c), V3(...b.h), new THREE.Quaternion().setFromAxisAngle(UP, b.ry || 0)).bin = i > 0; });
+    PH.solids.forEach(o => { const e = new THREE.Matrix4().makeRotationFromQuaternion(o.q).elements, h = o.h, k = i => Math.abs(e[i]) * h.x + Math.abs(e[i + 4]) * h.y + Math.abs(e[i + 8]) * h.z, x = k(0), y = k(1), z = k(2); o.a = { x0: o.c.x - x, x1: o.c.x + x, y0: o.c.y - y, y1: o.c.y + y, z0: o.c.z - z, z1: o.c.z + z }; });
     kit.props.forEach(pr => {
       const [k, ...a] = pr.shape, b = pr.body = PH.add(Object.assign({ obj: pr.obj, mass: pr.mass, mat: pr.mat, e: pr.e, mu: pr.mu, roll: pr.roll, air: pr.air, data: pr }, SH[k](...a)));
       pr.home = { p: pr.obj.position.clone(), q: pr.obj.quaternion.clone(), slot: pr.pen ? pr.pen.slot : null };
-      if (pr.home.slot != null) b.off = true; // standing in the pot
+      if (pr.home.slot != null || pr.of) b.off = true; // standing in the pot; or a ball no sheet has been made into yet
     });
   }
-  let letGoAt = -1e9, ptr = null, inkOn = false;
+  let letGoAt = -1e9, ptr = null, inkOn = false; // (ptr: the last pointer event)
   P.things = { PH, kit, tidy: () => tidy(), hand: () => hand?.pr.name || null, mode: () => mode, screenOf: o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; } }; // for checks
   const PEN_HOLD = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.6, 0.85)), hv = V3(), hq = new THREE.Quaternion(), hq2 = new THREE.Quaternion(), hp2 = V3(), hn = V3();
   // where the pointer touches the room: the first wall, floor or piece of furniture along its ray
+  let touched = null;
   function touchPoint() {
-    const o = ray.ray.origin, d = ray.ray.direction; let best = 9000; hn.set(0, 1, 0);
+    const o = ray.ray.origin, d = ray.ray.direction; let best = 9000; hn.set(0, 1, 0); touched = null;
     for (const p of PH.planes) { const k = d.dot(p.n); if (k < -1e-4) { const t = (p.d - o.dot(p.n)) / k; if (t > 0 && t < best) { best = t; hn.copy(p.n); } } }
     for (const s of PH.solids) {
       hv.copy(o).sub(s.c).applyQuaternion(s.qi); hp2.copy(d).applyQuaternion(s.qi); let t0 = -1e9, t1 = 1e9, ax = 0, sg = 1;
@@ -685,7 +823,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
         const v = hp2.getComponent(i), p = hv.getComponent(i), h = s.h.getComponent(i); if (Math.abs(v) < 1e-6) { if (Math.abs(p) > h) t0 = 2e9; continue; }
         const a = (-h - p) / v, b = (h - p) / v, lo = Math.min(a, b), up = Math.max(a, b); if (lo > t0) { t0 = lo; ax = i; sg = v > 0 ? -1 : 1; } t1 = Math.min(t1, up);
       }
-      if (t0 < t1 && t0 > 60 && t0 < best) { best = t0; hn.set(0, 0, 0).setComponent(ax, sg).applyQuaternion(s.q); }
+      if (t0 < t1 && t0 > 60 && t0 < best) { best = t0; touched = s; hn.set(0, 0, 0).setComponent(ax, sg).applyQuaternion(s.q); }
     }
     return hv.copy(d).multiplyScalar(best).add(o);
   }
@@ -694,13 +832,13 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (pr.pen) pr.pen.slot = null;
     PH.fromObj(b); b.off = false; PH.wake(b); PH.wakeNear(b.p, 40);
     b.drive = { at: b.p.clone(), q: b.q.clone(), k: pr.pen ? 26 : 16, max: 7000 };
-    hand = { pr, b, drag, q0: pr.pen ? PEN_HOLD.clone() : pr.up ? new THREE.Quaternion().setFromAxisAngle(UP, new THREE.Euler().setFromQuaternion(b.q, 'YXZ').y) : b.q.clone(), lift: pr.pen ? 45 : Math.min(150, b.R * .8 + 35) };
+    b.ghost = false; hand = { up: 0, stuck: 0, pr, b, drag, q0: pr.pen ? PEN_HOLD.clone() : pr.up ? new THREE.Quaternion().setFromAxisAngle(UP, new THREE.Euler().setFromQuaternion(b.q, 'YXZ').y) : b.q.clone(), lift: pr.pen ? 45 : Math.min(150, b.R * .8 + 35) };
     audio(); sfx(pr.mat === 'paper' ? 'paperUp' : 'tick'); document.body.classList.toggle('holding', true); syncCtl();
   }
   // let go: it keeps whatever speed your hand had
   function drop() {
     const h = hand; if (!h) return; hand = null; inkOn = false; lineEnd(); letGoAt = performance.now();
-    const b = h.b; b.drive = null; b.off = false; PH.wake(b); document.body.classList.remove('holding');
+    const b = h.b; if (b.ghost) { b.p.copy(b.drive.at); b.ghost = false; } b.drive = null; b.off = false; PH.wake(b); ring.visible = false; document.body.classList.remove('holding');
     const v = b.v.length();
     if (v > 250) b.w.add(hv.copy(UP).cross(b.v).multiplyScalar(0.004)).add(hv.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(v * 0.004));
     if (h.pr.pen) { const p = kit.pot.obj.position; if (Math.hypot(b.p.x - p.x, b.p.z - p.z) < 85 && b.p.y > TOP + 70 && b.p.y < TOP + 480 && v < 1800) intoPot(h.pr); }
@@ -725,14 +863,15 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (hand) drop(); letGoAt = -1e9;
     let n = 0;
     for (const pr of kit.props) {
+      if (pr.of) { const q = pr.of; if (q.gone) { q.gone = false; q.grp.visible = true; pr.obj.visible = false; pr.body.off = true; n++; } continue; } // screwed-up sheets are smoothed out again
       const h = pr.home, b = pr.body; if (pr.obj.position.distanceTo(h.p) < 3 && Math.abs(pr.obj.quaternion.dot(h.q)) > .9999 && (!pr.pen || pr.pen.slot === h.slot)) continue;
       if (pr.pen) pr.pen.slot = h.slot; n++;
       glide(pr, h.p, h.q, 0.7 + Math.random() * .4, 220, () => { if (h.slot == null) { b.off = false; b.asleep = true; } });
     }
-    for (const s of kit.sheets) if (s.home && (s.grp.position.distanceTo(s.home.p) > 12 || Math.abs(s.grp.rotation.y - s.home.r) > .02)) { s.back = 0; s.from = { p: s.grp.position.clone(), r: s.grp.rotation.y }; n++; }
+    for (const s of kit.sheets) if (s.home && (s.grp.position.distanceTo(s.home.p) > 12 || Math.abs(s.grp.rotation.y - s.home.r) > .02)) { s.back = 0; s.from = { p: s.grp.position.clone(), r: s.grp.rotation.y }; if (s.base !== s.home.b) { s.base = s.home.b; } n++; }
     if (n) { sfx('paperDown'); toast('Tidied up', 1000); }
   }
-  kit.sheets.forEach(s => { s.home = { p: s.grp.position.clone(), r: s.grp.rotation.y }; });
+  kit.sheets.forEach(s => { s.home = { p: s.grp.position.clone(), r: s.grp.rotation.y, b: s.base }; });
   function pickPen(pn) {
     if (hand?.pr.pen === pn) return;
     take(pn.prop, false); letGoAt = -1e9;
@@ -746,18 +885,19 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (pr.id === 'phones') { worn = !worn; duck(worn ? 1.5 : 1); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
     if (pr.shake) AU?.shake(pr.shake, .8);
     if (pr.id === 'die') return rollDice();
+    if (pr.id === 'bela') { belaFlash = 1; toast('Bela reads every sensor and plays every sound. Its handbook is beside it', 3000); }
     if (b.off) return; PH.wake(b); PH.wakeNear(b.p, 30);
     b.v.set((Math.random() - .5) * 260, 900, (Math.random() - .3) * 200); b.w.set((Math.random() - .5) * 5, (Math.random() - .5) * 4, (Math.random() - .5) * 5); AU?.hit(pr.mat, .5);
   }
-  let worn = false, rolled = null;
+  let worn = false, rolled = null, belaFlash = 0;
   function rollDice() { const ds = kit.props.filter(p => p.id === 'die'); rolled = ds; ds.forEach(p => { const b = p.body; PH.wake(b); b.v.set((Math.random() - .5) * 500, 1100 + Math.random() * 500, -150 - Math.random() * 350); b.w.set((Math.random() - .5) * 50, (Math.random() - .5) * 50, (Math.random() - .5) * 50); }); }
   const DIE = [[1, 0, 0, 1], [-1, 0, 0, 6], [0, 1, 0, 2], [0, -1, 0, 5], [0, 0, 1, 3], [0, 0, -1, 4]];
   const face = p => DIE.reduce((m, [x, y, z, n]) => { const u = hv.set(x, y, z).applyQuaternion(p.obj.quaternion).y; return u > m[0] ? [u, n] : m; }, [-2, 0])[1];
   const lastV = V3();
-  function watchThings(now) { // a shaken shaker rattles, dice are read when they stop, and paper in the bin counts
-    if (hand?.pr.shake) { const j = hp2.copy(hand.b.v).sub(lastV).length(); if (j > 420 && now - (hand.at || 0) > .075) { hand.at = now; AU?.shake(hand.pr.shake, Math.min(1, j / 2600)); } lastV.copy(hand.b.v); }
+  function watchThings(now, dt) { // a shaken shaker rattles, dice are read when they stop, and paper in the bin counts
+    if (hand?.pr.shake) { const h = hand, a = hp2.copy(h.b.v).sub(lastV).length() / Math.max(dt, .002); h.acc = (h.acc || 0) + (a - (h.acc || 0)) * Math.min(1, dt * 60); if (h.acc > 9000 && now - (h.at || 0) > .085) { h.at = now; AU?.shake(h.pr.shake, Math.min(1, h.acc / 45000)); } lastV.copy(h.b.v); }
     if (rolled && rolled.every(p => p.body.asleep)) { const n = rolled.map(face); rolled = null; toast('You rolled ' + n.join(' and '), 1800); }
-    for (const p of kit.props) if (p.id === 'ball') { const o = p.obj.position, B = kit.bin, q = Math.hypot(o.x - B.x, o.z - B.z) < B.r - 20 && o.y < kit.FLOOR + B.h - 30; if (q && p.binned === false && p.body.asleep) { toast('In the bin!', 1200); p.binned = true; } if (!q) p.binned = false; else if (p.binned == null) p.binned = true; }
+    for (const p of kit.props) if (p.id === 'ball' && !p.of) { const o = p.obj.position, B = kit.bin, q = Math.hypot(o.x - B.x, o.z - B.z) < B.r - 20 && o.y < kit.FLOOR + B.h - 30; if (q && p.binned === false && p.body.asleep) { toast('In the bin!', 1200); p.binned = true; } if (!q) p.binned = false; else if (p.binned == null) p.binned = true; }
   }
   const DESK_VIEW = () => camera.aspect < 1 ? [V3(0, 1900, 1500), V3(0, TOP, 230)] : [V3(-60, 1330, 1230), V3(-60, TOP, 170)];
   const sheetPlane = new THREE.Plane(V3(0, 1, 0), -TOP), planeOf = s => { sheetPlane.constant = -(s?.base ?? TOP); return sheetPlane; };
@@ -782,7 +922,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     press = { t, x: e.clientX, y: e.clientY }; controls.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch (x) { }
   }, true);
   cv.addEventListener('pointermove', e => {
-    ptr = e;
+    const from = ptr; ptr = e;
     if (press && !hand && !slide && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) {
       tip.style.opacity = 0; hover = null;
       if (press.t.prop) take(press.t.prop, true); else slideStart(press);
@@ -798,45 +938,89 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (line && line.surf === h.surf) lineTo(h.uv); else { lineEnd(); lineStart(h.surf, h.uv, penTool()); }
       if (++n) penOnPaper(h.point);
     }
-    if (hand) { const v = Math.hypot(e.movementX || 0, e.movementY || 0); AU?.scratch(line ? Math.min(1, v / 40) : 0); }
+    if (hand) { const v = from ? Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) / Math.max(4, e.timeStamp - from.timeStamp) : 0; AU?.scratch(line && v > .02 ? Math.min(1, v / 1.5) : 0); } // pixels a millisecond
   });
   const release = () => {
-    if (hand?.drag) drop(); if (slide) { sfx('paperDown'); slide = null; letGoAt = performance.now(); }
+    if (hand?.drag) drop(); if (slide) { const q = slide; slide = null; letGoAt = performance.now(); if (q.bin) crumple(q.s); else sfx('paperDown'); }
     if (inkOn) { inkOn = false; lineEnd(); AU?.scratch(0); if (hand) { hand.b.off = false; PH.wake(hand.b); hand.b.v.set(0, 0, 0); hand.b.w.set(0, 0, 0); } }
     if (press) { press = null; syncCtl(); }
   };
   addEventListener('pointerup', release, true); addEventListener('pointercancel', release, true); addEventListener('blur', release);
   addEventListener('keydown', e => { if (e.key.toLowerCase() === 't' && !e.ctrlKey && !e.metaKey && !e.altKey && (mode === 'room' || mode === 'pen') && !e.target.closest?.('input,textarea,select')) tidy(); });
-  // paper slides over the desk by the spot you hold, and swings round behind your finger
+  // A sheet is held by the spot you took it by: it lifts off, leans with the movement, and goes wherever you point,
+  // desk or floor. Over the bin it lets itself be screwed up (loose sheets only: the documents are too important).
+  const FLOORS = { x0: -2150, x1: 1500, z0: kit.desk.z1 + 60, z1: 2950 }, onRug = p => p.x > -2000 && p.x < 1600 && p.z > 500 && p.z < 3100;
+  const levelAt = (y, out) => { sheetPlane.constant = -y; return ray.ray.intersectPlane(sheetPlane, out); };
   function slideStart(pr) {
     const s = pr.t.doc || pr.t.sheet; setRay({ clientX: pr.x, clientY: pr.y }); const p = ray.ray.intersectPlane(planeOf(s), V3(0, 0, 0)); if (!s || !p) return;
-    p.sub(s.grp.position).setY(0).applyAxisAngle(UP, -s.grp.rotation.y); slide = { s, l: p }; s.back = null; kit.restack(s); sfx('paperUp'); syncCtl();
+    p.sub(s.grp.position).setY(0).applyAxisAngle(UP, -s.grp.rotation.y); slide = { s, l: p, vx: 0, vz: 0, up: 0 }; s.back = null; kit.restack(s); audio(); sfx('slide'); syncCtl();
   }
   function slideMove(e) {
-    setRay(e); const t = ray.ray.intersectPlane(planeOf(slide.s), hp2); if (!t) return; const { s, l } = slide, g = s.grp, onFloor = s.base < TOP - 100;
+    setRay(e); const { s, l } = slide, g = s.grp, D = kit.desk, BN = kit.bin; touchPoint();
+    slide.bin = !!touched?.bin && !!s.ball;
+    if (slide.bin) { g.position.x = BN.x; g.position.z = BN.z; return; }
+    let t = levelAt(TOP + slide.up, hp2), desk = !!t && t.x > D.x0 && t.x < D.x1 && t.z > D.z0 - 400 && t.z < D.z1 && camera.position.y > TOP;
+    if (!desk) { t = levelAt(kit.FLOOR + slide.up, hp2); if (!t) return; }
+    s.base = desk ? (s.home.b == null || s.home.b > TOP - 100 ? s.home.b : TOP) : onRug(t) ? kit.RUG : kit.FLOOR + 1;
+    const x0 = g.position.x, z0 = g.position.z;
     hv.copy(l).applyAxisAngle(UP, g.rotation.y); const dx = t.x - g.position.x - hv.x, dz = t.z - g.position.z - hv.z;
     g.rotation.y += Math.max(-.25, Math.min(.25, (hv.z * dx - hv.x * dz) / (hv.x * hv.x + hv.z * hv.z + 9000) * .7));
-    hv.copy(l).applyAxisAngle(UP, g.rotation.y); const D = onFloor ? { x0: -1900, x1: 1500, z0: 620, z1: 2950 } : kit.desk;
-    g.position.x = Math.max(D.x0 + 60, Math.min(D.x1 - 60, t.x - hv.x)); g.position.z = Math.max(D.z0 + 60, Math.min(D.z1 - 60, t.z - hv.z)); kit.restack(s);
+    hv.copy(l).applyAxisAngle(UP, g.rotation.y); const R = desk ? D : FLOORS;
+    g.position.x = Math.max(R.x0 + 60, Math.min(R.x1 - 60, t.x - hv.x)); g.position.z = Math.max(R.z0 + 60, Math.min(R.z1 - 60, t.z - hv.z)); kit.clearOf(s); kit.restack(s);
+    slide.vx += (g.position.x - x0) * .3; slide.vz += (g.position.z - z0) * .3;
   }
+  function crumple(s) {
+    const pr = s.ball, b = pr.body; s.gone = true; s.grp.visible = false; s.grp.rotation.x = s.grp.rotation.z = 0;
+    pr.obj.position.set(kit.bin.x, kit.FLOOR + kit.bin.h + 90, kit.bin.z); pr.obj.visible = true; b.off = false; PH.fromObj(b); b.v.set(0, -200, 0); b.w.set(4, 2, 5); PH.wake(b);
+    kit.restack(); sfx('crumple'); toast('In the bin!' + (touch ? '' : ' · T brings it back'), 1800);
+  }
+  // scrolling while you hold something lifts it higher or brings it down
+  cv.addEventListener('wheel', e => { const h = hand?.drag ? hand : slide; if (!h) return; e.preventDefault(); e.stopImmediatePropagation(); h.up = Math.max(0, Math.min(1100, h.up - e.deltaY * (e.deltaMode === 1 ? 33 : 1) * .55)); if (h === slide && ptr) slideMove(ptr); }, { capture: true, passive: false });
+  // a faint ring on whatever is below the thing in your hand: that is where it will land
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  function below(p) { let y = kit.FLOOR; for (const s of PH.solids) { if (s.a.y1 > p.y || s.a.y1 <= y) continue; hv.set(p.x, s.c.y, p.z).sub(s.c).applyQuaternion(s.qi); if (Math.abs(hv.x) <= s.h.x && Math.abs(hv.z) <= s.h.z) y = s.a.y1; } return y; }
   // where your hand wants the thing it holds
-  function handAim() {
-    setRay(ptr); const b = hand.b, d = b.drive, pen = hand.pr.pen, over = pen && mode === 'pen' && !hand.drag ? paperHit(ptr) : null, lift = over ? 16 : hand.lift;
-    if (over) { hp2.copy(over.point); hn.copy(UP); } else hp2.copy(touchPoint());
-    d.at.copy(hp2).addScaledVector(hn, lift); if (hn.y < .5) d.at.y = Math.max(d.at.y, kit.FLOOR + 60);
+  const TABLE = { x0: kit.desk.x0, x1: kit.desk.x1, y0: TOP - 48, y1: TOP + 2, z0: kit.desk.z0, z1: kit.desk.z1 };
+  const inBox = (q, a, m) => q.x > a.x0 - m && q.x < a.x1 + m && q.z > a.z0 - m && q.z < a.z1 + m;
+  function crosses(p, q, a, m) { let t0 = 0, t1 = 1; for (const [o, d, lo, up] of [[p.x, q.x - p.x, a.x0 - m, a.x1 + m], [p.z, q.z - p.z, a.z0 - m, a.z1 + m]]) { if (Math.abs(d) < 1e-3) { if (o < lo || o > up) return false; continue; } const u = (lo - o) / d, v = (up - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 < t1; }
+  // A hand goes round things, not into them: up and over the edge of the table, out from under it, over the rim of the bin.
+  function route(b, at) {
+    const p = b.p, r = Math.min(b.R, 95), T = TABLE, over = T.y1 + r * .8 + 20;
+    if (p.y < T.y1 - 4) {
+      if (inBox(p, T, r * .3) && p.y < T.y0 + 12) { if (at.y > T.y0 || !inBox(at, T, 0)) { at.set(p.x, Math.min(p.y + 40, T.y0 - r * .6), T.z1 + r + 60); return; } } // under the table: come out at the front first
+      else if (at.y > T.y0 && crosses(p, at, T, r * .6)) { if (p.y < T.y1 + r * .4) at.set(p.x, over, Math.max(p.z, p.z > T.z1 - 5 ? T.z1 + r * .7 : p.z)); return; }
+    } else if (inBox(p, T, r * .5)) {
+      if (at.y < T.y0) { if (inBox(at, T, r)) at.z = T.z1 + r + 60; at.y = over; return; } // off the table before going down
+    } else if (at.y > T.y0 && p.y < T.y1 + r * .4 && crosses(p, at, T, r * .4)) { at.set(p.x, over, p.z); return; }
+    let top = -1e9;
+    for (const s of PH.solids) { const a = s.a; if (a.y1 < p.y - r * .4 || a.y1 - p.y > 900 || a.y1 - a.y0 < 14 || a.x1 - a.x0 > 2400) continue; if (a.y0 > Math.max(p.y, at.y) + r) continue; if (crosses(p, at, a, inBox(p, a, r * .5) ? 0 : r * .5)) top = Math.max(top, a.y1); }
+    if (top > -1e8) { const y = top + r * .6 + 22; if (p.y < y - r * .35 - 10) at.set(p.x, y + 10, p.z); else at.y = Math.max(at.y, y); }
+  }
+  function handAim(dt = 0) {
+    setRay(ptr); const b = hand.b, d = b.drive, pen = hand.pr.pen, held = pen && !hand.drag, over = held && mode === 'pen' ? paperHit(ptr) : null, lift = (over ? 16 : hand.lift) + hand.up, o = ray.ray.origin, dir = ray.ray.direction;
+    if (over) { hp2.copy(over.point); hn.copy(UP); touched = null; } else hp2.copy(touchPoint());
+    if (touched?.bin) d.at.set(kit.bin.x, kit.FLOOR + kit.bin.h + Math.min(b.R, 90) + 45 + hand.up, kit.bin.z); // over the bin: let go and it drops in
+    else if (hn.y > .5 && !over && dir.y < -.03) d.at.copy(dir).multiplyScalar(Math.max(260, (hp2.y + lift - o.y) / dir.y)).add(o); // stays under the pointer, however high you lift it
+    else if (hn.y < .5 && touched && touched.a.y1 - hp2.y < 90 && touched.a.x1 - touched.a.x0 > 250) d.at.copy(hp2).addScaledVector(hn, -Math.min(b.R, 90) - 25).setY(touched.a.y1 + lift); // the front edge of a table or shelf means the top of it
+    else { d.at.copy(hp2).addScaledVector(hn, lift); if (hn.y < .5) d.at.y = Math.max(d.at.y, kit.FLOOR + 60); }
     // things lean into the way they are carried
     hv.copy(UP).cross(b.v).multiplyScalar(0.00022); const a = Math.min(.7, hv.length()); if (a > .01) d.q.setFromAxisAngle(hv.normalize(), a).multiply(hand.q0); else d.q.copy(hand.q0);
-    if (pen && !hand.drag) d.at.sub(hp2.copy(pen.tip).applyQuaternion(d.q)).add(hp2.copy(b.com).applyQuaternion(d.q)); // the point leads, the hand follows
+    if (held && !touched?.bin) d.at.sub(hp2.copy(pen.tip).applyQuaternion(d.q)).add(hp2.copy(b.com).applyQuaternion(d.q)); // the point leads, the hand follows
+    if (!over) route(b, d.at);
+    // wedged behind something for half a second: let it through
+    if (b.p.distanceTo(d.at) > 130 && b.v.length() < 90) hand.stuck += dt; else hand.stuck = Math.max(0, hand.stuck - dt * 2);
+    if (hand.stuck > .5) b.ghost = true; else if (b.ghost && b.p.distanceTo(d.at) < 60) b.ghost = false;
+    const y = below(b.p), h = b.p.y - y; ring.visible = !over && h > 45; if (ring.visible) { ring.position.set(b.p.x, y + 3.5, b.p.z); ring.scale.setScalar(Math.max(16, Math.min(60, b.R * .7)) * (1 + Math.min(1, h / 900) * .5)); ring.material.opacity = .5 * Math.min(1, (h - 45) / 120); }
   }
   function handTick(dt, now) {
-    if (hand && !inkOn && ptr) handAim();
+    if (hand && !inkOn && ptr) handAim(dt); else ring.visible = false;
     for (const g of gliding) {
       g.k = Math.min(1, g.k + dt / g.dur); const k = g.k * g.k * (3 - 2 * g.k), o = g.pr.obj;
       o.position.lerpVectors(g.p0, g.p, k); o.position.y += Math.sin(Math.PI * k) * g.arc; o.quaternion.copy(g.q0).slerp(g.q, k);
       if (g.k >= 1) { gliding.delete(g); PH.fromObj(g.pr.body); g.end?.(); }
     }
     for (const s of kit.sheets) if (s.back != null) { s.back = Math.min(1, s.back + dt / (reduce ? .01 : .7)); const k = s.back * s.back * (3 - 2 * s.back); s.grp.position.x = s.from.p.x + (s.home.p.x - s.from.p.x) * k; s.grp.position.z = s.from.p.z + (s.home.p.z - s.from.p.z) * k; s.grp.rotation.y = s.from.r + (s.home.r - s.from.r) * k; if (s.back >= 1) s.back = null; kit.restack(); }
-    PH.step(dt, now); watchThings(now); thingsTick(dt);
+    PH.step(dt, now); watchThings(now, dt); thingsTick(dt); playTick(dt);
   }
   function chooseMarker(mk) {
     kit.board.markers.forEach(m => m.obj.position.copy(m.base)); kit.board.eraser.position.y = -640;
@@ -866,7 +1050,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (performance.now() - letGoAt < 500) return true; // that click was the hand letting go
     if (e.button === 2) { back(); return true; }
     if (e.button !== 0 || walk) return true;
-    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'laptop') return true;
+    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'laptop' || mode === 'strings') return true;
     const t = pick(e);
     if (mode === 'pen') { if (t?.kind === 'pen') pickPen(t.pen); else if (!hand && t?.kind === 'prop') useProp(t.prop); else if (!hand && t?.kind === 'pot') potClick(); else if (!hand && t?.kind === 'doc') openDoc(t.doc); return true; }
     if (mode === 'drums') { if (t?.ins && t.ins.voice != null) { P.hit(t.ins.voice); t.ins.kick = 1; } return true; }
@@ -1008,12 +1192,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const r = v => v.toArray().map(x => +x.toFixed(1));
     if (mode === 'held') return null;
     const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
-    letGo(); o.things = { blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y].map(x => +x.toFixed(4))) };
-    standStill(); P.sleep(0.1); return o;
+    letGo(); o.things = { blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y, q.gone ? 1 : 0].map(x => +x.toFixed(4))) };
+    standStill(); P.sleep(0.1); gone = true; return o;
   };
   // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
   function toHome() { const [p, t] = roomHome(); camera.position.copy(p); controls.target.copy(t); setFov(roomFov()); camera.lookAt(t); }
+  let gone = false;
   function hold() {
+    gone = false;
     if (lap) { lap = null; duck(1); page()?.close(); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     letGo();
@@ -1025,7 +1211,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     P.wake(bar); toHome(); setMode('room');
   }
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
-    window.__pvSkip = () => { if (reading()) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+  window.__pvSkip = () => { if (reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
   // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
   function warm() {
     const lamp = kit.lamp.on, tail = [[true, true], [true, false], [false, false], [false, true]];
@@ -1063,9 +1249,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     kit.instruments.forEach(ins => { // instruments jolt when their voice fires, or when you play them
       const f = Math.max(ins.voice != null ? st.flash[ins.voice] : 0, ins.kick || 0); ins.kick = Math.max(0, (ins.kick || 0) - dt * 5);
       if (!ins.base) ins.base = ins.obj.scale.clone();
-      if (!reduce) ins.obj.scale.copy(ins.base).multiplyScalar(1 + f * (ins.kind === 'keys' ? 0.004 : 0.035));
+      if (!reduce && ins !== play?.ins) ins.obj.scale.copy(ins.base).multiplyScalar(1 + f * (ins.kind === 'keys' ? 0.004 : 0.035));
     });
     keyHi.forEach(h => { h.k = Math.max(0, h.k - dt * 3); h.m.material.opacity = h.k * 0.7; });
+    belaFlash = Math.max(0, belaFlash - dt * .8); kit.belaLeds.forEach((m, i) => { const b = i === 0 ? (now % 1.2 < .09 || (now % 1.2 > .22 && now % 1.2 < .31) ? 1 : .12) : i === 1 ? (st.playing && Math.sin(now * 37 + Math.sin(now * 11) * 4) > .2 ? .9 : .1) : .1; m.material.color.setRGB(.02, .12, 1).multiplyScalar(reduce ? .6 : Math.max(b, belaFlash > 0 && Math.floor(now * 14) % 4 === i ? 1.6 : 0)); });
     lapTick(dt);
     if (walk) {
       walk.k = Math.min(1, walk.k + dt / walk.dur);
@@ -1078,21 +1265,25 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     }
     if (mode === 'room' && !walk) { d0.copy(controls.target).clamp(lo, hi).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
     document.body.classList.toggle('nearprod', mode === 'room' && !walk && productNear());
-    const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen';
+    const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; if (!tipMode && mode !== 'strings') hover = null;
+    if (mode === 'strings') hoverEv = null;
     if (hoverEv && tipMode && !walk) {
       const t = pick(hoverEv); hoverEv = null;
       const show = mode === 'room' ? t : mode === 'drums' ? (t?.ins && t.ins.voice != null ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
       if (show?.name !== hover?.name) { hover = show; cv.style.cursor = show ? 'pointer' : ''; }
     }
     if (mode === 'keys') cv.style.cursor = 'pointer';
-    if (hover && tipMode && !walk) {
+    if (hover && (tipMode || mode === 'strings') && !walk) {
       if (tip.textContent !== hover.name) tip.textContent = hover.name;
       const hw = tip.offsetWidth / 2 + 8; tip.style.left = Math.min(stage.clientWidth - hw, Math.max(hw, hoverXY[0])) + 'px'; tip.style.top = Math.max(tip.offsetHeight * 1.4 + 8, hoverXY[1]) + 'px'; tip.style.opacity = 1;
     } else tip.style.opacity = 0;
     for (const d of kit.sheets) {
       if (docOpen === d) continue;
       const lift = d.id && mode === 'room' && !slide && hover?.doc === d;
-      d.grp.position.y += ((slide?.s === d ? d.y0 + 5 : lift ? d.y0 + 18 : d.y0) - d.grp.position.y) * Math.min(1, dt * 10);
+      const held = slide?.s === d ? slide : null, R = d.grp.rotation;
+      d.grp.position.y += ((held ? (held.bin ? kit.FLOOR + kit.bin.h + 110 : d.y0 + 42 + held.up) : lift ? d.y0 + 18 : d.y0) - d.grp.position.y) * Math.min(1, dt * (held ? 20 : 10));
+      if (held) { held.vx *= Math.exp(-dt * 9); held.vz *= Math.exp(-dt * 9); const c = Math.cos(R.y), n = Math.sin(R.y), m = v => Math.max(-.3, Math.min(.3, v)), fx = held.vx * c - held.vz * n, fz = held.vx * n + held.vz * c; R.x += (m(-fz * .012) + .05 - R.x) * Math.min(1, dt * 14); R.z += (m(fx * .012) - R.z) * Math.min(1, dt * 14); }
+      else if (R.x || R.z) { const k = Math.exp(-dt * 12); R.x *= k; R.z *= k; if (Math.abs(R.x) + Math.abs(R.z) < 1e-3) R.x = R.z = 0; }
       if (d.id) d.sheet.material.emissiveIntensity = lift ? 0.25 : 0.05;
     }
     handTick(dt, now);

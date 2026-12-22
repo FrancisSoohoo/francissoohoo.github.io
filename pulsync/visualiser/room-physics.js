@@ -34,7 +34,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
       pts: d.pts.map(([x, y, z, r]) => ({ o: V(x, y, z).sub(com), r, w: V() })), box: d.box ? { h: V(...d.box), c: V(...(d.boxAt || [0, 0, 0])).sub(com), w: V() } : null,
       p: V(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), v: V(), w: V(),
       e: d.e ?? 0.25, mu: d.mu ?? 0.45, roll: d.roll ?? 1.5, air: d.air ?? 0.15, mat: d.mat || 'wood', data: d.data || null,
-      asleep: true, still: 0, drive: null, off: false, touch: 0, hitAt: 0, R: 0,
+      asleep: true, still: 0, drive: null, ghost: false, off: false, touch: 0, hitAt: 0, R: 0,
     };
     b.R = Math.max(...b.pts.map(p => p.o.length() + p.r), b.box ? b.box.h.length() + b.box.c.length() : 0);
     fromObj(b); b.rest = { p: b.p.clone(), q: b.q.clone() };
@@ -98,7 +98,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
       const a = bodies[i]; if (a.off || a.asleep) continue;
       for (const s of a.pts) for (const pl of planes) { const d = s.w.dot(pl.n) - pl.d; if (d < s.r) contact(a, null, pl.n, P.copy(s.w).addScaledVector(pl.n, -d), s.r - d, a.e, a.mu); }
       for (const so of solids) {
-        if (!so.on || a.p.distanceToSquared(so.c) > (a.R + so.R) ** 2) continue;
+        if (!so.on || a.ghost || a.p.distanceToSquared(so.c) > (a.R + so.R) ** 2) continue;
         for (const s of a.pts) { const pen = sphereBox(s.w, s.r, so.c, so.h, so.q, so.qi, a.p); if (pen > 0) contact(a, null, N, P, pen, Math.max(a.e, so.e) * 0.9, Math.sqrt(a.mu * so.mu)); }
       }
       for (let k = 0; k < n; k++) {
