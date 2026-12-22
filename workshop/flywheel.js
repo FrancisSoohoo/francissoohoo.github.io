@@ -5,6 +5,7 @@ import { Build, thing, print, paint, write, ext, raw, LINE, FINE, SOFT, DASH, PA
 import { geometry, massProps, vmAt, peak, w2Of, FLY, STOCK } from '../js/flywheel.js';
 import { clamp, lerp, reduced } from '../js/util.js';
 import { EngineSound, burstSound } from '../js/sound.js';
+import { panel, button } from './panel.js';
 
 export const AT = new THREE.Vector3(-4080, 1560, -10900);
 const K = 74, CM = 100, MAX = 13000, LIM = 12500; // K: room millimetres per real centimetre
@@ -38,16 +39,14 @@ export function buildFlywheel(ws) {
   }
 
   /* ---------- plinth, console, board ---------- */
-  const S = ws.still, cx = -2620, cz = -10150;
+  const S = ws.still;
   S.at([AT.x, 0, AT.z], [0, 0, 0], b => { b.cyl(520, 580, 90, 0, 45, 0, GREY, { n: 40 }); b.cyl(440, 440, 190, 0, 185, 0, PAPER, { n: 40 }); b.cyl(446, 446, 34, 0, 150, 0, ZINC, { n: 40, line: FINE, m: { amb: .5, glow: 1 } }); b.cyl(380, 440, 40, 0, 300, 0, PAPER, { n: 40 }); b.geo(new THREE.TorusGeometry(290, 24, 10, 44), [0, 326, 0], ZINC, { r: [Math.PI / 2, 0, 0], line: 0, m: { amb: .4, glow: 1 } }); for (const r of [314, 266]) b.ring(r, 0, 326, 0, FINE, 48, 'y'); b.cyl(110, 140, 60, 0, 340, 0, INK, { n: 28 }); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; b.at([Math.cos(a) * 290, 326, Math.sin(a) * 290], [0, -a, 0], c => c.box(52, 54, 13, 0, 0, 0, INK, { line: 0 })); } for (const [r, y] of [[270, 460], [220, 590], [160, 710]]) b.ring(r, 0, y, 0, DASH, 44, 'y'); });
-  const button = new THREE.Group(), knob = new THREE.Group();
-  S.at([cx, 0, cz], [0, .18, 0], b => {
-    b.box(420, 40, 420, 0, 20, 0, GREY); b.box(150, 800, 150, 0, 440, 0, PAPER);
-    b.at([0, 900, 0], [.5, 0, 0], c => { c.box(620, 60, 380, 0, 0, 0, INK); c.box(580, 10, 340, 0, 34, 0, PAPER, { line: FINE }); c.sign(paint(1160, 680, g => { g.lineWidth = 6; g.strokeRect(20, 20, 1120, 640); write(g, 'SPIN IT', 60, 96, 60, { w: 850 }); write(g, '旋轉', 60, 160, 48, { w: 800 }); write(g, 'METAL TAKEN OUT', 560, 96, 60, { w: 850, max: 540 }); write(g, '減重', 560, 160, 48, { w: 800 }); g.lineWidth = 5; KINDS.forEach((k, i) => { const a = (-.5 + (i - 1) * .28) * Math.PI; g.beginPath(); g.moveTo(830 + Math.cos(a) * 120, 450 + Math.sin(a) * 120); g.lineTo(830 + Math.cos(a) * 165, 450 + Math.sin(a) * 165); g.stroke(); write(g, k.en, 830 + Math.cos(a) * 190, 450 + Math.sin(a) * 190 + 12, 38, { w: 700, align: ['right', 'center', 'left'][i], max: 200 }); }); }), 572, 336, 0, 39.6, 0, { r: [-Math.PI / 2, 0, 0], m: { amb: .5 } }); });
-    const M = b.M.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(0, 900, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(.5, 0, 0)), new THREE.Vector3(1, 1, 1))); for (const [g, x, z] of [[button, -140, 46], [knob, 123, 54]]) { const h = new THREE.Group(); h.applyMatrix4(M); g.position.set(x, 34, z); h.add(g); ws.scene.add(h); }
-  });
-  const cap = thing(b => { b.cyl(76, 80, 44, 0, 24, 0, ZINC, { n: 32, m: { amb: .5, glow: 1 } }); }, button); thing(b => b.cyl(92, 98, 16, 0, 8, 0, INK, { n: 32 }), button);
-  thing(b => { b.cyl(46, 52, 40, 0, 20, 0, INK, { n: 28 }); b.box(12, 6, 50, 0, 43, -22, PAPER, { line: 0 }); }, knob);
+  const KA = i => (-.5 + (i - 1) * .27) * Math.PI, KX = 236, KZ = 66, P = panel(ws, { x: -3420, z: -9800, ry: .42, id: 'flywheel desk', name: 'The controls: go closer', print(q) {
+    q.line(-84); q.line(84); const c = { color: '#47473F' }, { g } = q; q.t('SPIN IT', -338, -118, 34, { w: 900 }); q.t('旋轉', -206, -119, 27, { w: 900 }); q.t('Hold it: spin up', -212, -14, 24, { w: 800, max: 122 }); q.t('按住加速', -212, 14, 18, c); q.t('Let go: it slows', -212, 66, 24, { w: 800, max: 122 }); q.t('放手減速', -212, 94, 18, c);
+    q.t('STOP', 0, -118, 34, { w: 900, align: 'center' }); q.t('停', 0, -84, 24, { w: 900, align: 'center' }); q.t('Brakes it', 0, 128, 20, { align: 'center' });
+    q.t('METAL TAKEN OUT', 104, -118, 34, { w: 900, max: 170 }); q.t('減重', 292, -119, 27, { w: 900 }); q.t('Click a setting. Too far, and it bursts.', 222, 146, 18, { align: 'center', max: 240 }); g.lineWidth = 5; KINDS.forEach((k, i) => { const a = KA(i); g.beginPath(); g.moveTo(q.px(KX + Math.cos(a) * 62), q.py(KZ + Math.sin(a) * 62)); g.lineTo(q.px(KX + Math.cos(a) * 82), q.py(KZ + Math.sin(a) * 82)); g.stroke(); q.t(k.en, KX + Math.cos(a) * 92 + [6, 0, -6][i], KZ + Math.sin(a) * 92 + 4, 22, { w: 800, align: ['right', 'center', 'left'][i], max: 78 }); });
+  } }), cap = button(P, -276, 40, ZINC, 48), kill = button(P, 0, 24, INK, 40), knob = P.put(new THREE.Group(), KX, KZ);
+  thing(b => { b.cyl(44, 50, 40, 0, 20, 0, INK, { n: 28 }); b.box(11, 6, 48, 0, 43, -20, PAPER, { line: 0 }); }, knob);
   const board = paint(900, 760, () => { }), BW = 940; board.userData.live = true;
   S.box(BW + 50, BW * 760 / 900 + 50, 40, -2330, 1780, -12378, INK); S.sign(board, BW, BW * 760 / 900, -2330, 1780, -12357, { m: { amb: .75, glow: 1 } });
 
@@ -92,17 +91,19 @@ export function buildFlywheel(ws) {
     snd.update(rpm, thr, rpm > 20 && !killed ? 'running' : 'off'); fea.uPk.value = contour && !broken ? w2Of(rpm) * KINDS[kind].peak / FLY.SCALE : broken ? w2Of(burstAt) * KINDS[kind].peak / FLY.SCALE * .6 : 0; if (contour && !broken) fea.uPk.value = Math.max(fea.uPk.value, .001);
     if (rpm > 0) phi += (.3 + 5.2 * rpm / MAX) * Math.PI * 2 * dt * (reduced ? .25 : 1); else if (!reduced) phi += dt * .12; spin.rotation.z = phi;
     if (!grabbed) { ry += vy * dt * 60; vy *= Math.pow(.94, dt * 60); } turnT += dt; const st = broken ? 0 : strain(), shake = reduced ? 0 : clamp((st - .8) / .2, 0, 1) * 9; pivot.position.set(AT.x + (Math.random() - .5) * shake, AT.y + (reduced ? 0 : Math.sin(turnT * 1.05 + 1) * 14) + (Math.random() - .5) * shake, AT.z); pivot.rotation.set(rx, ry, 0);
-    press += ((held ? 1 : 0) - press) * (1 - Math.exp(-dt * 25)); cap.position.y = -18 * press; kb += (-(kind - 1) * .28 * Math.PI - kb) * (1 - Math.exp(-dt * 14)); knob.rotation.y = kb;
+    press += ((held ? 1 : 0) - press) * (1 - Math.exp(-dt * 25)); cap.position.y = -18 * press; kb += (-(kind - 1) * .27 * Math.PI - kb) * (1 - Math.exp(-dt * 14)); knob.rotation.y = kb; kill.position.y += ((rpm > 20 ? 0 : -12) - kill.position.y) * (1 - Math.exp(-dt * 18));
     if (back > 0) { back = Math.max(0, back - dt / .8); const e = 1 - back * back * back; spin.updateWorldMatrix(true, false); const q = spin.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(); for (const p of shards) { p.o.position.lerpVectors(p.p0, v.set(p.c[0], p.c[1], 0).applyMatrix4(spin.matrixWorld), e); p.o.quaternion.slerpQuaternions(p.q0, q, e); } if (!back) whole2(); }
     clock += dt; const s = Math.round(rpm / 10) + '|' + broken + kind; if (clock > .09 && s !== shown) { clock = 0; shown = s; draw(); if (bar) { $('.tach-digits').textContent = String(Math.round(rpm / 10) * 10).padStart(5, '0'); $('.stop').disabled = rpm < 20; } } if (bar) $('.go').style.setProperty('--hold', String(clamp(rpm / LIM, 0, 1)));
     return true;
   }
   const box = (w, h, d, p, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.position.set(...p); parent.add(m); return m; };
-  ws.hot(box(16.4, 16.4, 3, [0, 0, 0], pivot), { hint: 'Drag to turn the flywheel', grab() { grabbed = true; vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -1.2, 1.2); vy = dx * .008; }, drop() { grabbed = false; }, click() { ws.look([-3560, 1640, -9150], [-3950, 1600, -10900]); } });
-  ws.hot(box(210, 160, 210, [0, 50, 0], button), { hint: 'Hold to spin the flywheel', hold: true, down: () => F.press(), up: F.release });
-  ws.hot(box(210, 160, 210, [0, 50, 0], knob), { hint: 'Change how much metal is taken out', click: () => F.kind(kind + 1) });
-  ws.hot(box(BW, 800, 60, [-2330, 1780, -12370], ws.scene), { hint: 'Read the numbers', click: () => ws.look([-2330, 1760, -11050], [-2330, 1760, -12400]) });
+  ws.hot(box(16.4, 16.4, 3, [0, 0, 0], pivot), { hint: 'Drag to turn the flywheel', far: true, grab() { grabbed = true; vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -1.2, 1.2); vy = dx * .008; }, drop() { grabbed = false; } });
+  ws.station({ id: 'flywheel', at: [AT.x, 1500, AT.z], half: [720, 760, 620], name: 'The flywheel: go closer, or drag to turn it', p: [-3560, 1640, -9150], t: [-3990, 1580, -10900] });
+  ws.station({ id: 'numbers', at: [-2330, 1780, -12340], half: [500, 440, 120], name: 'Read the numbers', p: [-2330, 1770, -11050], t: [-2330, 1770, -12400] });
+  P.control([-348, -88], [-276, 40, 124, 56, 124], { hint: () => broken ? 'Put it back together' : 'Hold to spin the flywheel', hold: true, down: () => F.press(), up: F.release });
+  P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Brake it', click: () => { ws.snd.click(); F.stop(); } });
+  P.control([88, 348], [KX, KZ, 100, 50, 100], { hint: 'Choose how much metal is taken out', click: hit => { const p = P.local(hit.point), d = Math.hypot(p.x - KX, p.z - KZ), a = Math.atan2(p.z - KZ, p.x - KX); ws.snd.click(); F.kind(d < 54 ? kind + 1 : [0, 1, 2].reduce((b, i) => { const u = i => Math.abs(Math.atan2(Math.sin(a - KA(i)), Math.cos(a - KA(i)))); return u(i) < u(b) ? i : b; }, 0)); } });
   if (bar) { ws.holdButton($('.go'), () => F.press(), F.release); $('.stop').onclick = F.stop; $('.fea').onclick = () => F.colours(); bar.querySelectorAll('.kind').forEach((b, i) => { b.onclick = () => F.kind(i); }); }
-  ws.solid([AT.x, 200, AT.z], [520, 200, 520]); ws.solid([cx, 480, cz], [310, 480, 210]); label(); draw();
+  ws.solid([AT.x, 200, AT.z], [520, 200, 520]); label(); draw();
   return Object.assign(F, { step, pivot, at: AT });
 }

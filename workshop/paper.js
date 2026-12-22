@@ -53,17 +53,23 @@ export function buildPapers(ws) {
       for (const t of text) { const words = t.split(' '); let line = '', n = 0; g.font = '500 25px "Archivo"'; for (const q of words) { if (g.measureText(line + q).width > w - 96) { g.fillText(line, 46, y); y += 33; line = ''; if (++n > 4 || y > h - 60) break; } line += q + ' '; } if (y > h - 60) break; if (n <= 4) { g.fillText(line, 46, y); y += 33; } y += 12; g.fillRect(46, y - 34, w - 92, 1.5); if (y > h - 70) break; } });
   }
   // picture 1: an oak pocket. Arched back with two screws, a shallow tray, and a big window so the print shows
-  function pocket(id, x, y, z, ry = 0) {
-    const W = 470, H = 560, D = 62, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(BIG); const oak = { m: { amb: .5 } };
+  function pocket(id, x, y, z, ry = 0, tag = false) {
+    const W = 470, H = 560, D = 62, FT = 26, g = new THREE.Group(); // FT: the front stops low, so the title of the sheet shows above it
+    g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(BIG); const oak = { m: { amb: .5 } };
     ws.still.at([x, y, z], [0, ry, 0], b => {
       const s = new THREE.Shape(), A = 150; s.moveTo(-W / 2, -H / 2); s.lineTo(W / 2, -H / 2); s.lineTo(W / 2, H / 2 - 20); s.quadraticCurveTo(W * .36, H / 2 + A * .78, 0, H / 2 + A * .8); s.quadraticCurveTo(-W * .36, H / 2 + A * .78, -W / 2, H / 2 - 20); s.closePath(); b.geo(ext(s, 12), [0, 0, 7], OAK, oak);
-      for (const k of [-1, 1]) { b.box(12, H - 90, D, k * (W / 2 - 6), -45, 13 + D / 2, OAK, oak); b.cyl(9, 9, 5, k * 120, H / 2 + 52, 15, GREY, { r: [Math.PI / 2, 0, 0], line: FINE, n: 14 }); b.stroke([k * 120 - 6, H / 2 + 52, 18.5, k * 120 + 6, H / 2 + 52, 18.5], FINE); } b.box(W, 12, D, 0, -H / 2 + 6, 13 + D / 2, OAK, oak);
-      const f = shape([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2 - 90], [-W / 2, H / 2 - 90]]), c = new THREE.Path(), r = 46, x0 = -W / 2 + 62, x1 = W / 2 - 62, y0 = -H / 2 + 74, y1 = H / 2 - 146; c.moveTo(x0 + r, y0); c.lineTo(x1 - r, y0); c.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false); c.lineTo(x1, y1 - r); c.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false); c.lineTo(x0 + r, y1); c.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false); c.lineTo(x0, y0 + r); c.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false); f.holes.push(c); b.geo(ext(f, 12), [0, 0, 13 + D], OAK, oak);
-      for (let i = 0; i < 5; i++) { const gx = -W / 2 + 14 + i * 9; b.stroke([gx, -H / 2 + 40 + i * 30, 20 + D, gx + 6, -20 + i * 14, 20 + D, gx + 1, H / 2 - 130 - i * 22, 20 + D], HAIR); b.stroke([-gx, -H / 2 + 60 + i * 24, 20 + D, -gx - 5, 10 - i * 10, 20 + D, -gx, H / 2 - 120 - i * 26, 20 + D], HAIR); }
+      for (const k of [-1, 1]) { b.geo(ext(shape([[0, -H / 2], [D, -H / 2], [D, FT], [0, FT + 90]]), 12), [k * (W / 2 - 6), 0, 13], OAK, { r: [0, -Math.PI / 2, 0], ...oak }); b.cyl(9, 9, 5, k * 120, H / 2 + 52, 15, GREY, { r: [Math.PI / 2, 0, 0], line: FINE, n: 14 }); b.stroke([k * 120 - 6, H / 2 + 52, 18.5, k * 120 + 6, H / 2 + 52, 18.5], FINE); } b.box(W, 12, D, 0, -H / 2 + 6, 13 + D / 2, OAK, oak);
+      const f = shape([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, FT], [-W / 2, FT]]), c = new THREE.Path(), r = 40, x0 = -W / 2 + 62, x1 = W / 2 - 62, y0 = -H / 2 + 66, y1 = FT - 52; c.moveTo(x0 + r, y0); c.lineTo(x1 - r, y0); c.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false); c.lineTo(x1, y1 - r); c.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false); c.lineTo(x0 + r, y1); c.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false); c.lineTo(x0, y0 + r); c.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false); f.holes.push(c); b.geo(ext(f, 12), [0, 0, 13 + D], OAK, oak);
+      for (let i = 0; i < 5; i++) { const gx = -W / 2 + 14 + i * 9; b.stroke([gx, -H / 2 + 40 + i * 16, 20 + D, gx + 6, -120 + i * 9, 20 + D, gx + 1, FT - 20 - i * 14, 20 + D], HAIR); b.stroke([-gx, -H / 2 + 50 + i * 14, 20 + D, -gx - 5, -110 - i * 9, 20 + D, -gx, FT - 14 - i * 16, 20 + D], HAIR); }
       b.stroke([-150, H / 2 + 10, 14, -40, H / 2 + 36, 14, 90, H / 2 + 20, 14, 170, H / 2 + 34, 14], HAIR); b.stroke([-110, H / 2 + 74, 14, 10, H / 2 + 92, 14, 120, H / 2 + 72, 14], HAIR);
     }, BIG);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(420, 594), print(0xffffff, { map: sheet(id), amb: .75, glow: 1 })); m.position.set(0, 26, 30); m.castShadow = false; g.add(m); thing(b => b.box(420, 594, 3, 0, 0, -2, PAPER), m); ws.scene.add(g);
-    place(id, m, m, { slide: 250, y: 26, h: W, ph: H + 130, g, hint: `Read: ${DOCS[id].en}` });
+    const st = ws.station({ id: 'pocket ' + id, at: [x, y + 40, z + 60], half: [W / 2 * BIG + 20, 460, 130], name: `${DOCS[id].en}: go closer`, p: [x, y + 40, z + 1330], t: [x, y + 40, z] });
+    if (tag) { // the first one says what they are for
+      const t = paint(1000, 620, q => { q.fillStyle = '#E3B505'; q.fillRect(0, 0, 1000, 620); q.lineWidth = 14; q.strokeRect(12, 12, 976, 596); write(q, 'The full story', 60, 140, 118, { w: 900, wide: 'extra-condensed' }); write(q, 'is in the pocket', 60, 250, 118, { w: 900, wide: 'extra-condensed' }); write(q, 'Drawings, numbers and workings.', 60, 336, 56, { w: 650, max: 880 }); write(q, 'Every project has one of these.', 60, 404, 56, { w: 650, max: 880 }); write(q, '詳細內容在木袋裏', 60, 510, 66, { w: 900 }); q.lineWidth = 16; q.beginPath(); q.moveTo(900, 556); q.lineTo(560, 556); q.moveTo(600, 526); q.lineTo(556, 556); q.lineTo(600, 586); q.stroke(); });
+      ws.still.at([x + 512, y + 30, z], [0, 0, -.035], b => { b.sign(t, 400, 248, 0, 0, 3, { m: { amb: .85, glow: 1 } }); b.box(400, 248, 2, 0, 0, 1, ZINC, { line: FINE }); for (const k of [-1, 1]) b.cyl(9, 9, 10, k * 176, 104, 8, INK, { r: [Math.PI / 2, 0, 0], line: 0, n: 12 }); });
+    }
+    place(id, m, m, { st, slide: 250, y: 26, h: W, ph: H + 130, g, hint: `Read: ${DOCS[id].en}` });
   }
   // picture 2: five steel pockets one above another, a coloured folder in each, screw tabs down the side
   function rack(ids, x, y, z, ry = 0) {
@@ -75,14 +81,15 @@ export function buildPapers(ws) {
         c.at([0, -13, 88], [.212, 0, 0], q => { q.box(W, 164, 6, 0, 0, 0, RULE, st); for (let k = 0; k < 6; k++) q.stroke([-W / 2 + 12, -62 + k * 24 + (k % 2) * 5, 3.6, W / 2 - 12, -62 + k * 24 + (k % 2) * 5, 3.6], HAIR); }); c.box(W, 5, 62, 0, -92, 39, RULE, { ...st, line: FINE });
         c.box(34, 46, 5, W / 2 + 15, 20, 5, RULE, { ...st, line: FINE }); c.cyl(7, 7, 5, W / 2 + 18, 20, 10, GREY, { r: [Math.PI / 2, 0, 0], line: FINE, n: 12 }); }); });
     }, 1.12);
+    const stn = ws.station({ id: 'rack ' + ids[0], at: [x, y - 20, z + 80], half: [W / 2 * 1.12 + 40, (N * S / 2 + 60) * 1.12, 150], name: 'The files: go closer', p: [x, y - 10, z + 1820], t: [x, y - 10, z] });
     ids.forEach((id, i) => { const d = DOCS[id], yy = (N / 2 - i - .5) * S - 30, col = tone[i % 5], dark = col === INK || col === GREY, f = new THREE.Group(); f.position.set(0, yy + 58, 54); f.rotation.x = .12; g.add(f);
       thing(b => { b.box(W - 34, 210, 10, 0, 0, 0, col, { m: { amb: .5 } }); b.box(150, 34, 4, -W / 2 + 104 + (i % 3) * 82, 120, 0, col, { m: { amb: .5 } }); b.box(W - 60, 204, 6, 4, 8, -7, PAPER, { line: FINE }); }, f);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 70), print(0xffffff, { map: paint(732, 140, q => { write(q, d.en, 24, 92, 74, { w: 850, wide: 'condensed', color: dark ? '#F2F2EE' : '#111', max: 420 }); write(q, d.zh, 708, 88, 52, { w: 800, align: 'right', color: dark ? '#F2F2EE' : '#111' }); }, { bg: '#' + col.toString(16).padStart(6, '0') }), amb: .6, glow: 1 })); m.position.set(0, 66, 5.6); m.castShadow = false; f.add(m);
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 230)); p.visible = false; p.position.set(0, 10, 7); f.add(p); place(id, p, f, { slide: 120, y: f.position.y, h: W - 10, ph: S - 20, g: f, at: [0, 0, 40], hint: `Take the file: ${d.en}`, folder: true });
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 230)); p.visible = false; p.position.set(0, 10, 7); f.add(p); place(id, p, f, { slide: 120, y: f.position.y, h: W - 10, ph: S - 20, st: stn, g: f, at: [0, 0, 40], hint: `Take the file: ${d.en}`, folder: true });
     });
   }
   // register the sheet: what flies, what slides out first, and where to click
-  function place(id, mesh, mover, o) { const hit = new THREE.Mesh(new THREE.BoxGeometry(o.h, o.ph, 110)); hit.visible = false; hit.position.set(...(o.at || [0, 30, 50])); o.g.add(hit); sheets[id] = { id, mesh, show: o.folder ? mover : mesh, mover, slide: o.slide, y0: o.y, k: 0, out: 0 }; ws.hot(hit, { hint: o.hint, click: () => show(id, ws.canvas) }); }
+  function place(id, mesh, mover, o) { const hit = new THREE.Mesh(new THREE.BoxGeometry(o.h, o.ph, 110)); hit.visible = false; hit.position.set(...(o.at || [0, 30, 50])); o.g.add(hit); sheets[id] = { id, mesh, show: o.folder ? mover : mesh, mover, slide: o.slide, y0: o.y, k: 0, out: 0 }; ws.hot(hit, { hint: o.hint, st: o.st, click: () => show(id, ws.canvas) }); }
   ws.ticks.push(dt => { let live = false; for (const id in sheets) { const s = sheets[id]; if (s.k !== s.out) { s.k = s.out > s.k ? Math.min(1, s.k + dt / .22) : Math.max(0, s.k - dt / .3); const e = easeInOut(s.k); s.mover.position.y = s.y0 + s.slide * e; live = true; } } return live; });
   ws.paper = { show, close: () => put(), get open() { return open?.id; }, sheets };
   return { pocket, rack };

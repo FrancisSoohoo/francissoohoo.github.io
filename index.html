@@ -23,7 +23,7 @@
 if(gl)d.classList.add('can3d');if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js','js/foley.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>
@@ -129,6 +129,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <button class="btn again" type="button">Back to the front door <span lang="zh-Hant">返回正門</span></button>
   </div>
   <div class="ws-pad" role="group" aria-label="Drive the RC car"><button type="button" aria-label="Steer left" data-key="left">◀</button><button type="button" aria-label="Steer right" data-key="right">▶</button><i></i><button type="button" aria-label="Brake and reverse" data-key="down">▼</button><button type="button" aria-label="Drive" data-key="up">▲</button></div>
+  <button class="btn ws-back" id="ws-back" type="button">Step back <span lang="zh-Hant">後退</span></button>
   <p class="ws-hint" id="ws-hint" role="status"></p>
   <div class="ws-side">
     <div class="ws-read" data-at="engineer" hidden><button type="button" data-paper="spec"><b>01</b> Specification</button></div>

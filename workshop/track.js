@@ -61,7 +61,7 @@ export function buildTrack(ws) {
     },
   };
   function chase(dt) { const a = Math.atan2(F.z, F.x); let d = a - camA; d = Math.atan2(Math.sin(d), Math.cos(d)); if (vf > -300) camA += d * (1 - Math.exp(-dt * 4)); const b = body.p, D = 1150; camP.set(b.x - Math.cos(camA) * D, b.y + 560, b.z - Math.sin(camA) * D); camP.x = clamp(camP.x, -5350, 5350); camP.z = clamp(camP.z, -27350, -300); ws.clear(camP, b); camT.set(b.x + Math.cos(camA) * 700, b.y + 120, b.z + Math.sin(camA) * 700); return [camP, camT]; }
-  const cp = hb(460, 240, 280, [0, 60, 0], car); ws.hot(cp, { hint: 'Click to drive it, or pick it up', body, click: () => A.drive(true) });
+  const cp = hb(460, 240, 280, [0, 60, 0], car); ws.hot(cp, { hint: 'Click to drive it, or drag to pick it up', free: true, body, click: () => A.drive(true) });
   if (bar) { $('.take').onclick = () => A.drive(); $('.game').onclick = () => ws.paper.show('game'); document.querySelectorAll('.ws-pad [data-key]').forEach(b => ws.holdButton(b, () => { keys[b.dataset.key] = true; if (!on) A.drive(true); }, () => { keys[b.dataset.key] = false; })); }
   // the grid box it starts from, and a ramp
   S.at([HOME[0], 0, HOME[2]], [0, HY, 0], b => { b.stroke([-260, 2, -190, 290, 2, -190, 290, 2, 190, -260, 2, 190], LINE, true); b.box(14, 2, 380, 290, 1.5, 0, ZINC, { line: 0, cast: false, m: { amb: .6, glow: 1 } }); });

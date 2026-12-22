@@ -23,6 +23,8 @@
 .ws-intro.is-phone { width: 470px; } .is-phone .ws-cells { display: none; } .is-phone .ws-name { font-size: 62px; } .is-phone .ws-name span { display: block; margin: 8px 0 0; font-size: 50px; }
 .ws-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 7px 14px; background: var(--ink); color: var(--paper); font-size: .92rem; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
 .ws-hint.on { opacity: 1; }
+.ws-back { position: absolute; left: 14px; top: 14px; visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+.close-up .ws-back { visibility: visible; opacity: 1; transform: none; transition: opacity .25s .25s, transform .25s .25s; } .paper-open .ws-back { visibility: hidden; }
 .ws-side { position: absolute; left: 14px; bottom: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .ws-read { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .ws-read[hidden] { display: none; }
 .ws-read button { font: 650 .82rem var(--f-sans); padding: 5px 10px; background: var(--paper); border: 1.5px solid var(--ink); border-left: 8px solid var(--zinc); color: var(--ink); cursor: pointer; }

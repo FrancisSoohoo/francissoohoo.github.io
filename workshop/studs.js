@@ -48,5 +48,5 @@ export function buildStuds(ws) {
     return true;
   };
   FAST.forEach(([px, pz], i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.62, .6, .62)); m.visible = false; m.position.set(px, .8, pz); at.add(m); ws.hot(m, { hint: () => done.length === 6 ? 'Undo them all and start again' : done.includes(i) ? 'Done up already' : `Do up nut ${i + 1}`, click: () => A.nut(i) }); });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(3.6, .5, 1.85)); m.visible = false; m.position.y = .2; at.add(m); ws.hot(m, { hint: 'Look closer', click: () => ws.look([x - 60, h + 1050, z + 1050], [x - 60, h + 120, z + 20]) }); draw(); return A;
+  ws.station({ id: 'studs', at: [x, h + 180, z], half: [w / 2 + 40, 320, d / 2 + 40], name: 'The engine head: go closer', p: [x - 60, h + 1010, z + 1010], t: [x - 60, h + 150, z + 10] }); draw(); return A;
 }

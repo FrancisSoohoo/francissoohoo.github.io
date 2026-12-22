@@ -1,6 +1,7 @@
 // Year 1 as a workshop you walk into. You start in the street, look in through the glass of the door, and follow the
 // yellow line past every section in the order the catalogue has them, to a separate exit that leads to Year 2.
-// Scrolling walks. A click goes to a thing. Hold left slides the view, hold middle turns it, right click steps back.
+// Scrolling walks. A click on something takes you close to it; close up, it can be used. Hold left slides the view, hold middle
+// turns it, right click steps back. Loose things on the floor, doors and light switches answer straight away.
 import * as THREE from 'three';
 import '../pulsync/visualiser/room-physics.js';
 import { U, Build, sizeInk, setNight, setAniso, raw, PAPER, INK } from './look.js';
@@ -21,14 +22,14 @@ import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/uti
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const MID_Z = { front: 1e9, engineer: -4600, powertrain: -10400, data: -15400, design: -19400, track: -23800, exit: -1e9 };
+const MID_Z = { front: 1e9, start: 1e9, engineer: -4600, powertrain: -10400, data: -15400, design: -19400, track: -23800, exit: -1e9 };
 
 /* ---------- the route: where you stand and what you look at. `stop` is a place to pause ---------- */
 export const ROUTE = [
   { p: [-600, 1580, 4650], t: [-600, 1580, 0], stop: 'front' },
-  { p: [1150, 1600, 1500], t: [1500, 1560, -2600] },
-  { p: [1220, 1610, -420], t: [2000, 1540, -4600] },
-  { p: [1700, 1610, -1500], t: [2650, 1500, -7400], stop: 'engineer' },
+  { p: [1130, 1600, 1500], t: [1700, 1520, -1750] },
+  { p: [1230, 1600, -330], t: [2050, 1450, -1750], stop: 'start' }, // the board that says how to get around
+  { p: [1500, 1620, -1980], t: [2650, 1390, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1300, -5600]] },
   { p: [-900, 1610, -5000], t: [-2300, 1500, -9800] },
   { p: [-2650, 1610, -8150], t: [-2750, 1480, -12400], stop: 'powertrain', tall: [[-3300, 1620, -7250], [-3300, 1330, -12400]] },
   { p: [300, 1610, -9900], t: [2300, 1550, -14200] },
@@ -62,7 +63,7 @@ export async function start() {
   const curve = k => new THREE.CatmullRomCurve3(ROUTE.map(r => V(...r[k])), false, 'centripetal'), posC = curve('p'), tarC = curve('t');
   const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [900, 0, -2600], [-900, 0, -5300], [-2700, 0, -8300], [-1500, 0, -10300], [700, 0, -11200], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [3500, 0, -24200], [3900, 0, -26200], [3900, 0, -27700]].map(p => V(...p)));
   const shell = buildShell(scene, floor);
-  $('ws-enter').addEventListener('click', () => go('engineer'));
+  $('ws-enter').addEventListener('click', () => go('start'));
 
   /* ---------- size ---------- */
   let W = 1, Hh = 1, res = 1, dpr = 1; const target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.UnsignedByteType, depthBuffer: true });
@@ -89,6 +90,11 @@ export async function start() {
   let s = 0, goal = 0, dirty = true, tOff = 0, night = 0, nightGoal = 0; // s runs along ROUTE
   const off = { x: 0, y: 0, yaw: 0, pitch: 0, z: 0 }, offGoal = { ...off }; // how far the visitor has slid, turned or leant in from the route
   let focus = null; // looking at one thing closely
+  // places you go close to before you use what is there: a box round each, where to stand and where to look
+  const stations = [], sv = V(), inside = (o, p) => { sv.copy(p).sub(o.c).applyQuaternion(o.q); return Math.abs(sv.x) < o.half[0] && Math.abs(sv.y) < o.half[1] && Math.abs(sv.z) < o.half[2]; };
+  const station = o => { const st = { ...o, c: V(...o.at), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -(o.ry || 0), 0)), size: o.half[0] * o.half[1] * o.half[2] }; stations.push(st); stations.sort((a, b) => a.size - b.size); return st; };
+  const stAt = p => stations.find(o => inside(o, p));
+  function enter(st, hit) { const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
@@ -110,7 +116,7 @@ export async function start() {
   const blockers = [], hots = [], wallM = new THREE.MeshBasicMaterial();
   const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
   const ws = {
-    THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
+    station, stations, enter, THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
     get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
     near: (i, r = 1.6) => Math.abs(s - i) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
@@ -121,13 +127,13 @@ export async function start() {
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
-  papers.pocket('spec', 1240, 1480, -7398); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
+  papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws);
   ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1]);
   buildDecor(ws); ws.loose = buildLoose(ws);
-  ws.hot(shell.door.pick, { hint: 'Come in', click: () => s < 2.4 ? go('engineer') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', click: () => goal >= 12.5 ? leave() : go('exit') });
-  $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (Math.abs(s - 3) > 1.5) s = goal = 3; ws.help(); };
+  ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= 12.5 ? leave() : go('exit') });
+  $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = 2.9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
   // long reading lists start folded: the main sheets show, the rest open with "more"
   for (const r of document.querySelectorAll('.ws-read')) { const sub = [...r.children].filter(b => !b.querySelector('b')); if (sub.length < 2) continue; sub.forEach(b => b.classList.add('sub')); r.classList.add('many'); const m = document.createElement('button'), set = o => { r.classList.toggle('open', o); m.textContent = o ? 'Fewer 收起' : `${sub.length} more 更多`; m.setAttribute('aria-expanded', String(o)); }; m.type = 'button'; m.className = 'more'; m.onclick = () => set(!r.classList.contains('open')); r.append(m); set(false); }
 
@@ -136,7 +142,11 @@ export async function start() {
   const touches = new Map(); let pinch = 0;
   const say = t => { if (hint.textContent !== (t || '') && t) hint.textContent = t; hint.classList.toggle('on', !!t); }; ws.say = say;
   function ray(e) { const r = canvas.getBoundingClientRect(); m2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rc.setFromCamera(m2, camera); }
-  function pick(e) { ray(e); const a = rc.intersectObjects(hots, false)[0]; if (!a) return null; const b = rc.intersectObjects(blockers, false)[0]; return b && b.distance < a.distance - 4 ? null : { h: a.object.userData.hot, hit: a }; }
+  // what is under the pointer: { h, hit } to use it, or with st: the place it belongs to, which you have to go to first
+  function pick(e) {
+    ray(e); const a = rc.intersectObjects(hots, false)[0], b = rc.intersectObjects(blockers, false)[0], h = a && !(b && b.distance < a.distance - 4) ? a.object.userData.hot : null, hit = h ? a : b; if (!hit) return null;
+    const st = h?.free ? null : h?.st || stAt(hit.point); if (st && focus?.st !== st) return { h, hit, st }; return h && { h, hit };
+  }
   function hold(e) { // whatever is in your hand goes where you point: over the floor, a table, against a wall
     const h = down.h, b = h.body; ray(e); const hit = rc.intersectObjects(blockers, false)[0]; let p = down.at || (down.at = V());
     if (hit && hit.distance < 6500) { const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); p.copy(hit.point).addScaledVector(n, Math.min(b.R, 190) * .7 + 14); } else p.copy(rc.ray.origin).addScaledVector(rc.ray.direction, 3200);
@@ -154,11 +164,11 @@ export async function start() {
   }
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true }); if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
-    try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.h, hit: q?.hit, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (q?.h.hold && !q.h.slide?.()) { down.live = down.hold = true; q.h.down(q.hit); }
+    try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.st && !q.h?.far ? null : q?.h, hit: q?.hit, st: q?.st, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (!down.st && down.h?.hold && !q.h.slide?.()) { down.live = down.hold = true; q.h.down(q.hit); }
   });
   canvas.addEventListener('pointermove', e => {
     if (touches.has(e.pointerId)) { const o = touches.get(e.pointerId), n = [e.clientX, e.clientY]; touches.set(e.pointerId, n); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const L = focus ? focus.p.distanceTo(focus.t) : 4200; offGoal.z = clamp(offGoal.z + (d - pinch) * L * .003, -L * .3, L * .62); } pinch = d; offGoal.yaw = clamp(offGoal.yaw + (n[0] - o[0]) * .002, -1.5, 1.5); offGoal.pitch = clamp(offGoal.pitch + (n[1] - o[1]) * .002, -.7, .7); dirty = true; return; } }
-    if (!down) { if (e.pointerType !== 'touch') { const q = pick(e); if (over?.over && q?.h !== over) over.over(null); q?.h.over?.(q.hit); if (q) say(typeof q.h.hint === 'function' ? q.h.hint() : q.h.hint); if (q?.h !== over) { over = q?.h; if (!over) say(''); canvas.style.cursor = over ? over.body || over.grab ? 'grab' : 'pointer' : ''; } } return; }
+    if (!down) { if (e.pointerType !== 'touch') { const q = pick(e), n = q?.st || q?.h; if (over?.over && n !== over) over.over(null); if (q && !q.st) q.h.over?.(q.hit); if (q) say(q.st ? q.st.name : typeof q.h.hint === 'function' ? q.h.hint() : q.h.hint); if (n !== over) { over = n; if (!n) say(''); canvas.style.cursor = !n ? '' : q.st ? 'zoom-in' : n.body || n.grab ? 'grab' : 'pointer'; } } return; }
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.hold) { if (down.h.paint) { ray(e); down.h.paint(rc.ray); } return; } if (down.moved < 5) return; dirty = true;
     if (down.b === 1) { offGoal.yaw = clamp(offGoal.yaw + dx * .0036, -1.6, 1.6); offGoal.pitch = clamp(offGoal.pitch + dy * .003, -.8, .8); return; } if (down.b !== 0) return;
     if (down.h?.body && !down.h.fixed) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
@@ -167,14 +177,14 @@ export async function start() {
     const L = focus ? P.distanceTo(focus.t) : 4200, k = L * 2 * Math.tan(camera.fov * Math.PI / 360) / Hh; offGoal.x = clamp(offGoal.x - dx * k, -2600, 2600); offGoal.y = clamp(offGoal.y + dy * k, -1100, 1400);
   });
   function letGo() { if (!down) return; const h = down.h; if (down.hold) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
-  const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.h && !d.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
+  const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.st) return enter(d.st, d.hit.point); if (d.b === 0 && d.h && !d.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
   const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };
   canvas.addEventListener('pointerup', upH); canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); letGo(); down = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
   function back() { if (ws.paper?.close()) return; if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
   addEventListener('keydown', e => {
     if (e.key === 'Escape') return back(); if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
-    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('engineer'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
+    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('start'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
   ws.onKey = e => ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const k in ws.track.keys) ws.track.keys[k] = false; });
   addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
@@ -195,12 +205,13 @@ export async function start() {
   }
 
   /* ---------- each frame ---------- */
-  let last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
+  let closeUp = false, last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
   function frame(now) {
     requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt;
     // walking: a wheel pushes the goal along; when it stops between two places you drift on to the nearer one
     if (wheelIdle > 0 && (wheelIdle -= dt) <= 0) { const st = stopNear(goal); if (Math.abs(st.i - goal) < .8) goal = st.i; }
     if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
+    if (!!focus !== closeUp) { closeUp = !!focus; root.classList.toggle('close-up', closeUp); }
     let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
     if (Math.abs(nightGoal - night) > .001) { night += (nightGoal - night) * (1 - Math.exp(-dt * 9)); if (Math.abs(nightGoal - night) < .004) night = nightGoal; setNight(night); scene.background.copy(dayBg).lerp(nightBg, night); scene.fog.color.copy(scene.background); sun.intensity = lerp(2.5, .5, night); skyL.intensity = lerp(2, .6, night); dirty = true; }
     const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { const D = [DOOR.x, 1100, -120], was = shell.door.open; if (dk > was && was < .02) { ws.snd.door('open', .5, D); ws.snd.door('creak', .16, D, { rate: 1.15, wait: .25 }); } else if (dk < was && dk < .02) ws.snd.door('open', .4, D, { len: .5 }); shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
@@ -228,7 +239,7 @@ export async function start() {
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d')) return; if (['#main', '#contact', '#record', '#offspec'].includes(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); location.href = '?plain' + a.getAttribute('href'); return; } ws.paper.close(); const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' ? 'front' : id); }, true);
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1;
-  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; root.dataset.stop = STOPS[n].id; tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', n); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].id; }); }
+  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', Math.max(0, n - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].id; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; for (const o of deep) o.visible = o.userData.far > cullZ - 19000; return false; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);

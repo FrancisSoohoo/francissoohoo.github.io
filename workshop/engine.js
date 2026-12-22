@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { Build, thing, ink, print, paint, write, ext, shape, LINE, FINE, SOFT, DASH, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
 import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
 import { EngineSound } from '../js/sound.js';
+import { panel, button } from './panel.js';
 
 const BORE_X = [-.8, .8], R_CRANK = .5, L_ROD = 1.7;
-export const AT = new THREE.Vector3(2700, 1560, -4600);
+export const AT = new THREE.Vector3(2700, 1560, -5000);
 
 export function buildEngine(ws) {
   const pivot = new THREE.Group(), model = new THREE.Group(), ex = []; pivot.position.copy(AT); pivot.scale.setScalar(262); model.position.y = -1.65; pivot.add(model); ws.scene.add(pivot);
@@ -48,15 +49,14 @@ export function buildEngine(ws) {
     for (const [r, y] of [[300, 470], [250, 600], [190, 720]]) b.ring(r, 0, y, 0, DASH, 44, 'y'); // the field that holds it up
     // rails so nobody walks into a running engine
   });
-  const cx = 1500, cz = -3900, lever = new THREE.Group(), tbar = new THREE.Group();
-  S.at([cx, 0, cz], [0, .28, 0], b => {
-    b.box(420, 40, 420, 0, 20, 0, GREY); b.box(150, 800, 150, 0, 440, 0, PAPER); b.at([0, 900, 0], [.5, 0, 0], c => { c.box(620, 60, 380, 0, 0, 0, INK); c.box(580, 10, 340, 0, 34, 0, PAPER, { line: FINE });
-      c.sign(paint(1160, 680, g => { g.lineWidth = 6; g.strokeRect(20, 20, 1120, 640); write(g, 'THROTTLE', 60, 96, 60, { w: 850 }); write(g, '油門', 60, 160, 48, { w: 800 }); write(g, 'TAKE APART', 700, 96, 60, { w: 850 }); write(g, '分解', 700, 160, 48, { w: 800 }); g.fillRect(320, 220, 30, 380); g.fillRect(860, 220, 30, 380); write(g, 'REV', 400, 270, 40, { w: 700 }); write(g, 'IDLE', 400, 590, 40, { w: 700 }); }), 572, 336, 0, 39.6, 0, { r: [-Math.PI / 2, 0, 0], m: { amb: .5 } }); });
-    const M = new THREE.Matrix4().copy(b.M).multiply(new THREE.Matrix4().compose(new THREE.Vector3(0, 900, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(.5, 0, 0)), new THREE.Vector3(1, 1, 1)));
-    for (const [g, x] of [[lever, -125], [tbar, 145]]) { const h = new THREE.Group(); h.applyMatrix4(M); const o = new THREE.Group(); o.position.set(x, 34, 30); h.add(o); o.add(g); ws.scene.add(h); }
-  });
+  const lever = new THREE.Group(), tbar = new THREE.Group(), P = panel(ws, { x: 2080, z: -4260, ry: -.22, id: 'engine desk', name: 'The controls: go closer', print(q) {
+    q.line(-84); q.line(84); const c = { color: '#47473F' };
+    q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('油門', -166, -119, 27, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('按住啟動', -226, -12, 18, c); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('繼續按住加油', -226, 64, 18, c); q.t('Let go: idle', -226, 112, 24, { w: 800 }); q.t('放手怠速', -226, 140, 18, c);
+    q.t('STOP', 0, -118, 34, { w: 900, align: 'center' }); q.t('熄火', 0, -84, 24, { w: 900, align: 'center' }); q.t('Switches it off', 0, 128, 20, { align: 'center' });
+    q.t('TAKE APART', 104, -118, 34, { w: 900 }); q.t('分解', 300, -119, 27, { w: 900, max: 50 }); q.t('Click: open it up', 220, -20, 24, { w: 800, max: 126 }); q.t('按一下分解', 220, 8, 18, c); q.t('Again: close it', 220, 66, 24, { w: 800, max: 126 }); q.t('再按復原', 220, 94, 18, c);
+  } }); P.put(new THREE.Group(), -284, 40).add(lever); P.put(new THREE.Group(), 146, 30).add(tbar); const kill = button(P, 0, 24, INK, 40);
   thing(b => { b.rod(11, 190, 0, 95, 0, GREY); b.ball(36, 0, 210, 0, ZINC, { m: { amb: .5, glow: 1 } }); b.ring(36, 0, 210, 0, LINE, 28, 'z'); b.ring(36, 0, 210, 0, FINE, 28, 'y'); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, lever);
-  thing(b => { b.rod(11, 180, 0, 90, 0, GREY); b.rod(17, 140, 0, 190, 0, INK, { axis: 'x' }); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, tbar);
+  thing(b => { b.rod(11, 180, 0, 90, 0, GREY); b.rod(17, 104, 0, 190, 0, INK, { axis: 'x' }); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, tbar);
   const setLever = (g, k) => { g.rotation.x = lerp(.62, -.62, k); }; setLever(lever, 0); setLever(tbar, 0);
 
   /* ---------- the big rev counter on the wall ---------- */
@@ -90,7 +90,7 @@ export function buildEngine(ws) {
     if (rpm > 0) { theta += (rpm < 230 ? rpm / 230 * .84 : rpm < 1350 ? .84 + .66 * (rpm - 230) / 1120 : 1.5 + 7.5 * clamp((rpm - 1350) / 10450, 0, 1)) * Math.PI * 2 * dt * (reduced ? .4 : 1); setCrank(theta); setNeedle(rpm); }
     const g = apart ? 1 : 0; if (ek !== g) ek = g > ek ? Math.min(1, ek + dt / .9) : Math.max(0, ek - dt / .7); const e = easeInOut(ek); for (const x of ex) x.g.position.copy(x.p).addScaledVector(x.off, e); pivot.scale.setScalar(262 * lerp(1, .74, e));
     lev += ((held ? 1 : 0) - lev) * (1 - Math.exp(-dt * 14)); tb += (g - tb) * (1 - Math.exp(-dt * 10)); setLever(lever, lev); setLever(tbar, tb);
-    if (!grabbed) { ry += vy * dt * 60; rx = clamp(rx + vx * dt * 60, -.5, 1.2); const d = Math.pow(.94, dt * 60); vy *= d; vx *= d; if (!reduced) ry += dt * .16; }
+    kill.position.y += ((state === 'off' ? -12 : 0) - kill.position.y) * (1 - Math.exp(-dt * 18)); if (!grabbed) { ry += vy * dt * 60; rx = clamp(rx + vx * dt * 60, -.5, 1.2); const d = Math.pow(.94, dt * 60); vy *= d; vx *= d; if (!reduced) ry += dt * .16; }
     turnT += dt; const shake = state === 'running' && !reduced ? .012 * (1 - thr * .6) : 0; model.position.set(Math.sin(theta * 2) * shake, -1.65 + Math.cos(theta * 2) * shake * .6, 0);
     pivot.position.y = AT.y + (reduced ? 0 : Math.sin(turnT * 1.1) * 16); pivot.rotation.set(rx, ry, 0);
     if (bar) { const s = String(Math.round(rpm / 10) * 10).padStart(5, '0'); if (s !== shown) { shown = s; $('.tach-digits').textContent = s; } $('.go').style.setProperty('--hold', String(state === 'cranking' ? Math.min(1, crankT / 1.15) : thr)); }
@@ -99,10 +99,12 @@ export function buildEngine(ws) {
   let shown = '';
   // what your hand finds here
   const box = (w, h, d, p, r, parent = ws.scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.position.set(...p); if (r) m.rotation.set(...r); parent.add(m); return m; };
-  ws.hot(box(4.6, 5.8, 2.4, [0, 0, 0], null, pivot), { hint: 'Drag to turn the engine', grab() { grabbed = true; vx = vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -.5, 1.2); vy = dx * .008; vx = dy * .006; pivot.rotation.set(rx, ry, 0); }, drop() { grabbed = false; }, click() { ws.look([2250, 1620, -2350], [2700, 1540, -4600]); } });
-  ws.hot(box(230, 330, 330, [0, 110, 0], null, lever.parent), { hint: 'Hold the throttle to start it and rev it', hold: true, down: E.press, up: E.release });
-  ws.hot(box(230, 330, 330, [0, 110, 0], null, tbar.parent), { hint: 'Take the engine apart, or put it back', click: () => E.explode() });
+  ws.hot(box(4.6, 5.8, 2.4, [0, 0, 0], null, pivot), { hint: 'Drag to turn the engine', far: true, grab() { grabbed = true; vx = vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -.5, 1.2); vy = dx * .008; vx = dy * .006; pivot.rotation.set(rx, ry, 0); }, drop() { grabbed = false; } });
+  ws.station({ id: 'engine', at: [AT.x, 1500, AT.z], half: [820, 900, 700], name: 'The engine: go closer, or drag to turn it', p: [2250, 1660, -2700], t: [2700, 1500, -5000] });
+  P.control([-348, -88], [-284, 40, 86, 250, 110], { hint: () => state === 'off' ? 'Hold the throttle to start it' : 'Hold it to rev, let go to idle', hold: true, down: E.press, up: E.release });
+  P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Stop the engine', click: () => { ws.snd.click(); E.stop(); } });
+  P.control([88, 348], [146, 30, 124, 215, 70], { hint: () => apart ? 'Put it back together' : 'Take the engine apart', click: () => { ws.snd.clink('tool', .3); E.explode(); } });
   if (bar) { ws.holdButton($('.go'), E.press, E.release); $('.stop').onclick = E.stop; $('.apart').onclick = () => E.explode(); label(); }
-  ws.solid([ax, 200, az], [560, 200, 560]); ws.solid([cx, 480, cz], [310, 480, 210]);
+  ws.solid([ax, 200, az], [560, 200, 560]);
   return Object.assign(E, { step, pivot, at: AT });
 }
