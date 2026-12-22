@@ -94,14 +94,17 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // the LED strip's colour spills onto the walls: one light per voice up at the cove
   const wash = VOICES.map((v, i) => { const l = new THREE.PointLight(v.col, 0, 2600, 1.6); l.position.set([-2200, -700, 700, 2200][i], kit.CEIL - 450, WZ + 250); scene.add(l); return l; });
   const sideWash = [-1, 1].map(sx => { const l = new THREE.PointLight(0x8a5cf6, 0, 2600, 1.6); l.position.set(sx * (kit.WX - 250), kit.CEIL - 450, 1300); scene.add(l); return l; });
-  const moon = new THREE.PointLight(0x4a5aa8, 0.22, 3200, 1.6); moon.position.set(-kit.WX + 400, 1500, 1750); scene.add(moon);
+  const moon = new THREE.PointLight(0x5a6bc0, 0.5, 3200, 1.6); moon.position.set(-kit.WX + 400, 1500, 1750); scene.add(moon);
   const neonLight = new THREE.PointLight(0xffffff, 0.25, 2000, 1.7); neonLight.position.set(0, 2500, WZ + 300); scene.add(neonLight);
-  const glow = new THREE.PointLight(0x7d8cff, 0.3, 2400, 1.7); glow.position.set(0, SC.y - 200, WZ + 500); scene.add(glow);
+  const glow = new THREE.PointLight(0x6d7cff, 0.55, 2400, 1.7); glow.position.set(0, SC.y - 200, WZ + 500); scene.add(glow);
   const spot = (col, I, from, to, angle = 0.5, shadow = false, dist = 5200) => {
     const s = new THREE.SpotLight(col, I, dist, angle, 0.7, 1.4); s.position.copy(from); s.target.position.copy(to);
     if (shadow) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0006; s.shadow.camera.near = 200; s.shadow.camera.far = 5000; }
     scene.add(s, s.target); return s;
   };
+  // the light the corridor walk leaves you in: the beat's colour washing over the room, and a soft warm pool on the desk
+  const beatL = new THREE.PointLight(0x8a5cf6, 0.3, 7000, 1.3); beatL.position.set(-300, 1630, 1800); scene.add(beatL);
+  const pool = spot(0xfff1d6, 0.42, new THREE.Vector3(380, 2900, 900), new THREE.Vector3(0, 0, 0), 0.44);
   // the room lights (off until you flip the switch): track lights over the desk and picture lights
   const roomLights = [
     spot(0xffd2a0, 1.15, new THREE.Vector3(-380, kit.CEIL - 260, 1250), new THREE.Vector3(-150, TOP, -150), 0.42, true),
@@ -109,7 +112,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     spot(0xffe0b8, 0.55, new THREE.Vector3(-2400, kit.CEIL - 200, 300), new THREE.Vector3(-2350, 1400, WZ), 0.5),
     spot(0xffe0b8, 0.55, new THREE.Vector3(2450, kit.CEIL - 200, 300), new THREE.Vector3(2450, 1400, WZ), 0.5),
     spot(0xffd2a0, 0.5, new THREE.Vector3(-2400, kit.CEIL - 200, -100), new THREE.Vector3(-kit.WX, 1500, -100), 0.6),
-    spot(0xffd2a0, 0.55, new THREE.Vector3(2300, kit.CEIL - 200, 900), new THREE.Vector3(2350, kit.FLOOR, 650), 0.55),
+    spot(0xffd2a0, 0.55, new THREE.Vector3(2300, kit.CEIL - 200, 900), new THREE.Vector3(1980, kit.FLOOR, 880), 0.55),
     spot(0xffd2a0, 0.45, new THREE.Vector3(2400, kit.CEIL - 200, 2400), new THREE.Vector3(kit.WX, 1300, 2500), 0.65),
   ];
   let lightsOn = false;
@@ -125,7 +128,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     lightsOn = on;
     roomLights.forEach(l => { l.visible = on; });
     amb.forEach(([o, I]) => { o.intensity = on ? I : (o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0); });
-    moon.intensity = on ? 0.4 : 0.22;
+    moon.intensity = on ? 0.6 : 0.5;
     kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; sw.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); });
   }
 
@@ -161,6 +164,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const Mo = P.model;
   const blendMats = {};
   const leds = Mo ? Mo.L.map((l, i) => { l.ball.material = kit.ledBall(l.ball.material, VOICES[i].col); return l.ball.material.userData.led; }) : [];
+  const topLeds = kit.productLeds(prod); if (Mo) { prod.updateMatrixWorld(true); topLeds.forEach(L => L.parts.forEach(m => Mo.gCol.attach(m))); }
   let modelReady = Promise.resolve();
   if (window.loadPulsyncModel && Mo) {
     const VI = { Kick: 0, Snare: 1, Bass: 2, 'Hi-hat': 3 };
@@ -365,7 +369,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
 
   /* ---------- camera moves, with a history for right-click ---------- */
   const hist = [];
-  const here = () => [camera.position.clone(), controls.target.clone()];
+  const here = () => [camera.position.clone(), controls.target.clone(), camera.fov];
   const roomHome = () => camera.aspect < 1
     ? [new THREE.Vector3(-450, 1300, 3050), new THREE.Vector3(0, 650, -300)]
     : [new THREE.Vector3(-650, 1150, 2950), new THREE.Vector3(0, 620, -300)];
@@ -379,7 +383,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     walk = { fp: camera.position.clone(), ft: controls.target.clone(), tp: p.clone(), tt: t.clone(), k: 0, dur, after, bob, f0: camera.fov, f1: fov || camera.fov };
     controls.enabled = false;
   }
-  function go(p, t, dur = 0.9, after) { hist.push(here()); if (hist.length > 16) hist.shift(); walkTo(p, t, dur, after); }
+  function go(p, t, dur = 0.9, after, fov) { hist.push(here()); if (hist.length > 16) hist.shift(); walkTo(p, t, dur, after, false, fov); }
   const fitTo = (center, normal, w, h, pad = 1.12) => { const t = Math.tan(camera.fov * Math.PI / 360); const d = Math.max((h / 2) / t, (w / 2) / (t * camera.aspect)) * pad; return [center.clone().add(normal.clone().normalize().multiplyScalar(d)), center.clone()]; };
   function setMode(m) {
     mode = m;
@@ -403,7 +407,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode !== 'room') setMode('room');
     P.closeInfo();
     const prev = hist.pop();
-    if (prev) { walkTo(prev[0], prev[1], 0.8); return; }
+    if (prev) { walkTo(prev[0], prev[1], 0.8, null, false, prev[2]); return; }
     leave(); // nothing to go back to: straight out of the room, from wherever you stand
   }
   function zoomProduct() {
@@ -415,8 +419,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const ctlOn = () => (mode === 'room' || mode === 'pen') && !walk && !press && !hand?.drag && !slide;
   // with a pen in your hand the left button draws, otherwise it pans
   function syncCtl() { const d = mode === 'pen' && !!hand; controls.mouseButtons.LEFT = d ? -1 : THREE.MOUSE.PAN; controls.touches.ONE = d ? -1 : THREE.TOUCH.PAN; controls.enabled = ctlOn(); }
-  const fly = (p, t, dur, m, after) => { setMode('flying'); go(p, t, dur, () => { setMode(m); after?.(); }); };
-  function toDrums() { fly(kit.drum.seat, kit.drum.look, 1.3, 'drums'); toast('At the kit: click a drum, or use the arrow keys', 2600); }
+  const fly = (p, t, dur, m, after, fov) => { setMode('flying'); go(p, t, dur, () => { setMode(m); after?.(); }, fov); };
+  function toDrums() { fly(kit.drum.seat, kit.drum.look, 1.3, 'drums', null, camera.aspect < 0.7 ? 82 : camera.aspect < 1.1 ? 70 : 62); toast('At the kit: click a drum, or use the arrow keys', 2600); }
   function toKeys() { fly(kit.views.keys.p, kit.views.keys.t, 1.2, 'keys'); audio(); }
   function toGuitar() { fly(kit.views.guitar.p, kit.views.guitar.t, 1.2, 'guitar'); audio(); }
   function toBoard() {
@@ -972,24 +976,25 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
 
   /* ---------- per frame ---------- */
-  let dawAt = 0, ledAt = 0;
-  const lo = new THREE.Vector3(-3000, -700, -600), hi = new THREE.Vector3(3000, 2600, 3100), d0 = new THREE.Vector3();
+  let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
+  const beatC = new THREE.Color(), lo = new THREE.Vector3(-3000, -700, -600), hi = new THREE.Vector3(3000, 2600, 3100), d0 = new THREE.Vector3();
   window.__pvTick = (dt, now) => {
     if (scene.background !== BG) scene.background = BG; // readTheme() replaces it on theme changes
     const g = P.grid(); if (g) g.visible = false;
     applyShell();
     const st = P.state();
     if (now - dawAt > 1 / 15) { dawAt = now; kit.drawDaw({ pattern: S.pattern.map(r => r.map(Number)), step: st.step, playing: st.playing, flash: st.flash, t: now, bpm: S.bpm }); }
-    const maxF = Math.max(...st.flash);
+    const maxF = Math.max(...st.flash); st.flash.forEach((f, i) => { if (f > 0.35 && f >= st.flash[top] - 0.02) top = i; });
+    topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + 1.2 * st.flash[i] ** 1.3));
     leds.forEach((set, i) => set(0.22 + (reduce ? 0.2 : 1.25) * st.flash[i] ** 1.5));
     st.flash.forEach((f, i) => { wash[i].intensity = reduce ? 0.12 : 0.06 + f * 1.5; });
     if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); let bi = 0; st.flash.forEach((f, i) => { if (f > st.flash[bi]) bi = i; }); sideWash.forEach(l => { l.color.set(VOICES[bi].col).convertSRGBToLinear(); l.intensity = reduce ? 0.1 : 0.05 + maxF * 0.9; }); }
-    glow.intensity = 0.3 + (st.playing ? 0.12 : 0) + maxF * 0.15;
+    glow.intensity = 0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = reduce ? 0.35 : 0.2 + 0.95 * maxF;
     kit.neonMat.opacity = reduce ? 0.9 : 0.72 + 0.28 * maxF + (st.playing ? 0 : 0.1 * Math.sin(now * 2.2));
-    neonLight.intensity = 0.25 + 0.5 * maxF;
+    neonLight.intensity = 0.35 + 0.5 * maxF;
     candleL.forEach((l, i) => { const f = reduce ? 1 : 0.85 + 0.1 * Math.sin(now * 9 + l.userData.ph) + 0.06 * Math.sin(now * 23 + i); l.intensity = 0.75 * f; });
     if (!reduce) kit.candles.forEach((c, i) => { const s = 0.9 + 0.12 * Math.sin(now * 11 + i * 2) + 0.05 * Math.sin(now * 29 + i); c.flame.scale.set(c.base.x * (2 - s), c.base.y * s, c.base.z * (2 - s)); });
-    if (!reduce) kit.speakers.forEach(s => { const k = Math.max(maxF * 0.6, st.flash[2]); s.cab.scale.setScalar(1 + k * 0.03); s.woofer.position.z = 152 + k * 16; s.woofer.scale.set(1 + k * .06, 1 + k * .06, 1); });
+    if (!reduce) kit.speakers.forEach(s => { const k = Math.max(maxF * 0.6, st.flash[2]); s.cab.scale.setScalar(1 + k * 0.03); s.woofer.position.z = 141 + k * 18; s.woofer.scale.set(1 + k * .06, 1 + k * .06, 1); s.led.set(0.18 + k * 1.3, VOICES[top].col); });
     kit.instruments.forEach(ins => { // instruments jolt when their voice fires, or when you play them
       const f = Math.max(ins.voice != null ? st.flash[ins.voice] : 0, ins.kick || 0); ins.kick = Math.max(0, (ins.kick || 0) - dt * 5);
       if (!ins.base) ins.base = ins.obj.scale.clone();

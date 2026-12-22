@@ -44,6 +44,22 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     return mesh(g, m, x, y, z, parent, cast);
   }
   const srgb = t => { if ('colorSpace' in t) t.colorSpace = 'srgb'; return t; };
+  // an LED: its lit parts share one material; set(k, colour) is brightness 0..1 and up
+  const inLinear = c => { const o = new THREE.Color(c); if (!THREE.ColorManagement?.enabled) o.convertSRGBToLinear(); return o; };
+  function lit(colour) {
+    let base = inLinear(colour), last = colour; const mat = new THREE.MeshBasicMaterial({ toneMapped: false }), glow = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, map: glowTex() });
+    const L = { mat, glow, set(k, c) { if (c && c !== last) { last = c; base = inLinear(c); } mat.color.copy(base).multiplyScalar(.12 + k); if (k > .5) mat.color.addScalar((k - .5) * .25); glow.color.copy(base); glow.opacity = Math.min(1, k * .7); } };
+    L.set(.3); return L;
+  }
+  let glowT = null; const glowTex = () => glowT ||= canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.35, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const glowDisc = (L, r, x, y, z, parent) => { const m = mesh(new THREE.PlaneGeometry(r * 2, r * 2), L.glow, x, y, z, parent); m.receiveShadow = false; m.userData.glow = true; return m; };
+  // lights on the machine: a lit collar round the foot of each tube and a small LED in front of it, one colour per voice
+  function productLeds(parent) {
+    return COLS.map((c, i) => {
+      const L = lit(c), x = -120 + i * 80, parts = [mesh(new THREE.TorusGeometry(29, 1.7, 8, 48), L.mat, x, 130.5, -67, parent), mesh(new THREE.SphereGeometry(3.2, 12, 8), L.mat, x, 117, -24, parent), glowDisc(L, 46, x, 131.5, -67, parent), glowDisc(L, 13, x, 118.6, -24, parent)];
+      parts[0].rotation.x = parts[2].rotation.x = parts[3].rotation.x = -Math.PI / 2; L.parts = parts; parts.forEach(m => { m.userData.blend = true; m.castShadow = false; }); return L; // (blend: part of the finished model, so it stays when the old shell is hidden)
+    });
+  }
   const redraws = [];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function canvasTex(w, h, draw, repeat, k = 1) { // k: draw finer than the drawing's own units
@@ -261,13 +277,21 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     const st = node(sx * 1900, 0, WZ + 450, group, -sx * 0.3);
     cyl(30, 30, 1050, mStand, 0, FLOOR + 525, 0, true, st); rbox(320, 20, 320, 6, mStand, 0, FLOOR + 10, 0, true, st); rbox(260, 16, 240, 4, mStand, 0, FLOOR + 1050, 0, true, st);
     const cab = node(0, FLOOR + 1060 + 230, 0, st);
-    rbox(270, 460, 300, 26, M(0x141518, { roughness: 0.55 }), 0, 0, 0, true, cab);
+    // a cabinet with a front board that has real holes in it, so the cone sits inside and jumps out on the beat
+    const mCab = M(0x17181c, { roughness: 0.5 }); rbox(270, 460, 246, 22, mCab, 0, 0, -27, true, cab);
+    const fs = new THREE.Shape(); fs.moveTo(-105, -224); fs.lineTo(105, -224); fs.absarc(105, -200, 24, -Math.PI / 2, 0); fs.absarc(105, 200, 24, 0, Math.PI / 2); fs.absarc(-105, 200, 24, Math.PI / 2, Math.PI); fs.absarc(-105, -200, 24, Math.PI, Math.PI * 1.5);
+    for (const [hy, hr] of [[-60, 99], [125, 36]]) { const hole = new THREE.Path(); hole.absarc(0, hy, hr, 0, Math.PI * 2, true); fs.holes.push(hole); }
+    mesh(new THREE.ExtrudeGeometry(fs, { depth: 50, bevelEnabled: true, bevelThickness: 5, bevelSize: 4, bevelSegments: 2, curveSegments: 24 }), mCab, 0, 0, 95, cab, true);
+    for (const [hy, hr] of [[-60, 99], [125, 36]]) mesh(new THREE.CircleGeometry(hr, 32), M(0x08080a), 0, hy, 97, cab);
+    for (let i = 0; i < 6; i++) cyl(4, 4, 4, M(0x8a8d94, { metalness: .9, roughness: .3 }), Math.cos(i * 1.047 + .5) * 109, -60 + Math.sin(i * 1.047 + .5) * 109, 151, false, cab, 6).rotation.x = Math.PI / 2;
     mesh(new THREE.TorusGeometry(98, 7, 10, 40), M(0x2a2b30, { roughness: .5, metalness: .4 }), 0, -60, 151, cab);
-    const woofer = mesh(cone(95, 30), M(0xd9a300, { roughness: .7 }), 0, -60, 152, cab);
-    cyl(22, 22, 16, M(0x18191c), 0, -60, 146, false, cab, 18).rotation.x = Math.PI / 2;
+    const woofer = mesh(cone(93, 34), M(0xd9a300, { roughness: .62, side: THREE.DoubleSide }), 0, -60, 141, cab);
+    // the dust cap and a small lit ring ride on the cone, so they jump with it
+    mesh(new THREE.SphereGeometry(27, 24, 10, 0, Math.PI * 2, 0, 1.15).rotateX(Math.PI / 2), M(0x18191c, { roughness: .35, metalness: .3 }), 0, 0, -36, woofer);
+    const led = lit('#8a5cf6'); mesh(new THREE.TorusGeometry(33, 2.6, 8, 48), led.mat, 0, 0, -22, woofer); mesh(new THREE.CircleGeometry(3.4, 14), led.mat, 0, 0, -8.6, woofer); glowDisc(led, 82, 0, 0, -12, woofer);
     mesh(new THREE.SphereGeometry(26, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2a2b30, { roughness: .25, metalness: .6 }), 0, 125, 150, cab).rotation.x = Math.PI / 2;
     mesh(new THREE.CircleGeometry(5, 12), basic({ color: 0x4cf08a }), 0, -190, 151, cab);
-    speakers.push({ cab, woofer });
+    speakers.push({ cab, woofer, led });
   }
 
   /* ---------- posters: a wall of music, from Beethoven to Canto-pop ---------- */
@@ -422,8 +446,8 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const mSteel = M(0x2a2c31, { roughness: 0.45, metalness: 0.7 });
   const tripod = (h, parent, x = 0, z = 0) => { cyl(10, 12, h, mChrome, x, h / 2, z, true, parent, 10); for (let i = 0; i < 3; i++) { const a = i * 2.09; const l = cyl(6, 6, 280, mChrome, x + Math.cos(a) * 95, 70, z + Math.sin(a) * 95, true, parent, 6); l.rotation.set(Math.sin(a) * .9, 0, -Math.cos(a) * .9); } };
   const cymbal = (r) => new THREE.LatheGeometry([new THREE.Vector2(0, 14), new THREE.Vector2(r * 0.16, 12), new THREE.Vector2(r * 0.2, 5), new THREE.Vector2(r, -8), new THREE.Vector2(r, -10), new THREE.Vector2(r * 0.2, 3), new THREE.Vector2(0, 10)], 48);
-  // drum kit in the back-right of the room, facing the door; shells in the PULSYNC voice colours
-  const kit = node(2350, FLOOR, 650, group, -Math.PI / 4);
+  // drum kit in the back-right of the room, facing the big screen; shells in the PULSYNC voice colours
+  const kit = node(1980, FLOOR, 880, group, -2.12); // turned so that from the stool you look over the drums at the screen
   const kickHead = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#111215'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.font = `700 92px ${SG}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const gr = g.createLinearGradient(60, 0, 452, 0); COLS.forEach((c, i) => gr.addColorStop(i / 3, c)); g.fillStyle = gr; g.fillText('PULSYNC', 256, 256); g.strokeStyle = '#2a2b30'; g.lineWidth = 14; g.beginPath(); g.arc(256, 256, 240, 0, 7); g.stroke(); });
   const lugs = (parent, r, d, n, axis) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; box(14, axis === 'z' ? 14 : d * 0.5, axis === 'z' ? d * 0.5 : 14, mChrome, Math.cos(a) * (r + 6), axis === 'z' ? Math.sin(a) * (r + 6) : 0, axis === 'z' ? 0 : Math.sin(a) * (r + 6), false, parent); } };
   const kick = node(0, 290, 0, kit);
@@ -455,8 +479,8 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const sticks = node(380, 700, -260, kit);
   for (let i = 0; i < 2; i++) cyl(7, 7, 400, M(0xe8d2a8), i * 22, 0, 0, false, sticks, 6).rotation.set(Math.PI / 2, 0, 0.5 + i * .2);
   kit.updateMatrixWorld(true);
-  const drumSeat = new THREE.Vector3(0, 1750, -1050).applyMatrix4(kit.matrixWorld);
-  const drumLook = new THREE.Vector3(0, 450, 80).applyMatrix4(kit.matrixWorld);
+  const drumSeat = new THREE.Vector3(0, 1430, -1270).applyMatrix4(kit.matrixWorld);
+  const drumLook = new THREE.Vector3(-165, 1270, 0).applyMatrix4(kit.matrixWorld);
   // amp stack in the back-right corner
   const grille = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#16171a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 * 2; x < w; x += 4) { g.fillStyle = `rgba(255,255,255,${.05 + rnd() * .05})`; g.fillRect(x, y, 2, 2); } });
   const stack = node(2900, FLOOR, WZ + 330, group, -0.6);
@@ -801,7 +825,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
 
   return {
     group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
-    PROD_Z, solids, props, surfs, sheets, sheetIds, restack, placeThings, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
+    COLS, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, placeThings, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },

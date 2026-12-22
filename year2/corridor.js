@@ -205,7 +205,7 @@ scene.add(room);
 const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
 const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
-const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); // the machine, larger than life as in the studio
+const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); const topLeds = kit.productLeds(prodC); // the machine, larger than life as in the studio
 window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => parts.forEach(({ mesh }) => prodC.add(mesh))).catch(() => {});
 room.updateMatrixWorld(true);
 // lights for the room (physical units here)
@@ -510,17 +510,18 @@ function frame() {
   const outside = view !== 'inside';
   dark += ((outside ? 0 : 1) - dark) * Math.min(1, dt * (outside ? 1.6 : 2.2));
   const near = view === 'hall' ? 1 : 1.15, D = 1 - dark;
-  pulse.intensity = (6 + 40 * env) * near * D + (0.6 + 6 * env) * dark;
-  hemi.intensity = 1.1 * D + (roomLit ? 0.6 : 0.09) * dark;
-  screenGlow.intensity = 5 * D + 1.1 * dark; neonL.intensity = 3 * D + (0.5 + env) * dark; moonL.intensity = 5 * D + 0.9 * dark;
-  key.intensity = 14 * D + (roomLit ? 16 : 0) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = 0.6 + 1.1 * dark; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
+  pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
+  hemi.intensity = 1.1 * D + (roomLit ? 0.6 : 0.12) * dark;
+  screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = 0.6 + 1.1 * dark; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
   lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
   if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
-  if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 152 + k * 16; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); });
+  if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
+  topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
   if (pul.arrow && !reduce) pul.arrow.material.opacity = 0.65 + 0.35 * env;
   kit.neonMat.opacity = 0.75 + 0.25 * env;
