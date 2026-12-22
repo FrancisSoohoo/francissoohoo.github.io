@@ -63,7 +63,7 @@ export function buildPapers(ws) {
       b.stroke([-150, H / 2 + 10, 14, -40, H / 2 + 36, 14, 90, H / 2 + 20, 14, 170, H / 2 + 34, 14], HAIR); b.stroke([-110, H / 2 + 74, 14, 10, H / 2 + 92, 14, 120, H / 2 + 72, 14], HAIR);
     }, BIG);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(420, 594), print(0xffffff, { map: sheet(id), amb: .75, glow: 1 })); m.position.set(0, 26, 30); m.castShadow = false; g.add(m); thing(b => b.box(420, 594, 3, 0, 0, -2, PAPER), m); ws.scene.add(g);
-    const st = ws.station({ id: 'pocket ' + id, at: [x, y + 40, z + 60], half: [W / 2 * BIG + 20, 460, 130], name: `${DOCS[id].en}: go closer`, p: [x, y + 40, z + 1330], t: [x, y + 40, z] });
+    const st = ws.station({ id: 'pocket ' + id, at: [x, y + 40, z], ry, half: [W / 2 * BIG + 20, 460, 190], name: `${DOCS[id].en}: go closer`, p: [x + Math.sin(ry) * 1330, y + 40, z + Math.cos(ry) * 1330], t: [x, y + 40, z] });
     if (tag) { // the first one says what they are for
       const t = paint(1500, 760, q => { const k = { w: 900, wide: 'extra-condensed' }, spray = (s, x, y, size, c, o) => { q.shadowColor = c; for (const [b, a] of [[34, .5], [12, .8], [0, 1]]) { q.shadowBlur = b; q.globalAlpha = a; write(q, s, x, y, size, { ...k, color: c, ...o }); } q.shadowBlur = 0; q.globalAlpha = 1; }; q.lineCap = q.lineJoin = 'round';
         q.save(); q.translate(0, 60); q.rotate(-.035); q.lineWidth = 26; q.strokeStyle = '#E3B505'; q.shadowColor = '#E3B505'; q.shadowBlur = 22; q.beginPath(); q.moveTo(60, 668); q.quadraticCurveTo(620, 620, 1190, 662); q.stroke(); q.shadowBlur = 0; spray('查看細節', 40, 474, 236, '#D2231B', { wide: 'normal', max: 900 }); spray('SEE THE DETAILS', 48, 640, 172, '#111', { max: 1120 }); q.restore();

@@ -1,4 +1,4 @@
-// Section 02, across the aisle: two identical one-cylinder engines on one bench, one with stock bolts, one with head studs.
+// Section 02-02, under its own name on the wall: two identical one-cylinder engines on one bench, one with stock bolts, one with head studs.
 // Rev it. Every hard rev takes the bolts past yield and they stay a little longer; after about ten there is no clamp left
 // and the head comes off. The studs only ever stretch and spring back. The sums are in js/clamp.js.
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { joint, JOINT } from '../js/clamp.js';
 import { panel, button } from './panel.js';
 import { buildPipe, bandAt } from './pipe.js';
 
-export const AT = new THREE.Vector3(3050, 0, -8700), RY = -2.01;
+export const AT = new THREE.Vector3(-3560, 0, -11560), RY = .1; // on the same wall as its papers
 const BH = 480, YC = BH + 200, THROW = 130, ROD = 310, TOP = BH + 700, HEAD = 254, UX = 430, MAX = 11600, FX = 185, FZ = 150, TIMES = 10;
 const FEET = [[-FX, FZ], [FX, FZ], [-FX, -FZ], [FX, -FZ]], SIDES = [{ kind: 'bolt', x: -UX, en: 'STOCK BOLTS', zh: '原廠螺絲' }, { kind: 'stud', x: UX, en: 'HEAD STUDS', zh: '缸蓋螺柱' }];
 

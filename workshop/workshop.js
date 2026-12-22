@@ -24,28 +24,32 @@ import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx } from '../js/sound.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
-const $ = id => document.getElementById(id), root = document.documentElement;
+const $ = id => document.getElementById(id), root = document.documentElement, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const MID_Z = { front: 1e9, start: 1e9, engineer: -4600, powertrain: -10400, bolts: 1e9, data: -15400, design: -19400, track: -23800, exit: -1e9 };
 
-/* ---------- the route: where you stand and what you look at. `stop` is a place to pause ---------- */
+/* ---------- the route: where you stand and what you look at. `stop` is a place to pause, `see` what your eyes rest on between
+   this place and the next: [how far along, what]. People walk with their eyes on one real thing at a time and turn their head
+   to the next before their feet follow, so the view does the same: it holds on something, then moves over to the next. ---------- */
 export const ROUTE = [
   { p: [-600, 1580, 4650], t: [-600, 1580, 0], stop: 'front' },
-  { p: [1130, 1600, 1500], t: [1700, 1520, -1750] },
-  { p: [1230, 1600, -330], t: [2050, 1450, -1750], stop: 'start' }, // the board that says how to get around
-  { p: [1500, 1620, -1980], t: [2650, 1390, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1300, -5600]] },
-  { p: [-900, 1610, -5000], t: [-2300, 1500, -9800] },
-  { p: [-2650, 1610, -8150], t: [-2750, 1480, -12400], stop: 'powertrain', tall: [[-3300, 1620, -7250], [-3300, 1330, -12400]] },
-  { p: [420, 1640, -9960], t: [3000, 1130, -8760], stop: 'bolts', of: 'powertrain', tall: [[60, 1660, -10130], [3230, 1130, -8900]] }, // the same section, across the aisle
+  { p: [1130, 1600, 1500], t: [2100, 1480, -5000] },
+  { p: [1180, 1600, -330], t: [760, 1430, -5000], stop: 'start', tall: [[1500, 1620, -200], [2500, 1380, -5000]], see: [[.44, [-250, 1420, -3300]], [.74, [2700, 1430, -5000]]] }, // the engine ahead, the board that says how to get around beside it
+  { p: [1560, 1610, -2080], t: [2560, 1330, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1250, -5600]], see: [[.4, [900, 1440, -7398]]] },
+  { p: [-420, 1610, -4650], t: [-4550, 1400, -6900], see: [[.35, [-5000, 1050, -3700]], [.7, [-4550, 1400, -6900]]] },
+  { p: [-1560, 1620, -6930], t: [-5300, 1290, -6980], stop: 'powertrain', tall: [[-900, 1640, -6930], [-5000, 1180, -6980]], see: [[.42, [-5480, 1480, -10150]]] },
+  { p: [-2950, 1640, -7800], t: [-2900, 1300, -12400], stop: 'bolts', of: 'powertrain', tall: [[-3560, 1660, -7100], [-3560, 1150, -12000]], see: [[.38, [-700, 1300, -12300]]] },
+  { p: [560, 1620, -10500], t: [4900, 1050, -10500], see: [[.5, [5000, 1150, -13900]]] },
   { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data', tall: [[2430, 1640, -11850], [2430, 1180, -17400]] },
-  { p: [0, 1610, -14900], t: [-3500, 1550, -18450] },
-  { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
-  { p: [600, 1680, -18900], t: [900, 1400, -23000] },
+  { p: [100, 1610, -14900], t: [-5480, 1600, -14100], see: [[.45, [-5480, 1560, -17450]]] },
+  { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]], see: [[.38, [-5480, 1480, -20250]]] },
+  { p: [600, 1680, -18900], t: [4500, 700, -22700] },
   { p: [1500, 2280, -20500], t: [-120, 640, -24600], stop: 'track', tall: [[1000, 2450, -19300], [100, 760, -24700]] },
-  { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
-  { p: [3450, 1660, -22900], t: [3920, 1500, -27500], stop: 'exit', tall: [[3900, 1720, -21900], [4120, 1420, -27500]] },
+  { p: [2850, 1700, -23300], t: [3800, 1300, -30900], see: [[.5, [5000, 1150, -28000]]] },
+  { p: [2450, 1650, -26100], t: [4300, 1240, -29300], stop: 'desk', of: 'exit', tall: [[2300, 1680, -25700], [4700, 1000, -28600]], see: [[.45, [2100, 1480, -31000]]] },
+  { p: [100, 1650, -27200], t: [700, 1560, -31000] },
+  { p: [-3300, 1660, -26500], t: [-3920, 1500, -31000], stop: 'exit', tall: [[-3900, 1720, -25400], [-4120, 1420, -31000]] },
 ];
-export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean);
+export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean), STOP = Object.fromEntries(STOPS.map(x => [x.id, x.i]));
 
 export async function start() {
   const host = $('workshop'), canvas = $('ws-canvas');
@@ -60,12 +64,20 @@ export async function start() {
 
   /* ---------- light: one sun through the roof, one sky ---------- */
   const sun = new THREE.DirectionalLight(0xffffff, 2.5), skyL = new THREE.HemisphereLight(0xffffff, 0xB8B8B0, 2); scene.add(sun, sun.target, skyL);
-  sun.position.set(-5200, 14000, -13500 + 9000); sun.target.position.set(0, 0, -13500); sun.castShadow = true; sun.shadow.mapSize.set(2048, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = 14;
-  { const c = sun.shadow.camera; c.left = -7600; c.right = 7600; c.top = 17500; c.bottom = -17500; c.near = 1000; c.far = 32000; c.updateProjectionMatrix(); }
+  sun.position.set(-5200, 14000, HALL.back / 2 + 9000); sun.target.position.set(0, 0, HALL.back / 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = 14;
+  { const c = sun.shadow.camera; c.left = -7600; c.right = 7600; c.top = 19200; c.bottom = -19200; c.near = 1000; c.far = 32000; c.updateProjectionMatrix(); }
 
   /* ---------- the route as smooth curves ---------- */
-  const curve = k => new THREE.CatmullRomCurve3(ROUTE.map(r => V(...r[k])), false, 'centripetal'), posC = curve('p'), tarC = curve('t');
-  const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [900, 0, -2600], [-900, 0, -5300], [-2700, 0, -8300], [-1500, 0, -10300], [700, 0, -11200], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [3500, 0, -24200], [3900, 0, -26200], [3900, 0, -27700]].map(p => V(...p)));
+  const posC = new THREE.CatmullRomCurve3(ROUTE.map(r => V(...r.p)), false, 'centripetal'), aim = ROUTE.map(r => V(...r.t));
+  const eyes = ROUTE.flatMap((r, i) => [{ s: i, t: aim[i], hold: r.stop ? .16 : .07 }, ...(r.see || []).map(([d, t]) => ({ s: i + d, t: V(...t), hold: .07 }))]), e0 = V(), e1 = V();
+  const yawPitch = (p, t, o) => { o.copy(t).sub(p); const L = o.length(); return o.set(Math.atan2(-o.x, -o.z), Math.asin(clamp(o.y / L, -1, 1)), L); };
+  // where the eyes are at s, standing at p: on one thing, or on the way from one to the next (the shorter way round)
+  function gaze(s, p, o) {
+    let i = 0; while (i < eyes.length - 1 && eyes[i + 1].s <= s) i++; const a = eyes[i], b = eyes[Math.min(i + 1, eyes.length - 1)], x0 = a.s + a.hold, x1 = b.s - b.hold, k = b === a ? 0 : clamp((s - x0) / Math.max(1e-3, x1 - x0), 0, 1), e = k * k * k * (k * (k * 6 - 15) + 10);
+    yawPitch(p, a.t, e0); if (e > 0) { yawPitch(p, b.t, e1); e0.x += Math.atan2(Math.sin(e1.x - e0.x), Math.cos(e1.x - e0.x)) * e; e0.y += (e1.y - e0.y) * e; e0.z += (e1.z - e0.z) * e; }
+    return o.set(-Math.sin(e0.x) * Math.cos(e0.y), Math.sin(e0.y), -Math.cos(e0.x) * Math.cos(e0.y)).multiplyScalar(e0.z).add(p);
+  }
+  const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [1100, 0, -2400], [-300, 0, -4900], [-1500, 0, -6600], [-1750, 0, -8300], [-900, 0, -9900], [700, 0, -11000], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [2800, 0, -24400], [2500, 0, -26600], [900, 0, -28200], [-1700, 0, -28300], [-3500, 0, -28900], [-3900, 0, -31200]].map(p => V(...p)));
   const shell = buildShell(scene, floor);
   $('ws-enter').addEventListener('click', () => go('start'));
 
@@ -76,7 +88,7 @@ export async function start() {
     W = host.clientWidth || innerWidth; Hh = host.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2) * res; renderer.setPixelRatio(dpr); renderer.setSize(W, Hh, false);
     target.setSize(Math.round(W * dpr), Math.round(Hh * dpr)); post.u.uPx.value.set(1 / (W * dpr), 1 / (Hh * dpr)); post.u.uDpr.value = dpr;
     const a = W / Hh, k = Math.tan(23 * Math.PI / 180); camera.aspect = a; camera.fov = clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); fov0 = camera.fov; camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
-    { const k = clamp((1.15 - a) / .5, 0, 1); ROUTE.forEach((r, i) => { if (!r.tall) return; posC.points[i].set(...r.p).lerp(V(...r.tall[0]), k); tarC.points[i].set(...r.t).lerp(V(...r.tall[1]), k); }); } // an upright screen stands further back, so whole exhibits fit across it
+    { const k = clamp((1.15 - a) / .5, 0, 1); ROUTE.forEach((r, i) => { if (!r.tall) return; posC.points[i].set(...r.p).lerp(V(...r.tall[0]), k); aim[i].set(...r.t).lerp(V(...r.tall[1]), k); }); } // an upright screen stands further back, so whole exhibits fit across it
     layoutFront(a); dirty = true;
   }
 
@@ -86,7 +98,7 @@ export async function start() {
     const half = Math.tan(camera.fov * Math.PI / 360) * a, phone = a < .72;
     front = phone ? { x0: DOOR.x - 1500, y1: 6350, w: 3000 } : a < 1.35 ? { x0: -3850, y1: 2560, w: 4150 } : { x0: -3850, y1: 2500, w: 3650 };
     const x0 = front.x0 - (phone ? 150 : 260), x1 = phone ? DOOR.x + 1650 : a < 1.35 ? 2800 : 2950, d = clamp((x1 - x0) / 2 / half, 3600, 9000), cx = (x0 + x1) / 2, cy = phone ? 2950 : 1580;
-    posC.points[0].set(cx, phone ? 2300 : cy, d); tarC.points[0].set(cx, cy, 0); intro.classList.toggle('is-phone', phone);
+    posC.points[0].set(cx, phone ? 2300 : cy, d); aim[0].set(cx, cy, 0); intro.classList.toggle('is-phone', phone);
   }
   const intro = $('ws-intro');
 
@@ -112,7 +124,7 @@ export async function start() {
   // riding along behind something you drive: the view eases over to it, and eases back to the route after
   let chaser = null, ck = 0, lens = null, lensAt = 0, fov0 = 46; const cp = V(), ct = V(), rc2 = new THREE.Raycaster();
   function chase(f) { chaser = f; if (f) lens = f.lens; if (f && !ck) { const [a, b] = f(0); cp.copy(a); ct.copy(b); } if (focus) { tween(); focus = null; } clearOff(); dirty = true; }
-  function follow(p) { if (ck < 1) return; const st = STOPS.reduce((a, b) => Math.abs(MID_Z[b.id] - p.z) < Math.abs(MID_Z[a.id] - p.z) ? b : a); s = goal = st.i; }
+  function follow(p) { if (ck < 1) return; const far = x => { const r = ROUTE[x.i], t = Math.min(1, 2600 / Math.hypot(r.t[0] - r.p[0], r.t[2] - r.p[2])); return x.i ? Math.hypot(lerp(r.p[0], r.t[0], t) - p.x, lerp(r.p[2], r.t[2], t) - p.z) : 1e9; }; s = goal = STOPS.reduce((a, b) => far(b) < far(a) ? b : a).i; }
   function clear(cam, p) { dir.copy(cam).sub(p); const L = dir.length(); rc2.set(p, dir.divideScalar(L)); rc2.far = L; const h = rc2.intersectObjects(blockers, false)[0]; if (h) { const y = cam.y; cam.copy(h.point).addScaledVector(dir, -140); cam.y = Math.max(cam.y, lerp(y, cam.y, h.distance / L)); } }
   let joltK = 0; const jolt = k => { if (!reduced) joltK = Math.max(joltK, k); };
 
@@ -123,7 +135,7 @@ export async function start() {
   const ws = {
     station, stations, enter, THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
     get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
-    near: (i, r = 1.6) => Math.abs(s - i) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
+    near: (id, r = 1.6) => Math.abs(s - STOP[id]) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
     // several solids in one thing's own coordinates: [x, y, z, w, h, d, rx, ry, rz]
     solids(at, ry, list, o) { const G = new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(1, 1, 1)), M = new THREE.Matrix4(), p = V(), q = new THREE.Quaternion(), k = V(); return list.map(([x, y, z, w, h, d, rx = 0, ry2 = 0, rz = 0]) => { M.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry2, rz)), V(1, 1, 1)).premultiply(G).decompose(p, q, k); block(p.toArray(), [w / 2, h / 2, d / 2], q); return phys.solid(p, V(w / 2, h / 2, d / 2), q, o); }); },
@@ -132,23 +144,23 @@ export async function start() {
     hot(m, h) { m.userData.hot = h; h.mesh = m; hots.push(m); return h; }, unhot(h) { const i = hots.indexOf(h.mesh); if (i >= 0) hots.splice(i, 1); },
     holdButton(b, on, offF) { let d = false; const u = () => { if (d) { d = false; offF(); b.classList.remove('is-running'); } }, dn = () => { if (!d) { d = true; on(); b.classList.add('is-running'); } }; b.addEventListener('pointerdown', e => { if (e.button) return; try { b.setPointerCapture(e.pointerId); } catch { } dn(); }); ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(n => b.addEventListener(n, u)); b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); dn(); } }); b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); u(); } }); b.addEventListener('contextmenu', e => e.preventDefault()); },
   };
-  block([0, -50, -13000], [9000, 50, 22000]); block([-HALL.x - 50, 2400, -13750], [50, 2400, 13750]); block([HALL.x + 50, 2400, -13750], [50, 2400, 13750]);
+  { const m = HALL.back / 2; block([0, -50, m], [9000, 50, 24000]); for (const s of [-1, 1]) block([s * (HALL.x + 50), 2400, m], [50, 2400, -m]); }
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
-  papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3190, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
-  papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
+  papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -HALL.x + 16, 1440, -6950 + 1370, Math.PI / 2); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
+  papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('laps', 700, 1480, HALL.back + 2); papers.pocket('rc', 1420, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2150, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.rig = buildRig(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
-  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.rig, 6, 1.6], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1], [ws.race, 11, 1.7]);
+  for (const [x, id, r, back] of [['engine', 'engineer', 1.7, 4.5], ['flywheel', 'powertrain', 1.95, 2.6], ['rig', 'bolts', 1.7], ['studs', 'bolts', 1.9], ['data', 'data', 1.7], ['wall', 'design', 1.9], ['track', 'track', 3.2, 2.1], ['race', 'track', 3.6, 1.7]]) ws.exhibits.push([ws[x], STOP[id], r, back]);
   ws.hand = buildHand(ws); buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); { const m = new THREE.Mesh(new THREE.BoxGeometry(150, 190, 90), wallM); m.visible = false; m.position.set(DOOR.x + 640, 1335, 30); scene.add(m); let n = 0; ws.hot(m, { hint: 'Ring the bell 撳門鐘', free: true, click() { ws.snd.bell(m.position); shell.bell.z = 24; setTimeout(() => { shell.bell.z = 30; ws.wake(); }, 170); say(['It is open, come in 門冇鎖，入嚟啦', 'Coming, coming 嚟緊喇', 'Okay, okay! 得啦得啦'][Math.min(2, n++)]); ws.wake(); } }); }
-  ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= 12.5 ? leave() : go('exit') });
-  $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = 2.9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
+  ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= STOP.exit - .5 ? leave() : go('exit') });
+  $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = STOP.start + .9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
   // long reading lists start folded: the main sheets show, the rest open with "more"
   for (const r of document.querySelectorAll('.ws-read')) { const sub = [...r.children].filter(b => !b.querySelector('b')); if (sub.length < 2) continue; sub.forEach(b => b.classList.add('sub')); r.classList.add('many'); const m = document.createElement('button'), set = o => { r.classList.toggle('open', o); m.textContent = o ? 'Fewer 收起' : `${sub.length} more 更多`; m.setAttribute('aria-expanded', String(o)); }; m.type = 'button'; m.className = 'more'; m.onclick = () => set(!r.classList.contains('open')); r.append(m); set(false); }
 
   /* ---------- hands ---------- */
-  let down = null, wheelIdle = 0, over = null; const rc = new THREE.Raycaster(), m2 = new THREE.Vector2(), hint = $('ws-hint'); rc.far = 14000; rc.params.Points = {};
+  let down = null, over = null; const rc = new THREE.Raycaster(), m2 = new THREE.Vector2(), hint = $('ws-hint'); rc.far = 14000; rc.params.Points = {};
   const touches = new Map(); let pinch = 0, soft = null; // soft: a loose thing one click picked up, that is not a tool
   const say = t => { if (hint.textContent !== (t || '') && t) hint.textContent = t; hint.classList.toggle('on', !!t); }; ws.say = say;
   function ray(e) { const r = canvas.getBoundingClientRect(); m2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rc.setFromCamera(m2, camera); }
@@ -172,24 +184,24 @@ export async function start() {
   }, { passive: false });
   function walk(d) { // d: how far the wheel or the finger moved, in pixels
     if (goal > ROUTE.length - 1.02 && s > ROUTE.length - 1.3 && d > 0) { push = Math.min(1.05, push + d / 620); say('Keep scrolling to go through to Year 2'); if (push > 1) leave(); return; }
-    goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); clearOff(); wheelIdle = .6;
+    goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); { offGoal.yaw = Math.atan2(Math.sin(offGoal.yaw), Math.cos(offGoal.yaw)); off.yaw += Math.round((offGoal.yaw - off.yaw) / TAU) * TAU; const k = Math.exp(-Math.abs(d) * .0022); for (const n in offGoal) offGoal[n] *= k; } // wherever you were looking, your head comes back to the front bit by bit as you walk on
   }
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true }); if (ws.race.driving && e.button === 0) return; if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
     try { canvas.setPointerCapture(e.pointerId); } catch { } if (e.button === 0 && ws.hand.it && ws.hand.startLine(e)) { down = { x: e.clientX, y: e.clientY, b: 0, moved: 9, pen: true, e }; return; } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.st && !q.h?.far ? null : q?.h, hit: q?.hit, st: q?.st, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (!down.st && down.h?.hold && !q.h.slide?.()) { down.live = down.hold = true; q.h.down(q.hit); }
   });
   canvas.addEventListener('pointermove', e => {
-    if (touches.has(e.pointerId)) { const o = touches.get(e.pointerId), n = [e.clientX, e.clientY]; touches.set(e.pointerId, n); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const L = focus ? focus.p.distanceTo(focus.t) : 4200; offGoal.z = clamp(offGoal.z + (d - pinch) * L * .003, -L * .3, L * .62); } pinch = d; offGoal.yaw = clamp(offGoal.yaw + (n[0] - o[0]) * .002, -1.5, 1.5); offGoal.pitch = clamp(offGoal.pitch + (n[1] - o[1]) * .002, -.7, .7); dirty = true; return; } }
+    if (touches.has(e.pointerId)) { const o = touches.get(e.pointerId), n = [e.clientX, e.clientY]; touches.set(e.pointerId, n); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const L = focus ? focus.p.distanceTo(focus.t) : 4200; offGoal.z = clamp(offGoal.z + (d - pinch) * L * .003, -L * .3, L * .62); } pinch = d; offGoal.yaw += (n[0] - o[0]) * .002; offGoal.pitch = clamp(offGoal.pitch + (n[1] - o[1]) * .002, -1.35, 1.35); dirty = true; return; } }
     if (down?.pen) { for (const c of e.getCoalescedEvents?.() || [e]) ws.hand.line(c); return; }
     if (!down && soft) { hold(e, soft); say('Click to put it down · scroll to lift it'); return; }
     if (!down && ws.hand.it) { if (e.pointerType !== 'touch') { const q = ws.hand.aim(e); say(ws.hand.hint(q)); } return; }
     if (!down) { if (e.pointerType !== 'touch') { const q = pick(e), n = q?.st || q?.h; if (over?.over && n !== over) over.over(null); if (q && !q.st) q.h.over?.(q.hit); if (q) say(q.st ? q.st.name : typeof q.h.hint === 'function' ? q.h.hint() : q.h.hint); if (n !== over) { over = n; if (!n) say(''); canvas.style.cursor = !n ? '' : q.st ? 'zoom-in' : n.body || n.grab ? 'grab' : 'pointer'; } } return; }
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.hold) { if (down.h.paint) { ray(e); down.h.paint(rc.ray); } return; } if (down.moved < 5) return; dirty = true;
-    if (down.b === 1) { offGoal.yaw = clamp(offGoal.yaw + dx * .0036, -1.6, 1.6); offGoal.pitch = clamp(offGoal.pitch + dy * .003, -.8, .8); return; } if (down.b !== 0) return;
+    if (down.b === 1) { offGoal.yaw += dx * .0036; offGoal.pitch = clamp(offGoal.pitch + dy * .003, -1.35, 1.35); return; } if (down.b !== 0) return;
     if (down.tool) { ws.hand.aim(e); say(ws.hand.hint(null)); return; } if (down.h?.tool && !ws.hand.it) { ws.hand.take(down.h.tool, e); ws.hand.drag = true; down.tool = true; down.h = null; return; }
     if (down.h?.body && !down.h.fixed && !ws.hand.it) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
     if (down.h?.grab) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab(down.hit); } ray(e); down.h.move(dx, dy, rc.ray); return; }
-    if (e.pointerType === 'touch' && !focus) { down.ax ??= Math.abs(dx) > Math.abs(dy) ? 1 : 2; if (down.ax === 2) { const y = offGoal.yaw; walk(-dy * 3.4); offGoal.yaw = y * .97; } else offGoal.yaw = clamp(offGoal.yaw - dx * .0042, -1.6, 1.6); return; }
+    if (e.pointerType === 'touch' && !focus) { down.ax ??= Math.abs(dx) > Math.abs(dy) ? 1 : 2; if (down.ax === 2) { walk(-dy * 3.4); } else offGoal.yaw -= dx * .0042; return; }
     const L = focus ? P.distanceTo(focus.t) : 4200, k = L * 2 * Math.tan(camera.fov * Math.PI / 360) / Hh; offGoal.x = clamp(offGoal.x - dx * k, -2600, 2600); offGoal.y = clamp(offGoal.y + dy * k, -1100, 1400);
   });
   function letGo() { if (!down) return; const h = down.h; if (down.hold) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
@@ -213,7 +225,7 @@ export async function start() {
   function handOver() { gone = true; try { const k = Math.min(1, 1600 / canvas.width), c = document.createElement('canvas'); c.width = canvas.width * k | 0; c.height = canvas.height * k | 0; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); sessionStorage.setItem('year1-snap', c.toDataURL('image/jpeg', .86)); } catch { } location.href = 'year2/'; }
   addEventListener('pageshow', e => { if (!e.persisted) return; out = push = 0; gone = false; root.classList.remove('leaving'); camera.clearViewOffset(); size(); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
   ws.ticks.push(dt => { const x = shell.exit, to = out ? 1 : push * .42; if (out) out = Math.min(1, out + dt / 3); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 3.4 : 12)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
-  let fetched = false; const ahead = () => { if (fetched || s < 10) return; fetched = true; shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
+  let fetched = false; const ahead = () => { if (fetched || s < STOP.design) return; fetched = true; shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
   const baseT = V(); let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
@@ -228,8 +240,6 @@ export async function start() {
   let closeUp = false, last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
   function frame(now) {
     requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt;
-    // walking: you stop where you stop. Only right beside a place does the last hand's width go by itself
-    if (wheelIdle > 0 && (wheelIdle -= dt) <= 0) { const st = stopNear(goal); if (Math.abs(st.i - goal) < .13) goal = st.i; }
     if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
     if (!!focus !== closeUp) { closeUp = !!focus; root.classList.toggle('close-up', closeUp); }
     let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
@@ -247,11 +257,11 @@ export async function start() {
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one
     if (shown > 90 && res0 >= 0 && res > .55) { slow += now - was; if (++n60 >= 50) { const ms = slow / n60; slow = n60 = 0; if (tuned && ms > tuned * .94) { res = res0; tuned = 0; res0 = -1; size(); } else if (ms > 25 && res0 >= 0) { tuned = ms; res0 = res; res = Math.max(.55, res * .84); size(); } } }
-    const u = s / (ROUTE.length - 1); at(posC, u, P); at(tarC, u, T);
+    const u = s / (ROUTE.length - 1); at(posC, u, P); gaze(s, P, T);
     if (focus) { P.copy(focus.p); T.copy(focus.t); } if (tw.k < 1) { const e = easeInOut(tw.k); P.lerpVectors(tw.p, P, e); T.lerpVectors(tw.t, T, e); }
     if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = chaser.lens ? 1 : 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; if (lens) { lensAt = e; camera.near = lerp(60, lens.near, e ** .35); camera.fov = lerp(fov0, Math.max(fov0, lens.fov), e); camera.updateProjectionMatrix(); } } else if (lensAt) { lensAt = 0; camera.near = 60; camera.fov = fov0; camera.updateProjectionMatrix(); } // down among small things the camera sees closer and wider
     if (out) { const q = clamp((out - .08) / .92, 0, 1), e = q * q * (3 - 2 * q), v = Math.min(1, out * 1.6), a = v * v * (3 - 2 * v); P.lerp(shell.exit.eye, e); T.lerp(shell.exit.look, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan((camera.aspect < .8 ? 72 : 55) * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }
-    dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { dir.applyAxisAngle(up, -off.yaw).applyAxisAngle(right, -off.pitch); }
+    dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { const lean = Math.asin(clamp(dir.y / dir.length(), -1, 1)); dir.applyAxisAngle(right, clamp(-off.pitch, -1.45 - lean, 1.45 - lean)).applyAxisAngle(up, -off.yaw); }
     P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
     { const riding = chaser || ck > 0, k = ws.snd.feet.walk(frameDt, riding ? NaN : P.x - right.x * off.x, P.z - right.z * off.x, 'hard', camera.position.z > 0 ? .15 : .2); if (!reduced) camera.position.y -= k * 15; if (k > .01) dirty = true; } // a step for every stride, and the head dips with it
     placeIntro(); mark(); ahead();

@@ -7,7 +7,7 @@ import { EngineSound } from '../js/sound.js';
 import { panel, button } from './panel.js';
 
 const BORE_X = [-.8, .8], R_CRANK = .5, L_ROD = 1.7, SIZE = 196; // SIZE: room millimetres per unit of the drawing
-export const AT = new THREE.Vector3(2700, 1560, -5000);
+export const AT = new THREE.Vector3(2700, 1430, -5000);
 
 export function buildEngine(ws) {
   const pivot = new THREE.Group(), model = new THREE.Group(), ex = []; pivot.position.copy(AT); pivot.scale.setScalar(SIZE); model.position.y = -1.65; pivot.add(model); ws.scene.add(pivot);
@@ -47,8 +47,7 @@ export function buildEngine(ws) {
     b.cyl(560, 620, 90, 0, 45, 0, GREY, { n: 40 }); b.cyl(480, 480, 190, 0, 185, 0, PAPER, { n: 40 }); b.cyl(486, 486, 34, 0, 150, 0, ZINC, { n: 40, line: FINE, m: { amb: .5, glow: 1 } }); b.cyl(420, 480, 40, 0, 300, 0, PAPER, { n: 40 }); b.geo(new THREE.TorusGeometry(330, 26, 10, 48), [0, 330, 0], ZINC, { r: [Math.PI / 2, 0, 0], line: 0, m: { amb: .4, glow: 1 } }); b.ring(356, 0, 330, 0, FINE, 48, 'y'); b.ring(304, 0, 330, 0, FINE, 48, 'y'); b.cyl(120, 150, 60, 0, 345, 0, INK, { n: 28 });
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; b.at([Math.cos(a) * 330, 330, Math.sin(a) * 330], [0, -a, 0], c => c.box(56, 58, 14, 0, 0, 0, INK, { line: 0 })); }
     for (const [r, y] of [[300, 470], [250, 600], [190, 720]]) b.ring(r, 0, y, 0, DASH, 44, 'y'); // the field that holds it up
-    // rails so nobody walks into a running engine
-  });
+  }, .8);
   const lever = new THREE.Group(), tbar = new THREE.Group(), P = panel(ws, { x: 2080, z: -4260, ry: -.22, id: 'engine desk', name: 'The controls: go closer', print(q) {
     q.line(-84); q.line(84); const c = { color: '#47473F' };
     q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('油門', -166, -119, 27, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('㩒住起動', -226, -12, 18, c); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('繼續㩒住加油', -226, 64, 18, c); q.t('Let go: idle', -226, 112, 24, { w: 800 }); q.t('放手就行慢車', -226, 140, 18, c);
@@ -100,11 +99,11 @@ export function buildEngine(ws) {
   // what your hand finds here
   const box = (w, h, d, p, r, parent = ws.scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.position.set(...p); if (r) m.rotation.set(...r); parent.add(m); return m; };
   ws.hot(box(4.6, 5.8, 2.4, [0, 0, 0], null, pivot), { hint: 'Drag to turn the engine', far: true, grab() { grabbed = true; vx = vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -.5, 1.2); vy = dx * .008; vx = dy * .006; pivot.rotation.set(rx, ry, 0); }, drop() { grabbed = false; } });
-  ws.station({ id: 'engine', at: [AT.x, 1500, AT.z], half: [820, 900, 700], name: 'The engine: go closer, or drag to turn it', p: [2250, 1660, -2700], t: [2700, 1500, -5000] });
+  ws.station({ id: 'engine', at: [AT.x, 1500, AT.z], half: [620, 720, 560], name: 'The engine: go closer, or drag to turn it', p: [2330, 1560, -3080], t: [2700, 1400, -5000] });
   P.control([-348, -88], [-284, 40, 86, 250, 110], { hint: () => state === 'off' ? 'Hold the throttle to start it' : 'Hold it to rev, let go to idle', hold: true, down: E.press, up: E.release });
   P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Stop the engine', click: () => { ws.snd.click(); E.stop(); } });
   P.control([88, 348], [146, 30, 124, 215, 70], { hint: () => apart ? 'Put it back together' : 'Take the engine apart', click: () => { ws.snd.clink('tool', .3); E.explode(); } });
   if (bar) { ws.holdButton($('.go'), E.press, E.release); $('.stop').onclick = E.stop; $('.apart').onclick = () => E.explode(); label(); }
-  for (const r of [0, Math.PI / 4]) ws.solid([ax, 190, az], [440, 190, 440], { r: [0, r, 0] }); ws.phys.solid(new THREE.Vector3(ax, 1540, az), new THREE.Vector3(430, 560, 300)); // and things bounce off the engine itself
+  for (const r of [0, Math.PI / 4]) ws.solid([ax, 150, az], [352, 150, 352], { r: [0, r, 0] }); ws.phys.solid(new THREE.Vector3(ax, 1420, az), new THREE.Vector3(320, 420, 225)); // and things bounce off the engine itself
   return Object.assign(E, { step, pivot, at: AT });
 }

@@ -6,9 +6,9 @@ import { Build, thing, print, flat, paint, write, dotsOn, ext, shape, raw, LINE,
 import { buildOutside } from './outside.js';
 import { buildExit } from './exit.js';
 
-export const HALL = { x: 5500, back: -27500, eave: 4700, ridge: 6150 };
+export const HALL = { x: 5500, back: -31000, eave: 4700, ridge: 6150 };
 export const DOOR = { x: 1200, w: 960, h: 2100 };
-export const EXIT = { x: 3900, w: 1000, h: 2100 };
+export const EXIT = { x: -3900, w: 1000, h: 2100 };
 // partitions: x from-to and the z of the face you see as you come
 export const WALLS = [
   { no: '01', en: 'Engineer', zh: '工程師', x0: 300, x1: 5500, z: -7400 },
@@ -17,7 +17,7 @@ export const WALLS = [
   { no: '04', en: 'Design', zh: '設計', x0: -5500, x1: 0, z: -21400 },
 ];
 export const WALL_H = 2950;
-const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6].map(i => -3450 - 3500 * i) };
+const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6, 7].map(i => -3450 - 3500 * i) };
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(8128);
 
 export function buildShell(scene, line) {
@@ -45,7 +45,7 @@ export function buildShell(scene, line) {
   // exit wall
   const ex0 = EXIT.x - EXIT.w / 2 - 60, ex1 = EXIT.x + EXIT.w / 2 + 60, eh = EXIT.h + 60;
   S.box(X + ex0, HALL.ridge, 200, (-X + ex0) / 2, HALL.ridge / 2, Z - 100, wall); S.box(ex1 - ex0, HALL.ridge - eh, 200, EXIT.x, (HALL.ridge + eh) / 2, Z - 100, wall); S.box(X - ex1, HALL.ridge, 200, (X + ex1) / 2, HALL.ridge / 2, Z - 100, wall);
-  S.box(X + ex0, 120, 26, (-X + ex0) / 2, 60, Z + 13, GREY);
+  S.box(X + ex0, 120, 26, (-X + ex0) / 2, 60, Z + 13, GREY); S.box(X - ex1, 120, 26, (X + ex1) / 2, 60, Z + 13, GREY);
 
   S.cast = true;
   /* ---------- partitions ---------- */

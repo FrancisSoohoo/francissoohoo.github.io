@@ -9,11 +9,11 @@ const PI = Math.PI, PALEINK = ink(2, 0x7B7D86), DARK = 0x24262E, DEEP = 0x15161B
 const EYE = [.35, 1.62, 2.4], LOOK = [-.25, 1.35, -6], BACK = 3, LONG = 16, TAN = Math.tan(50 * PI / 180), WIDE = 1.6;
 
 export function buildExit(S, scene, out, EXIT, HALL) {
-  const { x, w, h } = EXIT, z = HALL.back, lit = { m: { amb: 1, glow: 1 } }, dark = { m: { amb: .8, glow: 1 } }, x0 = 2960, x1 = HALL.x, top = 3420;
+  const { x, w, h } = EXIT, z = HALL.back, lit = { m: { amb: 1, glow: 1 } }, dark = { m: { amb: .8, glow: 1 } }, left = x < 0, x0 = left ? -HALL.x : 2960, x1 = left ? -2960 : HALL.x, top = 3420;
   const at = ([a, b, c]) => new THREE.Vector3(x + a * 1000, b * 1000, z - 200 + (c - BACK) * 1000), eye = at(EYE), look = at(LOOK);
   // the wall around it is painted
   for (const [a, b, c, d] of [[x0, x - w / 2 - 80, 0, top], [x + w / 2 + 80, x1, 0, top], [x - w / 2 - 80, x + w / 2 + 80, h + 80, top]]) S.box(b - a, d - c, 5, (a + b) / 2, (c + d) / 2, z + 3, INK, { line: 0, cast: false, m: { amb: .9 } });
-  S.box(x1 - x0, 150, 14, (x0 + x1) / 2, 75, z + 8, INK, { line: 0, cast: false }); S.box(14, top, 7, x0, top / 2, z + 4, ZINC, { line: 0, cast: false, ...lit });
+  S.box(x1 - x0, 150, 14, (x0 + x1) / 2, 75, z + 8, INK, { line: 0, cast: false }); S.box(14, top, 7, left ? x1 : x0, top / 2, z + 4, ZINC, { line: 0, cast: false, ...lit });
   // the frame, deep, with a yellow edge
   for (const k of [-1, 1]) { S.box(86, h + 86, 300, x + k * (w / 2 + 43), (h + 86) / 2, z - 80, FRAME, { line: 0, m: { amb: .6 } }); S.box(10, h + 40, 6, x + k * (w / 2 + 8), (h + 40) / 2, z + 74, ZINC, { line: 0, cast: false, ...lit }); } S.box(w + 172, 86, 300, x, h + 43, z - 80, FRAME, { line: 0, m: { amb: .6 } }); S.box(w + 26, 10, 6, x, h + 36, z + 74, ZINC, { line: 0, cast: false, ...lit });
   S.box(w + 60, 14, 300, x, 5, z - 60, RULE, { line: FINE });
@@ -22,9 +22,10 @@ export function buildExit(S, scene, out, EXIT, HALL) {
   const name = sheet(900, 2500, 1.4, g => {
     write(g, 'YEAR', 450, 420, 470, { w: 900, wide: 'extra-condensed', align: 'center', max: 860, color: '#F2F2EE' }); write(g, '2', 450, 1500, 1400, { w: 900, wide: 'condensed', align: 'center', max: 860, color: '#E3B505' });
     write(g, '二年級', 450, 1880, 262, { w: 900, align: 'center', max: 840, color: '#F2F2EE' }); g.fillStyle = '#F2F2EE';
+    if (left) { g.translate(900, 0); g.scale(-1, 1); } // the arrow points at the door
     g.beginPath(); g.moveTo(40, 2170); g.lineTo(290, 2020); g.lineTo(290, 2110); g.lineTo(860, 2110); g.lineTo(860, 2230); g.lineTo(290, 2230); g.lineTo(290, 2320); g.closePath(); g.fill();
   });
-  S.sign(name, 880, 2444, (x + w / 2 + 80 + x1) / 2 + 6, 1760, z + 8, lit);
+  S.sign(name, 880, 2444, left ? (x0 + x - w / 2 - 80) / 2 + 4 : (x + w / 2 + 80 + x1) / 2 + 6, 1760, z + 8, lit);
   const ex = sheet(1000, 300, 1.6, g => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, 1000, 300); g.fillStyle = '#111'; write(g, 'EXIT', 50, 236, 252, { w: 900, wide: 'condensed' }); write(g, '出口', 560, 228, 196, { w: 900, track: 6 }); });
   S.box(1040, 330, 120, x, h + 420, z + 62, INK, { line: 0 }); S.sign(ex, 1000, 300, x, h + 420, z + 123, lit); for (const k of [-1, 1]) S.rod(9, 500, x + k * 380, h + 830, z + 62, INK, { line: 0 });
   // the leaf

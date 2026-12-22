@@ -1,4 +1,4 @@
-// Section 02, left: the flywheel, floating. The stress colours come from the same model as the page's figure
+// Section 02-01, on the left wall: the flywheel, floating. The stress colours come from the same model as the page's figure
 // (js/flywheel.js). Three versions to spin; take too much metal out and it bursts, and the pieces are real loose things.
 import * as THREE from 'three';
 import { Build, thing, print, paint, write, ext, raw, LINE, FINE, SOFT, DASH, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
@@ -7,14 +7,17 @@ import { clamp, lerp, reduced } from '../js/util.js';
 import { EngineSound, burstSound } from '../js/sound.js';
 import { panel, button } from './panel.js';
 import { buildPipe, slider } from './pipe.js';
+import { HALL } from './shell.js';
 
-export const AT = new THREE.Vector3(-4080, 1560, -10900);
+const WZ = -6950, FX = -150, FD = 950; // the middle of its bay on the left wall; the wheel floats this far along it and out from it
+const W = (x, d, y = 0) => new THREE.Vector3(-HALL.x + d, y, WZ - x); // x along the wall to the right, d out from it
+export const AT = W(FX, FD, 1400);
 const K = 55.5, CM = 100, MAX = 13000, LIM = 12500, MPA = FLY.LIMIT / 1e6; // K: room millimetres per real centimetre
 const HOLES = [0, 4, 6, 8], TMIN = 4, TMAX = 12, SKIM = 5.5; // the same ranges as the page's figure
 const circ = (r, x = 0, y = 0) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); return p; };
 
 export function buildFlywheel(ws) {
-  const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.copy(AT); pivot.rotation.set(-.12, .5, 0); pivot.scale.setScalar(K); pivot.add(spin); ws.scene.add(pivot);
+  const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.copy(AT); pivot.rotation.set(-.12, 1.2, 0); pivot.scale.setScalar(K); pivot.add(spin); ws.scene.add(pivot);
   const fea = { uPk: { value: 0 }, uFea: { value: 1 } };
   const stressMat = tex => { const m = print(0xEFEFEA, { map: tex, own: true, amb: .42, glow: .85 }), base = m.onBeforeCompile; m.onBeforeCompile = s => { base(s); Object.assign(s.uniforms, fea); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
     uniform float uPk, uFea; vec3 band(float v) { float t = clamp(floor(v * 12.0), 0.0, 11.0) / 11.0; vec3 a = vec3(0.118, 0.235, 0.784), b = vec3(0.0, 0.667, 1.0), c = vec3(0.157, 0.784, 0.314), d = vec3(1.0, 0.843, 0.0), e = vec3(0.882, 0.098, 0.098);
@@ -37,8 +40,8 @@ export function buildFlywheel(ws) {
   { const hub = new THREE.Shape(); hub.absarc(0, 0, FLY.HUB_R * CM, 0, Math.PI * 2, false); hub.holes.push(circ(FLY.A * CM)); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + .26; hub.holes.push(circ(.22, Math.cos(a) * 2.05, Math.sin(a) * 2.05)); } const h = thing(b => b.geo(ext(hub, FLY.HUB_T * CM, { curveSegments: 32 }), [0, 0, 0], 0, O)); uvFlat(h); view.add(h); }
   /* ---------- plinth, console, board ---------- */
   const S = ws.still;
-  S.at([AT.x, 0, AT.z], [0, 0, 0], b => { b.cyl(520, 580, 90, 0, 45, 0, GREY, { n: 40 }); b.cyl(440, 440, 190, 0, 185, 0, PAPER, { n: 40 }); b.cyl(446, 446, 34, 0, 150, 0, ZINC, { n: 40, line: FINE, m: { amb: .5, glow: 1 } }); b.cyl(380, 440, 40, 0, 300, 0, PAPER, { n: 40 }); b.geo(new THREE.TorusGeometry(290, 24, 10, 44), [0, 326, 0], ZINC, { r: [Math.PI / 2, 0, 0], line: 0, m: { amb: .4, glow: 1 } }); for (const r of [314, 266]) b.ring(r, 0, 326, 0, FINE, 48, 'y'); b.cyl(110, 140, 60, 0, 340, 0, INK, { n: 28 }); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; b.at([Math.cos(a) * 290, 326, Math.sin(a) * 290], [0, -a, 0], c => c.box(52, 54, 13, 0, 0, 0, INK, { line: 0 })); } for (const [r, y] of [[270, 460], [220, 590], [160, 710]]) b.ring(r, 0, y, 0, DASH, 44, 'y'); });
-  const HX = i => 176 + i * 74, HY = -98, X0 = 176, X1 = 398, RY = i => -22 + i * 70, P = panel(ws, { x: -3500, z: -9720, ry: .42, w: 940, p: [-2790, 1720, -8130], t: [-3770, 1090, -11000], id: 'flywheel desk', name: 'The controls: go closer', print(q) {
+  S.at([AT.x, 0, AT.z], [0, 0, 0], b => { b.cyl(520, 580, 90, 0, 45, 0, GREY, { n: 40 }); b.cyl(440, 440, 190, 0, 185, 0, PAPER, { n: 40 }); b.cyl(446, 446, 34, 0, 150, 0, ZINC, { n: 40, line: FINE, m: { amb: .5, glow: 1 } }); b.cyl(380, 440, 40, 0, 300, 0, PAPER, { n: 40 }); b.geo(new THREE.TorusGeometry(290, 24, 10, 44), [0, 326, 0], ZINC, { r: [Math.PI / 2, 0, 0], line: 0, m: { amb: .4, glow: 1 } }); for (const r of [314, 266]) b.ring(r, 0, 326, 0, FINE, 48, 'y'); b.cyl(110, 140, 60, 0, 340, 0, INK, { n: 28 }); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; b.at([Math.cos(a) * 290, 326, Math.sin(a) * 290], [0, -a, 0], c => c.box(52, 54, 13, 0, 0, 0, INK, { line: 0 })); } for (const [r, y] of [[270, 460], [220, 590], [160, 710]]) b.ring(r, 0, y, 0, DASH, 44, 'y'); }, .8);
+  const HX = i => 176 + i * 74, HY = -98, X0 = 176, X1 = 398, RY = i => -22 + i * 70, desk = W(FX + 190, 1960), P = panel(ws, { x: desk.x, z: desk.z, ry: Math.PI / 2 - .1, w: 940, p: W(FX + 260, 3330, 1700).toArray(), t: W(FX + 130, 700, 1010).toArray(), id: 'flywheel desk', name: 'The controls: go closer', print(q) {
     q.line(-206); q.line(-58); const c = { color: '#47473F' }; q.t('SPIN IT', -450, -118, 34, { w: 900 }); q.t('轉佢', -318, -119, 27, { w: 900 }); q.t('Hold: spin up', -322, -14, 24, { w: 800, max: 110 }); q.t('㩒住加速', -322, 14, 18, c); q.t('Let go: it slows', -322, 66, 24, { w: 800, max: 110 }); q.t('放手慢落嚟', -322, 94, 18, c);
     q.t('STOP', -132, -118, 34, { w: 900, align: 'center' }); q.t('停', -132, -84, 24, { w: 900, align: 'center' }); q.t('Brakes it', -132, 128, 20, { align: 'center' });
     const row = (en, zh, y) => { q.t(en, -36, y + 4, 27, { w: 900, max: 176 }); q.t(zh, -36, y + 28, 19, { w: 800, color: '#47473F' }); }; row('HOLES', '窿嘅數目', HY); row('HOLE SIZE', '窿有幾大', RY(0)); row('THICKNESS', '厚度', RY(1)); row('RIM, THINNED', '輪邊削薄', RY(2));
@@ -46,12 +49,13 @@ export function buildFlywheel(ws) {
   } }), cap = button(P, -396, 40, ZINC, 48), kill = button(P, -132, 24, INK, 40);
   const keys = HOLES.map((n, i) => { const g = P.put(new THREE.Group(), HX(i), HY), num = col => paint(120, 100, c => { c.fillStyle = col; c.fillRect(0, 0, 120, 100); write(c, String(n), 60, 78, 80, { w: 900, align: 'center' }); }); const mk = (col, hex) => thing(b => { b.box(62, 24, 52, 0, 14, 0, hex, { m: { amb: .5, glow: 1 } }); b.sign(num(col), 54, 45, 0, 26.6, 0, { r: [-Math.PI / 2, 0, 0], m: { amb: .7, glow: 1 } }); }, g); thing(b => b.box(70, 6, 60, 0, 3, 0, INK, { line: 0 }), g); return [mk('#F2F2EE', PAPER), mk('#E3B505', ZINC)]; });
   const sl = [slider(P, [X0, X1], RY(0), { hint: 'Drag: how big the holes are', get: () => s.pocket / 100, set: k => F.set({ pocket: Math.round(k * 100) }), done: () => F.settle() }), slider(P, [X0, X1], RY(1), { hint: 'Drag: how thick the plate is', get: () => (s.tMM - TMIN) / (TMAX - TMIN), set: k => F.set({ tMM: Math.round((TMIN + k * (TMAX - TMIN)) * 10) / 10 }), done: () => F.settle() }), slider(P, [X0, X1], RY(2), { hint: 'Drag: how much the rim is thinned', get: () => s.skimMM / SKIM, set: k => F.set({ skimMM: Math.round(k * SKIM * 10) / 10 }), done: () => F.settle() })];
-  const pipe = buildPipe(ws, { x: -3500, z: -11720, ry: .1, h: 1420, max: MPA * 1.5, limit: MPA, step: 100, name: ['STRESS', '應力'], warn: true });
-  const board = paint(900, 760, () => { }), BW = 940; board.userData.live = true;
-  S.box(BW + 50, BW * 760 / 900 + 50, 40, -2330, 1780, -12378, INK); S.sign(board, BW, BW * 760 / 900, -2330, 1780, -12357, { m: { amb: .75, glow: 1 } });
+  const pipe = buildPipe(ws, { x: W(0, 300).x, z: W(590, 0).z, ry: Math.PI / 2 - .06, h: 1420, max: MPA * 1.5, limit: MPA, step: 100, name: ['STRESS', '應力'], warn: true });
+  const board = paint(900, 760, () => { }), BW = 760, onWall = fn => S.at([-HALL.x, 0, WZ], [0, Math.PI / 2, 0], fn); board.userData.live = true;
+  onWall(b => { b.box(3180, 2110, 14, 0, 1215, 7, PAPER, { m: { amb: .95, glow: 1 } }); b.box(3180, 26, 18, 0, 2283, 9, ZINC, { line: 0 }); b.box(BW + 50, BW * 760 / 900 + 50, 40, 1240, 1560, 34, INK); b.sign(board, BW, BW * 760 / 900, 1240, 1560, 55, { m: { amb: .75, glow: 1 } });
+    b.sign(paint(1800, 200, g => { const a = write(g, '02-01', 6, 160, 190, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#E3B505'; g.fillRect(a + 34, 22, 14, 150); const c = write(g, 'Flywheel', a + 80, 158, 176, { w: 850, wide: 'extra-condensed' }); write(g, '飛輪', a + c + 116, 154, 118, { w: 900, track: 10 }); }), 1900, 211, -560, 2150, 15, { m: { amb: .9 }, recv: true }); });
 
   /* ---------- spinning ---------- */
-  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, pitch: .84, hard: 1, to: c => spot.node(c) }); let dirty = true, settle = 0, over = 0, saved = 0, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, fell = 0, contour = true, ry = .5, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, press = 0;
+  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, pitch: .84, hard: 1, to: c => spot.node(c) }); let dirty = true, settle = 0, over = 0, saved = 0, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, fell = 0, contour = true, ry = 1.2, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, press = 0;
   const bar = document.getElementById('bar-powertrain'), $ = s => bar?.querySelector(s);
   const label = () => { keys.forEach(([w, y], i) => { w.visible = HOLES[i] !== s.n; y.visible = !w.visible; w.parent.position.y = y.visible ? 27 : 35; }); view.children.forEach(c => { c.visible = !broken; }); if (broken) view.children[0].visible = true; if (!bar) return; const b = $('.go'); b.querySelector('b').textContent = broken ? 'Put it back together' : 'Hold to spin'; b.querySelector('[lang]').textContent = broken ? '砌返好佢' : '㩒住就轉'; $('.stop').disabled = rpm < 20; $('.fea').setAttribute('aria-pressed', String(contour));
     bar.querySelectorAll('.hole').forEach((b, i) => b.setAttribute('aria-checked', String(HOLES[i] === s.n))); for (const [k, v, txt] of [['pocket', s.pocket, `${(D.g.rp * 2000).toFixed(0)} mm`], ['tMM', s.tMM, `${s.tMM.toFixed(1)} mm`], ['skimMM', s.skimMM, `${s.skimMM.toFixed(1)} mm`]]) { const i = $(`[data-k="${k}"]`); i.value = v; i.nextElementSibling.textContent = txt; } const w = $('.ws-warn'); w.classList.toggle('is-on', D.bad); w.querySelector('span').textContent = D.bad ? `Too thin: bursts past ${(Math.round(D.limitAt / 100) * 100).toLocaleString('en')} rpm` : 'Holds to the limiter'; };
@@ -102,12 +106,12 @@ export function buildFlywheel(ws) {
   }
   const box = (w, h, d, p, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.position.set(...p); parent.add(m); return m; };
   ws.hot(box(16.4, 16.4, 3, [0, 0, 0], pivot), { hint: 'Drag to turn the flywheel', far: true, grab() { grabbed = true; vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -1.2, 1.2); vy = dx * .008; }, drop() { grabbed = false; } });
-  ws.station({ id: 'flywheel', at: [AT.x, 1500, AT.z], half: [720, 760, 620], name: 'The flywheel: go closer, or drag to turn it', p: [-3560, 1640, -9150], t: [-3990, 1580, -10900] });
-  ws.station({ id: 'numbers', at: [-2330, 1780, -12340], half: [500, 440, 120], name: 'Read the numbers', p: [-2330, 1770, -11050], t: [-2330, 1770, -12400] });
+  ws.station({ id: 'flywheel', at: [AT.x, 1500, AT.z], half: [560, 640, 560], name: 'The flywheel: go closer, or drag to turn it', p: W(FX + 60, 2900, 1560).toArray(), t: W(FX, FD, 1390).toArray() });
+  ws.station({ id: 'numbers', at: W(1240, 40, 1560).toArray(), half: [120, 360, 410], name: 'Read the numbers', p: W(1240, 1150, 1570).toArray(), t: W(1240, 0, 1560).toArray() });
   P.control([-460, -210], [-396, 40, 124, 56, 124], { hint: () => broken ? 'Put it back together' : 'Hold to spin the flywheel', hold: true, down: () => F.press(), up: F.release });
   P.control([-202, -62], [-132, 24, 104, 46, 104], { hint: 'Brake it', click: () => { ws.snd.click(); F.stop(); } });
   HOLES.forEach((n, i) => P.control([HX(i) - 36, HX(i) + 36, HY - 32, HY + 32], [HX(i), HY, 62, 26, 52], { hint: n ? `${n} holes` : 'No holes', click: () => { ws.snd.click(); F.set({ n }); } }));
   if (bar) { ws.holdButton($('.go'), () => F.press(), F.release); $('.stop').onclick = F.stop; $('.fea').onclick = () => F.colours(); bar.querySelectorAll('.hole').forEach((b, i) => { b.onclick = () => F.set({ n: HOLES[i] }); }); bar.querySelectorAll('[data-k]').forEach(i => { i.oninput = () => F.set({ [i.dataset.k]: +i.value }); }); $('.shape').onclick = e => { const on = bar.classList.toggle('more'); e.currentTarget.setAttribute('aria-expanded', String(on)); }; }
-  for (const r of [0, Math.PI / 4]) ws.solid([AT.x, 190, AT.z], [440, 190, 440], { r: [0, r, 0] }); ws.phys.solid(AT, new THREE.Vector3(560, 560, 130), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, .5, 0))); F.set({});
+  for (const r of [0, Math.PI / 4]) ws.solid([AT.x, 150, AT.z], [352, 150, 352], { r: [0, r, 0] }); ws.phys.solid(AT, new THREE.Vector3(420, 420, 100), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.2, 0))); F.set({});
   return Object.assign(F, { step, pivot, at: AT });
 }

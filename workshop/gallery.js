@@ -21,8 +21,8 @@ export function buildGallery(ws, T) {
   }
   T.push(dt => { if (!busy) return false; let live = false; for (const N of nails) { if (!N.v && N.a === N.rest) continue; N.v += (-(N.a - N.rest) * 30 - N.v * (reduced ? 9 : 1.15)) * dt; N.a = clamp(N.a + N.v * dt, -.13, .13); if (Math.abs(N.v) < .003 && Math.abs(N.a - N.rest) < .0008) { N.v = 0; N.a = N.rest; } else live = true; N.pin.rotation.z = N.a; } busy = live; if (live) ws.shadows?.(); return live; });
 
-  /* ---------- on the way to section 4 ---------- */
-  const A = wall(-5500, -17450, PI / 2); hang(A, -1060, 1640, 707, art('bones')); hang(A, -336, 1950, 400, art('mouth'), { tilt: .028 }); hang(A, -336, 1295, 400, art('ten')); hang(A, 1197, 1640, 707, art('gp'), { tilt: -.016 });
+  /* ---------- across the hall from section 3 ---------- */
+  const A = wall(-5500, -13950, PI / 2); hang(A, -1060, 1640, 707, art('bones')); hang(A, -336, 1950, 400, art('mouth'), { tilt: .028 }); hang(A, -336, 1295, 400, art('ten')); hang(A, 1197, 1640, 707, art('gp'), { tilt: -.016 });
   /* ---------- behind the test track ---------- */
   const B = wall(-2750, -21551, PI); hang(B, -2300, 1985, 440, art('cut'), { tilt: -.02 }); hang(B, -2300, 1270, 440, art('twice')); hang(B, -1500, 1640, 860, art('six')); hang(B, -530, 1640, 860, art('eight')); hang(B, 440, 1640, 860, art('above')); hang(B, 1330, 1640, 700, art('trio'), { tilt: .014 }); hang(B, 2170, 1640, 760, blueprint('car', 1100, 760), { h: 525 });
 
