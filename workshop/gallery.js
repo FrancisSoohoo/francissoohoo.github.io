@@ -1,4 +1,5 @@
 // Two walls of posters, each on its own nail: push one and it swings. One frame is empty, and what you draw in it stays there.
+import { HALL } from './shell.js';
 import * as THREE from 'three';
 import { thing, paint, write, LINE, FINE, SOFT, PAPER, INK, GREY, OAK, ZINC } from './look.js';
 import { art, drawNext } from './art.js';
@@ -24,7 +25,9 @@ export function buildGallery(ws, T) {
   /* ---------- across the hall from section 3 ---------- */
   const A = wall(-5500, -13950, PI / 2); hang(A, -1060, 1640, 707, art('bones')); hang(A, -336, 1950, 400, art('mouth'), { tilt: .028 }); hang(A, -336, 1295, 400, art('ten')); hang(A, 1197, 1640, 707, art('gp'), { tilt: -.016 });
   /* ---------- behind the test track ---------- */
-  const B = wall(-2750, -21551, PI); hang(B, -2300, 1985, 440, art('cut'), { tilt: -.02 }); hang(B, -2300, 1270, 440, art('twice')); hang(B, -1500, 1640, 860, art('six')); hang(B, -530, 1640, 860, art('eight')); hang(B, 440, 1640, 860, art('above')); hang(B, 1330, 1640, 700, art('trio'), { tilt: .014 }); hang(B, 2170, 1640, 760, blueprint('car', 1100, 760), { h: 525 });
+  const B = wall(-2750, -21551, PI); hang(B, -1700, 1985, 440, art('cut'), { tilt: -.02 }); hang(B, -1700, 1270, 440, art('twice')); hang(B, -800, 1640, 700, art('trio'), { tilt: .014 }); hang(B, 300, 1640, 1160, blueprint('car', 1100, 760), { h: 801 });
+  /* ---------- the end wall: what you walk along on the way to the door ---------- */
+  const E = wall(0, HALL.back + 1, 0); hang(E, -2060, 1640, 860, art('six')); hang(E, -1090, 1640, 860, art('eight')); hang(E, -120, 1640, 860, art('above'), { tilt: -.012 });
 
   /* ---------- the empty frame ---------- */
   const W = 640, H = 906, FX = 354, FY = 1690, FW = 640, FH = 905; let lines = [], gone = null, cur = null, col = 0; try { lines = JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch { }

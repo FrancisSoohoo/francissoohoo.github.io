@@ -1,4 +1,5 @@
 // Section 05: the RC car on the floor. Take it for a drive round the whole workshop: the track is in floor.js.
+import { TABLE } from './race.js';
 import * as THREE from 'three';
 import { thing, paint, write, ink, LINE, FINE, PAPER, INK, GREY, ZINC } from './look.js';
 import { clamp, reduced, coarse } from '../js/util.js';
@@ -15,7 +16,7 @@ export function buildTrack(ws) {
     b.stroke([-60, 70, 30, -30, 104, 40, 10, 96, 22, 36, 120, 10], LINE); b.stroke([-60, 70, -20, -40, 96, -44, 20, 88, -30, 40, 74, -10], YEL2); b.sign(paint(400, 120, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 400, 120); write(g, 'GRAND PRIX', 200, 84, 70, { w: 900, wide: 'extra-condensed', align: 'center', color: '#E3B505' }); }), 150, 45, -20, 34, 62.6, { m: { amb: .9, glow: 1 } }); }, car);
   const hub = z => b => { b.cyl(46, 46, 34, 0, 0, 0, PAPER, { r: [Math.PI / 2, 0, 0], n: 26 }); b.cyl(47.5, 47.5, 10, 0, 0, 11 * z, INK, { r: [Math.PI / 2, 0, 0], n: 26, line: 0 }); b.cyl(47.5, 47.5, 10, 0, 0, -11 * z, INK, { r: [Math.PI / 2, 0, 0], n: 26, line: 0 }); for (let i = 0; i < 5; i++) b.at([0, 0, z * 17.6], [0, 0, i / 5 * 6.283], c => c.box(8, 30, 2, 0, 22, 0, INK, { line: 0 })); b.cyl(9, 9, 6, 0, 0, z * 18, ZINC, { r: [Math.PI / 2, 0, 0], n: 12, line: FINE }); };
   for (const [x, z] of [[-110, 1], [-110, -1], [128, 1], [128, -1]]) { const st = new THREE.Group(); st.position.set(x, 0, z * 104); car.add(st); wheels.push(thing(hub(z), st)); if (x > 0) front.push(st); }
-  const HOME = [2120, 48, -24350], HY = -1.37; car.position.set(...HOME); car.rotation.y = HY;
+  const HOME = [2230, 48, -22960], HY = -1.37; car.position.set(...HOME); car.rotation.y = HY;
   const wp = []; for (const x of [-110, 128]) for (const z of [-104, 104]) wp.push([x, 0, z, 46]); wp.push([-150, 128, 110, 14], [-150, 128, -110, 14], [226, -18, 112, 12], [226, -18, -112, 12], [228, -18, 56, 12], [228, -18, -56, 12], [230, -18, 0, 12], [52, 184, 0, 16], [-178, 20, 0, 14], [-150, 128, 0, 12], [-20, 62, 0, 14]); for (const x of [-58, 9, 74]) for (const z of [-72, 72]) wp.push([x, -4, z, 20]);
   const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [178, 44, 118], boxAt: [6, 6, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, spot = ws.snd.spot(body.p), snd = new MotorSound({ gain: .3, to: c => spot.node(c) }), F = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
   const bar = document.getElementById('bar-track'), $ = s => bar?.querySelector(s), camP = new THREE.Vector3(), camT = new THREE.Vector3();
@@ -34,14 +35,14 @@ export function buildTrack(ws) {
       return true;
     },
   };
-  const under = p => p.x > -4250 && p.x < 450 && p.z > -26300 && p.z < -23000 && p.y < 620; let duck = 0; // under the race table the view goes down with the car
+  const under = p => Math.abs(p.x - TABLE.x) < TABLE.w / 2 - 50 && Math.abs(p.z - TABLE.z) < TABLE.d / 2 - 50 && p.y < 620; let duck = 0; // under the race table the view goes down with the car
   function chase(dt) { const a = Math.atan2(F.z, F.x); let d = a - camA; d = Math.atan2(Math.sin(d), Math.cos(d)); if (vf > -300) camA += d * (1 - Math.exp(-dt * 4)); const b = body.p, low = under(b) || under(camP) ? 1 : 0; duck += (low - duck) * (1 - Math.exp(-dt * 7)); const D = 1150 - duck * 250; camP.set(b.x - Math.cos(camA) * D, b.y + 560 - duck * 370, b.z - Math.sin(camA) * D); camP.x = clamp(camP.x, -5350, 5350); camP.z = clamp(camP.z, -30850, -300); ws.clear(camP, b); camT.set(b.x + Math.cos(camA) * 700, b.y + 120, b.z + Math.sin(camA) * 700); return [camP, camT]; }
   const cp = hb(460, 240, 280, [0, 60, 0], car); ws.hot(cp, { hint: 'Click to drive it, or drag to pick it up', free: true, body, click: () => A.drive(true) });
   if (bar) { $('.take').onclick = () => A.drive(); document.querySelectorAll('.ws-pad [data-key]').forEach(b => { const k = b.dataset.key, who = () => ws.race.driving ? ws.race.keys : keys; ws.holdButton(b, () => { who()[k] = true; if (!on && !ws.race.driving) A.drive(true); }, () => { keys[k] = ws.race.keys[k] = false; }); }); }
   // the grid box it starts from
   S.at([HOME[0], 0, HOME[2]], [0, HY, 0], b => { b.stroke([-260, 2, -190, 290, 2, -190, 290, 2, 190, -260, 2, 190], LINE, true); b.box(14, 2, 380, 290, 1.5, 0, ZINC, { line: 0, cast: false, m: { amb: .6, glow: 1 } }); });
-  S.at([HOME[0] + 520, 0, HOME[2] + 120], [0, .12, 0], b => { const t = paint(560, 720, (g, w, h) => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; write(g, 'CLICK', 280, 170, 190, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, 'THE CAR', 280, 322, 158, { w: 900, wide: 'extra-condensed', align: 'center', max: 500 }); write(g, 'to drive it', 280, 412, 84, { w: 800, align: 'center' }); write(g, '㩒架車仔就揸得', 280, 500, 68, { w: 900, align: 'center' }); g.beginPath(); g.moveTo(90, 610); g.lineTo(210, 540); g.lineTo(210, 582); g.lineTo(470, 582); g.lineTo(470, 638); g.lineTo(210, 638); g.lineTo(210, 680); g.closePath(); g.fill(); });
-    for (const k of [-1, 1]) b.at([0, 0, k * 118], [-k * .18, 0, 0], c => { c.box(420, 560, 14, 0, 290, 0, INK); if (k > 0) c.sign(t, 396, 510, 0, 300, 7.8, { m: { amb: .8, glow: 1 } }); }); }); ws.solid([HOME[0] + 520, 280, HOME[2] + 120], [200, 280, 110], { r: [0, .12, 0] });
+  S.at([HOME[0] - 660, 0, HOME[2] + 250], [0, .75, 0], b => { const t = paint(560, 720, (g, w, h) => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; write(g, 'CLICK', 280, 170, 190, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, 'THE CAR', 280, 322, 158, { w: 900, wide: 'extra-condensed', align: 'center', max: 500 }); write(g, 'to drive it', 280, 412, 84, { w: 800, align: 'center' }); write(g, '㩒架車仔就揸得', 280, 500, 68, { w: 900, align: 'center' }); g.beginPath(); g.moveTo(470, 610); g.lineTo(350, 540); g.lineTo(350, 582); g.lineTo(90, 582); g.lineTo(90, 638); g.lineTo(350, 638); g.lineTo(350, 680); g.closePath(); g.fill(); });
+    for (const k of [-1, 1]) b.at([0, 0, k * 118], [-k * .18, 0, 0], c => { c.box(420, 560, 14, 0, 290, 0, INK); if (k > 0) c.sign(t, 396, 510, 0, 300, 7.8, { m: { amb: .8, glow: 1 } }); }); }); ws.solid([HOME[0] - 660, 280, HOME[2] + 250], [200, 280, 110], { r: [0, .75, 0] });
   A.floor = buildFloor(ws, A);
   return A;
 }
