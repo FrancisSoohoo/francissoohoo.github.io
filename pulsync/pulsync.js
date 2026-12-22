@@ -21,7 +21,7 @@
         studio.classList.add('live');
         boot.classList.add('gone');
         setTimeout(() => boot.remove(), 800);
-        try { frame.contentWindow.focus(); } catch (e) {}
+        if (!embedded) try { frame.contentWindow.focus(); } catch (e) {} // (loading behind the corridor's door it must not take the keyboard)
       }, Math.max(0, minWait - (performance.now() - t0)));
     }, { once: true });
   }
@@ -73,8 +73,8 @@
 
   // Documents: a paper in the studio (or a button in the bar) lifts that section into a dialog.
   // The section itself moves in and back out, so its scripts (the wiring viewer) keep working.
-  const DOC = { intro: '#intro', howto: '#howto', system: '#system', wiring: '#wiring-sec', build: '#build', team: '#team' };
-  const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', build: '#9aa3b2', team: '#8b867a' };
+  const DOC = { intro: '#intro', howto: '#howto', system: '#system', wiring: '#wiring-sec', bela: '#bela', build: '#build', team: '#team' };
+  const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', bela: '#0f8a73', build: '#9aa3b2', team: '#8b867a' };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dlg = $('#doc'), body = $('#doc-body'), tag = $('#doc-title');
   const rdr = $('#reader'), rbody = $('#reader-body');

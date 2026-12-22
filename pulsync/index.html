@@ -20,7 +20,7 @@
   <a class="top-back" href="../year2/">&larr; Year 2</a>
   <span class="top-mark">PULSYNC</span>
   <nav class="top-nav" aria-label="On this page">
-    <a href="#studio">Studio</a><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#build">Build</a><a href="#team">Team</a>
+    <a href="#studio">Studio</a><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#bela">Bela</a><a href="#build">Build</a><a href="#team">Team</a>
   </nav>
 </header>
 
@@ -31,13 +31,13 @@
     <div class="viz-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="hero-meta">Physical Computing · Year 2 · Dec 2026</p>
     <h1 id="hero-title" class="hero-title"><span>P</span><span>U</span><span>L</span><span>S</span><span>Y</span><span>N</span><span>C</span></h1>
-    <p class="studio-sub">A multisensory experience · Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka</p>
+    <p class="studio-sub">A multisensory experience · Francis Soo-Hoo &amp; Chinemerem Afoka</p>
     <button class="btn btn--glow btn--xl" id="viz-start" type="button">Step into the studio</button>
     <button class="btn btn--ghost" id="read-btn" type="button">Or just read the write-up</button>
     <p class="studio-note">Loads the 3D model and the team's two music tracks (about 10&nbsp;MB). Best on a laptop in Chrome.</p>
   </div>
   <nav class="studio-docs" aria-label="Documents on the table">
-    <button type="button" data-doc="intro">Introduction</button><button type="button" data-doc="howto">How to play</button><button type="button" data-doc="system">How it works</button><button type="button" data-doc="wiring">Wiring</button><button type="button" data-doc="build">Build</button><button type="button" data-doc="team">Team</button>
+    <button type="button" data-doc="intro">Introduction</button><button type="button" data-doc="howto">How to play</button><button type="button" data-doc="system">How it works</button><button type="button" data-doc="wiring">Wiring</button><button type="button" data-doc="bela">Bela</button><button type="button" data-doc="build">Build</button><button type="button" data-doc="team">Team</button>
     <button type="button" class="studio-full" id="viz-full" disabled>Full screen</button>
   </nav>
 </section>
@@ -45,7 +45,7 @@
 <section class="intro modes" id="intro" aria-labelledby="intro-title">
   <div class="sec-head"><h2 id="intro-title">Introduction</h2></div>
   <p class="intro-lede">A multisensory rhythm instrument. Build a beat in <b class="c-k">CREATE</b>, or feel a recorded performance in <b class="c-h">FEEL</b>: four balls leap up clear tubes and a palm pad taps out every beat.</p>
-  <p class="intro-credit">Francis Soo-Hoo &amp; Chinemerem &ldquo;Chine&rdquo; Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026</p>
+  <p class="intro-credit">Francis Soo-Hoo &amp; Chinemerem Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026</p>
   <div class="mode-grid">
     <article class="mode mode--create">
       <h3>CREATE</h3>
@@ -148,6 +148,54 @@
   </div>
 </section>
 
+<section class="bela" id="bela" aria-labelledby="bela-title">
+  <div class="sec-head">
+    <h2 id="bela-title">Bela handbook</h2>
+    <p>The small computer inside PULSYNC. It reads every sensor and makes every sound, sixteen audio samples at a time.</p>
+  </div>
+  <div class="mode-grid">
+    <article class="mode">
+      <h3>The board</h3>
+      <ul>
+        <li>Bela Gem Stereo, sitting on a PocketBeagle&nbsp;2</li>
+        <li>Stereo audio, 8 analogue inputs, 16 digital pins</li>
+        <li>44,100 samples a second, in blocks of 16: a new block about every 0.36&nbsp;ms</li>
+        <li>3.3&nbsp;V only. Anything at 5&nbsp;V on a pin can kill it</li>
+      </ul>
+    </article>
+    <article class="mode">
+      <h3>First run</h3>
+      <ol>
+        <li>Plug it into a laptop with a USB cable that carries data, not only power</li>
+        <li>Open <code>bela.local</code> in the browser. The editor lives on the board</li>
+        <li>Make a new project, or drop one in as a ZIP</li>
+        <li>Press Run and watch the console. Press Stop before you unplug it</li>
+      </ol>
+    </article>
+    <article class="mode">
+      <h3>How the code runs</h3>
+      <ul>
+        <li><code>setup()</code> runs once: load the samples, set up the pins</li>
+        <li><code>render()</code> runs for every block: read the pins, move the sequencer on, write the sound</li>
+        <li><code>cleanup()</code> runs when you press Stop</li>
+      </ul>
+      <p>One rule inside <code>render()</code>: never wait, never ask for memory, never open a file. A late block is a click in the sound.</p>
+    </article>
+    <article class="mode">
+      <h3>What goes where</h3>
+      <dl class="pins">
+        <dt>A0, A1</dt><dd>Joystick, across and up</dd>
+        <dt>A2</dt><dd>Palm pressure</dd>
+        <dt>D0&ndash;D3</dt><dd>Launcher motors</dd>
+        <dt>D4&ndash;D6</dt><dd>Solenoid tappers</dd>
+        <dt>D7&ndash;D10</dt><dd>Launcher limit switches</dd>
+        <dt>D11</dt><dd>Joystick button</dd>
+        <dt>OUT L</dt><dd>Bass haptic amp</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
 <section class="build" id="build" aria-labelledby="build-title">
   <div class="sec-head">
     <h2 id="build-title">Build</h2>
@@ -175,12 +223,13 @@
   <div class="sec-head"><h2 id="team-title">Team</h2></div>
   <div class="team-grid">
     <article><h3>Francis Soo-Hoo</h3><p>Launcher, bass-haptic and pressure-pad hardware: mechanisms, wiring and bench firmware, tested on the Bela, then handed over with every measurement labelled by confidence.</p></article>
-    <article><h3>Chinemerem &ldquo;Chine&rdquo; Afoka</h3><p>The main PULSYNC application: integrating the hardware into CREATE, FEEL and the 3D visualiser.</p></article>
+    <article><h3>Chinemerem Afoka</h3><p>The main PULSYNC application: integrating the hardware into CREATE, FEEL and the 3D visualiser.</p></article>
   </div>
   <div class="status">
     <h3>Where it stands</h3>
     <p>Audio, CREATE and FEEL were validated on the board over the live link (Windows, 15&nbsp;Dec 2026; some checks still open). The launchers were bench-tested on their own firmware. Driving them, the tactile output and pressure sensing from the main app is built but was kept switched off until it passed physical validation.</p>
   </div>
+  <p class="note">Recordings used in the studio, cut into short pieces: <a href="https://freesound.org/s/366524/">Book pages</a> by DineoMichelle (<a href="https://creativecommons.org/licenses/by-nc/3.0/">CC BY-NC 3.0</a>), <a href="https://freesound.org/s/335519/">writing</a> by newagesoup and <a href="https://freesound.org/s/725843/">shaker</a> by Laffik (both CC0).</p>
 </section>
 </main>
 
@@ -191,7 +240,7 @@
 
 <dialog class="reader" id="reader" aria-labelledby="reader-title">
   <div class="reader-bar"><span class="reader-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="reader-title" id="reader-title">PULSYNC · the full write-up</span><button type="button" class="doc-x reader-x" id="reader-x" aria-label="Close the write-up and go back to the studio">Close &times;</button></div>
-  <nav class="reader-nav" aria-label="Sections"><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#build">Build</a><a href="#team">Team</a></nav>
+  <nav class="reader-nav" aria-label="Sections"><a href="#intro">Introduction</a><a href="#howto">How to play</a><a href="#system">How it works</a><a href="#wiring-sec">Wiring</a><a href="#bela">Bela</a><a href="#build">Build</a><a href="#team">Team</a></nav>
   <div class="reader-body" id="reader-body" tabindex="-1" autofocus>
     <div class="reader-end">
       <p class="reader-end-k">That's the write-up</p>

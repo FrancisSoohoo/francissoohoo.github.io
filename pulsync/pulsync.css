@@ -90,6 +90,11 @@ kbd{font:600 12px Inter,sans-serif;min-width:26px;height:24px;padding:0 6px;disp
 .mode p{margin:0 0 14px;color:var(--ink2,#d6d5cf)}
 .mode ul{margin:0;padding-left:1.1em;color:var(--mute)}
 .mode li{margin:.35em 0}
+.mode ol{margin:0;padding-left:1.3em;color:var(--mute)}
+.mode ul+p{margin:14px 0 0}
+.pins{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+.pins dt{font:600 14px/1.5 'JetBrains Mono',monospace;color:var(--ink)}
+.pins dd{margin:0;color:var(--mute)}
 
 /* system flow: nodes on a grid, wires drawn by wiring.js into an SVG underneath */
 .flow-wrap{position:relative}
