@@ -235,6 +235,26 @@ main>section:not(.studio){scroll-margin-top:56px}
 .doc-body>section{padding:28px clamp(16px,4vw,48px) 44px!important;border-top:0!important;background:transparent!important}
 .doc .btn--ghost{color:var(--ink);border-color:var(--line)}
 .doc .mode,.doc .team-grid article,.doc .status{background:rgba(255,255,255,.45);border-color:var(--line)}
+/* the viewer is dark wherever it stands: its buttons and hint are lettered for that, not for paper */
+.wv{--ink:#ecebe6;--mute:#a9b6cc;--line:#3a4a66}
+.doc .wcard td:first-child{color:color-mix(in srgb,var(--c,var(--ink)) 45%,var(--ink))}
+/* the wiring sheet: A3 on its side, a blueprint. The drawing has the whole of it; pick a circuit and its notes come out beside it */
+.doc.a3{--ink2:#d6deec;--bg:#0f1724;--bg2:#121a28;--panel:#1f2c45;--line:#3a4a66;--ink:#f1f4fa;--mute:#a9b6cc;width:min(97vw,152svh);height:95svh;max-width:none;max-height:none;background:#172030}
+.doc.a3 .doc-body{background:none;padding:0}
+.doc.a3 .wv{border:0;border-radius:0}.doc.a3 .wv-hint .ctrl{display:none}
+.doc.a3 .note{color:var(--mute);margin:8px 0 0}
+@media (min-width:901px){
+ .doc.a3 .doc-body{overflow:hidden}
+ .doc.a3 .wiring-sec{height:100%;display:flex;flex-direction:column;padding:16px 26px 14px!important}
+ .doc.a3 .sec-head{display:flex;align-items:baseline;gap:26px;margin:0 0 12px}.doc.a3 .sec-head h2{font-size:2rem;padding-bottom:8px}.doc.a3 .sec-head p{margin:0;max-width:none}
+ .doc.a3 .wiring{flex:1;min-height:0;margin:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+ .doc.a3 .circuits{margin:0 0 10px;gap:7px}.doc.a3 .circuits button{font-size:13px;padding:.35em .8em}.doc.a3 .wiring-head{position:absolute;right:26px;top:18px;margin:0}.doc.a3 .wiring-head h3{display:none}
+ .doc.a3 .wv-hint{bottom:auto;top:8px;left:0;width:8em;padding:0;background:none}
+ .doc.a3 .wv-grid{min-height:0;grid-template-columns:minmax(0,1fr) 300px;align-items:stretch}.doc.a3 .is-whole .wv-grid{grid-template-columns:1fr}.doc.a3 .is-whole .wcard{display:none}
+ .doc.a3 .wv{aspect-ratio:auto;height:100%}.doc.a3 .wcard{overflow:auto;min-height:0;padding:16px 18px}
+ .doc.a3 .note{font-size:13px}
+}
+@media (max-width:900px){.doc.a3 .wv{aspect-ratio:1}}
 @media (prefers-reduced-motion:reduce){.doc[open],.doc.out{animation:none}.studio .viz-boot{transition:none}.arriving .arrive{transition:none}}
 .doc.fly,.doc.fly.out{animation:none}
 .doc.fly{will-change:transform;backface-visibility:hidden}

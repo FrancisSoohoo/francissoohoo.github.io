@@ -129,7 +129,7 @@
     [dlg, rdr].forEach(d => { if (d.open) d.close(); });
     take([sec], body); body.scrollTop = 0;
     tag.textContent = 'PULSYNC · ' + sec.querySelector('h2').textContent;
-    dlg.style.setProperty('--doc-c', DOC_C[id] || '#e5484d');
+    dlg.style.setProperty('--doc-c', DOC_C[id] || '#e5484d'); dlg.classList.toggle('a3', id === 'wiring'); // the wiring is a large sheet, or nobody could follow a wire
     show(dlg, quadIn(quad));
   }
   // the full write-up, as it would read on the laptop

@@ -93,7 +93,7 @@ a{color:inherit}
 .cor-link:hover{color:var(--ink)}
 .cor-hall,.cor-door{position:absolute;transition:opacity .6s,transform .6s}
 .cor-hall{left:50%;bottom:2.2vh;transform:translateX(-50%);text-align:center}
-.cor-lede{margin:0 0 10px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.15rem,2vw,1.7rem);text-transform:uppercase;text-shadow:0 2px 18px #000}
+.cor-hall .cor-btn:not(:focus-visible){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 .cor-top button.cor-link{padding:10px 0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
 .cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
 /* the sign on the wall carries the words; the same list is here for screen readers, and is shown on small or touch screens */

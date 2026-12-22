@@ -858,7 +858,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     { id: 'intro', title: 'Introduction', no: '01', c: COLS[0], x: -575, z: 235, r: 0.31 },
     { id: 'howto', title: 'How to play', no: '02', c: COLS[1], x: -1030, z: 70, r: -0.38 },
     { id: 'system', title: 'How it works', no: '03', c: COLS[3], x: 640, z: 225, r: -0.44 },
-    { id: 'wiring', title: 'Wiring', no: '04', c: COLS[2], x: 905, z: -70, r: 0.27 },
+    { id: 'wiring', title: 'Wiring', no: '04', c: COLS[2], x: 865, z: -45, r: 0.16, w: 450, h: 318 },
     { id: 'build', title: 'Build', no: '05', c: '#9aa3b2', x: 285, z: 265, r: 0.13 },
     { id: 'team', title: 'Team', no: '06', c: '#d6d5cf', x: -225, z: 250, r: -0.19 },
     { id: 'bela', title: 'Bela handbook', no: '07', c: COLS[3], x: 468, z: -196, r: -0.06, thick: 7 },
@@ -883,13 +883,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       ['Launchers', 'Tappers', 'Bass', '3D view'].forEach((t, i) => { bx(330, 200 + i * 86, 126, 60, t, COLS[i]); ar(290, 355, 330, 230 + i * 86); });
       lines(g, 36, 580, w - 72, 2);
     },
-    wiring: (g, d, w, h) => {
-      g.fillStyle = '#1e3a78'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
-      for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      head(g, d, w, '#ffffff', '#a9c0f0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(190, 250, 110, 260); g.fillStyle = '#fff'; g.font = `600 22px ${HAND}`; g.fillText('BELA', 210, 385);
-      for (let i = 0; i < 6; i++) { const y = 270 + i * 40; g.beginPath(); g.moveTo(190, y); g.lineTo(130, y); g.stroke(); g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(130 - k * 10, y + (k % 2 ? -10 : 10)); g.stroke(); g.beginPath(); g.moveTo(70, y); g.lineTo(40, y); g.stroke(); }
-      for (let i = 0; i < 5; i++) { const y = 270 + i * 50; g.beginPath(); g.moveTo(300, y); g.lineTo(380, y); g.stroke(); g.beginPath(); g.arc(405, y, 22, 0, 7); g.stroke(); g.font = '600 18px monospace'; g.fillText('D' + i, 316, y - 6); }
-      g.fillStyle = '#ffd166'; g.font = `500 italic 24px ${HAND}`; g.fillText('3.3 V only!', 250, 580);
+    wiring: (g, d, w, h) => { // an A3 blueprint: Francis's own schematic, small
+      g.fillStyle = '#1e3a78'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.font = `700 44px ${HAND}`; g.fillText('Wiring', 32, 62); g.fillStyle = '#a9b6cc'; g.font = `400 20px ${HAND}`; g.fillText('PULSYNC · 04', 190, 60); g.fillStyle = '#ffd166'; g.fillText('3.3 V only!', w - 150, 60);
+      if (plan.naturalWidth) { const iw = w - 44, ih = iw * 1485 / 2480; g.globalCompositeOperation = 'lighten'; g.drawImage(plan, 22, 80, iw, Math.min(ih, h - 98)); g.globalCompositeOperation = 'source-over'; }
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.strokeRect(12, 12, w - 24, h - 24);
     },
     build: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 470, w - 72, 4); g.fillStyle = '#6b6a64'; g.font = `500 22px ${HAND}`; g.fillText('11 photos · laser-cut ply, 3D prints', 36, h - 40); },
     team: (g, d, w, h) => { paper(g, w, h); head(g, d, w); lines(g, 36, 520, w - 72, 3); },
@@ -900,10 +898,12 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       g.beginPath(); for (let x = 0; x <= 320; x += 4) { const y = 560 + Math.sin(x * .07) * 30 * Math.sin(x / 320 * Math.PI); x ? g.lineTo(90 + x, y) : g.moveTo(90, y); } g.stroke();
     },
   };
-  const DW = 240, DH = 320, mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
+  const plan = new Image(); // the wiring sheet's drawing
+  const mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
   DOCS.forEach((d, i) => {
     const grp = new THREE.Group(); grp.position.set(d.x, TOP + 1.2 + i * 0.5, d.z); grp.rotation.y = d.r; group.add(grp);
-    const tex = canvasTex(480, 640, (g, w, h) => DRAW[d.id](g, d, w, h), null, 1.6);
+    const DW = d.w || 240, DH = d.h || 320, tex = canvasTex(DW * 2, DH * 2, (g, w, h) => DRAW[d.id](g, d, w, h), null, 1.6);
+    if (d.id === 'wiring') { plan.onload = tex.userData.redraw; plan.src = media + 'wiring/schematic.svg'; }
     const sheet = mesh(new THREE.PlaneGeometry(DW, DH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05, side: THREE.DoubleSide }), 0, 0, 0, grp);
     sheet.rotation.x = -Math.PI / 2;
     const parts = [sheet], lift = [sheet];
@@ -956,7 +956,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     hand(g, '?', x + 48, y + bh + 19, 11, '#fff'); hand(g, 'PAD HOUSING', 24, 34, 13, '#fff', 700); hand(g, 'draft, not finished', 24, 47, 9, '#a9c0f0'); hand(g, 'other half tomorrow', 262, 122, 11, '#ffd166'); g.strokeStyle = '#ffd166'; g.lineWidth = .8; dash(g, [[258, 126], [236, 138], [244, 131]], false); dash(g, [[236, 138], [246, 139]], false);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .6; g.strokeRect(w - 126, h - 46, 114, 34); hand(g, 'SHEET  ? / ?', w - 120, h - 30, 9, '#cfdcf7'); hand(g, 'CHECKED BY', w - 120, h - 18, 7, '#a9c0f0');
   });
-  sheetOf('Half-finished blueprint', 297, 210, 1190, -110, 0.52, (g, w, h) => {
+  sheetOf('Half-finished blueprint', 297, 210, 1290, 45, 0.52, (g, w, h) => {
     bpGrid(g, w, h); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .4; dash(g, [[60, 105], [200, 105]]); dash(g, [[130, 35], [130, 175]]);
     g.strokeStyle = '#eaf1ff'; g.lineWidth = 1; g.beginPath(); g.arc(130, 105, 48, -2.2, 1.3); g.stroke(); g.beginPath(); g.arc(130, 105, 20, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = .4; g.beginPath(); g.arc(130, 105, 48, 0, 7); g.stroke(); g.beginPath(); g.arc(130, 105, 34, 0, 7); g.stroke();
     hand(g, 'BALL CUP', 20, 28, 12, '#fff', 700); hand(g, 'side view here', 210, 100, 9, 'rgba(255,255,255,.45)'); g.strokeStyle = 'rgba(255,255,255,.25)'; g.setLineDash([3, 3]); g.strokeRect(204, 60, 78, 80); g.setLineDash([]); coffeeRing(g, 238, 176, 26);

@@ -96,7 +96,7 @@
     },
   };
 
-  const wv = document.getElementById('wv'), host = document.getElementById('wv-svg'), card = document.getElementById('wcard');
+  const wv = document.getElementById('wv'), host = document.getElementById('wv-svg'), card = document.getElementById('wcard'), box = document.getElementById('wiring');
   const tabs = { sch: document.getElementById('tab-sch'), bb: document.getElementById('tab-bb') };
   const btns = [...document.querySelectorAll('.circuits button')];
   const cache = {};
@@ -105,8 +105,8 @@
   const setVB = v => { vb = v; svg?.setAttribute('viewBox', v.map(n => n.toFixed(1)).join(' ')); };
   const union = rs => { const x = Math.min(...rs.map(r => r[0])), y = Math.min(...rs.map(r => r[1])), X = Math.max(...rs.map(r => r[0] + r[2])), Y = Math.max(...rs.map(r => r[1] + r[3])); return [x, y, X - x, Y - y]; };
   // Fit a box into the viewer's aspect ratio, with padding.
-  function fit(r) {
-    const full = DRAW[mode].vb, ar = full[2] / full[3], pad = 0.06;
+  function fit(r, pad = 0.06) {
+    const full = DRAW[mode].vb, ar = wv.clientWidth && wv.clientHeight ? wv.clientWidth / wv.clientHeight : full[2] / full[3];
     let [x, y, w, h] = r; x -= w * pad; y -= h * pad; w *= 1 + 2 * pad; h *= 1 + 2 * pad;
     if (w / h > ar) { const nh = w / ar; y -= (nh - h) / 2; h = nh; } else { const nw = h * ar; x -= (nw - w) / 2; w = nw; }
     return [x, y, w, h];
@@ -140,12 +140,12 @@
   }
   function show(id, instant) {
     cur = id;
-    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id))); box.classList.toggle('is-whole', !id);
     renderCard(id);
     if (!svg) return;
     const rs = id ? C[id][mode] : null;
     highlight(rs);
-    const target = id ? fit(union(rs)) : DRAW[mode].vb.slice();
+    const target = id ? fit(union(rs)) : fit(DRAW[mode].vb, 0);
     instant ? setVB(target) : tween(target);
   }
   async function load(m) {
@@ -175,7 +175,8 @@
     const nw = Math.min(full[2] * 1.2, Math.max(full[2] / 8, w * k)), nh = nw * h / w;
     setVB([x + (w - nw) * cx, y + (h - nh) * cy, nw, nh]);
   };
-  wv.addEventListener('wheel', e => { if (!svg || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = wv.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+  wv.addEventListener('wheel', e => { if (!svg || !(e.ctrlKey || e.metaKey || wv.closest('.a3'))) return; // on the large sheet there is nothing else to scroll
+    e.preventDefault(); const r = wv.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
   let drag = null;
   wv.addEventListener('pointerdown', e => { if (!svg || e.pointerType === 'touch' || e.target.closest('button')) return; drag = { x: e.clientX, y: e.clientY, vb: vb.slice() }; wv.setPointerCapture(e.pointerId); cancelAnimationFrame(anim); });
   wv.addEventListener('pointermove', e => { if (!drag) return; const r = wv.getBoundingClientRect(), s = drag.vb[2] / r.width; setVB([drag.vb[0] - (e.clientX - drag.x) * s, drag.vb[1] - (e.clientY - drag.y) * s, drag.vb[2], drag.vb[3]]); });
@@ -192,8 +193,11 @@
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = mode === 'sch' ? 'bb' : 'sch'; load(n).then(() => tabs[n].focus()); }
   });
 
+  // the same drawing in a larger frame (the page's own, the laptop's, the sheet on the desk): fit it again
+  new ResizeObserver(() => { if (svg) show(cur, true); }).observe(wv);
+
   // Load the schematic when the section comes near.
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load('sch'); } }, { rootMargin: '400px' });
   io.observe(wv);
-  renderCard('');
+  renderCard(''); box.classList.add('is-whole');
 })();

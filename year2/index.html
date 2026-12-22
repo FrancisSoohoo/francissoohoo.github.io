@@ -33,10 +33,9 @@ var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsyn
       <button class="cor-link" id="cor-controls" type="button">Controls</button>
       <a class="cor-link" href="?plain">List view</a>
     </div>
-    <div class="cor-hall">
-      <p class="cor-lede">Four doors. One of them is unlocked.</p>
+    <div class="cor-hall"><!-- for the keyboard: seen only when it is reached with Tab -->
       <button class="cor-btn" id="cor-go" type="button">Walk to the first door</button>
-      <p class="cor-tip"><span class="on-mouse">or scroll</span><span class="on-touch">or swipe up</span></p>
+      <button class="cor-btn" id="cor-y1" type="button">Back to Year 1</button>
     </div>
     <div class="cor-help" role="region" aria-labelledby="cor-help-title">
       <div class="cor-help-text">
