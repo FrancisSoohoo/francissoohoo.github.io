@@ -43,13 +43,15 @@ export function buildLoose(ws) {
   // on the bench
   put('mug', X - 430, 940, -4080, .6); put('bolt', X - 560, 940, -3560, .3); put('bolt', X - 500, 940, -3430, 1.6); put('bolt', X - 610, 940, -3340, 2.6); put('hat', X - 420, 940, -2760, 1.2); put('marker', X - 600, 940, -3800, 1.1);
   put('ball', 4000, 0, -3900); put('cone', 4550, 0, -5250, .3); put('carton', 5080, 0, -5650, .15); put('carton', 5060, 300, -5630, -.1);
+  // cones and tyres on the floor track
+  put('cone', -2050, 0, -13610, .4); put('cone', -1350, 0, -14000, 1.1); put('cone', -650, 0, -13370, .2); for (const [x, z] of [[640, -1560], [1300, -1150], [1960, -1580]]) put('tyre', x, 0, z);
   // stud bench
   put('spanner', -720, 890, -11830, .5); put('bolt', -690, 890, -11960, 2.2); put('bolt', -760, 890, -12060, .8); put('mug', -1770, 890, -12180, 2.4);
   // spare patients by the tree, pixels by the wall
   put('marble', 1350, 0, -15900); put('marble', 1520, 0, -16020); put('marble', 1300, 0, -16140); put('marble', 4000, 0, -16500); put('mug', X - 330, 760, -13950 + 380, 1);
   for (let i = 0; i < 7; i++) put('cube', -4350 + (i % 4) * 96 + (i > 3 ? 46 : 0), i > 3 ? 80 : 0, -19900 + (i % 3) * 9, (i % 3 - 1) * .08); put('marker', -3600, 0, -19500, .7); put('marker', -3480, 0, -19440, 2);
   // the test track: things to steer round, or into
-  [[1500, -23300], [3300, -23500], [1300, -22500], [3300, -20500], [1300, -20600]].forEach(([x, z], i) => put('cone', x, 0, z, i)); put('tyre', 3050, 0, -25200, 0); put('tyre', 3060, 91, -25205, .4); put('tyre', 3050, 182, -25195, .9); put('carton', 1900, 0, -26600, .2); put('carton', 2290, 0, -26630, -.06); put('carton', 2100, 300, -26610, .1); put('ball', 700, 0, -25600);
+  [[1080, -23200], [2700, -23250], [1080, -22400], [3640, -20400], [1720, -20480]].forEach(([x, z], i) => put('cone', x, 0, z, i)); put('tyre', 3760, 0, -25820, 0); put('tyre', 3770, 91, -25825, .4); put('tyre', 3760, 182, -25815, .9); put('carton', 1900, 0, -26600, .2); put('carton', 2290, 0, -26630, -.06); put('carton', 2100, 300, -26610, .1); put('ball', 800, 0, -26520);
   // small things a long way off are not drawn
   const at = ws.camera.position; let lx = 1e9, lz = 0; ws.ticks.push(() => { if (Math.abs(at.x - lx) + Math.abs(at.z - lz) < 260) return false; lx = at.x; lz = at.z; for (const { b, g } of all) g.visible = b.p.distanceTo(at) < 5200 + b.R * 32; return false; });
   function tidy() { if (!reduced) ws.jolt(.9); for (const { b } of all) home(b); for (const q of ws.made || []) if (!q.body.off) home(q.body); ws.snd.bump(.3, 1.3, 1800); ws.track.home?.(); ws.shadows(); ws.say('Tidy again'); setTimeout(() => ws.say(''), 1400); }
