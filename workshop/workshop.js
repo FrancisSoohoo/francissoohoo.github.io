@@ -7,6 +7,7 @@ import { U, Build, sizeInk, setNight, setAniso, raw, PAPER, INK } from './look.j
 import { buildEngine } from './engine.js';
 import { buildFlywheel } from './flywheel.js';
 import { buildFx } from './fx.js';
+import { buildPapers } from './paper.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
@@ -92,7 +93,7 @@ export async function start() {
   const blockers = [], hots = [], wallM = new THREE.MeshBasicMaterial();
   const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
   const ws = {
-    THREE, scene, camera, renderer, shell, phys, still: new Build(7000), exhibits: [], look, jolt, go, off, offGoal, blockers, hots,
+    THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, off, offGoal, blockers, hots,
     get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
     near: (i, r = 1.6) => Math.abs(s - i) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
@@ -102,7 +103,9 @@ export async function start() {
   block([0, -50, -13000], [9000, 50, 22000]); block([-HALL.x - 50, 2400, -13750], [50, 2400, 13750]); block([HALL.x + 50, 2400, -13750], [50, 2400, 13750]);
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
-  ws.fx = buildFx(ws);
+  ws.fx = buildFx(ws); const papers = buildPapers(ws);
+  papers.pocket('spec', 1180, 1480, -7398); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
+  papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9]);
   ws.hot(shell.door.pick, { hint: 'Come in', click: () => s < 2.4 ? go('engineer') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', click: () => goal >= 12.5 ? leave() : go('exit') });
 
@@ -150,7 +153,7 @@ export async function start() {
   function leave() { location.href = 'year2/'; }
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
-  const baseT = V(); ws.ticks = []; let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
+  const baseT = V(); let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
   function placeIntro() {
     const on = s < 2.2; if (on !== introOn) { introOn = on; intro.hidden = !on; } if (!on) return;
     const { x0, y1, w } = front, h = w * intro.offsetHeight / intro.offsetWidth;
@@ -186,9 +189,9 @@ export async function start() {
     if (!shown++) { root.classList.add('ready3d'); }
   }
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d') || a.closest('.paper')) return; const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d')) return; if (['#contact', '#record', '#offspec'].includes(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); location.href = '?plain' + a.getAttribute('href'); return; } ws.paper.close(); const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1;
-  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', n); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); }
+  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', n); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].id; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
   expose('workshop', ws); window.__ws = ws;

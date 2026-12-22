@@ -78,7 +78,7 @@ export const ext = (s, depth, o = {}) => { const g = new THREE.ExtrudeGeometry(s
 // o: r rotation, line (material or 0 for none), thr crease angle for outlines, cast / recv shadows, mat a ready material, plus print() options in m
 export class Build {
   constructor(zone = 0) { this.zone = zone; this.sets = new Map(); this.lines = new Map(); this.M = new THREE.Matrix4(); this.line = LINE; this.cast = true; }
-  at(p, r, fn) { const keep = this.M; this.M = keep.clone().multiply(mat4(p, r)); fn(this); this.M = keep; return this; }
+  at(p, r, fn, s = 1) { const keep = this.M; this.M = keep.clone().multiply(mat4(p, r)); if (s !== 1) this.M.scale(new THREE.Vector3(s, s, s)); fn(this); this.M = keep; return this; }
   key(z) { return this.zone ? Math.floor(z / this.zone) : 0; }
   geo(g, p, color, o = {}) {
     const M = this.M.clone().multiply(mat4(p, o.r)), m = o.mat || print(color, o.m), z = this.key(M.elements[14]), cast = o.cast ?? this.cast, recv = o.recv !== false;

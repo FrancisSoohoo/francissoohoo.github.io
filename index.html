@@ -23,7 +23,7 @@
 if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>
@@ -108,7 +108,18 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
   </div>
   <p class="ws-hint" id="ws-hint" role="status"></p>
-  <a class="ws-list" href="?plain">Read it as a list</a>
+  <div class="ws-side">
+    <div class="ws-read" data-at="engineer" hidden><button type="button" data-paper="spec"><b>01</b> Specification</button></div>
+    <div class="ws-read" data-at="powertrain" hidden><button type="button" data-paper="flywheel"><b>02-01</b> Flywheel</button><button type="button" data-paper="studs"><b>02-02</b> Head studs</button></div>
+    <div class="ws-read" data-at="data" hidden><button type="button" data-paper="tree"><b>03-01</b> Risk classifier</button></div>
+    <div class="ws-read" data-at="design" hidden><button type="button" data-paper="hcd"><b>04-01</b> The Canvas</button><button type="button" data-paper="res">Research</button><button type="button" data-paper="ideas">Early ideas</button><button type="button" data-paper="con">Concepts</button><button type="button" data-paper="proto">Prototypes</button><button type="button" data-paper="eval">Evaluation</button></div>
+    <div class="ws-read" data-at="track" hidden><button type="button" data-paper="rc"><b>05-01</b> RC car</button><button type="button" data-paper="laps"><b>05-02</b> Lap forecaster</button><button type="button" data-paper="final">Final build</button><button type="button" data-paper="fpv">FPV camera</button><button type="button" data-paper="ctl">Controls</button><button type="button" data-paper="rproto">Prototypes</button><button type="button" data-paper="elec">Electronics</button></div>
+    <a class="ws-list" href="?plain">Read it as a list</a>
+  </div>
+  <section class="paper" id="paper" role="dialog" aria-labelledby="paper-title" tabindex="-1" hidden>
+    <header class="paper-head"><span class="paper-no mono"></span><h2 class="paper-title" id="paper-title"></h2><span class="paper-zh" lang="zh-Hant"></span><button class="btn btn--sm paper-x" type="button">Put it back <span lang="zh-Hant">放回</span></button></header>
+    <div class="paper-body"></div>
+  </section>
 </div>
 
 <main id="main">
@@ -739,7 +750,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   <div class="track-below">
     <article class="part-mini rc-story" aria-labelledby="rc-title">
       <h3 id="rc-title" class="part-title part-title--sm"><span class="part-no">05-01</span>RC car &ldquo;Grand Prix&rdquo; <span lang="zh-Hant">遙控車大獎賽</span></h3>
-      <p>Designed, built and raced in a competitive Year 1 Electronics assessment: circuits, sensors and mechatronics in one small car. The car in the game above is modelled on it.</p>
+      <p>Designed, built and raced in a competitive Year 1 Electronics assessment: circuits, sensors and mechatronics in one small car. The car in the driving game is modelled on it.</p>
       <table class="spec-table">
         <tbody>
           <tr><th scope="row">Brain</th><td>ESP32 board with an OLED screen, driving a dual H-bridge motor driver</td></tr>

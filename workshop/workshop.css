@@ -23,7 +23,12 @@
 .ws-intro.is-phone { width: 470px; } .is-phone .ws-cells { display: none; } .is-phone .ws-name { font-size: 62px; } .is-phone .ws-name span { display: block; margin: 8px 0 0; font-size: 50px; }
 .ws-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 7px 14px; background: var(--ink); color: var(--paper); font-size: .92rem; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
 .ws-hint.on { opacity: 1; }
-.ws-list { position: absolute; left: var(--gutter); bottom: 18px; padding: 6px 10px; background: var(--paper); border: 1.5px solid var(--ink); text-decoration: none; color: var(--ink); font-size: .9rem; font-weight: 600; }
+.ws-side { position: absolute; left: 14px; bottom: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.ws-read { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .ws-read[hidden] { display: none; }
+.ws-read button { font: 650 .82rem var(--f-sans); padding: 5px 10px; background: var(--paper); border: 1.5px solid var(--ink); border-left: 8px solid var(--zinc); color: var(--ink); cursor: pointer; }
+.ws-read button b { font: 600 .74rem var(--f-mono); margin-right: 4px; } .ws-read button:hover { background: var(--ink); color: var(--paper); }
+.ws-read button:focus-visible, .ws-list:focus-visible { outline: 3px solid var(--zinc); outline-offset: 2px; }
+.ws-list { padding: 6px 10px; background: var(--paper); border: 1.5px solid var(--ink); text-decoration: none; color: var(--ink); font-size: .9rem; font-weight: 600; }
 @media (max-width: 900px) { .has3d .workshop { inset: var(--head-h) 0 54px 0; } }
 
 /* controls for whatever you are standing at: real buttons, so keyboard and touch get everything the room has */
@@ -36,3 +41,11 @@
 .paper-open .ws-bar { visibility: hidden; }
 @media (max-width: 900px) { .ws-bar { bottom: 8px; flex-wrap: wrap; justify-content: center; width: max-content; } .ws-bar .btn { font-size: .74rem; } .ws-bar .btn--hold { min-width: 0; flex: 1 1 100%; } .ws-bar.on ~ .ws-hint { bottom: 118px; } .ws-bar.on ~ .ws-list { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .ws-bar, .ws-bar.on { transition: none; } }
+
+/* a document, out of its pocket */
+.paper { position: absolute; z-index: 5; left: max(12px, calc(50% - 590px)); right: max(12px, calc(50% - 590px)); top: 18px; bottom: 18px; display: flex; flex-direction: column; background: var(--paper); border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--zinc), 0 0 0 200vmax rgba(17, 17, 17, .34); transform-origin: 0 0; outline: none; }
+.paper[hidden] { display: none; } .paper.is-wide { left: 12px; right: 12px; } .paper.is-flying { will-change: transform; backface-visibility: hidden; pointer-events: none; box-shadow: none; }
+.paper-head { display: flex; align-items: baseline; gap: 14px; padding: 12px 16px 10px 20px; border-bottom: 8px solid var(--zinc); flex: none; }
+.paper-no { font-weight: 600; } .paper-title { margin: 0; font-size: 1.5rem; font-weight: 850; font-stretch: 68%; line-height: 1; } .paper-zh { font-weight: 800; } .paper-x { margin-left: auto; align-self: center; }
+.paper-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; } .paper-body > * { transform: none !important; filter: none !important; }
+@media (max-width: 900px) { .ws-side { left: 8px; right: 8px; top: 8px; bottom: auto; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: none; } .ws-side > * { pointer-events: auto; flex: none; } .ws-read { flex-direction: row; } .ws-read button, .ws-list { font-size: .78rem; white-space: nowrap; min-height: 34px; } .paper { left: 0; right: 0; top: 0; bottom: 0; border-width: 0; box-shadow: none; } .paper-head { padding: 10px 12px 8px; gap: 9px; } .paper-title { font-size: 1.2rem; } }
