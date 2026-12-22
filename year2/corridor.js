@@ -68,28 +68,51 @@ const lx = -W / 2 - 0.1;
 add(boxG(0.2, H + 0.4, L0 - (PZ + DOOR_W / 2)), mWall, lx, H / 2, (L0 + PZ + DOOR_W / 2) / 2);
 add(boxG(0.2, H + 0.4, (PZ - DOOR_W / 2) - L1), mWall, lx, H / 2, (PZ - DOOR_W / 2 + L1) / 2);
 add(boxG(0.2, H - DOOR_H, DOOR_W), mWall, lx, DOOR_H + (H - DOOR_H) / 2, PZ);
-// on the floor before the door: how the mouse works inside
-{
-  const mouse = (g, x, y, which, col) => {
-    g.lineWidth = 7; g.strokeStyle = col; g.beginPath(); g.roundRect(x - 46, y - 70, 92, 140, 46); g.stroke();
-    g.beginPath(); g.moveTo(x, y - 70); g.lineTo(x, y - 12); g.moveTo(x - 46, y - 12); g.lineTo(x + 46, y - 12); g.stroke();
-    g.fillStyle = col; g.beginPath(); if (which < 0) { g.moveTo(x, y - 70); g.arcTo(x - 46, y - 70, x - 46, y - 12, 46); g.lineTo(x - 46, y - 12); g.lineTo(x, y - 12); } else { g.moveTo(x, y - 70); g.arcTo(x + 46, y - 70, x + 46, y - 12, 46); g.lineTo(x + 46, y - 12); g.lineTo(x, y - 12); } g.closePath(); g.fill();
-  };
+// painted on the floor before the open door: this way in
+const floorArrow = (() => {
   const t = canvasTex(1024, 512, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.textBaseline = 'middle';
-    const ink = 'rgba(232,230,222,.92)';
-    mouse(g, 110, 150, -1, ink); mouse(g, 110, 370, 1, ink);
-    g.fillStyle = ink; g.font = "800 64px Archivo, 'Arial Narrow', sans-serif"; g.fillText('LEFT CLICK', 200, 120); g.fillText('RIGHT CLICK', 200, 340);
-    g.font = "600 44px Inter, Arial, sans-serif"; g.fillStyle = 'rgba(232,230,222,.8)';
-    g.fillText('go in · pick things up · open a paper', 202, 186); g.fillText('step back · put it down · close', 202, 406);
-    // worn paint
-    g.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 900; i++) { g.globalAlpha = Math.random() * 0.5; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 3); }
+    g.fillStyle = '#e8e6de'; g.beginPath(); g.moveTo(40, 256); g.lineTo(400, 40); g.lineTo(400, 168); g.lineTo(984, 168); g.lineTo(984, 344); g.lineTo(400, 344); g.lineTo(400, 472); g.closePath(); g.fill();
+    g.globalCompositeOperation = 'destination-out'; // worn paint
+    for (let i = 0; i < 1100; i++) { g.globalAlpha = Math.random() * 0.45; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 2 + Math.random() * 3); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(-0.62, 0.004, PZ + 0.2); scene.add(m); // reads as you walk up to the door
-}
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(-0.72, 0.004, PZ - 0.05); m.userData.door = 'pulsync'; scene.add(m); return m;
+})();
+// on the right-hand wall: how to get around. Click it to read it close up.
+const HELP = { x: W / 2 - 0.02, y: 1.5, z: -1.95, w: 1.5, h: 1.05 };
+const helpFace = (() => {
+  const mouse = (g, x, y, which) => { // which part is lit: -1 left, 0 wheel, 1 right
+    const lit = '#f0a20b', ink = '#d6d5cf'; g.save(); g.lineWidth = 7; g.strokeStyle = ink;
+    g.fillStyle = lit; g.save(); g.beginPath(); g.roundRect(x - 58, y - 88, 116, 176, 58); g.clip(); if (which) g.fillRect(which < 0 ? x - 58 : x, y - 88, 58, 74); g.restore();
+    g.beginPath(); g.roundRect(x - 58, y - 88, 116, 176, 58); g.stroke(); g.beginPath(); g.moveTo(x, y - 88); g.lineTo(x, y - 14); g.moveTo(x - 58, y - 14); g.lineTo(x + 58, y - 14); g.stroke();
+    g.fillStyle = which ? '#0d0e12' : lit; g.beginPath(); g.roundRect(x - 12, y - 68, 24, 42, 12); g.fill(); g.stroke(); g.restore();
+  };
+  const t = canvasTex(1500, 1050, (g, w, h) => {
+    g.fillStyle = '#0d0e12'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2c2d33'; g.lineWidth = 6; g.strokeRect(16, 16, w - 32, h - 32);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const X = 80;
+    g.fillStyle = '#ecebe6'; let fs = 130; do { g.font = `900 ${fs -= 4}px Archivo, 'Arial Narrow', sans-serif`; } while (g.measureText('HOW TO GET AROUND').width > w - 2 * X && fs > 60); g.fillText('HOW TO GET AROUND', X, 168);
+    const cols = [[-1, 'LEFT', [['Click', 'go to it, open it, play it'], ['Hold on a thing', 'pick it up and move it'], ['Hold on the room', 'slide the view']]], [0, 'MIDDLE', [['Scroll', 'closer or further'], ['Hold', 'turn the view'], ['Scroll while holding', 'lift it higher or lower']]], [1, 'RIGHT', [['Click', 'step back, put it down, close a paper']]]];
+    cols.forEach(([k, name, rows], n) => {
+      const x = X + n * 462; mouse(g, x + 60, 334, k); g.fillStyle = '#ecebe6'; g.font = "900 58px Archivo, 'Arial Narrow', sans-serif"; g.fillText(name, x + 148, 354);
+      let y = 506; for (const [a, b] of rows) {
+        g.fillStyle = '#ecebe6'; g.font = '700 36px Archivo, Arial, sans-serif'; g.fillText(a, x, y); y += 44; g.fillStyle = '#b4b7be'; g.font = '500 34px Archivo, Arial, sans-serif';
+        let line = ''; for (const word of b.split(' ')) { if (g.measureText(line + ' ' + word).width > 410) { g.fillText(line, x, y); y += 40; line = word; } else line = line ? line + ' ' + word : word; } g.fillText(line, x, y); y += 58;
+      }
+    });
+    g.fillStyle = '#2c2d33'; g.fillRect(X, 842, w - 2 * X, 3);
+    const keys = [['T', 'tidy up'], ['Space', 'play or pause'], ['← ↑ ↓ →', 'the four drums'], ['A – K', 'piano, strings'], ['Esc', 'back']];
+    const row = draw => { let x = 0; for (const [k, what] of keys) {
+      g.font = '700 32px Archivo, Arial, sans-serif'; const kw = g.measureText(k).width + 34; if (draw) { g.strokeStyle = '#6a6d76'; g.lineWidth = 3; g.beginPath(); g.roundRect(x, -39, kw, 56, 10); g.stroke(); g.fillStyle = '#ecebe6'; g.fillText(k, x + 17, 0); }
+      g.font = '500 31px Archivo, Arial, sans-serif'; if (draw) { g.fillStyle = '#b4b7be'; g.fillText(what, x + kw + 14, 0); } x += kw + 14 + g.measureText(what).width + 32;
+    } return x - 32; };
+    g.save(); g.translate(X, 931); const s = Math.min(1, (w - 2 * X) / row(false)); g.scale(s, s); row(true); g.restore();
+  });
+  const root = new THREE.Group(); root.position.set(HELP.x, HELP.y, HELP.z); root.rotation.y = -Math.PI / 2; scene.add(root);
+  add(boxG(HELP.w + 0.05, HELP.h + 0.05, 0.03), std(0x3a3c44, { roughness: 0.55, metalness: 0.35 }), 0, 0, -0.006, root, false);
+  const f = add(new THREE.PlaneGeometry(HELP.w, HELP.h), new THREE.MeshBasicMaterial({ map: t }), 0, 0, 0.012, root, false);
+  f.userData.door = 'help'; return f;
+})();
 // end wall with the volume mark
 const endTex = canvasTex(1024, 512, (g, w, h) => {
   g.fillStyle = '#24252b'; g.fillRect(0, 0, w, h);
@@ -144,17 +167,10 @@ function makeDoor({ id, side, z, title, sub, locked, plateLines }) {
   // handle
   add(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 20).rotateX(Math.PI / 2), mSteel, -(DOOR_W - 0.1), 1.02, 0.04, pivot);
   add(boxG(0.14, 0.022, 0.022), mSteel, -(DOOR_W - 0.155), 1.02, 0.065, pivot);
-  // plate (the open door has a sign on the wall beside it instead, and an arrow)
+  // plate (the open door has a sign on the wall beside it instead)
   let plate = null;
   if (plateLines) { const tex = plateTex(plateLines, { top: plateLines.top });
   plate = add(new THREE.PlaneGeometry(0.36, 0.225), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), -DOOR_W / 2, 1.62, 0.046, pivot, false); }
-  let arrow = null;
-  if (!locked) {
-    // a small white arrow pointing to the gap: this one opens
-    const a = new THREE.Shape(); a.moveTo(0, 0.05); a.lineTo(0.12, 0.05); a.lineTo(0.12, 0.11); a.lineTo(0.24, 0); a.lineTo(0.12, -0.11); a.lineTo(0.12, -0.05); a.lineTo(0, -0.05); a.closePath();
-    arrow = add(new THREE.ShapeGeometry(a), new THREE.MeshBasicMaterial({ color: 0xf2f2ee, transparent: true, opacity: 0.9 }), -DOOR_W / 2 + 0.066, 1.5, 0.046, pivot, false);
-    arrow.rotation.z = Math.PI; arrow.scale.setScalar(0.55); arrow.receiveShadow = false;
-  }
   let lock = null;
   if (locked) {
     // small padlock hanging on a hasp
@@ -162,8 +178,8 @@ function makeDoor({ id, side, z, title, sub, locked, plateLines }) {
     add(boxG(0.075, 0.065, 0.03), mBrass, 0, 0, 0, lock);
     const sh = add(new THREE.TorusGeometry(0.026, 0.007, 8, 20, Math.PI), mSteel, 0, 0.032, 0, lock); sh.castShadow = false;
   }
-  slab.userData.door = id; if (plate) plate.userData.door = id; if (arrow) arrow.userData.door = id;
-  const d = { id, root, pivot, slab, plate, arrow, lock, locked, title, sub, sgn, z, open: 0, shake: 0 };
+  slab.userData.door = id; if (plate) plate.userData.door = id;
+  const d = { id, root, pivot, slab, plate, lock, locked, title, sub, sgn, z, open: 0, shake: 0 };
   doors.push(d);
   return d;
 }
@@ -215,7 +231,7 @@ pulse.shadow.mapSize.set(512, 512); pulse.shadow.bias = -0.002; pulse.shadow.nor
 scene.add(pulse);
 const lampR = new THREE.SpotLight(0xffd9a8, 0.6, 3, 0.75, 0.6, 2);
 kit.lamp.head.getWorldPosition(lampR.position); lampR.target.position.copy(S2C(kit.lamp.aim.x, kit.lamp.aim.y, kit.lamp.aim.z));
-scene.add(lampR, lampR.target);
+scene.add(lampR, lampR.target); let lampOn = true; // switched off it only goes dark: taking a light away would make every material compile again
 const screenGlow = new THREE.PointLight(0x6d7cff, 5, 6, 2); screenGlow.position.copy(S2C(0, kit.SCREEN.y, kit.SCREEN.z + 700)); scene.add(screenGlow);
 const neonL = new THREE.PointLight(0xffffff, 3, 5, 2); neonL.position.copy(S2C(0, 2400, kit.WZ + 400)); scene.add(neonL);
 const moonL = new THREE.PointLight(0x6d7fc9, 5, 8, 2); moonL.position.copy(S2C(-kit.WX + 500, 1400, -1400)); scene.add(moonL);
@@ -245,6 +261,7 @@ const VIEWS = {
   hall: { p: new THREE.Vector3(0.35, 1.62, 2.4), t: new THREE.Vector3(-0.25, 1.35, -6) },
   pulsync: { p: new THREE.Vector3(0.2, 1.52, PZ + 0.74), t: new THREE.Vector3(-3.9, 1.05, PZ + 0.12) },
   inside: { p: new THREE.Vector3(), t: new THREE.Vector3() },
+  help: { p: new THREE.Vector3(), t: new THREE.Vector3() },
 };
 // where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
 const insideFov = () => (camera.aspect < 1 ? 58 : 50);
@@ -319,17 +336,17 @@ function rattle() {
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-const hits = doors.flatMap(d => [d.slab, d.plate, d.arrow]).filter(Boolean).concat(doorway, signFace);
+const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, floorArrow, helpFace), help = { id: 'help' };
 let hover = null;
 function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   const h = ray.intersectObjects(hits, false)[0];
-  return h ? doors.find(d => d.id === h.object.userData.door) : null;
+  const id = h?.object.userData.door; return id === 'help' ? help : id ? doors.find(d => d.id === id) : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
-  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : null);
+  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : view === 'help' ? help : null);
   renderer.domElement.style.cursor = hover ? 'pointer' : '';
 });
 const toast = document.getElementById('cor-toast');
@@ -338,13 +355,20 @@ function say(html) { toast.innerHTML = html; toast.classList.add('on'); clearTim
 renderer.domElement.addEventListener('click', e => {
   audioOn(); if (ac?.state === 'suspended') ac.resume();
   if (fly) return;
+  if (view === 'help') { closeHelp(); return; }
   const d = pick(e);
+  if (d === help) { if (view === 'hall') openHelp(); else enter(); return; }
   if (d?.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
   if (view === 'pulsync') enter(); // at the door, a click anywhere goes in
   else if (d && view === 'hall') approach();
 });
 // right-click: step back to where you were
-renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
+renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (fly) return; if (view === 'help') closeHelp(); else if (view === 'pulsync' && !entering) back(); });
+// the instructions on the wall: walk up to them, and back
+function setHelp() { const th = Math.tan(corridorFov() * Math.PI / 360), d = Math.min(2.9, Math.max(HELP.h / 2 / th * 1.28, HELP.w / 2 / (th * camera.aspect) * 1.08)); VIEWS.help.p.set(HELP.x - d, HELP.y - 0.02, HELP.z); VIEWS.help.t.set(HELP.x, HELP.y - 0.04, HELP.z); }
+function openHelp() { if (fly || walk || entering || view !== 'hall') return; setHelp(); hover = null; ui.dataset.view = 'moving'; flyTo('help', 1.4, () => { ui.dataset.view = 'help'; document.getElementById('cor-help-back').focus({ preventScroll: true }); }); }
+function closeHelp() { if (fly || view !== 'help') return; ui.dataset.view = 'moving'; flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; document.getElementById('cor-controls').focus({ preventScroll: true }); }); }
+document.getElementById('cor-controls').onclick = openHelp; document.getElementById('cor-help-back').onclick = closeHelp;
 function approach() {
   ui.dataset.view = 'moving'; if (!emb) prefetch();
   setMuffle(DOOR, 0.02);
@@ -404,6 +428,7 @@ addEventListener('message', e => {
   if (m === 'title') document.title = e.data.title || TITLE;
 });
 function showEmbed() {
+  resetStudio();
   frozen = true; embIn = true;
   setMuffle(0, 0.7, 0.12); setTimeout(() => { if (embIn) ac?.suspend().catch(() => {}); }, 900); // the studio takes the beat over
   emb.removeAttribute('aria-hidden'); emb.tabIndex = 0;
@@ -422,8 +447,11 @@ function hideEmbed() {
   if (ac) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;
   returnFromStudio(at);
-  setTimeout(() => { try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }, 500);
+  resetDue = true;
 }
+// The studio goes back to its opening view (two frames of drawing) once you are standing still again, not while you walk out
+let resetDue = false;
+function resetStudio() { if (!resetDue) return; resetDue = false; try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }
 addEventListener('popstate', e => {
   if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; setInside(); dark = 1; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); entering = true; openTarget = pul.open = 1.65; showEmbed(); } }
   else if (embIn) hideEmbed();
@@ -440,7 +468,7 @@ function goPage() {
   location.href = '../pulsync/';
 }
 function enter() {
-  if (entering || fly) return; entering = true; setInside(); roomLit = false; lampR.visible = true;
+  if (entering || fly) return; entering = true; setInside(); roomLit = false; lampOn = true; resetStudio();
   prefetch(); embed();
   ui.dataset.view = 'entering';
   setMuffle(0.26, 0.7, 0.9);
@@ -469,11 +497,11 @@ const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
 function returnFromStudio(at) {
   view = 'inside'; entering = true; ui.dataset.view = 'entering'; setInside();
   kit.placeThings(at?.things); // anything moved about in the studio lies where it was left
-  if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampR.visible = at.lamp !== false; }
+  if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampOn = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
   camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
   setMuffle(0.16, 0.4);
-  const arrive = () => { setMuffle(DOOR, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
+  const arrive = () => { setMuffle(DOOR, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); setTimeout(resetStudio, 250); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const p = cam.p.clone(), pts = [p];
   if (p.x < -3.4) pts.push(new THREE.Vector3(-2.7, Math.max(1.75, (p.y + 1.9) / 2), PZ + 0.5)); // from deep in the room, over the desk first
@@ -485,7 +513,7 @@ function returnFromStudio(at) {
 document.getElementById('cor-go').onclick = () => { audioOn(); approach(); };
 document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
 document.getElementById('cor-back').onclick = back;
-addEventListener('keydown', e => { if (e.key === 'Escape' && view === 'pulsync') back(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (view === 'help') closeHelp(); });
 addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
@@ -495,6 +523,7 @@ function resize() {
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
   if (w && h) kit.laptop.fit(w, h);
   camera.aspect = w / h; if (!walk && !entering) camera.fov = corridorFov(); camera.updateProjectionMatrix();
+  if (view === 'help') { setHelp(); if (!fly) { cam.p.copy(VIEWS.help.p); cam.t.copy(VIEWS.help.t); } }
 }
 new ResizeObserver(resize).observe(host); resize();
 const clock = new THREE.Clock(); let lastBeat = -1;
@@ -513,7 +542,7 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
   hemi.intensity = 1.1 * D + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = 0.6 + 1.1 * dark; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
   lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
@@ -523,7 +552,7 @@ function frame() {
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
-  if (pul.arrow && !reduce) pul.arrow.material.opacity = 0.65 + 0.35 * env;
+  floorArrow.material.emissiveIntensity = (reduce ? 0.35 : 0.2 + 0.35 * env) * D; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D); // it lights itself, so the light from the door never washes over the words
   kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : 4));

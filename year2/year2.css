@@ -91,9 +91,25 @@ a{color:inherit}
 .cor-link{text-decoration:none;font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.82rem;color:var(--mute)}
 .cor-link:hover{color:var(--ink)}
 .cor-hall,.cor-door{position:absolute;transition:opacity .6s,transform .6s}
-.cor-hall{left:50%;bottom:7vh;transform:translateX(-50%);text-align:center}
+.cor-hall{left:50%;bottom:4.5vh;transform:translateX(-50%);text-align:center}
 .cor-lede{margin:0 0 14px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.4rem,2.6vw,2.2rem);text-transform:uppercase;text-shadow:0 2px 18px #000}
-.cor-hint{margin:12px 0 0;color:var(--mute);font-size:.85rem}
+.cor-top button.cor-link{padding:0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
+.cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
+/* the sign on the wall carries the words; the same list is here for screen readers, and is shown on small or touch screens */
+.cor-help{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);text-align:center;transition:opacity .4s}
+.cor-ui:not([data-view=help]) .cor-help{opacity:0;visibility:hidden;pointer-events:none}
+.cor-help-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cor-help .cor-btn{background:rgba(10,10,12,.8)}
+.cor-touch{display:none}
+@media (hover:none){.cor-mouse,.cor-keys{display:none}.cor-touch{display:grid!important}}
+@media (hover:none),(max-width:700px){
+ .cor-help{width:min(460px,calc(100vw - 24px));padding:20px;background:rgba(8,8,10,.92);border:1px solid #2c2c29;text-align:left}
+ .cor-help-text{position:static;width:auto;height:auto;clip-path:none}
+ .cor-help h2{margin:0 0 12px;font-weight:900;font-variation-settings:'wdth' 66;font-size:1.6rem;text-transform:uppercase}
+ .cor-help dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;font-size:.95rem;line-height:1.3}
+ .cor-help dl.cor-touch{display:none}
+ .cor-help dt{font-weight:800}.cor-help dd{margin:0;color:#c9c8c2}
+}
 .cor-btn{font:900 clamp(1rem,1.6vw,1.2rem) Archivo,sans-serif;font-variation-settings:'wdth' 78;text-transform:uppercase;padding:.75em 1.3em;border:2px solid var(--ink);background:rgba(10,10,12,.6);color:var(--ink);cursor:pointer;backdrop-filter:blur(6px)}
 .cor-btn:hover{background:var(--ink);color:#08080a}
 .cor-btn--go{background:var(--ink);color:#08080a}

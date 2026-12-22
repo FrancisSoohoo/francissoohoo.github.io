@@ -26,12 +26,39 @@ try{var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pu
     <div class="cor-top">
       <a class="cor-link" href="../">&larr; Year 1 catalogue</a>
       <span class="cor-mark">Year 2 <span lang="zh-Hant">二年級</span></span>
+      <button class="cor-link" id="cor-controls" type="button">Controls</button>
       <a class="cor-link" href="?plain">List view</a>
     </div>
     <div class="cor-hall">
       <p class="cor-lede">Four doors. One of them is open.</p>
       <button class="cor-btn" id="cor-go" type="button">Walk to the open door</button>
-      <p class="cor-hint">Click a door</p>
+    </div>
+    <div class="cor-help" role="region" aria-labelledby="cor-help-title">
+      <div class="cor-help-text">
+        <h2 id="cor-help-title">How to get around</h2>
+        <dl class="cor-mouse">
+          <dt>Left click</dt><dd>go to it, open it, play it</dd>
+          <dt>Hold left on a thing</dt><dd>pick it up and move it</dd>
+          <dt>Hold left on the room</dt><dd>slide the view</dd>
+          <dt>Scroll</dt><dd>closer or further; while holding a thing, lift it higher or lower</dd>
+          <dt>Hold middle</dt><dd>turn the view</dd>
+          <dt>Right click</dt><dd>step back, put it down, close a paper</dd>
+        </dl>
+        <dl class="cor-touch">
+          <dt>Tap</dt><dd>go to it, open it, play it</dd>
+          <dt>Drag a thing</dt><dd>pick it up and move it</dd>
+          <dt>Drag the room</dt><dd>slide the view</dd>
+          <dt>Two fingers</dt><dd>turn and zoom</dd>
+        </dl>
+        <dl class="cor-keys">
+          <dt>T</dt><dd>tidy up</dd>
+          <dt>Space</dt><dd>play or pause</dd>
+          <dt>Arrows</dt><dd>the four drums</dd>
+          <dt>A to K</dt><dd>piano and strings</dd>
+          <dt>Esc</dt><dd>back</dd>
+        </dl>
+      </div>
+      <button class="cor-btn cor-btn--ghost" id="cor-help-back" type="button">Back</button>
     </div>
     <div class="cor-door" role="region" aria-labelledby="cor-door-title">
       <p class="cor-no">Physical Computing · Francis Soo-Hoo &amp; Chinemerem Afoka</p>

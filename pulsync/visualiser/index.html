@@ -912,6 +912,9 @@ const PCOL=['#5b8def','#e5484d','#30a46c','#f5a524','#8e4ec6','#12a594','#e86fa6
 const NL=4,RH=24,AH=44,LH=30,BW=30;
 const stLenSteps=()=>S.backing&&A.create?Math.round(A.create.duration/stepDur()):64*16;
 const NB=()=>Math.ceil(stLenSteps()/16);
+/* Laid out at its own size, drawn at the size it has on screen: on the studio wall the panel is enlarged, and a canvas drawn at its layout size would be stretched and soft */
+const sharp=el=>{const k=el.getBoundingClientRect().width/(el.clientWidth||1);return Math.min(4,Math.ceil(Math.max(1,(devicePixelRatio||1)*Math.max(1,k))*2)/2)};
+let arrD=0;
 const arrCv=$('#arrCv'),arrCx=arrCv.getContext('2d'),arrIn=$('#arrIn'),arrSc=$('#arrSc'),arrPh=$('#arrPh');
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 const cssCol=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
@@ -919,7 +922,7 @@ let pk=null,pkW=0;
 function peaks(W){const b=A.create,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,spp=b.sampleRate*stepDur()*16/BW,o=new Float32Array(W);let mx=1e-6;
  for(let x=0;x<W;x++){const a=Math.floor(x*spp),e=Math.min(b.length,Math.floor((x+1)*spp));let m=0;for(let i=a;i<e;i+=3){const v=Math.max(Math.abs(d0[i]),Math.abs(d1[i]));if(v>m)m=v}o[x]=m;if(m>mx)mx=m}
  for(let x=0;x<W;x++)o[x]/=mx;return o}
-function drawArr(){const nb=NB(),W=nb*BW,H=RH+AH+NL*LH,d=Math.min(devicePixelRatio||1,2);
+function drawArr(){const nb=NB(),W=nb*BW,H=RH+AH+NL*LH,d=Math.min(arrD=sharp(arrCv.parentElement),8192/Math.max(W,H,1));
  arrIn.style.width=W+'px';arrIn.style.height=H+'px';arrCv.style.width=W+'px';arrCv.style.height=H+'px';arrCv.width=W*d;arrCv.height=H*d;
  const x=arrCx;x.setTransform(d,0,0,d,0,0);const C={line:cssCol('--line'),cell:cssCol('--cell'),panel:cssCol('--panel'),ink:cssCol('--ink'),mute:cssCol('--mute'),acc:cssCol('--acc')};
  x.fillStyle=C.panel;x.fillRect(0,0,W,H);
@@ -1041,8 +1044,9 @@ $('#backing').checked=S.backing;$('#backing').onchange=e=>{S.backing=e.target.ch
 
 /* timeline */
 const tl=$('#tl'),tx=tl.getContext('2d');
-/* layout size, not getBoundingClientRect: on the studio wall the panel is shown in perspective, and the rect is that projection */
-function resizeTL(){const w=tl.clientWidth,h=tl.clientHeight,d=Math.min(devicePixelRatio,2);tl.width=Math.max(1,Math.round(w*d));tl.height=Math.max(1,Math.round(h*d));tx.setTransform(d,0,0,d,0,0)}
+let tlD=0;
+function resizeTL(){const w=tl.clientWidth,h=tl.clientHeight,d=tlD=sharp(tl);tl.width=Math.max(1,Math.round(w*d));tl.height=Math.max(1,Math.round(h*d));tx.setTransform(d,0,0,d,0,0)}
+setInterval(()=>{if(tl.clientWidth&&sharp(tl)!==tlD)resizeTL();const p=arrCv.parentElement;if(p&&p.clientWidth&&arrD&&sharp(p)!==arrD)drawArr()},400);
 const roTL=new ResizeObserver(resizeTL);roTL.observe(tl);
 function drawTL(now){const w=tl.clientWidth,h=tl.clientHeight;if(!w)return;tx.clearRect(0,0,w,h);
  const lab=72,hitX=lab+(w-lab)*.2,ahead=3.4,behind=(hitX-lab)/((w-hitX)/ahead),pps=(w-hitX)/ahead,lh=h/4,pos=feelPos();
