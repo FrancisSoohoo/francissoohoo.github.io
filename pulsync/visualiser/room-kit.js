@@ -13,7 +13,7 @@ window.pulsyncTuner = function (apply) {
   const set = v => { k = v; try { sessionStorage.setItem('pulsync-res', v); } catch (e) { } apply(v); };
   try { const v = +sessionStorage.getItem('pulsync-res'); if (v >= .5 && v < 1) { k = v; apply(v); } } catch (e) { }
   return dt => {
-    if (done || !(dt > 0) || dt > .15) return; // (longer gaps are loading, or a hidden tab)
+    if (done || document.hidden || !(dt > 0) || dt > .4) return; // (longer gaps are loading, or a tab out of sight)
     n++; sum += dt; if (dt > .025) slow++;
     if (sum < 1.5 || n < 20) return;
     const avg = sum / n, bad = slow / n > .7; n = slow = sum = 0;

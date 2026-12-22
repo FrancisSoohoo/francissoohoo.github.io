@@ -4,7 +4,7 @@
   const root = document.documentElement;
   const frame = $('#viz-frame'), boot = $('#viz-boot'), full = $('#viz-full'), studio = $('#studio'), start = $('#viz-start');
 
-  // The studio fetches ~10 MB (model, music), so it loads when asked, or straight away
+  // The studio fetches ~6 MB (model, music), so it loads when asked, or straight away
   // when the visitor walked in through the Year 2 corridor door.
   const embedded = root.classList.contains('embedded');
   const up = m => { try { parent.postMessage(m, location.origin); } catch (e) {} };

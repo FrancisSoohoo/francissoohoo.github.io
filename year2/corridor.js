@@ -77,7 +77,7 @@ const floorArrow = (() => {
     for (let i = 0; i < 1100; i++) { g.globalAlpha = Math.random() * 0.45; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 2 + Math.random() * 3); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshStandardMaterial({ map: t, color: 0x6a6a6a /* mostly its own light: the door's beat on white paint would set off the bloom and flash */, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(-0.72, 0.004, PZ - 0.05); m.userData.door = 'pulsync'; scene.add(m); return m;
 })();
 // on the right-hand wall: how to get around. Click it to read it close up.
@@ -229,6 +229,7 @@ kit.fuse(); room.updateMatrixWorld(true);
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
 let shade = true, shadeOpen = -1; renderer.shadowMap.autoUpdate = false;
+renderer.domElement.addEventListener('webglcontextrestored', () => { shade = true; });
 const pulse = new THREE.PointLight(0xffffff, 0, 14, 1.6);
 pulse.position.set(-3.2, 2.4, PZ + 0.3); pulse.castShadow = true;
 pulse.shadow.mapSize.set(512, 512); pulse.shadow.bias = -0.002; pulse.shadow.normalBias = 0.03; pulse.shadow.camera.near = 0.1; pulse.shadow.camera.far = 12;
@@ -473,7 +474,7 @@ function goPage() {
 }
 function enter() {
   if (entering || fly) return; entering = true; setInside(); roomLit = false; lampOn = true; resetStudio();
-  prefetch(); embed();
+  embed();
   ui.dataset.view = 'entering';
   setMuffle(0.26, 0.7, 0.9);
   openTarget = 1.65;
@@ -568,7 +569,7 @@ function frame() {
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
-  floorArrow.material.emissiveIntensity = (reduce ? 0.35 : 0.2 + 0.35 * env) * D; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D); // it lights itself, so the light from the door never washes over the words
+  floorArrow.material.emissiveIntensity = (reduce ? 0.42 : 0.34 + 0.18 * env) * D; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D); // it lights itself, so the light from the door never washes over the words
   kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : 4));
