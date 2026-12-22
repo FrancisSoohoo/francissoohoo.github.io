@@ -113,7 +113,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
           N.copy(s.w).sub(u.w); const d = N.length(), r = s.r + u.r; if (d >= r || d < 1e-6) continue;
           N.multiplyScalar(1 / d); contact(a, z, N, P.copy(u.w).addScaledVector(N, u.r), r - d, e, mu);
         }
-        if (nC > before && b.asleep && (a.v.lengthSq() > 900 || a.drive)) wake(b);
+        if (nC > before && b.asleep && (a.v.lengthSq() > 4900 || a.drive)) wake(b);
       }
     }
   }
@@ -150,7 +150,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
         b.v.y -= gravity * SUB; b.v.multiplyScalar(1 - b.air * SUB);
         b.w.multiplyScalar(1 - (b.touch > 0 ? b.roll : 0.4) * SUB);
       }
-      if (b.touch > 0) b.touch--;
+      if (b.touch > 0) { b.touch--; if (!dr && b.v.lengthSq() < 2500 && b.w.lengthSq() < 0.3) { b.v.multiplyScalar(0.985); b.w.multiplyScalar(0.97); } } // nearly still: let it settle
     }
     collect(); solve();
     for (let i = 0; i < nC; i++) { const c = pool[i]; if (onHit && c.vn0 < -260 && now - c.a.hitAt > 0.07) { c.a.hitAt = now; onHit(c.a, c.b, -c.vn0); } }

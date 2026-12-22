@@ -236,12 +236,12 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       void main() {
         vec3 d = vP - vC; d.z = min(d.z, -1.0); float f = pow(1.0 - abs(normalize(d).z), 3.0);
         vec2 g = vP.xy / 640.0; vec4 a = texture2D(tDrop, g), b = texture2D(tDrop, g * vec2(1.6, 0.55) + vec2(0.31, t * 0.012 + 0.02 * sin(t * 0.7 + floor(g.x * 9.0))));
-        vec2 n = (a.rg - 0.5) * a.b + (b.rg - 0.5) * b.b * 0.8; d.xy += n * d.z * 0.8;
+        vec2 n = (a.rg - 0.5) * a.b + (b.rg - 0.5) * b.b * 0.8; d.xy += n * d.z * 0.34;
         vec2 uf = at(d, 60000.0, 66000.0); vec3 c = texture2D(tFar, uf).rgb;
         vec2 pl = vec2(fract(t * 0.004) * 1.4 - 0.7, 0.80 + 0.05 * fract(t * 0.004)); float pd = length((uf - pl) * vec2(2.0, 1.0)); c += (vec3(1.0, 0.9, 0.8) * 0.8 + vec3(1.0, 0.1, 0.1) * step(0.86, fract(t * 0.8))) * smoothstep(0.0035, 0.0, pd);
         vec4 m = texture2D(tMid, at(d, 19000.0, 21000.0) + vec2(0.18, 0.0)); c = mix(c, m.rgb, m.a);
         vec4 q = texture2D(tNear, at(d, 6500.0, 9000.0) + vec2(0.62, 0.0)); c = mix(c, q.rgb, q.a);
-        c += length(n) * 0.10 * vec3(0.8, 0.85, 1.0);                      // drops catch the light
+        c += length(n) * 0.17 * vec3(0.75, 0.8, 1.0);                      // drops catch the light
         c = c * (0.94 - 0.35 * f) + vec3(0.075, 0.05, 0.045) * f + 0.008; // and the pane gives back a little of the room
         gl_FragColor = vec4(pow(c, vec3(2.2)) * 1.1, 1.0);
         #include <${parseInt(THREE.REVISION) > 151 ? 'colorspace_fragment' : 'encodings_fragment'}>
