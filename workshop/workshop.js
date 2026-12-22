@@ -38,7 +38,7 @@ export const ROUTE = [
   { p: [-2650, 1610, -8150], t: [-2750, 1480, -12400], stop: 'powertrain', tall: [[-3300, 1620, -7250], [-3300, 1330, -12400]] },
   { p: [420, 1640, -9960], t: [3000, 1130, -8760], stop: 'bolts', of: 'powertrain', tall: [[700, 1640, -9800], [3230, 1100, -9000]] }, // the same section, across the aisle
   { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data', tall: [[2430, 1640, -11850], [2430, 1180, -17400]] },
-  { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
+  { p: [0, 1610, -14900], t: [-3500, 1550, -18450] },
   { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
   { p: [600, 1680, -18900], t: [900, 1400, -23000] },
   { p: [1500, 2280, -20500], t: [-120, 640, -24600], stop: 'track', tall: [[1000, 2450, -19300], [100, 760, -24700]] },
@@ -260,7 +260,7 @@ export async function start() {
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d')) return; if (['#main', '#contact', '#record', '#offspec'].includes(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); location.href = '?plain' + a.getAttribute('href'); return; } ws.paper.close(); const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' ? 'front' : id); }, true);
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1, barAt = '';
-  function mark() { const n = STOPS.indexOf(stopNear(s)), fb = focus?.st?.bar || ''; if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
+  function mark() { const n = STOPS.indexOf(stopNear(s)), fb = focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; for (const o of deep) o.visible = o.userData.far > cullZ - 19000; return false; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);

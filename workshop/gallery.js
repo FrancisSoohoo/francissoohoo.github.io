@@ -1,0 +1,48 @@
+// Two walls of posters, each on its own nail: push one and it swings. One frame is empty, and what you draw in it stays there.
+import * as THREE from 'three';
+import { thing, paint, write, LINE, FINE, SOFT, PAPER, INK, GREY, OAK, ZINC } from './look.js';
+import { art, drawNext } from './art.js';
+import { blueprint } from './prints.js';
+import { clamp, reduced } from '../js/util.js';
+
+const PI = Math.PI, KEEP = 'soohoo-poster-v1', INKS = ['#111111', '#D2231B', '#2334C4', '#E3B505', '#2C8A4B'];
+export function buildGallery(ws, T) {
+  const nails = [], V = new THREE.Vector3(); let busy = false;
+  const wall = (x, z, ry) => { const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; ws.scene.add(G); G.updateMatrixWorld(true); return G; };
+  // x, y: the middle of the picture on that wall. Returns the group that hangs from the nail (0,0 = the middle of the picture)
+  function hang(G, x, y, w, tex, o = {}) {
+    const h = o.h || Math.round(w * 1.4135), pin = new THREE.Group(), in0 = new THREE.Group(), top = h / 2 + 26; pin.position.set(x, y + top, 8 + nails.length % 3 * 3); in0.position.y = -top; pin.add(in0); G.add(pin);
+    thing(b => { b.box(w + 60, h + 60, 26, 0, 0, 13, o.frame || INK, { m: { amb: .5 } }); b.sign(tex, w, h, 0, 0, 27, { m: { amb: .92, glow: 1 } }); b.ball(9, 0, top - 2, 27, ZINC, { line: 0 }); }, in0);
+    const n = V.set(0, 0, 1).applyQuaternion(G.quaternion).clone(), c = G.localToWorld(new THREE.Vector3(x, y, 20)), d = o.d || Math.max(h * 1.32, w * .95), side = Math.abs(n.x) > .5, half = [w / 2 + 30, h / 2 + 30, 60];
+    ws.station({ id: o.id || 'poster', at: c.toArray(), half: side ? [half[2], half[1], half[0]] : half, name: o.name || 'Look at the poster', p: [c.x + n.x * d, y - (o.low || 40), c.z + n.z * d], t: [c.x, y - (o.low || 40), c.z] }).bar = '';
+    const N = { pin, a: o.tilt || 0, v: 0, rest: o.tilt || 0 }; pin.rotation.z = N.a; nails.push(N);
+    if (!o.still) { const m = new THREE.Mesh(new THREE.BoxGeometry(w + 60, h + 60, 40)); m.visible = false; m.position.z = 18; in0.add(m); ws.hot(m, { hint: () => N.rest ? 'It hangs crooked: click to put it straight' : 'Click: give it a push', click(hit) { let k = 1; if (hit?.point) { V.copy(hit.point); G.worldToLocal(V); k = V.x > x ? 1 : -1; } N.v = clamp(N.v + k * .62, -.9, .9); N.rest = 0; busy = true; ws.snd.bump(.16, 2.1, 1500); ws.wake(); } }); }
+    return in0;
+  }
+  T.push(dt => { if (!busy) return false; let live = false; for (const N of nails) { if (!N.v && N.a === N.rest) continue; N.v += (-(N.a - N.rest) * 30 - N.v * (reduced ? 9 : 1.15)) * dt; N.a = clamp(N.a + N.v * dt, -.13, .13); if (Math.abs(N.v) < .003 && Math.abs(N.a - N.rest) < .0008) { N.v = 0; N.a = N.rest; } else live = true; N.pin.rotation.z = N.a; } busy = live; if (live) ws.shadows?.(); return live; });
+
+  /* ---------- on the way to section 4 ---------- */
+  const A = wall(-5500, -17450, PI / 2); hang(A, -1060, 1640, 707, art('bones')); hang(A, -336, 1950, 400, art('mouth'), { tilt: .028 }); hang(A, -336, 1295, 400, art('ten')); hang(A, 1197, 1640, 707, art('gp'), { tilt: -.016 });
+  /* ---------- behind the test track ---------- */
+  const B = wall(-2750, -21551, PI); hang(B, -2300, 1985, 440, art('cut'), { tilt: -.02 }); hang(B, -2300, 1270, 440, art('twice')); hang(B, -1500, 1640, 860, art('six')); hang(B, -530, 1640, 860, art('eight')); hang(B, 440, 1640, 860, art('above')); hang(B, 1330, 1640, 700, art('trio'), { tilt: .014 }); hang(B, 2170, 1640, 760, blueprint('car', 1100, 760), { h: 525 });
+
+  /* ---------- the empty frame ---------- */
+  const W = 640, H = 906, FX = 354, FY = 1690, FW = 640, FH = 905; let lines = [], gone = null, cur = null, col = 0; try { lines = JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch { }
+  const line = (g, l) => { const p = l.p; g.strokeStyle = g.fillStyle = INKS[l.c]; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); if (p.length < 4) g.lineTo(p[0] + .1, p[1]); for (let i = 2; i < p.length - 2; i += 2) g.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2); if (p.length > 3) g.lineTo(p[p.length - 2], p[p.length - 1]); g.stroke(); };
+  const sheet = g => { g.fillStyle = '#FBFAF6'; g.fillRect(0, 0, W, H); if (!lines.length && !cur) { g.save(); g.setLineDash([10, 12]); g.lineWidth = 3; g.strokeStyle = '#B9B8B0'; g.strokeRect(34, 34, W - 68, H - 190); g.restore(); write(g, 'This one is yours', W / 2, 360, 62, { w: 850, align: 'center', color: '#8C8C83' }); write(g, '呢張留俾你畫', W / 2, 436, 52, { w: 850, align: 'center', color: '#8C8C83' }); } for (const l of lines) line(g, l); g.fillStyle = INKS[0]; g.fillRect(34, H - 118, W - 68, 6); write(g, 'BY YOU 你畫嘅', 34, H - 48, 58, { w: 900, wide: 'condensed' }); };
+  const tex = paint(W, H, sheet), F = hang(A, FX, FY, FW, tex, { id: 'yours', name: 'An empty frame: draw in it', still: 1, d: 1560, low: 90 }), redo = () => { tex.userData.redraw(sheet); ws.wake(); }, keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(lines)); } catch { } };
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH)); pad.visible = false; pad.position.z = 29; F.add(pad); pad.updateMatrixWorld(true); const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(1, 0, 0), pad.getWorldPosition(new THREE.Vector3()));
+  const at = p => { V.copy(p); pad.worldToLocal(V); return [Math.round((V.x / FW + .5) * W), Math.round((.5 - V.y / FH) * H)]; }, start = (p, c) => { if (!lines.length && !cur) { cur = { c, p: at(p) }; redo(); } cur = { c, p: at(p) }; gone = null; ws.wake(); };
+  const more = p => { if (!cur) return; const [x, y] = at(p), q = cur.p, dx = x - q[q.length - 2], dy = y - q[q.length - 1]; if (dx * dx + dy * dy < 9 || x < -20 || y < -20 || x > W + 20 || y > H + 20) return; q.push(x, y); tex.userData.redraw(g => line(g, { c: cur.c, p: q.slice(-8) })); ws.snd.tick(.03); ws.wake(); };
+  const end = () => { if (!cur) return; lines.push(cur); cur = null; let n = 0; for (const l of lines) n += l.p.length; while (n > 24000 && lines.length > 1) n -= lines.shift().p.length; redo(); keep(); };
+  ws.hot(pad, { hint: 'Hold and draw', grab(h) { start(h.point, col); }, move(dx, dy, ray) { if (ray.intersectPlane(plane, V)) more(V.clone()); }, drop: end, click(h) { if (h?.point) { start(h.point, col); end(); } }, uses: { marker: { hint: 'Hold and draw', down: h => start(h.point, col), move: h => more(h.point), up: end } } });
+  // a rail with five markers and a clean sheet
+  thing(b => { b.box(700, 22, 74, FX, 1030, 44, OAK, { m: { amb: .5 } }); b.box(700, 26, 10, FX, 1046, 78, OAK, { m: { amb: .5 } }); }, A);
+  const pens = INKS.map((c, i) => { const g = new THREE.Group(); g.position.set(FX - 292 + i * 74, 1041, 44); A.add(g); thing(b => { b.cyl(15, 15, 92, 0, 46, 0, PAPER, { n: 14, line: FINE, m: { amb: .7 } }); b.cyl(16, 16, 44, 0, 112, 0, parseInt(c.slice(1), 16), { n: 14, line: FINE, m: { amb: .85, glow: 1 } }); }, g); const m = new THREE.Mesh(new THREE.BoxGeometry(70, 170, 60)); m.visible = false; m.position.y = 70; g.add(m); ws.hot(m, { hint: ['Black', 'Red', 'Blue', 'Yellow', 'Green'][i] + ' marker', click() { col = i; lift(); ws.snd.tick(.4); ws.wake(); } }); return g; });
+  const lift = () => pens.forEach((g, i) => { g.position.y = 1041 + (i === col ? 34 : 0); g.rotation.x = i === col ? .16 : 0; }); lift();
+  const tag = thing(b => { b.box(196, 104, 8, 0, 0, 0, ZINC, { m: { amb: .6, glow: 1 } }); b.sign(paint(392, 208, g => { write(g, 'NEW SHEET', 196, 96, 70, { w: 900, wide: 'condensed', align: 'center' }); write(g, '換過張紙', 196, 170, 56, { w: 850, align: 'center' }); }, { bg: 'none' }), 188, 100, 0, 0, 5, { m: { transparent: true, amb: .9, glow: 1 } }); }, A); tag.position.set(FX + 236, 1122, 66); tag.rotation.x = -.1;
+  const tm = new THREE.Mesh(new THREE.BoxGeometry(200, 110, 40)); tm.visible = false; tag.add(tm); ws.hot(tm, { hint: () => gone ? 'Bring my drawing back' : 'A clean sheet', click() { if (gone) { lines = gone; gone = null; } else if (lines.length) { gone = lines; lines = []; } else return; keep(); redo(); ws.snd.slide ? ws.snd.slide(.2) : ws.snd.bump(.12, 2.8, 2600); } });
+
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), step = () => { if (drawNext()) idle(step, { timeout: 900 }); ws.wake(); }; document.fonts.ready.then(() => setTimeout(() => idle(step, { timeout: 900 }), 700));
+  return { nails, get lines() { return lines; } };
+}
