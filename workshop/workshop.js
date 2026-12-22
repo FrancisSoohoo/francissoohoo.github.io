@@ -7,6 +7,7 @@ import '../pulsync/visualiser/room-physics.js';
 import { U, Build, sizeInk, setNight, setAniso, raw, PAPER, INK } from './look.js';
 import { buildEngine } from './engine.js';
 import { buildFlywheel } from './flywheel.js';
+import { buildRig } from './rig.js';
 import { buildFx } from './fx.js';
 import { buildPapers } from './paper.js';
 import { buildStuds } from './studs.js';
@@ -25,7 +26,7 @@ import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/uti
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const MID_Z = { front: 1e9, start: 1e9, engineer: -4600, powertrain: -10400, data: -15400, design: -19400, track: -23800, exit: -1e9 };
+const MID_Z = { front: 1e9, start: 1e9, engineer: -4600, powertrain: -10400, bolts: 1e9, data: -15400, design: -19400, track: -23800, exit: -1e9 };
 
 /* ---------- the route: where you stand and what you look at. `stop` is a place to pause ---------- */
 export const ROUTE = [
@@ -35,7 +36,7 @@ export const ROUTE = [
   { p: [1500, 1620, -1980], t: [2650, 1390, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1300, -5600]] },
   { p: [-900, 1610, -5000], t: [-2300, 1500, -9800] },
   { p: [-2650, 1610, -8150], t: [-2750, 1480, -12400], stop: 'powertrain', tall: [[-3300, 1620, -7250], [-3300, 1330, -12400]] },
-  { p: [300, 1610, -9900], t: [2300, 1550, -14200] },
+  { p: [420, 1640, -9960], t: [3000, 1130, -8760], stop: 'bolts', of: 'powertrain', tall: [[700, 1640, -9800], [3230, 1100, -9000]] }, // the same section, across the aisle
   { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data', tall: [[2430, 1640, -11850], [2430, 1180, -17400]] },
   { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
   { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
@@ -44,7 +45,7 @@ export const ROUTE = [
   { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
   { p: [3450, 1660, -22900], t: [3920, 1500, -27500], stop: 'exit', tall: [[3900, 1720, -21900], [4120, 1420, -27500]] },
 ];
-export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i }).filter(Boolean);
+export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean);
 
 export async function start() {
   const host = $('workshop'), canvas = $('ws-canvas');
@@ -137,8 +138,8 @@ export async function start() {
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
   papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3190, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
-  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
-  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1], [ws.race, 11, 1.7]);
+  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.rig = buildRig(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
+  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.rig, 6, 1.6], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1], [ws.race, 11, 1.7]);
   ws.hand = buildHand(ws); buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= 12.5 ? leave() : go('exit') });
   $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = 2.9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
@@ -199,13 +200,13 @@ export async function start() {
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { if (soft) return drop(); return ws.hand.back() || back(); } if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
-    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('start'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
+    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('start'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel, bolts: ws.rig }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
-  ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
-  addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
+  ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
+  addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
   let push = 0, out = 0, early = 0, calm = 0; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
-  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
+  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
     const r = host.getBoundingClientRect(); root.classList.add('leaving'); size(); from = [W / 2 - r.left - r.width / 2, Hh / 2 - r.top - r.height / 2, Math.tan(camera.fov * Math.PI / 360) * Hh / r.height]; dirty = true; }
   // the last frame here is the first frame there: hand it over, so the page changes behind a picture that does not move
   function handOver() { gone = true; try { const k = Math.min(1, 1600 / canvas.width), c = document.createElement('canvas'); c.width = canvas.width * k | 0; c.height = canvas.height * k | 0; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); sessionStorage.setItem('year1-snap', c.toDataURL('image/jpeg', .86)); } catch { } location.href = 'year2/'; }
@@ -259,7 +260,7 @@ export async function start() {
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d')) return; if (['#main', '#contact', '#record', '#offspec'].includes(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); location.href = '?plain' + a.getAttribute('href'); return; } ws.paper.close(); const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' ? 'front' : id); }, true);
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1;
-  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', Math.max(0, n - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].id; }); }
+  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; for (const o of deep) o.visible = o.userData.far > cullZ - 19000; return false; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);

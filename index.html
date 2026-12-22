@@ -113,6 +113,13 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
       <label class="ws-range">Rim thinned <input type="range" min="0" max="5.5" step="0.1" value="1" data-k="skimMM"> <output class="mono"></output></label>
       <span class="ws-warn" role="status"><i aria-hidden="true">!</i> <span></span></span></div>
   </div>
+  <div class="ws-bar" id="bar-bolts" role="group" aria-label="Bolts against studs" data-at="bolts">
+    <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to rev</b> <span lang="zh-Hant">㩒住轟油</span></button>
+    <button class="btn stop" type="button">Stop <span lang="zh-Hant">熄火</span></button>
+    <button class="btn fit" type="button" disabled>New bolts <span lang="zh-Hant">換過啲螺絲</span></button>
+    <span class="ws-left">Hard revs <b class="count">0 of 10</b></span><span class="msg" role="status"></span>
+    <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
+  </div>
   <div class="ws-bar" id="bar-data" role="group" aria-label="Risk classifier" data-at="data">
     <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒入病人</span></button>
     <label class="ws-range">Tree depth <span lang="zh-Hant">樹深</span> <input type="range" min="1" max="6" step="1" value="4"> <output class="mono">4</output></label>
