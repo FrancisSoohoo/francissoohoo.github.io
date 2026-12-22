@@ -56,3 +56,10 @@
 .ws-bar .msg { font-size: .82rem; font-weight: 600; width: 13.5em; line-height: 1.2; }
 .ws-pad { display: none; } .driving .ws-side { visibility: hidden; }
 @media (pointer: coarse) { .driving .ws-pad { position: absolute; left: 10px; right: 10px; bottom: 74px; display: flex; gap: 8px; } .ws-pad i { flex: 1; } .ws-pad button { width: 62px; height: 62px; font-size: 1.3rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); touch-action: none; user-select: none; } .ws-pad button.is-running { background: var(--zinc); } }
+
+.ws-foot { display: flex; gap: 5px; margin-top: 3px; } .ws-foot .ws-list { font: 600 .82rem var(--f-sans); cursor: pointer; } .ws-read button.more { border-left-width: 1.5px; font-weight: 600; } .ws-read.many:not(.open) .sub { display: none; }
+.has3d body::after { content: ''; position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 999; transition: opacity .3s; } .has3d.leaving body::after { opacity: 1; transition: opacity .75s ease-in .55s; } .leaving .ws-bar, .leaving .ws-side { visibility: hidden; }
+.paper-body.pad { padding: clamp(16px, 2.4vw, 30px) clamp(16px, 3vw, 38px) 40px; }
+@media (max-width: 900px) { [data-stop="front"] .ws-side { top: auto; bottom: 10px; } }
+.ws-walk { display: none; } .can3d:not(.has3d) .ws-walk { display: inline-flex; justify-self: start; background: var(--ink); color: var(--paper); } @media (min-width: 901px) { .can3d:not(.has3d) .masthead { grid-template-columns: auto auto 1fr auto auto auto; } } @media (max-width: 900px) { .can3d:not(.has3d) .ws-walk { position: fixed; z-index: 60; left: 8px; bottom: 62px; border-color: var(--paper); } }
+@media (max-width: 900px) { .ws-hint { max-width: calc(100vw - 24px); white-space: normal; text-align: center; width: max-content; box-sizing: border-box; } .driving .ws-bar { flex-wrap: nowrap; } .driving .ws-bar .game { display: none; } .driving .ws-bar.on ~ .ws-hint { bottom: 156px; } }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { thing, paint, write, dotsOn, print, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO, SEAL } from './look.js';
 import { HALL, DOOR, WALLS, WALL_H, plant } from './shell.js';
-import { clamp, lerp, reduced, rng } from '../js/util.js';
+import { clamp, lerp, reduced, coarse, rng } from '../js/util.js';
 import { FEATURES, makeData, fit, weights, stratSplit } from '../js/tree.js';
 
 const X = HALL.x, PI = Math.PI, BAY = i => 50 - 3500 * i; // middle of the i-th bay between the columns, 1 to 7
@@ -27,7 +27,7 @@ export function buildDecor(ws) {
     b.box(452, 652, 14, 0, 0, 7, INK); b.sign(paint(900, 1300, (g, W) => {
       g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, 196); write(g, 'How to get around', 44, 92, 84, { w: 900, wide: 'extra-condensed' }); write(g, '參觀須知', 44, 164, 58, { w: 900, track: 12 });
       const row = (y, k, t, zh) => { g.lineWidth = 5; g.strokeRect(44, y, 250, 74); write(g, k, 169, y + 52, 40, { w: 800, align: 'center', max: 226 }); write(g, t, 322, y + 34, 38, { w: 700, max: 540 }); write(g, zh, 322, y + 74, 32, { w: 600, color: '#47473F' }); };
-      row(238, 'Scroll', 'walk the yellow line', '沿黃線行'); row(338, 'Click', 'go closer, use it, read it', '走近、使用、閱讀'); row(438, 'Right click', 'step back', '後退'); row(538, 'Hold left', 'slide the view, or carry a thing', '平移／拿起東西'); row(638, 'Hold middle', 'turn your head', '轉頭'); row(738, 'Arrows', 'next or last stop', '下一站／上一站'); row(838, 'Space', 'rev, spin, pour, tap', '加油、旋轉、倒入、拍卡'); row(938, 'L', 'lights', '開關燈'); row(1038, 'T', 'tidy everything up', '執拾');
+      (coarse ? [['Swipe up', 'walk the yellow line', '沿黃線行'], ['Swipe across', 'look round', '左右望'], ['Tap', 'go closer, use it, read it', '走近、使用、閱讀'], ['Drag a thing', 'pick it up, move it, throw it', '拿起、移動、拋出'], ['Two fingers', 'zoom', '放大'], ['Tabs', 'go straight to a section', '直接到那一區']] : [['Scroll', 'walk the yellow line', '沿黃線行'], ['Click', 'go closer, use it, read it', '走近、使用、閱讀'], ['Right click', 'step back', '後退'], ['Hold left', 'slide the view, or carry a thing', '平移／拿起東西'], ['Hold middle', 'turn your head', '轉頭'], ['Arrows', 'next or last stop', '下一站／上一站'], ['Space', 'rev, spin, pour, tap', '加油、旋轉、倒入、拍卡'], ['L', 'lights', '開關燈'], ['T', 'tidy everything up', '執拾']]).forEach((r, i) => row(238 + i * 100, ...r));
       g.fillRect(44, 1140, W - 88, 5); write(g, 'Sounds: Book pages by DineoMichelle (CC BY-NC 3.0) and', 44, 1190, 27, { w: 500 }); write(g, '17 Volleyball – Bump by 14GPanskaValaChristoffer (CC BY 4.0),', 44, 1226, 27, { w: 500 }); write(g, 'both from freesound.org, cut into short pieces.', 44, 1262, 27, { w: 500 });
     }), 430, 621, 0, 0, 14.6, { m: { amb: .75 } }); for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) b.cyl(9, 9, 8, x * 205, y * 304, 18, ZINC, { r: [PI / 2, 0, 0], n: 10, line: FINE });
   }); hit(460, 660, 40, [SIGN.x, SIGN.y, SIGN.z + 14], ws.scene, { hint: 'How to get around', click: () => ws.help() });

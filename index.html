@@ -20,7 +20,7 @@
 /* The front page is a workshop you walk into. Without WebGL, with ?plain, or for a link to a section the room does not
    hold yet, the page below is shown instead: the same catalogue as a list. If the room never starts, fall back to it. */
 (function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')}catch(e){}
-if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
+if(gl)d.classList.add('can3d');if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
 [n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
@@ -50,6 +50,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <span class="brand-name">Soo-Hoo <span lang="zh-Hant">司徒</span></span>
   </a>
   <span class="masthead-cat">Catalogue 2027 <span lang="zh-Hant">目錄</span></span>
+  <a class="btn btn--sm ws-walk" href="./">Walk in <span lang="zh-Hant">入工場</span></a>
   <span class="masthead-page" aria-live="off">Page <span class="roll" id="page-roll" data-digits="3" data-value="1">001</span> <span lang="zh-Hant">頁</span></span>
   <div class="vol" role="group" aria-label="Sound volume for the whole page">
     <button class="vol-btn" type="button" id="vol-btn" aria-pressed="false" aria-label="Mute all sound">
@@ -82,7 +83,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
 
 <!-- ============ THE WORKSHOP (3D) ============ -->
 <div class="workshop" id="workshop">
-  <canvas id="ws-canvas" aria-hidden="true"></canvas>
+  <canvas id="ws-canvas" tabindex="-1" role="img" aria-label="The workshop in 3D. Everything in it can also be reached with the buttons that follow, or read as a list."></canvas>
   <div class="ws-intro" id="ws-intro">
     <h1 class="ws-name">Siu Tsun Soo-Hoo <span lang="zh-Hant">司徒兆浚</span></h1>
     <p class="ws-lede">Call me Francis. Design engineer. I spec race-engine parts, run FEA on them, and build machine-learning models in Python and R.</p>
@@ -123,7 +124,11 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <button class="btn game" type="button">Full circuit <span lang="zh-Hant">賽道</span></button>
     <span class="ws-tach mono"><span class="kmh">00</span> km/h</span>
   </div>
-  <div class="ws-pad" aria-hidden="true"><button type="button" tabindex="-1" data-key="left">◀</button><button type="button" tabindex="-1" data-key="right">▶</button><i></i><button type="button" tabindex="-1" data-key="down">▼</button><button type="button" tabindex="-1" data-key="up">▲</button></div>
+  <div class="ws-bar" id="bar-exit" role="group" aria-label="Exit" data-at="exit">
+    <button class="btn btn--zinc out" type="button">Through to Year 2 <span lang="zh-Hant">往二年級</span></button>
+    <button class="btn again" type="button">Back to the front door <span lang="zh-Hant">返回正門</span></button>
+  </div>
+  <div class="ws-pad" role="group" aria-label="Drive the RC car"><button type="button" aria-label="Steer left" data-key="left">◀</button><button type="button" aria-label="Steer right" data-key="right">▶</button><i></i><button type="button" aria-label="Brake and reverse" data-key="down">▼</button><button type="button" aria-label="Drive" data-key="up">▲</button></div>
   <p class="ws-hint" id="ws-hint" role="status"></p>
   <div class="ws-side">
     <div class="ws-read" data-at="engineer" hidden><button type="button" data-paper="spec"><b>01</b> Specification</button></div>
@@ -131,7 +136,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <div class="ws-read" data-at="data" hidden><button type="button" data-paper="tree"><b>03-01</b> Risk classifier</button></div>
     <div class="ws-read" data-at="design" hidden><button type="button" data-paper="hcd"><b>04-01</b> The Canvas</button><button type="button" data-paper="res">Research</button><button type="button" data-paper="ideas">Early ideas</button><button type="button" data-paper="con">Concepts</button><button type="button" data-paper="proto">Prototypes</button><button type="button" data-paper="eval">Evaluation</button></div>
     <div class="ws-read" data-at="track" hidden><button type="button" data-paper="rc"><b>05-01</b> RC car</button><button type="button" data-paper="laps"><b>05-02</b> Lap forecaster</button><button type="button" data-paper="final">Final build</button><button type="button" data-paper="fpv">FPV camera</button><button type="button" data-paper="ctl">Controls</button><button type="button" data-paper="rproto">Prototypes</button><button type="button" data-paper="elec">Electronics</button></div>
-    <a class="ws-list" href="?plain">Read it as a list</a>
+    <div class="ws-foot"><button class="ws-list ws-how" type="button">How to get around</button><a class="ws-list" href="?plain">Read it as a list</a></div>
   </div>
   <section class="paper" id="paper" role="dialog" aria-labelledby="paper-title" tabindex="-1" hidden>
     <header class="paper-head"><span class="paper-no mono"></span><h2 class="paper-title" id="paper-title"></h2><span class="paper-zh" lang="zh-Hant"></span><button class="btn btn--sm paper-x" type="button">Put it back <span lang="zh-Hant">放回</span></button></header>

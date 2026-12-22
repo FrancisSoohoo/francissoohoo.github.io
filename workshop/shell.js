@@ -71,7 +71,7 @@ export function buildShell(scene, line) {
     S.box(90, WALL_H + 260, 190, free - d * 45, (WALL_H + 260) / 2, w.z - 75, ZINC, { m: { amb: .4 } }); S.box(240, 16, 320, free - d * 45, 8, w.z - 75, GREY, { line: FINE }); for (const a of [-1, 1]) for (const b of [-1, 1]) S.cyl(13, 13, 14, free - d * 45 + a * 92, 22, w.z - 75 + b * 128, PAPER, { n: 6, line: FINE });
     // section name painted on the wall
     const tex = paint(2048, 384, g => { const a = write(g, w.no, 6, 318, 430, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#E3B505'; g.fillRect(a + 44, 16, 20, 304); write(g, w.en, a + 96, 186, 214, { w: 850, wide: 'extra-condensed' }); write(g, w.zh, a + 100, 316, 104, { w: 900, track: 14 }); });
-    const sw = 2900, sx = w.tx ?? w.x0 + 310; S.sign(tex, sw, sw * 384 / 2048, sx + sw / 2, WALL_H - 390, w.z + 1.5, { m: { amb: .3 }, recv: true });
+    const sw = 2900, sx = w.tx ?? w.x0 + 310; S.sign(tex, sw, sw * 384 / 2048, sx + sw / 2, WALL_H - 390, w.z + 1.5, { m: { amb: .5 }, recv: true });
   }
 
   /* ---------- steel and roof ---------- */
@@ -84,8 +84,8 @@ export function buildShell(scene, line) {
     S.box(46, R - H, 46, 0, (H + R) / 2 - 60, z, RULE); S.line = LINE;
   }
   for (const s of [-1, 1]) {
-    for (const f of [.02, .34, .66, .98]) S.box(60, 90, L, s * X * (1 - f), H + (R - H) * f + 40, Z / 2, RULE, { line: FINE });
-    let i = 0; for (let z = -bay / 2 + 50; z > Z - bay; z -= bay, i++) for (const [f0, f1, sky] of [[0, .34, 0], [.34, .98, 1], [.98, 1.02, 0]]) {
+    for (const f of [.02, .34, .66, .98]) S.box(60, 90, L - 40, s * X * (1 - f), H + (R - H) * f + 40, Z / 2 - 20, RULE, { line: FINE });
+    let i = 0; for (let z = -bay / 2 - 40; z > Z - bay; z -= bay, i++) for (const [f0, f1, sky] of [[0, .34, 0], [.34, .98, 1], [.98, 1.02, 0]]) {
       const c = (f0 + f1) / 2, g = new THREE.PlaneGeometry(run * (f1 - f0), bay); g.rotateX(Math.PI / 2); // facing down
       S.geo(g, [s * X * (1 - c), H + (R - H) * c + 95, z], sky ? 0xFFFFFF : PALE, { r: [0, 0, -s * slope], cast: false, recv: false, line: 0, mat: sky ? SKY : print(RULE, { amb: .42 }) });
       if (sky) for (let k = 1; k < 5; k++) { const q = f0 + (f1 - f0) * k / 5; S.stroke([s * X * (1 - q), H + (R - H) * q + 90, z - bay / 2, s * X * (1 - q), H + (R - H) * q + 90, z + bay / 2], SOFT); }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO } from './look.js';
 import { MONACO, SEA, toXZ } from '../js/track.js';
-import { clamp, lerp, reduced, rng } from '../js/util.js';
+import { clamp, lerp, reduced, coarse, rng } from '../js/util.js';
 import { EngineSound } from '../js/sound.js';
 
 const TX = -720, TZ = -24650, TW = 2640, TD = 2050, TY = 780;
@@ -23,7 +23,7 @@ export function buildTrack(ws) {
       const w = 34 + R() * 52, q = 34 + R() * 52, h = 30 + R() * R() * 190; if (d < 40 + Math.hypot(w, q) / 2) continue; b.at([x, TY, z], [0, Math.round(R() * 4) * .4, 0], c => { const t = R(); c.box(w, h, q, 0, h / 2, 0, t > .9 ? INK : t > .82 ? ZINC : PAPER, { line: FINE, m: { amb: .35 } }); if (t <= .82) for (let y = 14; y < h - 8; y += 14) c.stroke([-w / 2 + 5, y, q / 2 + .6, w / 2 - 5, y, q / 2 + .6], SOFT); }); n++; }
     for (let i = 0, m = 0; i < 400 && m < 34; i++) { const x = (R() - .5) * (TW - 260), z = (R() - .5) * (TD - 330); if (inSea(x, z) || far(x, z) < 52) continue; b.cyl(0, 15, 40, x, TY + 26, z, RULE, { n: 8, line: FINE }); b.box(4, 10, 4, x, TY + 5, z, INK, { line: 0 }); m++; }
   });
-  ws.solid([TX, TY / 2, TZ], [TW / 2, TY / 2, TD / 2]);
+  ws.solid([TX, TY - 90, TZ], [TW / 2, 90, TD / 2]); for (const x of [-1, 0, 1]) for (const z of [-1, 1]) ws.solid([TX + x * (TW / 2 - 120), (TY - 180) / 2, TZ + z * (TD / 2 - 120)], [40, (TY - 180) / 2, 40]);
   // the little car that never stops
   const mini = thing(b => { b.box(64, 12, 30, 0, 12, 0, ZINC, { m: { amb: .6, glow: 1 } }); b.box(26, 11, 20, -4, 23, 0, INK, { line: 0 }); b.box(8, 4, 36, -32, 24, 0, INK, { line: 0 }); b.box(8, 4, 36, 33, 8, 0, INK, { line: 0 }); for (const x of [-20, 20]) for (const z of [-15, 15]) b.cyl(9, 9, 8, x, 9, z, INK, { r: [Math.PI / 2, 0, 0], n: 12, line: 0 }); }, ws.scene); let mu = 0, mv = 0; const p = new THREE.Vector3(), q = new THREE.Vector3();
   // wheel stand: opens the game
@@ -40,13 +40,13 @@ export function buildTrack(ws) {
     b.stroke([-60, 70, 30, -30, 104, 40, 10, 96, 22, 36, 120, 10], LINE); b.stroke([-60, 70, -20, -40, 96, -44, 20, 88, -30, 40, 74, -10], YEL2); b.sign(paint(400, 120, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 400, 120); write(g, 'GRAND PRIX', 200, 84, 70, { w: 900, wide: 'extra-condensed', align: 'center', color: '#E3B505' }); }), 150, 45, -20, 34, 62.6, { m: { amb: .9, glow: 1 } }); }, car);
   const hub = z => b => { b.cyl(46, 46, 34, 0, 0, 0, PAPER, { r: [Math.PI / 2, 0, 0], n: 26 }); b.cyl(47.5, 47.5, 10, 0, 0, 11 * z, INK, { r: [Math.PI / 2, 0, 0], n: 26, line: 0 }); b.cyl(47.5, 47.5, 10, 0, 0, -11 * z, INK, { r: [Math.PI / 2, 0, 0], n: 26, line: 0 }); for (let i = 0; i < 5; i++) b.at([0, 0, z * 17.6], [0, 0, i / 5 * 6.283], c => c.box(8, 30, 2, 0, 22, 0, INK, { line: 0 })); b.cyl(9, 9, 6, 0, 0, z * 18, ZINC, { r: [Math.PI / 2, 0, 0], n: 12, line: FINE }); };
   for (const [x, z] of [[-110, 1], [-110, -1], [128, 1], [128, -1]]) { const st = new THREE.Group(); st.position.set(x, 0, z * 104); car.add(st); wheels.push(thing(hub(z), st)); if (x > 0) front.push(st); }
-  const HOME = [2120, 48, -24350], HY = -2.2; car.position.set(...HOME); car.rotation.y = HY;
+  const HOME = [2120, 48, -24350], HY = -1.37; car.position.set(...HOME); car.rotation.y = HY;
   const wp = []; for (const x of [-110, 128]) for (const z of [-104, 104]) wp.push([x, 0, z, 46]); wp.push([-150, 128, 110, 14], [-150, 128, -110, 14], [225, -18, 110, 12], [225, -18, -110, 12], [52, 184, 0, 16]);
   const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [165, 26, 74], boxAt: [0, 22, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, snd = new EngineSound(), F = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
   const bar = document.getElementById('bar-track'), $ = s => bar?.querySelector(s), camP = new THREE.Vector3(), camT = new THREE.Vector3();
   const A = {
     get driving() { return on; }, car: body, keys,
-    drive(v = !on) { if (v === on) return; on = v; ws.canvas.focus({ preventScroll: true }); for (const n in keys) keys[n] = false; if (on) { snd.build(); ws.phys.wake(body); F.set(1, 0, 0).applyQuaternion(body.q); camA = Math.atan2(F.z, F.x); } else snd.update(0, 0, 'off'), snd.stopNow(); ws.chase(on ? chase : null); document.documentElement.classList.toggle('driving', on); if (bar) { $('.take b').textContent = on ? 'Leave the car' : 'Drive the RC car'; $('.take').setAttribute('aria-pressed', String(on)); } ws.say(on ? 'W A S D or arrows to drive · Space handbrake · R back to the start · Esc to stop' : ''); setTimeout(() => on && ws.say(''), 5200); },
+    drive(v = !on) { if (v === on) return; on = v; ws.canvas.focus({ preventScroll: true }); for (const n in keys) keys[n] = false; if (on) { snd.build(); ws.phys.wake(body); F.set(1, 0, 0).applyQuaternion(body.q); camA = Math.atan2(F.z, F.x); } else snd.update(0, 0, 'off'), snd.stopNow(); ws.chase(on ? chase : null); document.documentElement.classList.toggle('driving', on); if (bar) { $('.take b').textContent = on ? 'Leave the car' : 'Drive the RC car'; $('.take').setAttribute('aria-pressed', String(on)); } ws.say(on ? coarse ? 'Hold the arrows to drive' : 'W A S D or arrows to drive · Space handbrake · R back to the start · Esc to stop' : ''); setTimeout(() => on && ws.say(''), 5200); },
     home() { body.p.set(HOME[0], 70, HOME[2]); body.q.setFromEuler(new THREE.Euler(0, HY, 0)); body.v.set(0, 0, 0); body.w.set(0, 0, 0); ws.phys.refresh(body); ws.phys.wake(body); camA = -HY; ws.wake(); },
     right() { const y = Math.atan2(-F.z, F.x); body.p.y += 90; body.q.setFromEuler(new THREE.Euler(0, y, 0)); body.v.multiplyScalar(.2); body.w.set(0, 0, 0); ws.phys.refresh(body); },
     key(e, dn) { const n = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', ' ': 'hand' }[e.key.toLowerCase()]; if (n) { keys[n] = dn; return true; } if (dn && e.key.toLowerCase() === 'r') { A.home(); return true; } return false; },

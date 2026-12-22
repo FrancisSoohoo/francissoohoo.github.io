@@ -10,11 +10,11 @@ export const DOCS = {
   spec: { no: '01', en: 'Specification', zh: '規格', from: '.spec--hero' },
   flywheel: { no: '02-01', en: 'Flywheel', zh: '飛輪減重', from: '#part-flywheel' },
   studs: { no: '02-02', en: 'Head studs', zh: '定製螺柱', from: '#part-studs' },
-  tree: { no: '03-01', en: 'Risk classifier', zh: '風險預測', from: '#part-tree' },
-  hcd: { no: '04-01', en: 'The Canvas', zh: '像素畫牆', from: '#part-hcd' },
+  tree: { no: '03-01', en: 'Risk classifier', zh: '風險預測', from: '#part-tree', pad: true },
+  hcd: { no: '04-01', en: 'The Canvas', zh: '像素畫牆', from: '#part-hcd', pad: true },
   res: { no: '04', en: 'Research', zh: '研究', from: '#hp-res' }, ideas: { no: '04', en: 'Early ideas', zh: '草圖', from: '#hp-ideas' }, con: { no: '04', en: 'Concepts', zh: '概念', from: '#hp-con' }, proto: { no: '04', en: 'Prototypes', zh: '原型', from: '#hp-proto' }, eval: { no: '04', en: 'Evaluation', zh: '評估', from: '#hp-eval' },
-  rc: { no: '05-01', en: 'RC car', zh: '遙控車', from: '.rc-story' },
-  laps: { no: '05-02', en: 'Lap forecaster', zh: '圈速預測', from: '.laps' },
+  rc: { no: '05-01', en: 'RC car', zh: '遙控車', from: '.rc-story', pad: true },
+  laps: { no: '05-02', en: 'Lap forecaster', zh: '圈速預測', from: '.laps', pad: true },
   final: { no: '05', en: 'Final build', zh: '成品', from: '#rp-final' }, fpv: { no: '05', en: 'FPV camera', zh: '第一視角', from: '#rp-fpv' }, ctl: { no: '05', en: 'Controls', zh: '遙控', from: '#rp-ctl' }, rproto: { no: '05', en: 'Prototypes', zh: '原型', from: '#rp-proto' }, elec: { no: '05', en: 'Electronics', zh: '電路', from: '#rp-elec' },
   game: { no: '05', en: 'Circuit de Monaco', zh: '摩納哥賽道', from: '#track-fig', wide: true },
 };
@@ -30,7 +30,7 @@ export function buildPapers(ws) {
   function fly(from, to, ms, done) { const id = ++seq, t0 = performance.now(), w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft, y0 = el.offsetTop; let fin = false; const end = () => { if (!fin && id === seq) { fin = true; done(); } }; setTimeout(end, ms + 300); const go = now => { if (fin || id !== seq) return; const k = Math.min(1, (now - t0) / ms), e = easeInOut(k), lift = Math.sin(k * Math.PI) * h * .02; el.style.transform = quad(w, h, from.map((p, i) => [p[0] + (to[i][0] - p[0]) * e - x0, p[1] + (to[i][1] - p[1]) * e - y0 - lift])); if (k < 1) requestAnimationFrame(go); else end(); }; go(t0); }
   function show(id, from) {
     const d = DOCS[id], src = d && $(d.from); if (!src || open?.id === id) return; if (open) put(true); const s = sheets[id], hid = src.hidden, mark = document.createComment(id); open = { id, src, hid, mark, s, from: from || document.activeElement };
-    title.textContent = d.en; zh.textContent = d.zh; num.textContent = d.no; el.classList.toggle('is-wide', !!d.wide); src.hidden = false; const ghost = strip(src.cloneNode(true)); src.hidden = hid; body.replaceChildren(ghost); el.hidden = false; root.classList.add('paper-open'); body.scrollTop = 0; ws.say('');
+    title.textContent = d.en; zh.textContent = d.zh; num.textContent = d.no; el.classList.toggle('is-wide', !!d.wide); body.classList.toggle('pad', !!d.pad); src.hidden = false; const ghost = strip(src.cloneNode(true)); src.hidden = hid; body.replaceChildren(ghost); el.hidden = false; root.classList.add('paper-open'); body.scrollTop = 0; ws.say('');
     const land = () => { if (open?.src !== src) return; el.style.transform = ''; el.classList.remove('is-flying'); src.before(mark); src.hidden = false; body.replaceChildren(src); body.scrollTop = 0; el.focus({ preventScroll: true }); }; open.land = land;
     let q = s && !reduced && corners(s); if (q && (q.some(c => c[2] > 1) || Math.abs(q[1][0] - q[0][0]) < 6)) q = null; if (s) { s.out = 1; ws.wake(); } if (!q) return land();
     el.classList.add('is-flying'); el.style.transform = quad(el.offsetWidth, el.offsetHeight, q.map(p => [p[0] - el.offsetLeft, p[1] - el.offsetTop])); el.style.visibility = 'hidden';
