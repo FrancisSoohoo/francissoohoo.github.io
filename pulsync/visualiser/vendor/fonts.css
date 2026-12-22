@@ -3,33 +3,33 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(Inter400.ttf) format('truetype');
+  src: url(Inter400.woff) format('woff');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(Inter500.ttf) format('truetype');
+  src: url(Inter500.woff) format('woff');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url(Inter600.ttf) format('truetype');
+  src: url(Inter600.woff) format('woff');
 }
 @font-face {
   font-family: 'Space Grotesk';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url(Space600.ttf) format('truetype');
+  src: url(Space600.woff) format('woff');
 }
 @font-face {
   font-family: 'Space Grotesk';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(Space700.ttf) format('truetype');
+  src: url(Space700.woff) format('woff');
 }

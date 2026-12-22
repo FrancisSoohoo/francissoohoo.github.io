@@ -608,12 +608,13 @@ function restartTrack(){if(playing){if(!trackSrc)lockClock(true);const T=nowS()+
 /* loading, with real progress */
 /* portfolio copy: the two backing tracks are 192 kbps MP3s made from the WAVs (same 129.33 s length) */
 const FILES=[['create_backing.mp3',3106202],['feel_track.mp3',3106202],['Kick.wav',34594],['Snare.wav',198970],['Bass.wav',176952],['HiHat.wav',35186],['events.csv',6439]];
+const inRoom=new URLSearchParams(location.search).has('room');
 const got={};let loaded=false;
 const mb=b=>(b/1048576).toFixed(1);
 async function getFile(name,size){const r=await fetch('audio/'+name);if(!r.ok)throw new Error(name+' '+r.status);
  const rd=r.body.getReader(),parts=[];let n=0;
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got[name]=n;
-  const all=FILES.reduce((a,[f])=>a+(got[f]||0),0),tot=FILES.reduce((a,[,s])=>a+s,0);
+  const all=FILES.reduce((a,[f])=>a+(got[f]||0),0),tot=FILES.reduce((a,[f,s])=>a+(f in got||!inRoom||f!==FILES[1][0]?s:0),0);
   if(!loaded)$('#load').textContent=`Loading the team's tracks: ${mb(all)} of ${mb(tot)} MB`}
  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
 const decode=b=>ac.decodeAudioData(b);
@@ -629,21 +630,24 @@ const timelineFile=getFile('events.csv').then(csv=>{
  FEEL=marks;FIRST=FEEL.length?FEEL[0].s:0;
  return csv;
 }).catch(()=>null);
+async function getAudio(i){const [name,size]=FILES[i],audio=await decode(await getFile(name,size));
+ if(i<2&&Math.abs(audio.duration-PULSYNC.frames/PULSYNC.rate)>.001)throw Error('duration');return audio}
+/* In the studio most visitors never open Feel, and its two minutes take 3 MB to fetch and about 45 MB once decoded,
+   so that track is loaded the first time it is wanted. */
+let feelJob=null,feelWait=false,feelBad=false;
+const FEEL_TEXT='<b>Feel:</b> feel_track.wav plays exactly as recorded; every line of events.csv fires its launcher and taps the pad, with no sound added. Tap along with the arrows; hold F to rest your palm.';
+const loadedText=()=>'Loaded '+(A.feel?'both tracks':'the backing track')+', events.csv ('+FEEL.length+' beats) and all four voice samples.';
+function needFeel(){return feelJob||=getAudio(1).then(b=>{A.feel=b;$('#load').textContent=loadedText()},()=>{feelBad=true;feelJob=null}).then(()=>{
+ const go=feelWait;feelWait=false;if(native||S.mode!=='feel')return;if(!feelBad)status(FEEL_TEXT);if(go)play()})}
 async function loadAll(){makeAC();if(!ac){$('#load').textContent='This browser has no Web Audio, so the tracks cannot play.';return}
  const missing=[];
- const buffers=await Promise.all(FILES.slice(0,-1).map(async ([name,size],i)=>{
-  try{
-   const audio=await decode(await getFile(name,size));
-   if(i<2&&Math.abs(audio.duration-PULSYNC.frames/PULSYNC.rate)>.001)throw Error('duration');
-   return audio;
-  }catch{missing.push(name);return null}
- }));
+ const buffers=await Promise.all(FILES.slice(0,-1).map(([name],i)=>inRoom&&i===1?null:getAudio(i).catch(()=>{missing.push(name);return null})));
  if(!await timelineFile)missing.push('events.csv');
- A.create=buffers[0];A.feel=buffers[1];A.smp=buffers.slice(2);
+ A.create=buffers[0];A.feel=buffers[1]||A.feel;A.smp=buffers.slice(2);
  loaded=true;
  if(!native)$('#seek').max=LOOP.toFixed(1);
  $('#load').textContent=missing.length?'Missing or invalid · '+missing.join(', ')+' · restore the files and reload.':
-  'Loaded both tracks, events.csv ('+FEEL.length+' beats) and all four voice samples.';
+  loadedText();
  pkW=0;drawArr();
  if(playing){if(S.mode==='feel'){pause();play()}else restartTrack()}
  else if(S.mode==='feel'&&feelPaused===0)feelPaused=Math.max(0,FIRST-2*240/AUTH_BPM);
@@ -683,7 +687,8 @@ function tick(){if(!playing||asleep||waking)return;if(live())lockClock();const n
    fi++;if(fi>=FEEL.length){fi=0;fl++}}}}
 let demoTimer=setInterval(tick,25);
 function play(from){if(native||playing)return;
- if(S.mode==='feel'&&loaded&&!A.feel){status('FEEL audio unavailable · restore feel_track.wav and reload.');return}
+ if(S.mode==='feel'&&loaded&&!A.feel){if(inRoom&&!feelBad&&ac){feelWait=true;status('<b>Feel:</b> loading the track…');needFeel();return}
+  feelBad=false;status('FEEL audio unavailable · restore feel_track.wav and reload.');return}
  playing=true;const n=typeof from==='number'?from:nowS()+.06;if(live())lockClock(true);
  if(S.mode==='create'){if(S.cv==='studio')stBeforePlay();nextT=n;startTrack(n,absStep*stepDur())}
  else{feelStart=n-feelPaused;fl=0;fi=FEEL.findIndex(e=>e.s>=feelPaused);if(fi<0){fi=0;fl=1}startTrack(n,feelPaused)}
@@ -708,11 +713,12 @@ function seekTo(x){const was=playing;pause();feelPaused=Math.max(0,Math.min(LOOP
 $('#seek').oninput=e=>seekTo(+e.target.value);
 $('#toDrop').onclick=()=>{if(!FEEL.length)return status('Timeline unavailable.');initAudio();seekTo(Math.max(0,FIRST-2*240/AUTH_BPM));if(!playing)play()};
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function setMode(m,keepPlaying){if(native)return client.command('mode',{value:m});const was=playing;pause();S.mode=m;absStep=0;setVisStep(-1);stPos=0;stSlot=-1;stQueued=null;document.body.classList.toggle('studio',m==='create'&&S.cv==='studio');
+function setMode(m,keepPlaying){if(native)return client.command('mode',{value:m});const was=playing||feelWait;feelWait=false;pause();S.mode=m;absStep=0;setVisStep(-1);stPos=0;stSlot=-1;stQueued=null;document.body.classList.toggle('studio',m==='create'&&S.cv==='studio');
  feelPaused=m==='feel'&&loaded?Math.max(0,FIRST-2*240/AUTH_BPM):0;
  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
  $('#createView').hidden=m!=='create';$('#feelView').hidden=m!=='feel';$('#bpmCtl').hidden=m!=='create';$('#backCtl').hidden=m!=='create';
- status(m==='create'?'<b>Create:</b> the backing track runs at 90 BPM, as on the Bela. Press an arrow while it plays to record that voice on the nearest step; each step takes one new live note per bar.':'<b>Feel:</b> feel_track.wav plays exactly as recorded; every line of events.csv fires its launcher and taps the pad, with no sound added. Tap along with the arrows; hold F to rest your palm.');
+ status(m==='create'?'<b>Create:</b> the backing track runs at 90 BPM, as on the Bela. Press an arrow while it plays to record that voice on the nearest step; each step takes one new live note per bar.':FEEL_TEXT);
+ if(m==='feel'&&inRoom&&loaded&&!A.feel&&!feelBad&&ac)needFeel();
  barControls();if(was||keepPlaying)play();resizeTL();}
 $('#modes').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.m);pressCap(b.dataset.m==='create'?0:1)}};
 
@@ -1486,7 +1492,7 @@ function renderNative(link){
 }
 
 
-readTheme();drawGrid();lockBpm();loadAll();const cadP=loadCad();
+readTheme();drawGrid();lockBpm();loadAll();if(!inRoom)loadCad();
 $('#lblBtn').setAttribute('aria-pressed',S.labels);$('#spinBtn').setAttribute('aria-pressed','false');
 {const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()}
 if(new URLSearchParams(location.search).has('room'))S.shell='solid';setShell(S.shell);tween=null;{const [p,t]=viewPos('iso');camera.position.copy(p);controls.target.copy(t)}
@@ -1502,7 +1508,7 @@ if(new URLSearchParams(location.search).has('room')){
   flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:(k,z=0)=>{pScale=k;pZ=z},duck:k=>{if(k===duckK)return;duckK=k;setLevels(.12)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
   level:()=>({master:master?.gain.value,track:trackOut?.gain.value,ctx:ac?.state,playing,absStep,slip:trackSrc&&S.mode==='create'?((nextT+acOff+.01-trackSrc.t0-absStep*stepDur()+BAR*1.5)%BAR+BAR)%BAR-BAR/2:trackSrc?feelStart+acOff+.01-trackSrc.t0:null,bar:barStart()}),
   audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
-  explodeT:()=>explodeT,cadReady:cadP,
+  explodeT:()=>explodeT,loadCad,/* only if the newer model cannot load */
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});

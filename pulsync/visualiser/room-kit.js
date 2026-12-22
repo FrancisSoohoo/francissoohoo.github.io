@@ -5,6 +5,23 @@
    Units mm. Floor y = -770, desk top y = -9.6, the model sits at the origin on a long desk against the
    back wall (z = -800) under the big screen; the entrance door is in the front wall (z = 3300) at x = 0.
    A dark, warm room: panelled walls, posters, blueprints of the machine, instruments around the edges. */
+/* Slow machine? Draw fewer pixels. Feed it each frame's length in seconds; when most of a second and a half of frames
+   run under ~40 a second it calls apply(k), k = share of full resolution (1 down to 0.5). If fewer pixels did not help
+   (a 30 Hz screen, a busy processor) it goes back up and leaves things alone. What it learns carries over to the next page. */
+window.pulsyncTuner = function (apply) {
+  let k = 1, n = 0, slow = 0, sum = 0, before = 0, last = 1, done = false;
+  const set = v => { k = v; try { sessionStorage.setItem('pulsync-res', v); } catch (e) { } apply(v); };
+  try { const v = +sessionStorage.getItem('pulsync-res'); if (v >= .5 && v < 1) { k = v; apply(v); } } catch (e) { }
+  return dt => {
+    if (done || !(dt > 0) || dt > .15) return; // (longer gaps are loading, or a hidden tab)
+    n++; sum += dt; if (dt > .025) slow++;
+    if (sum < 1.5 || n < 20) return;
+    const avg = sum / n, bad = slow / n > .7; n = slow = sum = 0;
+    if (before) { if (avg > before * .93) { done = true; set(last); return; } before = 0; }
+    if (!bad) return; if (k <= .5) { done = true; return; }
+    last = k; before = avg; set(Math.max(.5, k * .8));
+  };
+};
 window.buildPulsyncRoom = function (THREE, opt = {}) {
   const COLS = opt.colors || ['#e5484d', '#f0a20b', '#8a5cf6', '#12a58a']; // kick, snare, bass, hi-hat
   const pattern = () => (opt.pattern ? opt.pattern() : null) || [[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]];
@@ -390,7 +407,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
 
   /* ---------- blueprints of the machine, pinned up on the back wall (line art rendered from the Blender files) ---------- */
   const bpImgs = {};
-  const bpImg = name => bpImgs[name] || (bpImgs[name] = (() => { const im = new Image(); im.src = bpBase + name + '.png'; return im; })());
+  const bpImg = name => bpImgs[name] || (bpImgs[name] = (() => { const im = new Image(); im.src = bpBase + name + '.webp'; return im; })());
   function blueprint(w, h, x, y, z, ry, sheet) {
     const g = node(x, y, z, group, ry);
     const t = canvasTex(1600, Math.round(1600 * h / w), (c, W, H) => {

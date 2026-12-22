@@ -115,7 +115,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     spot(0xffd2a0, 0.55, new THREE.Vector3(2300, kit.CEIL - 200, 900), new THREE.Vector3(1980, kit.FLOOR, 880), 0.55),
     spot(0xffd2a0, 0.45, new THREE.Vector3(2400, kit.CEIL - 200, 2400), new THREE.Vector3(kit.WX, 1300, 2500), 0.65),
   ];
-  let lightsOn = false;
+  let lightsOn = false; const sun = amb.map(a => a[0]).find(o => o.castShadow);
   roomLights.forEach(l => { l.userData.I = l.intensity; l.visible = false; });
   const lampLight = new THREE.SpotLight(0xffc27a, 1.6, 2600, 0.85, 0.55, 1.35);
   lampLight.castShadow = true; lampLight.shadow.mapSize.set(1024, 1024); lampLight.shadow.bias = -0.0008; lampLight.shadow.camera.near = 50; lampLight.shadow.camera.far = 2600;
@@ -126,7 +126,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const candleL = [[-1130, -630], [1420, -640], [-760, 420]].map(([x, z], i) => { const l = new THREE.PointLight(0xff9a40, 0.75, 1500, 2); l.position.set(x, TOP + 220, z); l.userData.ph = i * 1.7; scene.add(l); return l; });
   function setLights(on) {
     lightsOn = on;
-    roomLights.forEach(l => { l.visible = on; });
+    roomLights.forEach(l => { l.visible = on; }); if (sun) { sun.shadow.autoUpdate = on; sun.shadow.needsUpdate = true; }
     amb.forEach(([o, I]) => { o.intensity = on ? I : (o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0); });
     moon.intensity = on ? 0.6 : 0.5;
     kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; sw.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); });
@@ -159,6 +159,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   BG.convertSRGBToLinear(); scene.fog.color.convertSRGBToLinear();
   linearise();
+  // Shadows are drawn again at most 60 times a second, 30 when nobody is moving anything; the sun's (the largest) only with the lights on
+  let shadeAt = 0; if (sun) sun.shadow.autoUpdate = false; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  const shade = now => { if (now - shadeAt > (hand || slide || walk || play ? .0155 : .032)) { shadeAt = now; renderer.shadowMap.needsUpdate = true; } };
+  const fullRes = Math.min(devicePixelRatio, 2), tune = window.pulsyncTuner(k => { renderer.setPixelRatio(Math.max(.75, fullRes * k)); });
 
   /* ---------- the latest model (Blender), fitted onto the visualiser's rigs ---------- */
   const Mo = P.model;
@@ -216,10 +220,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       Mo.pins.forEach(p => { if (p) p.material = nothing; });
       Mo.foam.material = nothing;
       [Mo.gBase, Mo.gL1, Mo.gTop, Mo.gTubes, Mo.gF, Mo.gR, Mo.gLw, Mo.gRw].forEach(g => g.traverse(o => { if (o.isMesh && !o.userData.blend && !keep.has(o) && o.material !== nothing) o.visible = false; }));
-      P.cadReady?.then(() => Mo.L.forEach(l => hideProc(l.g)));
+      Mo.L.forEach(l => hideProc(l.g));
       linearise(Mo.gBase.parent);
       lastShell = null;
-    }).catch(e => console.warn('PULSYNC model', e));
+    }).catch(e => { console.warn('PULSYNC model', e); return P.loadCad?.(); });
   }
   let lastShell = null;
   function applyShell() {
@@ -1228,10 +1232,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
   const beatC = new THREE.Color(), lo = new THREE.Vector3(-3000, -700, -600), hi = new THREE.Vector3(3000, 2600, 3100), d0 = new THREE.Vector3();
+  let tickAt = 0;
   window.__pvTick = (dt, now) => {
     if (scene.background !== BG) scene.background = BG; // readTheme() replaces it on theme changes
     const g = P.grid(); if (g) g.visible = false;
-    applyShell();
+    applyShell(); shade(now); tune(now - tickAt); tickAt = now;
     const st = P.state();
     if (now - dawAt > 1 / 15) { dawAt = now; kit.drawDaw({ pattern: S.pattern.map(r => r.map(Number)), step: st.step, playing: st.playing, flash: st.flash, t: now, bpm: S.bpm }); }
     const maxF = Math.max(...st.flash); st.flash.forEach((f, i) => { if (f > 0.35 && f >= st.flash[top] - 0.02) top = i; });

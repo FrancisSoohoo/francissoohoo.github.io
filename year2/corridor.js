@@ -16,7 +16,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { document.documentElement.classList.remove('has3d'); throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const fullRes = Math.min(devicePixelRatio, 1.75);
+renderer.setPixelRatio(fullRes);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -222,9 +223,12 @@ const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ 
 const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
 const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); const topLeds = kit.productLeds(prodC); // the machine, larger than life as in the studio
-window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => parts.forEach(({ mesh }) => prodC.add(mesh))).catch(() => {});
+window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); shade = true; }).catch(() => {});
 room.updateMatrixWorld(true);
 // lights for the room (physical units here)
+// The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
+// so they are only drawn again when the door does, or when something in the room has been put somewhere else.
+let shade = true, shadeOpen = -1; renderer.shadowMap.autoUpdate = false;
 const pulse = new THREE.PointLight(0xffffff, 0, 14, 1.6);
 pulse.position.set(-3.2, 2.4, PZ + 0.3); pulse.castShadow = true;
 pulse.shadow.mapSize.set(512, 512); pulse.shadow.bias = -0.002; pulse.shadow.normalBias = 0.03; pulse.shadow.camera.near = 0.1; pulse.shadow.camera.far = 12;
@@ -384,8 +388,8 @@ let fetched = false;
 function prefetch() {
   if (fetched) return; fetched = true;
   const v = '../pulsync/visualiser/';
-  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin',
-   v + 'cad/launcher-small.json', v + 'cad/launcher-big.json', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3', v + 'audio/feel_track.mp3']
+  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin.gz',
+   v + 'audio/room.mp3', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3']
     .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); });
 }
 // The last frame of the walk is handed to the PULSYNC page, which holds it until the studio,
@@ -496,7 +500,7 @@ const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
 // The room stays as dark as you left it; the light behind the door comes up again once you are outside.
 function returnFromStudio(at) {
   view = 'inside'; entering = true; ui.dataset.view = 'entering'; setInside();
-  kit.placeThings(at?.things); // anything moved about in the studio lies where it was left
+  kit.placeThings(at?.things); shade = true; // anything moved about in the studio lies where it was left
   if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampOn = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
   camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
@@ -527,9 +531,12 @@ function resize() {
 }
 new ResizeObserver(resize).observe(host); resize();
 const clock = new THREE.Clock(); let lastBeat = -1;
+const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
+const embLoading = () => !!emb && !embReady; // (the studio loading behind the door makes frames late whatever the resolution)
 function frame() {
   if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
-  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  const took = clock.getDelta(), dt = Math.min(0.05, took), t = clock.elapsedTime;
+  if (!embLoading()) tune(took);
   // beat
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
@@ -564,6 +571,7 @@ function frame() {
     if (d.lock) d.lock.rotation.z = s * 6;
     d.slab.material = d === hover ? mDoorH : mDoor;
   }
+  if (shade || Math.abs(pul.open - shadeOpen) > 0.004) { shade = false; shadeOpen = pul.open; renderer.shadowMap.needsUpdate = true; }
   // flicker the far lamp
   const far = lamps[2]; const fl = reduce ? 1 : (Math.sin(t * 13) > 0.97 || Math.sin(t * 3.1) > 0.995) ? 0.25 : 1;
   far.l.intensity *= fl; far.panel.material.emissiveIntensity = 1.2 * fl;
