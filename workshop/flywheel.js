@@ -9,7 +9,7 @@ import { panel, button } from './panel.js';
 import { buildPipe, slider } from './pipe.js';
 
 export const AT = new THREE.Vector3(-4080, 1560, -10900);
-const K = 74, CM = 100, MAX = 13000, LIM = 12500, MPA = FLY.LIMIT / 1e6; // K: room millimetres per real centimetre
+const K = 55.5, CM = 100, MAX = 13000, LIM = 12500, MPA = FLY.LIMIT / 1e6; // K: room millimetres per real centimetre
 const HOLES = [0, 4, 6, 8], TMIN = 4, TMAX = 12, SKIM = 5.5; // the same ranges as the page's figure
 const circ = (r, x = 0, y = 0) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); return p; };
 
@@ -78,7 +78,7 @@ export function buildFlywheel(ws) {
     }
     rpm *= .35; label(); draw();
   }
-  const words = () => broken ? ['BURST. One cut too many', '爆咗！挖得太多'] : over > 0 && rpm > 0 && strain() >= 1 ? ['LET GO! It is tearing', '快啲放手！'] : saved ? ['You stopped just in time', '好彩停得切'] : D.bad ? [`Past ${(Math.round(D.limitAt / 100) * 100).toLocaleString('en')} rpm this one tears`, '太薄，頂唔順'] : ['Safe all the way to the limiter', '轉到盡都冇事'];
+  const words = () => broken ? ['BURST!', '爆咗！'] : over > 0 && rpm > 0 && strain() >= 1 ? ['LET GO! It is tearing', '快啲放手！'] : saved ? ['You stopped just in time', '好彩停得切'] : D.bad ? [`Too thin? Tears past ${(Math.round(D.limitAt / 100) * 100).toLocaleString('en')} rpm`, '太薄？'] : ['Safe all the way to the limiter', '轉到盡都冇事'];
   function draw() {
     const pk = w2Of(rpm) * D.peak / 1e6, [en, zh] = words(), red = broken || D.bad; board.userData.redraw((g, w, h) => {
       g.fillStyle = '#F2F2EE'; g.fillRect(0, 0, w, h); write(g, 'FLYWHEEL', 40, 92, 76, { w: 900, wide: 'extra-condensed' }); write(g, s.n ? `${s.n} × Ø${(D.g.rp * 2000).toFixed(0)}, ${s.tMM.toFixed(1)} mm thick` : `solid, ${s.tMM.toFixed(1)} mm thick`, 860, 88, 46, { w: 700, align: 'right', max: 460 }); g.fillStyle = '#111'; g.fillRect(40, 116, 820, 6);
@@ -90,7 +90,7 @@ export function buildFlywheel(ws) {
   function step(dt, near) {
     if (dirty) { dirty = false; if (!broken) { shapeUp(); colours2(3); } draw(); } else if (settle > 0 && (settle -= dt) <= 0) { settle = 0; colours2(1); }
     if (!near) { if (rpm) { held = false; rpm = 0; snd.stopNow(); snd.update(0, 0, 'off'); pipe.set(0); } if (!broken) return pipe.step(dt); }
-    if (!broken && rpm > 0) { const e = strain(); if (e >= 1) { over += dt * (.15 + .75 * (e - 1)); if (over >= 1) burst(); } else if (over > 0 && !held) saved = 1; } if (rpm === 0 && !broken) over = 0; // past the limit it tears: there are a few seconds to let go
+    if (!broken && rpm > 0) { const e = strain(); if (e >= 1) { over += dt * (.38 + 1.9 * (e - 1)); if (over >= 1) burst(); } else if (over > 0 && !held) saved = 1; } if (rpm === 0 && !broken) over = 0; // past the limit it tears: there is a moment to let go
     if (held) { thr = Math.min(1, thr + dt * 1.35); { const x = rpm / MAX; /* a lighter one spins up faster */ rpm += dt * thr * (6500 * (1 - x) ** 2 + 620) * STOCK.I / D.mass.I; } if (rpm > LIM && (lim += dt) > .08) { lim = 0; rpm -= 450 + Math.random() * 250; snd.cut(); } } else if (rpm > 0) { thr = Math.max(0, thr - dt * 3); rpm *= Math.exp(-dt * (killed ? 6 : .9)); if (rpm < 20) rpm = 0; }
     snd.update(rpm, thr, rpm > 20 && !killed ? 'running' : 'off'); fea.uPk.value = contour && !broken ? w2Of(rpm) * D.peak / FLY.LIMIT : broken ? w2Of(burstAt) * D.peak / FLY.LIMIT * .6 : 0; pipe.set(broken ? 0 : w2Of(rpm) * D.peak / 1e6); const pl = pipe.step(dt); if (contour && !broken) fea.uPk.value = Math.max(fea.uPk.value, .001);
     if (rpm > 0) phi += (.3 + 5.2 * rpm / MAX) * Math.PI * 2 * dt * (reduced ? .25 : 1); else if (!reduced) phi += dt * .12; spin.rotation.z = phi;

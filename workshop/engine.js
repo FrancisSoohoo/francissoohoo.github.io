@@ -6,11 +6,11 @@ import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
 import { EngineSound } from '../js/sound.js';
 import { panel, button } from './panel.js';
 
-const BORE_X = [-.8, .8], R_CRANK = .5, L_ROD = 1.7;
+const BORE_X = [-.8, .8], R_CRANK = .5, L_ROD = 1.7, SIZE = 196; // SIZE: room millimetres per unit of the drawing
 export const AT = new THREE.Vector3(2700, 1560, -5000);
 
 export function buildEngine(ws) {
-  const pivot = new THREE.Group(), model = new THREE.Group(), ex = []; pivot.position.copy(AT); pivot.scale.setScalar(262); model.position.y = -1.65; pivot.add(model); ws.scene.add(pivot);
+  const pivot = new THREE.Group(), model = new THREE.Group(), ex = []; pivot.position.copy(AT); pivot.scale.setScalar(SIZE); model.position.y = -1.65; pivot.add(model); ws.scene.add(pivot);
   const add = (fn, off, parent = model) => { const g = thing(fn, parent); if (off) ex.push({ g, p: g.position.clone(), off: new THREE.Vector3(...off) }); return g; };
   const Z = { m: { amb: .5, glow: 1 } }, fine = { line: FINE }, dash = ink(1.1, 0x6E6E66, { dashed: true, dashSize: .13, gapSize: .08 });
   const hole = (s, x, y, r) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(p); }, up = g => g.rotateX(-Math.PI / 2);
@@ -88,7 +88,7 @@ export function buildEngine(ws) {
     } else { rpm *= Math.exp(-dt * (killed ? 10 : 3.2)); if (rpm < 5) rpm = 0; }
     snd.update(rpm, thr, state);
     if (rpm > 0) { theta += (rpm < 230 ? rpm / 230 * .84 : rpm < 1350 ? .84 + .66 * (rpm - 230) / 1120 : 1.5 + 7.5 * clamp((rpm - 1350) / 10450, 0, 1)) * Math.PI * 2 * dt * (reduced ? .4 : 1); setCrank(theta); setNeedle(rpm); }
-    const g = apart ? 1 : 0; if (ek !== g) ek = g > ek ? Math.min(1, ek + dt / .9) : Math.max(0, ek - dt / .7); const e = easeInOut(ek); for (const x of ex) x.g.position.copy(x.p).addScaledVector(x.off, e); pivot.scale.setScalar(262 * lerp(1, .74, e));
+    const g = apart ? 1 : 0; if (ek !== g) ek = g > ek ? Math.min(1, ek + dt / .9) : Math.max(0, ek - dt / .7); const e = easeInOut(ek); for (const x of ex) x.g.position.copy(x.p).addScaledVector(x.off, e); pivot.scale.setScalar(SIZE * lerp(1, .84, e));
     lev += ((held ? 1 : 0) - lev) * (1 - Math.exp(-dt * 14)); tb += (g - tb) * (1 - Math.exp(-dt * 10)); setLever(lever, lev); setLever(tbar, tb);
     kill.position.y += ((state === 'off' ? -12 : 0) - kill.position.y) * (1 - Math.exp(-dt * 18)); if (!grabbed) { ry += vy * dt * 60; rx = clamp(rx + vx * dt * 60, -.5, 1.2); const d = Math.pow(.94, dt * 60); vy *= d; vx *= d; if (!reduced) ry += dt * .16; }
     turnT += dt; const shake = state === 'running' && !reduced ? .012 * (1 - thr * .6) : 0; model.position.set(Math.sin(theta * 2) * shake, -1.65 + Math.cos(theta * 2) * shake * .6, 0);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { thing, paint, write, ink, LINE, FINE, PAPER, INK, GREY, ZINC } from './look.js';
 import { clamp, reduced, coarse } from '../js/util.js';
-import { EngineSound } from '../js/sound.js';
+import { MotorSound } from '../js/sound.js';
 import { buildFloor } from './floor.js';
 
 export function buildTrack(ws) {
@@ -17,7 +17,7 @@ export function buildTrack(ws) {
   for (const [x, z] of [[-110, 1], [-110, -1], [128, 1], [128, -1]]) { const st = new THREE.Group(); st.position.set(x, 0, z * 104); car.add(st); wheels.push(thing(hub(z), st)); if (x > 0) front.push(st); }
   const HOME = [2120, 48, -24350], HY = -1.37; car.position.set(...HOME); car.rotation.y = HY;
   const wp = []; for (const x of [-110, 128]) for (const z of [-104, 104]) wp.push([x, 0, z, 46]); wp.push([-150, 128, 110, 14], [-150, 128, -110, 14], [226, -18, 112, 12], [226, -18, -112, 12], [228, -18, 56, 12], [228, -18, -56, 12], [230, -18, 0, 12], [52, 184, 0, 16], [-178, 20, 0, 14], [-150, 128, 0, 12], [-20, 62, 0, 14]); for (const x of [-58, 9, 74]) for (const z of [-72, 72]) wp.push([x, -4, z, 20]);
-  const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [178, 44, 118], boxAt: [6, 6, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, spot = ws.snd.spot(body.p), snd = new EngineSound('twin', { gain: .26, pitch: 1.18, to: c => spot.node(c) }), F = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
+  const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [178, 44, 118], boxAt: [6, 6, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, spot = ws.snd.spot(body.p), snd = new MotorSound({ gain: .3, to: c => spot.node(c) }), F = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
   const bar = document.getElementById('bar-track'), $ = s => bar?.querySelector(s), camP = new THREE.Vector3(), camT = new THREE.Vector3();
   const A = {
     get driving() { return on; }, car: body, keys, floor: null,
@@ -30,7 +30,7 @@ export function buildTrack(ws) {
       const st = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), go = (keys.up ? 1 : 0) - (keys.down ? 1 : 0); steer += (st - steer) * (1 - Math.exp(-dt * 9)); thr += (Math.abs(go) - thr) * (1 - Math.exp(-dt * 8)); vf = body.v.x * fx + body.v.z * fz; let vl = -body.v.x * fz + body.v.z * fx; const ground = body.touch > 0 && U.y > .55 && body.p.y < 1200;
       if (ground && !body.drive) { if (on) ws.phys.wake(body); const max = go < 0 ? 1900 : 5600; if (go) vf += go * (go * vf < 0 ? 9500 : 5200 * Math.max(0, 1 - Math.abs(vf) / max)) * dt; else vf *= Math.exp(-dt * 1.1); if (keys.hand) vf *= Math.exp(-dt * 1.6); vl *= Math.exp(-dt * (keys.hand ? 1.3 : 6.5)); body.v.x = fx * vf - fz * vl; body.v.z = fz * vf + fx * vl; const yaw = clamp(vf / 330 * Math.tan(steer * .5), -5.4, 5.4) * (keys.hand ? 1.35 : 1); body.w.y += (yaw - body.w.y) * (1 - Math.exp(-dt * (keys.hand ? 5 : 12))); }
       if (U.y < .35 && body.v.lengthSq() < 90000) { if ((dizzy += dt) > .9 && on) { dizzy = 0; A.right(); } } else dizzy = 0;
-      spin -= vf * dt / 46; for (const w of wheels) w.rotation.z = spin; for (const f of front) f.rotation.y = steer * .5; if (on) { snd.update(1500 + Math.abs(vf) * 1.45, thr * .55, 'running'); if (bar) $('.kmh').textContent = String(Math.round(Math.abs(vf) * .0036)).padStart(2, '0'); ws.follow(body.p); A.floor.step(dt, body); }
+      spin -= vf * dt / 46; for (const w of wheels) w.rotation.z = spin; for (const f of front) f.rotation.y = steer * .5; if (on) { snd.update(clamp(Math.abs(vf) / 5200, 0, 1), Math.abs(thr), 'running'); if (bar) $('.kmh').textContent = String(Math.round(Math.abs(vf) * .0036)).padStart(2, '0'); ws.follow(body.p); A.floor.step(dt, body); }
       return true;
     },
   };
