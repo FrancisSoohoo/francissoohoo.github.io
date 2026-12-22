@@ -84,10 +84,11 @@ export async function start() {
   /* ---------- size ---------- */
   let W = 1, Hh = 1, res = 1, dpr = 1; const target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.UnsignedByteType, depthBuffer: true });
   const post = makePost(target);
+  const lensFor = a => { const k = Math.tan(23 * Math.PI / 180); return clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); };
   function size() {
     W = host.clientWidth || innerWidth; Hh = host.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2) * res; renderer.setPixelRatio(dpr); renderer.setSize(W, Hh, false);
     target.setSize(Math.round(W * dpr), Math.round(Hh * dpr)); post.u.uPx.value.set(1 / (W * dpr), 1 / (Hh * dpr)); post.u.uDpr.value = dpr;
-    const a = W / Hh, k = Math.tan(23 * Math.PI / 180); camera.aspect = a; camera.fov = clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); fov0 = camera.fov; camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
+    const a = W / Hh; camera.aspect = a; camera.fov = fov0 = lensFor(a); camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
     { const k = clamp((1.15 - a) / .5, 0, 1); ROUTE.forEach((r, i) => { if (!r.tall) return; posC.points[i].set(...r.p).lerp(V(...r.tall[0]), k); aim[i].set(...r.t).lerp(V(...r.tall[1]), k); }); } // an upright screen stands further back, so whole exhibits fit across it
     layoutFront(a); dirty = true;
   }
@@ -103,6 +104,7 @@ export async function start() {
   const intro = $('ws-intro');
 
   /* ---------- where the visitor is ---------- */
+  let coming = 0; const inP = V(EXIT.x, 1620, HALL.back - 100), inD = V(900, -370, 9100).normalize(); // in from Year 2 (1 to 0): on the doorstep, looking down the hall, exactly where its corridor left off
   let s = 0, goal = 0, dirty = true, tOff = 0, night = 0, nightGoal = 0; // s runs along ROUTE
   const off = { x: 0, y: 0, yaw: 0, pitch: 0, z: 0 }, offGoal = { ...off }; // how far the visitor has slid, turned or leant in from the route
   let focus = null; // looking at one thing closely
@@ -115,7 +117,7 @@ export async function start() {
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
-    try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); } catch { } } // Back from Year 2 brings you to the exit, not the street
+    try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); if (root.classList.contains('returning')) { s = goal = ROUTE.length - 1; off.yaw = offGoal.yaw = -3.06; if (!reduced) coming = 1; } } catch { } } // Back from Year 2 brings you to the exit, not the street
   function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.reader.close(); ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
@@ -184,7 +186,7 @@ export async function start() {
     walk(d);
   }, { passive: false });
   function walk(d) { // d: how far the wheel or the finger moved, in pixels
-    if (goal > ROUTE.length - 1.02 && s > ROUTE.length - 1.3 && d > 0) { push = Math.min(1.05, push + d / 620); say('Keep scrolling to go through to Year 2'); if (push > 1) leave(); return; }
+    if (goal > ROUTE.length - 1.02 && s > ROUTE.length - 1.3 && d > 0 && Math.abs(offGoal.yaw) < .8) { push = Math.min(1.05, push + d / 620); say('Keep scrolling to go through to Year 2'); if (push > 1) leave(); return; }
     goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); { offGoal.yaw = Math.atan2(Math.sin(offGoal.yaw), Math.cos(offGoal.yaw)); off.yaw += Math.round((offGoal.yaw - off.yaw) / TAU) * TAU; const k = Math.exp(-Math.abs(d) * .0022); for (const n in offGoal) offGoal[n] *= k; } // wherever you were looking, your head comes back to the front bit by bit as you walk on
   }
   canvas.addEventListener('pointerdown', e => {
@@ -221,11 +223,12 @@ export async function start() {
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
   let push = 0, out = 0, early = 0, calm = 0; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
   function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
-    const r = host.getBoundingClientRect(); root.classList.add('leaving'); size(); from = [W / 2 - r.left - r.width / 2, Hh / 2 - r.top - r.height / 2, Math.tan(camera.fov * Math.PI / 360) * Hh / r.height]; dirty = true; }
+    wide(); size(); from[2] = Math.tan(camera.fov * Math.PI / 360) * Hh / from[3]; dirty = true; }
+  function wide() { root.classList.remove('leaving'); const r = host.getBoundingClientRect(); root.classList.add('leaving'); from = [innerWidth / 2 - r.left - r.width / 2, innerHeight / 2 - r.top - r.height / 2, Math.tan(lensFor(r.width / r.height) * Math.PI / 360) * innerHeight / r.height, r.height]; }
   // the last frame here is the first frame there: hand it over, so the page changes behind a picture that does not move
   function handOver() { gone = true; try { const k = Math.min(1, 1600 / canvas.width), c = document.createElement('canvas'); c.width = canvas.width * k | 0; c.height = canvas.height * k | 0; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); sessionStorage.setItem('year1-snap', c.toDataURL('image/jpeg', .86)); } catch { } location.href = 'year2/'; }
-  addEventListener('pageshow', e => { if (!e.persisted) return; out = push = 0; gone = false; root.classList.remove('leaving'); camera.clearViewOffset(); size(); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
-  ws.ticks.push(dt => { const x = shell.exit, to = out ? 1 : push * .42; if (out) out = Math.min(1, out + dt / 3); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 3.4 : 12)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
+  addEventListener('pageshow', e => { if (!e.persisted) return; out = push = coming = 0; gone = false; root.classList.remove('leaving'); camera.clearViewOffset(); size(); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
+  ws.ticks.push(dt => { const x = shell.exit, to = out || coming > .45 ? 1 : push * .42; if (coming && shown > 5) { coming = Math.max(0, coming - dt / 2.6); if (!coming) { root.classList.remove('leaving'); camera.clearViewOffset(); size(); say(coarse ? 'Swipe down to walk back through the workshop' : 'Scroll up to walk back through the workshop'); setTimeout(() => { if (/walk back through/.test(hint.textContent)) say(''); }, 3600); } } if (out) out = Math.min(1, out + dt / 3); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0 || coming > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 3.4 : push ? 12 : 5)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
   let fetched = false; const ahead = () => { if (fetched || s < STOP.design) return; fetched = true; shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
@@ -263,11 +266,13 @@ export async function start() {
     if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = chaser.lens ? 1 : 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; if (lens) { lensAt = e; camera.near = lerp(60, lens.near, e ** .35); camera.fov = lerp(fov0, Math.max(fov0, lens.fov), e); camera.updateProjectionMatrix(); } } else if (lensAt) { lensAt = 0; camera.near = 60; camera.fov = fov0; camera.updateProjectionMatrix(); } // down among small things the camera sees closer and wider
     if (out) { const q = clamp((out - .08) / .92, 0, 1), e = q * q * (3 - 2 * q), v = Math.min(1, out * 1.6), a = v * v * (3 - 2 * v); P.lerp(shell.exit.eye, e); T.lerp(shell.exit.look, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan((camera.aspect < .8 ? 72 : 55) * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { const lean = Math.asin(clamp(dir.y / dir.length(), -1, 1)); dir.applyAxisAngle(right, clamp(-off.pitch, -1.45 - lean, 1.45 - lean)).applyAxisAngle(up, -off.yaw); }
-    P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
+    P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y);
+    if (coming) { const e = easeInOut(Math.min(1, coming * 1.08)), a = e; P.lerp(inP, e); dir.normalize().lerp(inD, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan(fov0 * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }
+    camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
     { const riding = chaser || ck > 0, k = ws.snd.feet.walk(frameDt, riding ? NaN : P.x - right.x * off.x, P.z - right.z * off.x, 'hard', camera.position.z > 0 ? .15 : .2); if (!reduced) camera.position.y -= k * 15; if (k > .01) dirty = true; } // a step for every stride, and the head dips with it
     placeIntro(); ws.reader.place(); mark(); ahead();
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer); if (out === 1 && !gone) handOver();
-    if (!shown++) { root.classList.add('ready3d'); }
+    if (!shown++) root.classList.add('ready3d'); else if (shown === 5) root.classList.add('returned');
   }
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
   document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"],a[data-walk]'); if (!a || !root.classList.contains('has3d')) return; const id = a.dataset.walk || a.getAttribute('href').slice(1); if (ws.reader.on && !a.dataset.walk) return; // inside the page, its own links work as they do on any page
@@ -277,7 +282,7 @@ export async function start() {
   function mark() { if (ws.reader.on) return; const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
-  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
+  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size); if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
   expose('workshop', ws); window.__ws = ws;
   return ws;
 }

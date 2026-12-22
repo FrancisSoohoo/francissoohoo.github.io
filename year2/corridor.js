@@ -125,8 +125,36 @@ const endTex = canvasTex(1024, 512, (g, w, h) => {
 });
 add(boxG(W + 0.4, H + 0.4, 0.2), mWall, 0, H / 2, L1 - 0.1, scene, false);
 const endSign = add(new THREE.PlaneGeometry(2.0, 1.0), new THREE.MeshStandardMaterial({ map: endTex, roughness: 0.9 }), 0, 1.75, L1 + 0.01, scene, false);
-// back wall behind the camera
-add(boxG(W + 0.4, H + 0.4, 0.2), mWall, 0, H / 2, L0 + 0.1, scene, false);
+// the wall behind you, and in it the door to Year 1: the workshop's exit seen from this side (workshop/exit.js), at the same measures.
+// Behind it stands a picture of the workshop taken from the doorstep and laid over a plain box from that very spot, so the last
+// frame here and the first frame there are the same.
+const y1 = (() => {
+  const w = 1, h = 2.1, z = L0, E = new THREE.Vector3(0, 1.62, z + 0.1), T = new THREE.Vector3(0.9, 1.25, z + 9.2);
+  for (const k of [-1, 1]) { add(boxG(W / 2 + 0.2 - w / 2, H + 0.4, 0.2), mWall, k * (w / 2 + (W / 2 + 0.2 - w / 2) / 2), H / 2, z + 0.1, scene, false); add(boxG(0.086, h + 0.086, 0.3), mFrame, k * (w / 2 + 0.043), (h + 0.086) / 2, z + 0.1, scene, false); }
+  add(boxG(w, H + 0.2 - h, 0.2), mWall, 0, (H + 0.2 + h) / 2, z + 0.1, scene, false); add(boxG(w + 0.172, 0.086, 0.3), mFrame, 0, h + 0.043, z + 0.1, scene, false);
+  const F = T.clone().sub(E).normalize(), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
+  const u = { map: { value: null }, on: { value: 0 }, dim: { value: 0.3 }, E: { value: E }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, 0.77) },
+    iIn: { value: new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert() }, iOut: { value: new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert() } };
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(11, 9, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u,
+    vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    // the page's film curve is taken off the picture first, so it comes out the other end with its own colours
+    fragmentShader: 'uniform sampler2D map; uniform float on, dim; uniform vec3 E, F, R, U; uniform vec2 k; uniform mat3 iIn, iOut; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, .001) * k); vec3 c = mix(vec3(.72, .72, .69), texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb, on * smoothstep(-.12, .42, w)); c = clamp(iOut * min(c, .93), 0., .96); vec3 a = .983729 * c - 1., b = .432951 * c - .0245786, e = .238081 * c + .000090537; gl_FragColor = vec4(iIn * ((-b - sqrt(b * b - 4. * a * e)) / (2. * a)) * dim / 1.75, 1.); }' }));
+  hall.position.set(3.9, 4.5, z + 0.2 + 16); scene.add(hall);
+  const pivot = new THREE.Group(); pivot.position.set(-w / 2 + 0.004, 0.004, z + 0.16); scene.add(pivot);
+  const lw = w - 0.008, lh = h - 0.006, st = 0.15, g0 = 1.13, g1 = lh - 0.17, part = (a, b, c, m, x, y, zz) => { const o = add(boxG(a, b, c), m, x, y, zz, pivot, false); o.userData.door = 'year1'; return o; };
+  part(st, lh, 0.05, mDoor, st / 2, lh / 2, 0); part(st, lh, 0.05, mDoor, lw - st / 2, lh / 2, 0); part(lw - st * 2, g0, 0.05, mDoor, lw / 2, g0 / 2, 0); part(lw - st * 2, lh - g1, 0.05, mDoor, lw / 2, (lh + g1) / 2, 0); part(lw - st * 2 + 0.02, 0.56, 0.008, mDoorP, lw / 2, 0.69, -0.026);
+  part(0.064, 0.3, 0.008, mSteel, lw - 0.074, 1.04, -0.028); part(0.17, 0.026, 0.026, mSteel, lw - 0.138, 1.09, -0.078); part(0.024, 0.024, 0.052, mSteel, lw - 0.066, 1.09, -0.054);
+  const glass = part(lw - st * 2, g1 - g0, 0.004, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, depthWrite: false }), lw / 2, (g0 + g1) / 2, 0); glass.receiveShadow = false;
+  const tex = canvasTex(1200, 660, (g, cw, ch) => {
+    g.fillStyle = '#E3B505'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(32, 32, cw - 64, ch - 64); g.fillStyle = '#111'; g.textAlign = 'center';
+    for (const [a, b] of [[70, 70], [cw - 70, 70], [70, ch - 70], [cw - 70, ch - 70]]) { g.beginPath(); g.arc(a, b, 14, 0, 7); g.fill(); }
+    g.font = "900 300px Archivo, 'Arial Narrow', sans-serif"; g.fillText('YEAR 1', cw / 2, 360, cw - 190); g.font = "700 150px 'Noto Sans TC', sans-serif"; g.fillText('一年級', cw / 2, 545);
+  });
+  const plate = add(new THREE.PlaneGeometry(0.6, 0.33), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), lw / 2, 0.69, -0.032, pivot, false); plate.rotation.y = Math.PI; plate.userData.door = 'year1';
+  const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z + 0.12, scene, false); way.rotation.y = Math.PI; way.userData.door = 'year1';
+  return { id: 'year1', hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+})();
 // skirting strips
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
 
@@ -357,14 +385,14 @@ function rattle() {
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, floorArrow, helpFace), help = { id: 'help' };
+const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, floorArrow, helpFace, y1.hits), help = { id: 'help' };
 let hover = null;
 function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   const h = ray.intersectObjects(hits, false)[0];
-  const id = h?.object.userData.door; return id === 'help' ? help : id ? doors.find(d => d.id === id) : null;
+  const id = h?.object.userData.door; return id === 'help' ? help : id === 'year1' ? y1 : id ? doors.find(d => d.id === id) : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
   hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : view === 'help' ? help : null);
@@ -375,16 +403,17 @@ let toastT = 0;
 function say(html) { toast.innerHTML = html; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); }
 renderer.domElement.addEventListener('click', e => {
   audioOn(); if (ac?.state === 'suspended') ac.resume();
-  if (fly) return;
+  if (fly || glide || walk) return;
   if (view === 'help') { closeHelp(); return; }
   const d = pick(e);
+  if (d === y1) { toYear1(); return; }
   if (d === help) { if (view === 'hall') openHelp(); else enter(); return; }
   if (d?.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
   if (view === 'pulsync') enter(); // at the door, a click anywhere goes in
   else if (d && view === 'hall') approach();
 });
 // right-click: step back to where you were
-renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (fly) return; if (view === 'help') closeHelp(); else if (view === 'pulsync' && !entering) back(); });
+renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (fly) return; if (view === 'help') closeHelp(); else if (view === 'pulsync' && !entering) back(); else if (view === 'hall' && wk < 0 && !walk) glideTo(0); });
 // the instructions on the wall: walk up to them, and back
 function setHelp() { const th = Math.tan(corridorFov() * Math.PI / 360), d = Math.min(2.9, Math.max(HELP.h / 2 / th * 1.28, HELP.w / 2 / (th * camera.aspect) * 1.08)); VIEWS.help.p.set(HELP.x - d, HELP.y - 0.02, HELP.z); VIEWS.help.t.set(HELP.x, HELP.y - 0.04, HELP.z); }
 function openHelp() { if (fly || walk || entering || view !== 'hall') return; setHelp(); hover = null; ui.dataset.view = 'moving'; flyTo('help', 1.4, () => { ui.dataset.view = 'help'; document.getElementById('cor-help-back').focus({ preventScroll: true }); }); }
@@ -406,12 +435,44 @@ function back() {
   flyTo('hall', 1.7, () => { wk = wkS = 0; ui.dataset.view = 'hall'; });
 }
 // scrolling (or a finger moved up the screen) walks you to the door, and on through it
-let wk = 0, wkS = 0, push = 0;
+// (-1 is the other way: turned round, in front of the door back to Year 1)
+let wk = 0, wkS = 0, push = 0, rest = 0, restFor = 0;
+const TURN = { p: new THREE.Vector3(0.22, 1.62, 0.35), a0: Math.atan2(-0.6, -8.4), a1: Math.atan2(-0.22, 2.75), b0: -0.032, b1: -0.12 };
+function pose() {
+  const k = Math.abs(wkS), e = k * k * (3 - 2 * k);
+  if (wkS >= 0) { cam.p.lerpVectors(VIEWS.hall.p, VIEWS.pulsync.p, e); cam.t.lerpVectors(VIEWS.hall.t, VIEWS.pulsync.t, e); return; }
+  const a = TURN.a0 + (TURN.a1 - TURN.a0) * e, b = TURN.b0 + (TURN.b1 - TURN.b0) * e, n = 8.4 - 5 * e; cam.p.lerpVectors(VIEWS.hall.p, TURN.p, e); cam.t.set(cam.p.x + Math.sin(a) * n, cam.p.y + Math.tan(b) * n, cam.p.z + Math.cos(a) * n);
+}
+let glide = null;
+function glideTo(to, done) { if (to < 0) y1.load(); if (reduce) { wk = wkS = to; view = 'hall'; pose(); done?.(); return; } glide = { a: wkS, b: to, t: 0, dur: 0.7 + Math.abs(wkS - to) * 1.15, done }; }
+// back into the workshop: turn round, the door opens, and you walk through it
+function toYear1() {
+  if (walk || entering || fly || glide || embIn) return; audioOn(); prefetchYear1();
+  if (view === 'help') { ui.dataset.view = 'moving'; flyTo('hall', 1.1, () => { wk = wkS = 0; toYear1(); }); return; }
+  if (wkS > -0.97) glideTo(-1, through); else through();
+}
+function through() {
+  if (walk || entering) return; if (reduce) { leaveYear1(); return; } y1.load(); y1.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.15 }); setMuffle(0, 0, 0.7);
+  const a = camera.aspect, k = Math.tan(23 * Math.PI / 180), lens = Math.min(74, Math.max(46, 2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI)); // the workshop's own
+  walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.1, 1.62, 1.8), y1.eye.clone()]), even: true, ft: cam.t.clone(), tt: y1.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.55, each: k => { y1.thru = k; }, done: leaveYear1 };
+}
+let leftFor1 = false;
+function leaveYear1() {
+  leftFor1 = true; let snap = null; if (!reduce) try { snap = snapshot(); } catch (e) {} frozen = true;
+  try { sessionStorage.setItem('year2-walk', '1'); if (snap) sessionStorage.setItem('year2-snap', snap); } catch (e) { try { sessionStorage.removeItem('year2-snap'); } catch (_) {} }
+  location.href = '../';
+}
+let fetched1 = false;
+function prefetchYear1() { if (fetched1) return; fetched1 = true; for (const h of ['../', '../css/style.css', '../workshop/workshop.css', '../workshop/workshop.js', '../workshop/look.js', '../workshop/shell.js', '../workshop/decor.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); } }
 function walkBy(d) {
-  if (fly || walk || entering || embIn) return; if (view === 'help') { if (d < 0) closeHelp(); return; }
-  audioOn(); if (reduce) { push += d; if (Math.abs(push) > 160) { const on = push > 0; push = 0; if (view === 'hall') { if (on) approach(); } else if (on) enter(); else back(); } return; }
+  if (fly || walk || entering || embIn || glide) return; if (view === 'help') { if (d < 0) closeHelp(); return; }
+  audioOn(); if (reduce) { push += d; if (Math.abs(push) > 160) { const on = push > 0; push = 0; if (view === 'hall') { if (wk < 0) { if (on) glideTo(0); else through(); } else if (on) approach(); else glideTo(-1); } else if (on) enter(); else back(); } return; }
   if (view === 'pulsync' && d > 0 && wk === 1) { if ((push += d) > 380) { push = 0; enter(); } return; }
-  push = 0; wk = Math.min(1, Math.max(0, wk + d / 1100)); if (wk > 0.1 && !emb) prefetch();
+  if (wk === -1 && d < 0) { if ((push -= d) > 380) { push = 0; through(); } else if (push > 60) say('Keep scrolling to go back into Year 1'); return; }
+  push = 0; const now = performance.now(), was = wk;
+  if (wk === 0 && now - rest < 320 && Math.sign(d) === restFor) { rest = now; return; } // coming back from a door you stop in the middle; the same push does not carry you on to the other one
+  wk = Math.min(1, Math.max(-1, wk + d / 1100)); if (was * wk < 0) { wk = 0; rest = now; restFor = Math.sign(d); }
+  if (wk > 0.1 && !emb) prefetch(); if (wk < 0) { y1.load(); if (wk < -0.3) prefetchYear1(); }
 }
 host.addEventListener('wheel', e => { e.preventDefault(); walkBy(Math.min(160, Math.max(-160, e.deltaY * (e.deltaMode ? 32 : 1)))); }, { passive: false });
 let ty = null; renderer.domElement.addEventListener('touchstart', e => { ty = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
@@ -552,8 +613,10 @@ function returnFromStudio(at) {
 document.getElementById('cor-go').onclick = () => { audioOn(); approach(); };
 document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
 document.getElementById('cor-back').onclick = back;
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (view === 'help') closeHelp(); });
-addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); met = true; wk = wkS = 1; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
+document.getElementById('cor-y1').onclick = document.getElementById('cor-out-go').onclick = toYear1; document.getElementById('cor-out-back').onclick = () => { if (!walk && !glide) glideTo(0); };
+document.getElementById('cor-year1').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || walk || entering || fly || glide) return; e.preventDefault(); toYear1(); };
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (view === 'help') closeHelp(); else if (view === 'hall' && wk < 0 && !walk && !glide) glideTo(0); });
+addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); if (leftFor1) { leftFor1 = false; y1.open = y1.to = y1.thru = 0; glide = null; wk = wkS = 0; view = ui.dataset.view = 'hall'; pose(); setMuffle(HALL, 0); return; } met = true; wk = wkS = 1; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
 let openTarget = 0, dark = 0, roomLit = false; // dark 0..1: the room as seen from inside (as dark as the studio), roomLit: its lights were left on
@@ -572,7 +635,7 @@ function warmRoom() {
   const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
   const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
   renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
-  setTimeout(audioReady, 300);
+  setTimeout(audioReady, 300); setTimeout(() => y1.load(), 2500);
 }
 const clock = new THREE.Clock(); let lastBeat = -1;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
@@ -594,8 +657,9 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark; kit.group.visible = pul.open > 0.002;
-  lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru); kit.group.visible = pul.open > 0.002;
+  lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
+  if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
@@ -625,16 +689,18 @@ function frame() {
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
   if (!met && view !== 'help' && (fly ? view === 'pulsync' && fly.t > 0.4 : wkS > 0.45)) meet();
   if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {
-    if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; const k = wkS * wkS * (3 - 2 * wkS); cam.p.lerpVectors(VIEWS.hall.p, VIEWS.pulsync.p, k); cam.t.lerpVectors(VIEWS.hall.t, VIEWS.pulsync.t, k); }
+    if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }
+    else if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; pose(); }
     if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; setMuffle(HALL, 0); }
-    if (view === 'hall') { const u = wkS > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
+    if (view === 'hall' && !walk) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
   }
   feet.walk(dt, cam.p.x * 1000, cam.p.z * 1000, cam.p.x < -1.75 ? 'wood' : 'hard', 0.3);
   lookS.lerp(look, Math.min(1, dt * 3));
   camera.position.copy(cam.p);
   const par = reduce || walk || entering ? 0 : (view === 'hall' ? 0.5 : 0.18);
-  camera.position.x += lookS.x * 0.25 * par; camera.position.y -= lookS.y * 0.12 * par;
-  camera.lookAt(cam.t.x + lookS.x * 1.2 * par, cam.t.y - lookS.y * 0.6 * par, cam.t.z);
+  const turned = wkS < 0 ? -Math.cos(TURN.a0 + (TURN.a1 - TURN.a0) * wkS * wkS * (3 + 2 * wkS)) : 1; // facing the other way, right is left
+  camera.position.x += lookS.x * 0.25 * par * turned; camera.position.y -= lookS.y * 0.12 * par;
+  camera.lookAt(cam.t.x + lookS.x * 1.2 * par * turned, cam.t.y - lookS.y * 0.6 * par, cam.t.z);
   composer.render();
   requestAnimationFrame(frame);
 }

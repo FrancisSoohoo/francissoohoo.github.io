@@ -67,6 +67,8 @@
 @media (pointer: coarse) { .driving .ws-pad { position: absolute; left: 10px; right: 10px; bottom: 74px; display: flex; gap: 8px; } .ws-pad i { flex: 1; } .ws-pad button { width: 62px; height: 62px; font-size: 1.3rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); touch-action: none; user-select: none; } .ws-pad button.is-running { background: var(--zinc); } }
 
 .ws-foot { display: flex; gap: 5px; margin-top: 3px; } .ws-foot .ws-list { font: 600 .82rem var(--f-sans); cursor: pointer; } .ws-read button.more { border-left-width: 1.5px; font-weight: 600; } .ws-read.many:not(.open) .sub { display: none; }
+/* in from Year 2: its last frame, held over the page until the workshop stands behind it */
+.ret-cover { display: none; } .returning .ret-cover { display: block; position: fixed; inset: 0; z-index: 200; background: #F2F2EE var(--ret-img, none) center/cover no-repeat; pointer-events: none; transition: opacity .7s ease-in-out, visibility 0s .7s; } .returning.returned .ret-cover { opacity: 0; visibility: hidden; } .returning .masthead, .returning .thumbs { transition: opacity .5s; } @media (prefers-reduced-motion: reduce) { .returning .ret-cover { transition: none; } }
 .has3d.leaving .workshop { inset: 0; background: #0b0c12; } .has3d.leaving .masthead, .has3d.leaving .thumbs { opacity: 0; transition: opacity .45s; pointer-events: none; } .leaving .ws-bar, .leaving .ws-side, .leaving .ws-hint, .leaving .ws-back { visibility: hidden; }
 .paper-body.pad { padding: clamp(16px, 2.4vw, 30px) clamp(16px, 3vw, 38px) 40px; }
 @media (max-width: 900px) { [data-stop="front"] .ws-side { top: auto; bottom: 10px; } }

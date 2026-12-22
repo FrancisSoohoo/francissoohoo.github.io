@@ -28,7 +28,7 @@ var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsyn
 <div class="corridor" id="corridor">
   <div class="cor-ui" id="cor-ui" data-view="hall">
     <div class="cor-top">
-      <a class="cor-link" href="../">&larr; Year 1 catalogue</a>
+      <a class="cor-link" id="cor-year1" href="../">&larr; Year 1</a>
       <span class="cor-mark">Year 2 <span lang="zh-Hant">二年級</span></span>
       <button class="cor-link" id="cor-controls" type="button">Controls</button>
       <a class="cor-link" href="?plain">List view</a>
@@ -36,6 +36,10 @@ var ss=sessionStorage,snap=ss.getItem('pulsync-exit-snap');ss.removeItem('pulsyn
     <div class="cor-hall"><!-- for the keyboard: seen only when it is reached with Tab -->
       <button class="cor-btn" id="cor-go" type="button">Walk to the first door</button>
       <button class="cor-btn" id="cor-y1" type="button">Back to Year 1</button>
+    </div>
+    <div class="cor-out">
+      <button class="cor-btn cor-btn--y1" id="cor-out-go" type="button">Through to Year 1 <span lang="zh-Hant">去一年級</span></button>
+      <button class="cor-btn cor-btn--ghost" id="cor-out-back" type="button">Turn round</button>
     </div>
     <div class="cor-help" role="region" aria-labelledby="cor-help-title">
       <div class="cor-help-text">
