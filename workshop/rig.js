@@ -55,7 +55,7 @@ export function buildRig(ws) {
 
   /* ---------- the desk ---------- */
   const d = W(-840, 1010), P = panel(ws, { x: d.x, z: d.z, ry: RY + .16, w: 620, id: 'rev desk', name: 'The controls: go closer', p: W(-330, 2460, 1640).toArray(), t: W(-60, 0, 900).toArray(), print(q) {
-    const c = { color: '#47473F' }; q.line(96); q.t('REV IT', -290, -118, 34, { w: 900 }); q.t('轟油', -176, -119, 27, { w: 900 }); q.t('Hold it, let go,', -146, -30, 24, { w: 800, max: 230 }); q.t('hold it again', -146, 0, 24, { w: 800, max: 230 }); q.t('㩒住，放手，再㩒', -146, 32, 20, c); q.t('Same engine, same pressure.', -146, 84, 19, { w: 700, max: 232 }); q.t('Only the fasteners differ.', -146, 110, 19, { w: 700, max: 232 }); q.t('Pressure turned up on purpose', -146, 142, 15, { ...c, max: 232 });
+    const c = { color: '#47473F' }; q.line(96); q.t('REV IT', -290, -118, 34, { w: 900 }); q.t('轟油', -176, -119, 27, { w: 900 }); q.t('Hold it, let go,', -146, -30, 24, { w: 800, max: 230 }); q.t('hold it again', -146, 0, 24, { w: 800, max: 230 }); q.t('㩒住，放手，再㩒', -146, 32, 20, c); q.t('Same engine, same pressure.', -146, 72, 19, { w: 700, max: 232 }); q.t('Only the fasteners differ.', -146, 96, 19, { w: 700, max: 232 }); q.t('ILLUSTRATIVE 示意', -146, 126, 20, { w: 900, max: 232 }); q.t('Pressure turned up on purpose', -146, 147, 16, { ...c, max: 232 });
     q.t('NEW BOLTS', 200, -118, 30, { w: 900, align: 'center', max: 180 }); q.t('換過啲螺絲', 200, -86, 22, { w: 900, align: 'center' }); q.t('Start again', 200, 128, 20, { align: 'center' });
   } }), cap = button(P, -222, 40, ZINC, 52), fresh = button(P, 200, 24, INK, 40);
 

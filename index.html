@@ -86,7 +86,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   <canvas id="ws-canvas" tabindex="-1" role="img" aria-label="The workshop in 3D. Everything in it can also be reached with the buttons that follow, or read as a list."></canvas>
   <div class="ws-intro" id="ws-intro">
     <h1 class="ws-name">Siu Tsun Soo-Hoo <span lang="zh-Hant">司徒兆浚</span></h1>
-    <p class="ws-lede">Call me Francis. Design engineer. I spec race-engine parts, run FEA on them, and build machine-learning models in Python and R.</p>
+    <p class="ws-lede">Call me Francis. I&rsquo;m a design engineer: I work on race engines, teach computers to spot patterns, and build things to see if they survive. Everything in here runs, so rev it, spin it, try to break it.</p>
     <dl class="ws-cells">
       <div><dt>Discipline</dt><dd>MEng Design Engineering</dd></div>
       <div><dt>Institution</dt><dd>Imperial College London</dd></div>
@@ -96,15 +96,15 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <p class="ws-acts"><button class="btn btn--ink btn--lg" id="ws-enter" type="button">Come in <span lang="zh-Hant">請進</span></button><span class="ws-or">or just scroll</span></p>
   </div>
   <div class="ws-bar" id="bar-engineer" role="group" aria-label="Engine" data-at="engineer">
-    <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to start</b> <span lang="zh-Hant">按住啟動</span></button>
+    <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to start</b> <span lang="zh-Hant">㩒住起動</span></button>
     <button class="btn stop" type="button" disabled>Stop <span lang="zh-Hant">熄火</span></button>
-    <button class="btn apart" type="button" aria-pressed="false">Take apart <span lang="zh-Hant">分解</span></button>
+    <button class="btn apart" type="button" aria-pressed="false">Take apart <span lang="zh-Hant">拆開</span></button>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
   </div>
   <div class="ws-bar" id="bar-powertrain" role="group" aria-label="Flywheel" data-at="powertrain">
-    <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to spin</b> <span lang="zh-Hant">按住旋轉</span></button>
+    <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to spin</b> <span lang="zh-Hant">㩒住就轉</span></button>
     <button class="btn stop" type="button" disabled>Stop <span lang="zh-Hant">停</span></button>
-    <button class="btn shape" type="button" aria-expanded="false" aria-controls="fw-shape">Change it <span lang="zh-Hant">改設計</span></button>
+    <button class="btn shape" type="button" aria-expanded="false" aria-controls="fw-shape">Change it <span lang="zh-Hant">改下佢</span></button>
     <button class="btn fea" type="button" aria-pressed="true">Stress colours <span lang="zh-Hant">應力</span></button>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
     <div class="ws-more" id="fw-shape"><span class="seg" role="radiogroup" aria-label="Number of holes"><button class="hole" type="button" role="radio" aria-checked="false">0</button><button class="hole" type="button" role="radio" aria-checked="false">4</button><button class="hole" type="button" role="radio" aria-checked="true">6</button><button class="hole" type="button" role="radio" aria-checked="false">8</button></span> <b>holes</b>
@@ -130,8 +130,8 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <span class="msg" role="status"></span>
   </div>
   <div class="ws-bar" id="bar-data" role="group" aria-label="Risk classifier" data-at="data">
-    <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒入病人</span></button>
-    <label class="ws-range">Tree depth <span lang="zh-Hant">樹深</span> <input type="range" min="1" max="6" step="1" value="4"> <output class="mono">4</output></label>
+    <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒病人入去</span></button>
+    <label class="ws-range">Tree depth <span lang="zh-Hant">棵樹幾深</span> <input type="range" min="1" max="6" step="1" value="4"> <output class="mono">4</output></label>
     <span class="seg" role="radiogroup" aria-label="Which patients"><button class="set" data-set="test" type="button" role="radio" aria-checked="true">New patients</button><button class="set" data-set="train" type="button" role="radio" aria-checked="false">Learned from</button></span>
   </div>
   <div class="ws-bar" id="bar-design" role="group" aria-label="The Canvas" data-at="design">
@@ -141,7 +141,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <span class="msg" role="status"></span>
   </div>
   <div class="ws-bar" id="bar-track" role="group" aria-label="Test track" data-at="track">
-    <button class="btn btn--zinc take" type="button" aria-pressed="false"><b>Drive the RC car</b> <span lang="zh-Hant">駕駛</span></button>
+    <button class="btn btn--zinc take" type="button" aria-pressed="false"><b>Drive the RC car</b> <span lang="zh-Hant">揸車</span></button>
     <button class="btn btn--ink race-go" type="button">Race the circuit <span lang="zh-Hant">賽車</span></button>
     <label class="ws-pick">Circuit <select class="pick-track"></select></label>
     <label class="ws-pick">Car <select class="pick-car"></select></label>
@@ -149,8 +149,8 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <span class="lap mono" aria-live="off"></span>
   </div>
   <div class="ws-bar" id="bar-exit" role="group" aria-label="Exit" data-at="exit">
-    <button class="btn btn--zinc out" type="button">Through to Year 2 <span lang="zh-Hant">往二年級</span></button>
-    <button class="btn again" type="button">Back to the front door <span lang="zh-Hant">返回正門</span></button>
+    <button class="btn btn--zinc out" type="button">Through to Year 2 <span lang="zh-Hant">去二年級</span></button>
+    <button class="btn again" type="button">Back to the front door <span lang="zh-Hant">返正門</span></button>
   </div>
   <div class="ws-pad" role="group" aria-label="Drive the RC car"><button type="button" aria-label="Steer left" data-key="left">◀</button><button type="button" aria-label="Steer right" data-key="right">▶</button><i></i><button type="button" aria-label="Brake and reverse" data-key="down">▼</button><button type="button" aria-label="Drive" data-key="up">▲</button></div>
   <div class="race" id="race" hidden>
@@ -160,7 +160,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <div class="race-dash mono" aria-hidden="true"><b class="gear">1</b><span><b class="spd">0</b> km/h</span><span class="revs"><i></i></span></div>
     <div class="race-acts"><button class="btn race-x" type="button">Leave <kbd>Esc</kbd></button><button class="btn race-r" type="button">Restart <kbd>R</kbd></button><button class="btn race-c" type="button">Camera <kbd>C</kbd></button><span class="race-help">W A S D or arrows to drive, Space to slide</span></div>
   </div>
-  <button class="btn ws-back" id="ws-back" type="button">Step back <span lang="zh-Hant">後退</span></button>
+  <button class="btn ws-back" id="ws-back" type="button">Step back <span lang="zh-Hant">退後</span></button>
   <p class="ws-hint" id="ws-hint" role="status"></p>
   <div class="ws-side">
     <div class="ws-read" data-at="engineer" hidden><button type="button" data-paper="spec"><b>01</b> Specification</button></div>
@@ -171,7 +171,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <div class="ws-foot"><button class="ws-list ws-how" type="button">How to get around</button><a class="ws-list" href="?plain">Read it as a list</a></div>
   </div>
   <section class="paper" id="paper" role="dialog" aria-labelledby="paper-title" tabindex="-1" hidden>
-    <header class="paper-head"><span class="paper-no mono"></span><h2 class="paper-title" id="paper-title"></h2><span class="paper-zh" lang="zh-Hant"></span><button class="btn btn--sm paper-x" type="button">Put it back <span lang="zh-Hant">放回</span></button></header>
+    <header class="paper-head"><span class="paper-no mono"></span><h2 class="paper-title" id="paper-title"></h2><span class="paper-zh" lang="zh-Hant"></span><button class="btn btn--sm paper-x" type="button">Put it back <span lang="zh-Hant">放返</span></button></header>
     <div class="paper-body"></div>
   </section>
 </div>
@@ -192,7 +192,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
       <div class="cover-title">
         <p class="cover-word"><span>Soo-</span><span>Hoo</span></p>
         <p class="cover-sub"><span>Siu Tsun Soo-Hoo</span><span class="cover-zh" lang="zh-Hant">司徒兆浚</span><span>call me Francis</span></p>
-        <p class="cover-lede">Design engineer. Race-engine parts, FEA and machine learning, catalogued as things you can pick up and test.</p>
+        <p class="cover-lede">I&rsquo;m a design engineer: I work on race engines, teach computers to spot patterns, and build things to see if they survive. Pick anything up and test it.</p>
       </div>
       <div class="cover-art">
         <div class="cover-bintools">
@@ -243,10 +243,10 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
       <button class="btn btn--zinc btn--hold" id="engine-start" type="button" aria-describedby="engine-state">
         <span class="hold-fill" aria-hidden="true"></span>
         <span class="btn-label" id="engine-start-label">Hold to start</span>
-        <span class="btn-zh" lang="zh-Hant" id="engine-start-zh">按住啟動</span>
+        <span class="btn-zh" lang="zh-Hant" id="engine-start-zh">㩒住起動</span>
       </button>
       <button class="btn" id="engine-stop" type="button" disabled>Stop <span lang="zh-Hant">熄火</span></button>
-      <button class="btn" id="engine-explode" type="button" aria-pressed="false">Explode <span lang="zh-Hant">分解</span></button>
+      <button class="btn" id="engine-explode" type="button" aria-pressed="false">Explode <span lang="zh-Hant">拆開</span></button>
       <button class="btn btn--icon" id="engine-sound" type="button" aria-pressed="true" aria-label="Engine sound on">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="1.8"/></svg>
       </button>
@@ -338,14 +338,14 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
           <div class="fw-legend" id="fw-legend" hidden></div>
           <div class="fw-burst" id="fw-burst" role="status" hidden>
             <p><b>Burst at <span id="fw-burst-rpm">0</span> rpm.</b> Peak stress at the pockets passed the 350&nbsp;MPa limit.</p>
-            <button class="btn btn--zinc" type="button" id="fw-restore">Restore flywheel <span lang="zh-Hant">復原飛輪</span></button>
+            <button class="btn btn--zinc" type="button" id="fw-restore">Restore flywheel <span lang="zh-Hant">砌返個飛輪</span></button>
           </div>
         </div>
         <canvas class="fw-section" id="flywheel-section" role="img" aria-label="Section A–A: half profile of the flywheel showing hub, base plate and rim wall, with any skim on both sides of the plate."></canvas>
       </div>
       <div class="engine-controls fw-controls">
-        <button class="btn btn--zinc btn--hold" id="fw-rev" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="fw-rev-label">Hold to rev</span> <span lang="zh-Hant">按住加速</span></button>
-        <button class="btn" id="fw-stop" type="button" disabled>Stop <span lang="zh-Hant">停止</span></button>
+        <button class="btn btn--zinc btn--hold" id="fw-rev" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="fw-rev-label">Hold to rev</span> <span lang="zh-Hant">㩒住加速</span></button>
+        <button class="btn" id="fw-stop" type="button" disabled>Stop <span lang="zh-Hant">停</span></button>
         <div class="seg" role="radiogroup" aria-label="View">
           <button type="button" role="radio" aria-checked="true" data-view="halftone">Drawing</button>
           <button type="button" role="radio" aria-checked="false" data-view="contour">FEA contour</button>
@@ -399,7 +399,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <div class="bench-foot">
       <table class="spec-table">
         <tbody>
-          <tr><th scope="row">Status</th><td><span class="status status--no">Not stocked <span lang="zh-Hant">不設庫存</span></span></td></tr>
+          <tr><th scope="row">Status</th><td><span class="status status--no">Not stocked <span lang="zh-Hant">冇現貨</span></span></td></tr>
           <tr><th scope="row">Goal</th><td>Remove material to cut rotational inertia</td></tr>
           <tr><th scope="row">Variables</th><td>Lightening pockets, base plate thickness, and how much of the rim wall could be skimmed</td></tr>
           <tr><th scope="row">Work</th><td>Team of three. Full CAD model and FEA, presented to the captains.</td></tr>
@@ -444,7 +444,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
               <div><dt>Nut turned</dt><dd><span id="tq-a">0</span>°</dd></div>
             </dl>
             <div class="torque-btns">
-              <button class="btn btn--zinc btn--hold" id="tq-hold" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="tq-label">Hold to torque</span> <span lang="zh-Hant">按住上緊</span></button>
+              <button class="btn btn--zinc btn--hold" id="tq-hold" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="tq-label">Hold to torque</span> <span lang="zh-Hant">㩒住上實</span></button>
               <button class="btn btn--sm" id="tq-reset" type="button">Loosen</button>
             </div>
           </div>
@@ -820,7 +820,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
 
     <article class="part-mini laps" aria-labelledby="lap-title">
       <h3 id="lap-title" class="part-title part-title--sm"><span class="part-no">05-02</span>Lap-time forecaster <span lang="zh-Hant">圈速預測</span></h3>
-      <p><span class="status">In progress <span lang="zh-Hant">開發中</span></span></p>
+      <p><span class="status">In progress <span lang="zh-Hant">整緊</span></span></p>
       <p>A time-series model in R that forecasts lap times, built with methods from two Imperial ML summer courses. My first independent R project. Below, a small Holt smoothing model in the browser forecasts your next lap from the ones you just drove.</p>
       <table class="lap-table" id="lap-table">
         <thead><tr><th scope="col">Lap</th><th scope="col">Time</th><th scope="col">Forecast</th><th scope="col">Error</th></tr></thead>

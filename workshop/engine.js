@@ -51,9 +51,9 @@ export function buildEngine(ws) {
   });
   const lever = new THREE.Group(), tbar = new THREE.Group(), P = panel(ws, { x: 2080, z: -4260, ry: -.22, id: 'engine desk', name: 'The controls: go closer', print(q) {
     q.line(-84); q.line(84); const c = { color: '#47473F' };
-    q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('油門', -166, -119, 27, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('按住啟動', -226, -12, 18, c); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('繼續按住加油', -226, 64, 18, c); q.t('Let go: idle', -226, 112, 24, { w: 800 }); q.t('放手怠速', -226, 140, 18, c);
+    q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('油門', -166, -119, 27, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('㩒住起動', -226, -12, 18, c); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('繼續㩒住加油', -226, 64, 18, c); q.t('Let go: idle', -226, 112, 24, { w: 800 }); q.t('放手就行慢車', -226, 140, 18, c);
     q.t('STOP', 0, -118, 34, { w: 900, align: 'center' }); q.t('熄火', 0, -84, 24, { w: 900, align: 'center' }); q.t('Switches it off', 0, 128, 20, { align: 'center' });
-    q.t('TAKE APART', 104, -118, 34, { w: 900 }); q.t('分解', 300, -119, 27, { w: 900, max: 50 }); q.t('Click: open it up', 220, -20, 24, { w: 800, max: 126 }); q.t('按一下分解', 220, 8, 18, c); q.t('Again: close it', 220, 66, 24, { w: 800, max: 126 }); q.t('再按復原', 220, 94, 18, c);
+    q.t('TAKE APART', 104, -118, 34, { w: 900 }); q.t('拆開', 300, -119, 27, { w: 900, max: 50 }); q.t('Click: open it up', 220, -20, 24, { w: 800, max: 126 }); q.t('㩒一下拆開', 220, 8, 18, c); q.t('Again: close it', 220, 66, 24, { w: 800, max: 126 }); q.t('再㩒砌返埋', 220, 94, 18, c);
   } }); P.put(new THREE.Group(), -284, 40).add(lever); P.put(new THREE.Group(), 146, 30).add(tbar); const kill = button(P, 0, 24, INK, 40);
   thing(b => { b.rod(11, 190, 0, 95, 0, GREY); b.ball(36, 0, 210, 0, ZINC, { m: { amb: .5, glow: 1 } }); b.ring(36, 0, 210, 0, LINE, 28, 'z'); b.ring(36, 0, 210, 0, FINE, 28, 'y'); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, lever);
   thing(b => { b.rod(11, 118, 0, 59, 0, GREY); b.rod(17, 84, 0, 126, 0, INK, { axis: 'x' }); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, tbar);
@@ -71,7 +71,7 @@ export function buildEngine(ws) {
   /* ---------- running it: the same start, flare, idle, rev and limiter as the page ---------- */
   const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, hard: 1, to: c => spot.node(c) }); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, idle = 0, lim = 0, killed = false, flare = 9, apart = false, ek = 0, lev = 0, tb = 0;
   let ry = -.62, rx = .3, vy = 0, vx = 0, grabbed = false; const bar = document.getElementById('bar-engineer'), $ = s => bar?.querySelector(s);
-  const label = () => { if (!bar) return; const t = { off: ['Hold to start', '按住啟動'], cranking: ['Cranking', '起動中'], running: ['Hold to rev', '按住加油'] }[state], b = $('.go'); b.querySelector('b').textContent = t[0]; b.querySelector('[lang]').textContent = t[1]; $('.stop').disabled = state === 'off'; $('.apart').setAttribute('aria-pressed', String(apart)); };
+  const label = () => { if (!bar) return; const t = { off: ['Hold to start', '㩒住起動'], cranking: ['Cranking', '起動緊'], running: ['Hold to rev', '㩒住加油'] }[state], b = $('.go'); b.querySelector('b').textContent = t[0]; b.querySelector('[lang]').textContent = t[1]; $('.stop').disabled = state === 'off'; $('.apart').setAttribute('aria-pressed', String(apart)); };
   const E = {
     press() { if (held) return; held = true; snd.build(); if (state === 'off') { state = 'cranking'; crankT = 0; killed = false; label(); } idle = 0; ws.wake(); }, release() { held = false; },
     stop() { if (state === 'off') return; state = 'off'; killed = true; held = false; thr = 0; snd.stopNow(); label(); ws.wake(); }, explode(on = !apart) { apart = on; label(); ws.wake(); },

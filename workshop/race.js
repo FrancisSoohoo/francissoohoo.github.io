@@ -120,10 +120,10 @@ export function buildRace(ws) {
 
   /* ---------- the desk ---------- */
   const DW = 1180, rows = i => -78 + i * 47, P = panel(ws, { x: 380, z: -22560, ry: .34, w: DW, h: 930, id: 'race desk', name: 'Pick a circuit and drive it: go closer', half: [660, 400, 360], print(w) {
-    w.line(-108); w.line(212); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '選賽道', -566); h(2, 'PICK A CAR', '選車', -84); { const a = w.t('3  DRIVE IT', 366, 126, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('開車', 366 + a / 2 / 2 + 14, 125, 25, { w: 800 }); }
+    w.line(-108); w.line(212); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '揀賽道', -566); h(2, 'PICK A CAR', '揀車', -84); { const a = w.t('3  DRIVE IT', 366, 126, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('揸車', 366 + a / 2 / 2 + 14, 125, 25, { w: 800 }); }
     CIRCUITS.forEach((c, i) => { const a = w.t(c.name, -498, rows(i) + 9, 30, { w: 800, wide: 'condensed' }); w.t(`${c.zh}  ${c.where}`, -498 + a / 2 + 12, rows(i) + 8, 17, { w: 600 }); w.t(c.km, -124, rows(i) + 8, 16, { w: 600, align: 'right' }); });
     CARS.forEach((c, i) => { w.t(c.name, -12, -34 + i * 108, 38, { w: 850, wide: 'condensed' }); w.t(c.zh, -12, -8 + i * 108, 17, { w: 700 }); w.t(c.note, -12, 16 + i * 108, 15, { w: 600, max: 210 }); });
-    w.t('Click the wheel  點擊方向盤', 398, 158, 20, { w: 700, align: 'center' });
+    w.t('Click the wheel  㩒個軚盤', 398, 158, 20, { w: 700, align: 'center' });
   } });
   const pair = (x, z, r) => { const a = button(P, x, z, ZINC, r), b = button(P, x, z, PAPER, r); return v => { a.visible = v; a.position.y = -12; b.visible = !v; }; };
   const tr = CIRCUITS.map((c, i) => { P.control([-580, -112, rows(i) - 23, rows(i) + 23], [-538, rows(i), 42, 36, 36], { hint: () => i === at ? `${c.full}: on the table now` : `Put ${c.full} on the table`, click: () => pick(i) }); return pair(-538, rows(i), 15); }), cr = CARS.map((c, i) => { P.control([-104, 208, -96 + i * 108, 8 + i * 108], [-52, -36 + i * 108, 74, 46, 74], { hint: () => i === kind ? `${c.name}: yours` : `Take the ${c.name}`, click: () => take(i) }); return pair(-52, -36 + i * 108, 26); });

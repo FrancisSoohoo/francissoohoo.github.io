@@ -156,7 +156,7 @@ function doorLeaf(w, h, face, glassY) { // built from the hinge at x = 0
 function frontDoor(scene, S) {
   const { x, w, h } = DOOR, pivot = new THREE.Group(); pivot.position.set(x - w / 2, 0, -60); const leafG = doorLeaf(w - 8, h - 6, ZINC, 1060); leafG.position.set(4, 4, 0); pivot.add(leafG); scene.add(pivot);
   // "open" card on a string, on the inside of the glass
-  const card = thing(b => { b.box(270, 160, 5, 0, -120, 0, PAPER); const t = paint(540, 320, g => { g.lineWidth = 10; g.strokeRect(14, 14, 512, 292); write(g, 'OPEN', 270, 170, 170, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '歡迎參觀', 270, 270, 76, { w: 900, align: 'center', track: 10 }); }); for (const s of [1, -1]) b.sign(t, 264, 154, 0, -120, s * 3.4, { r: [0, s > 0 ? 0 : Math.PI, 0], m: { amb: .8 } }); b.stroke([-110, -40, 0, 0, 0, 0, 110, -40, 0], FINE); }, leafG);
+  const card = thing(b => { b.box(270, 160, 5, 0, -120, 0, PAPER); const t = paint(540, 320, g => { g.lineWidth = 10; g.strokeRect(14, 14, 512, 292); write(g, 'OPEN', 270, 170, 170, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '歡迎入嚟睇', 270, 270, 76, { w: 900, align: 'center', track: 10 }); }); for (const s of [1, -1]) b.sign(t, 264, 154, 0, -120, s * 3.4, { r: [0, s > 0 ? 0 : Math.PI, 0], m: { amb: .8 } }); b.stroke([-110, -40, 0, 0, 0, 0, 110, -40, 0], FINE); }, leafG);
   card.position.set(w / 2 - 130, 1330, 14); card.scale.setScalar(.8);
   const pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, 80), flat(INK)); pick.visible = false; pick.position.set(w / 2, h / 2, 0); pivot.add(pick);
   return { pivot, card, pick, open: 0, set(k) { this.open = k; pivot.rotation.y = k * 1.72; } };
