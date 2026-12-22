@@ -180,7 +180,7 @@ export async function start() {
   addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
   let push = 0, out = 0; const exitCam = V(EXIT.x, 1600, HALL.back - 1500), exitT = V(EXIT.x, 1500, HALL.back - 5000);
-  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; ws.snd.bump(.3, .8, 900); root.classList.add('leaving'); dirty = true; setTimeout(() => { location.href = 'year2/'; }, 1450); }
+  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; ws.engine.stop(); ws.flywheel.stop(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 }); root.classList.add('leaving'); dirty = true; setTimeout(() => { location.href = 'year2/'; }, 1450); }
   addEventListener('pageshow', e => { if (!e.persisted) return; out = push = 0; root.classList.remove('leaving'); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
   ws.ticks.push(dt => { const x = shell.exit, to = out ? 1 : push * .42; if (out) out = Math.min(1, out + dt / 1.7); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 5 : 12)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
   let fetched = false; const ahead = () => { if (fetched || s < 10) return; fetched = true; for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
@@ -203,9 +203,9 @@ export async function start() {
     if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
     let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
     if (Math.abs(nightGoal - night) > .001) { night += (nightGoal - night) * (1 - Math.exp(-dt * 9)); if (Math.abs(nightGoal - night) < .004) night = nightGoal; setNight(night); scene.background.copy(dayBg).lerp(nightBg, night); scene.fog.color.copy(scene.background); sun.intensity = lerp(2.5, .5, night); skyL.intensity = lerp(2, .6, night); dirty = true; }
-    const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
+    const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { const D = [DOOR.x, 1100, -120], was = shell.door.open; if (dk > was && was < .02) { ws.snd.door('open', .5, D); ws.snd.door('creak', .16, D, { rate: 1.15, wait: .25 }); } else if (dk < was && dk < .02) ws.snd.door('open', .4, D, { len: .5 }); shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
     // the exhibits you are near run themselves
-    let moved = false; for (const [x, i, r, back] of ws.exhibits) moved = x.step(dt, s > i - (back ?? r) && s < i + r) || moved;
+    let moved = false; for (const [x, i, r, back] of ws.exhibits) moved = x.step(dt, s > i - (back ?? r) && s < i + r || !!x.heard) || moved; ws.snd.step(dt);
     { const x = ws.engine.thr > ws.flywheel.thr ? ws.engine : ws.flywheel; ws.fx.rev(x.at, x.thr > .02 ? x.thr * clamp(x.rpm / 9000, 0, 1) : 0, x === ws.engine ? 1 : 1.05); } moved = ws.fx.step(dt) || moved;
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
@@ -220,7 +220,7 @@ export async function start() {
     if (out) { const e = easeInOut(Math.min(1, out * 1.05)); P.lerp(exitCam, e); T.lerp(exitT, e); }
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { dir.applyAxisAngle(up, -off.yaw).applyAxisAngle(right, -off.pitch); }
     P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
-    if (reduced ? false : Math.abs(goal - s) > .01) camera.position.y += Math.sin(s * 9.5) * 9; // the bob of a step
+    { const riding = chaser || ck > 0, k = ws.snd.feet.walk(frameDt, riding ? NaN : P.x - right.x * off.x, P.z - right.z * off.x, 'hard', camera.position.z > 0 ? .15 : .2); if (!reduced) camera.position.y -= k * 15; if (k > .01) dirty = true; } // a step for every stride, and the head dips with it
     placeIntro(); mark(); ahead();
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer);
     if (!shown++) { root.classList.add('ready3d'); }

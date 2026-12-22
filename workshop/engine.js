@@ -69,13 +69,13 @@ export function buildEngine(ws) {
   const setNeedle = v => { needle.rotation.z = -(.75 + clamp(v / 1000, 0, 12) / 12 * 1.5) * Math.PI; }; setNeedle(0);
 
   /* ---------- running it: the same start, flare, idle, rev and limiter as the page ---------- */
-  const snd = new EngineSound(); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, idle = 0, lim = 0, killed = false, flare = 9, apart = false, ek = 0, lev = 0, tb = 0;
+  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .62, to: c => spot.node(c) }); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, idle = 0, lim = 0, killed = false, flare = 9, apart = false, ek = 0, lev = 0, tb = 0;
   let ry = -.62, rx = .3, vy = 0, vx = 0, grabbed = false; const bar = document.getElementById('bar-engineer'), $ = s => bar?.querySelector(s);
   const label = () => { if (!bar) return; const t = { off: ['Hold to start', '按住啟動'], cranking: ['Cranking', '起動中'], running: ['Hold to rev', '按住加油'] }[state], b = $('.go'); b.querySelector('b').textContent = t[0]; b.querySelector('[lang]').textContent = t[1]; $('.stop').disabled = state === 'off'; $('.apart').setAttribute('aria-pressed', String(apart)); };
   const E = {
     press() { if (held) return; held = true; snd.build(); if (state === 'off') { state = 'cranking'; crankT = 0; killed = false; label(); } idle = 0; ws.wake(); }, release() { held = false; },
     stop() { if (state === 'off') return; state = 'off'; killed = true; held = false; thr = 0; snd.stopNow(); label(); ws.wake(); }, explode(on = !apart) { apart = on; label(); ws.wake(); },
-    get rpm() { return rpm; }, get thr() { return thr; }, get state() { return state; }, get live() { return state !== 'off' || rpm > 0 || ek !== (apart ? 1 : 0) || grabbed || Math.abs(vy) + Math.abs(vx) > .0004 || Math.abs(lev - (held ? 1 : 0)) > .002 || Math.abs(tb - (apart ? 1 : 0)) > .002; },
+    get heard() { return state !== 'off' && spot.heard; }, get rpm() { return rpm; }, get thr() { return thr; }, get state() { return state; }, get live() { return state !== 'off' || rpm > 0 || ek !== (apart ? 1 : 0) || grabbed || Math.abs(vy) + Math.abs(vx) > .0004 || Math.abs(lev - (held ? 1 : 0)) > .002 || Math.abs(tb - (apart ? 1 : 0)) > .002; },
   };
   let turnT = 0;
   function step(dt, near) {

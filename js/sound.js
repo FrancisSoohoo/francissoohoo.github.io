@@ -1,4 +1,4 @@
-// Web Audio: one master bus for the whole page (volume slider + limiter), a synthesised
+// Web Audio: one master bus for the whole page (volume slider + limiter), recorded
 // parallel-twin engine and a simple piano voice.
 
 let ctx = null, busIn = null, master = null;
@@ -69,110 +69,104 @@ export function burstSound() {
   });
 }
 
-function shaperCurve(k) {
-  const n = 1024, c = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = (i * 2) / n - 1;
-    c[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
-  }
-  return c;
-}
+/* Real engines. Three recordings Francis picked (a motorcycle, a flat-six and a V8) were straightened to a steady pitch and
+   cut into short loops, a few per engine from idle to flat out. All loops of one engine run together, locked to the same
+   crank angle; the revs set how fast they run and which two you hear. [start, length, rpm it was recorded at] in seconds. */
+const LOOPS = {
+  six: [[0.14, 1.07537, 2009], [1.4954, 1.03011, 2330], [2.8055, 1.03122, 2793], [4.1167, 1.04583, 3786], [5.4425, 1.06054, 4639], [6.7831, 1.05515, 5232]],
+  v8: [[8.1182, 1.07912, 890], [9.4773, 1.0785, 1446], [10.8359, 1.07982, 2111], [12.1957, 1.01454, 3667], [13.4902, 0.98857, 4127], [14.7588, 1.00549, 5251]],
+  twin: [[16.0443, 0.9939, 4709], [17.3182, 1.00857, 6663], [18.6067, 1.00739, 7624]],
+};
+// what the counter says to what the recording should turn at: the twin's counter runs from 1,350 to 11,800
+const TURN = { twin: (r) => 2050 * Math.pow(Math.max(r, 60) / 1350, 0.8), six: (r) => Math.max(r, 60), v8: (r) => Math.max(r, 60) };
+let tape = null; // fetched once, the first time anything is started
+const getTape = (c) => tape || (tape = fetch(new URL('../workshop/audio/engines.mp3', import.meta.url)).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).catch(() => (tape = null)));
+/** Get the recordings ready, so the first start is heard from its first turn. */
+export const readyEngines = () => { const c = audioCtx(); if (c) getTape(c); };
+const warm = new Float32Array(1025).map((_, i) => Math.tanh((i / 512 - 1) * 1.7) / Math.tanh(1.7)); // rounds the peaks, like a loud exhaust in a room
 
 export class EngineSound {
-  constructor() { this.on = true; this.ready = false; }
+  /** kind: 'twin', 'six' or 'v8'. o.gain: loudness, o.pitch: a smaller engine turns faster, o.to(ctx): where it is heard from. */
+  constructor(kind = 'twin', o = {}) { this.kind = kind; this.o = o; this.on = true; this.ready = false; this.live = false; }
 
   build() {
     if (this.ready) return true;
     const c = audioCtx();
     if (!c) return false;
     this.c = c;
-
     this.master = c.createGain(); this.master.gain.value = 0;
-    const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -18; comp.ratio.value = 4;
-    // the waveshaper runs close to full scale, so trim hard before the page bus (it was far too loud)
-    const trim = c.createGain(); trim.gain.value = 0.32;
-    this.master.connect(comp).connect(trim).connect(out());
-
-    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 500; this.lp.Q.value = 1.1;
-    const shaper = c.createWaveShaper(); shaper.curve = shaperCurve(5); shaper.oversample = '2x';
-    this.amp = c.createGain(); this.amp.gain.value = 0.55;
-    this.amp.connect(shaper).connect(this.lp).connect(this.master);
-
-    const osc = (type, g) => {
-      const o = c.createOscillator(); o.type = type;
-      const gn = c.createGain(); gn.gain.value = g;
-      o.connect(gn).connect(this.amp); o.start();
-      return o;
-    };
-    this.o1 = osc('sawtooth', 0.5);   // firing frequency
-    this.o2 = osc('square', 0.32);    // half order: the uneven twin beat
-    this.o3 = osc('sawtooth', 0.16);  // 2nd order
-    this.o3.detune.value = 9;
-
-    // chug: amplitude modulation at the 4-stroke cycle rate
-    this.lfo = c.createOscillator(); this.lfo.type = 'square';
-    this.lfoGain = c.createGain(); this.lfoGain.gain.value = 0.25;
-    this.lfo.connect(this.lfoGain).connect(this.amp.gain); this.lfo.start();
-
-    // intake / mechanical noise
-    const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const noise = c.createBufferSource(); noise.buffer = buf; noise.loop = true;
-    this.bp = c.createBiquadFilter(); this.bp.type = 'bandpass'; this.bp.frequency.value = 900; this.bp.Q.value = 0.8;
-    this.noiseGain = c.createGain(); this.noiseGain.gain.value = 0;
-    noise.connect(this.bp).connect(this.noiseGain).connect(this.master); noise.start();
-
-    // starter motor whine
-    this.starter = c.createOscillator(); this.starter.type = 'triangle'; this.starter.frequency.value = 160;
-    this.starterGain = c.createGain(); this.starterGain.gain.value = 0;
-    this.starter.connect(this.starterGain).connect(this.master); this.starter.start();
-
-    this.ready = true;
+    this.low = c.createBiquadFilter(); this.low.type = 'lowshelf'; this.low.frequency.value = 130; this.low.gain.value = 6;
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 900; this.lp.Q.value = 0.5;
+    this.drive = c.createGain(); const sh = c.createWaveShaper(); sh.curve = warm;
+    const trim = c.createGain(); trim.gain.value = this.o.gain ?? 0.5;
+    this.drive.connect(sh).connect(this.low).connect(this.lp).connect(this.master).connect(trim).connect(this.o.to?.(c) || out());
+    this.ready = true; this.setKind(this.kind);
     return true;
   }
 
+  setKind(kind) {
+    this.kind = kind; if (!this.ready) return;
+    const id = this.id = {};
+    getTape(this.c).then((buf) => {
+      if (!buf || id !== this.id) return;
+      const t = this.c.currentTime + 0.03; this.set?.forEach((l) => { l.g.gain.setTargetAtTime(0, t, 0.04); l.n.stop(t + 0.3); });
+      this.set = LOOPS[kind].map(([a, len, rpm]) => {
+        const n = this.c.createBufferSource(), g = this.c.createGain(); n.buffer = buf; n.loop = true; n.loopStart = a; n.loopEnd = a + len; n.playbackRate.value = 0.5; g.gain.value = 0;
+        n.connect(g).connect(this.drive); n.start(t, a); return { n, g, rpm };
+      });
+    });
+  }
+
+  /** Every frame while it runs: revs, throttle 0 to 1, and 'off' | 'cranking' | 'running'. */
   update(rpm, throttle, state) {
     if (!this.ready) return;
-    const t = this.c.currentTime, k = 0.035;
-    const f = Math.max(rpm, 30) / 60; // twin four-stroke: one firing per crank revolution
-    this.o1.frequency.setTargetAtTime(f, t, k);
-    this.o2.frequency.setTargetAtTime(f / 2, t, k);
-    this.o3.frequency.setTargetAtTime(f * 2, t, k);
-    this.lfo.frequency.setTargetAtTime(f / 2, t, k);
-    this.lfoGain.gain.setTargetAtTime(state === 'running' ? 0.3 * (1 - throttle * 0.7) : 0.4, t, k);
-    this.lp.frequency.setTargetAtTime(260 + rpm * 0.2 + throttle * 1100, t, k);
-    this.bp.frequency.setTargetAtTime(700 + rpm * 0.12, t, k);
+    const t = this.c.currentTime, k = 0.03, off = state === 'off' && rpm < 30;
+    if (off && !this.live) return; this.live = !off;
+    const turn = state === 'cranking' ? 2100 : TURN[this.kind](rpm) * (this.o.pitch || 1), S = this.set;
+    if (S) {
+      let i = 0; while (i < S.length - 2 && turn > S[i + 1].rpm) i++;
+      const w = Math.min(1, Math.max(0, (turn - S[i].rpm) / (S[i + 1].rpm - S[i].rpm)));
+      S.forEach((l, j) => { l.n.playbackRate.setTargetAtTime(turn / l.rpm, t, k); l.g.gain.setTargetAtTime(j === i ? Math.cos(w * 1.5708) : j === i + 1 ? Math.sin(w * 1.5708) : 0, t, 0.05); });
+    }
+    const hi = Math.min(1, turn / 7000), th = state === 'running' ? throttle : 0;
+    this.drive.gain.setTargetAtTime(0.9 + th * 1.5 + hi * 0.4, t, 0.05);
+    this.lp.frequency.setTargetAtTime(480 + hi * 2300 + th * (900 + hi * 3600), t, 0.05);
+    this.low.gain.setTargetAtTime(8 - hi * 4, t, 0.1);
+    let v = 0;
+    if (!this.on || off) v = 0;
+    else if (state === 'cranking') v = 0.5 + 0.35 * Math.sin(t * 55);
+    else if (state === 'running') v = 0.42 + 0.22 * hi + th * 0.36;
+    else v = Math.min(0.4, rpm / 4000);
+    this.master.gain.setTargetAtTime(v, t, state === 'cranking' ? 0.015 : off ? 0.12 : 0.06);
+    if (this.kind === 'v8' && this.th > 0.5 && th < 0.1 && turn > 3300) this.crackle();
+    this.th = th < 0.1 ? 0 : Math.max(th, this.th || 0) ;
+  }
 
-    let vol = 0, noise = 0, starter = 0;
-    if (state === 'cranking') { vol = 0.07; noise = 0.012; starter = 0.05; }
-    else if (state === 'running') { vol = 0.13 + throttle * 0.13; noise = 0.008 + throttle * 0.03; }
-    if (!this.on) { vol = 0; noise = 0; starter = 0; }
-    this.master.gain.setTargetAtTime(vol > 0 ? 1 : 0, t, state === 'off' ? 0.25 : 0.05);
-    this.amp.gain.setTargetAtTime(vol * 4.2, t, 0.15);
-    this.noiseGain.gain.setTargetAtTime(noise, t, 0.05);
-    this.starterGain.gain.setTargetAtTime(starter, t, 0.12); // the starter fades out as it catches
-    this.starter.frequency.setTargetAtTime(150 + Math.sin(t * 40) * 12, t, 0.01);
+  /** Lifting off at high revs: a few soft pops in the exhaust. */
+  crackle() {
+    const c = this.c; let t = c.currentTime + 0.05;
+    for (let i = 0; i < 5; i++) {
+      t += 0.05 + Math.random() * 0.11; const n = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); n.buffer = pop(c); n.playbackRate.value = 0.7 + Math.random() * 0.6; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 900;
+      g.gain.value = 0.5 + Math.random() * 0.6; n.connect(f).connect(g).connect(this.drive); n.start(t);
+    }
   }
 
   /** Kill switch: fade everything out fast. */
   stopNow() {
     if (!this.ready) return;
-    const t = this.c.currentTime;
-    this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setTargetAtTime(0, t, 0.04);
-    this.starterGain.gain.setTargetAtTime(0, t, 0.02);
+    const t = this.c.currentTime; this.live = false; this.th = 0;
+    this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(0, t, 0.06);
   }
 
-  /** Brief ignition cut for the rev limiter. */
-  cut() {
+  /** Brief ignition cut for the rev limiter, or a gear change. */
+  cut(len = 0.035) {
     if (!this.ready || !this.on) return;
-    const t = this.c.currentTime;
-    this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setValueAtTime(0.25, t);
-    this.master.gain.setTargetAtTime(1, t + 0.03, 0.02);
+    const t = this.c.currentTime, g = this.drive.gain;
+    g.cancelScheduledValues(t); g.setTargetAtTime(0.12, t, 0.006); g.setTargetAtTime(2, t + len, 0.02);
   }
 }
+let popBuf = null;
+function pop(c) { if (!popBuf) { popBuf = c.createBuffer(1, c.sampleRate * 0.06, c.sampleRate); const d = popBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6); } return popBuf; }
 
 /** All piano voices run through one bus, so a demo can be silenced at once. */
 let bus = null;

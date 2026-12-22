@@ -52,14 +52,14 @@ export function buildFlywheel(ws) {
   S.box(BW + 50, BW * 760 / 900 + 50, 40, -2330, 1780, -12378, INK); S.sign(board, BW, BW * 760 / 900, -2330, 1780, -12357, { m: { amb: .75, glow: 1 } });
 
   /* ---------- spinning ---------- */
-  const snd = new EngineSound(); let kind = 1, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, fell = 0, contour = true, ry = .5, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, kb = 0, press = 0;
+  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .5, pitch: .84, to: c => spot.node(c) }); let kind = 1, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, fell = 0, contour = true, ry = .5, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, kb = 0, press = 0;
   const bar = document.getElementById('bar-powertrain'), $ = s => bar?.querySelector(s);
   const label = () => { KINDS.forEach((k, i) => { k.view.visible = i === kind && !broken; bar?.querySelectorAll('.kind')[i]?.setAttribute('aria-checked', String(i === kind)); }); if (broken) KINDS[kind].view.visible = true, KINDS[kind].view.children[0].visible = false; else KINDS.forEach(k => { k.view.children[0].visible = true; }); if (!bar) return; const b = $('.go'); b.querySelector('b').textContent = broken ? 'Put it back together' : 'Hold to spin'; b.querySelector('[lang]').textContent = broken ? '復原' : '按住旋轉'; $('.stop').disabled = rpm < 20; $('.fea').setAttribute('aria-pressed', String(contour)); };
   const strain = () => w2Of(rpm) * KINDS[kind].peak / FLY.LIMIT;
   const F = {
     press() { if (broken) return F.restore(); if (held) return; held = true; killed = false; snd.build(); ws.wake(); label(); }, release() { held = false; }, stop() { held = false; killed = true; snd.stopNow(); ws.wake(); },
     kind(i) { if (broken) F.restore(true); kind = (i + 3) % 3; ws.wake(); label(); draw(); }, colours(on = !contour) { contour = on; label(); ws.wake(); },
-    get rpm() { return rpm; }, set rpm(v) { rpm = v; }, get broken() { return broken; }, get thr() { return thr; }, KINDS, get kindAt() { return kind; }, burst,
+    get heard() { return rpm > 0 && spot.heard; }, get rpm() { return rpm; }, set rpm(v) { rpm = v; }, get broken() { return broken; }, get thr() { return thr; }, KINDS, get kindAt() { return kind; }, burst,
     restore(quick) { if (!broken) return; if (quick || reduced) return whole2(); back = 1; for (const p of shards) { p.b.off = true; p.p0 = p.o.position.clone(); p.q0 = p.o.quaternion.clone(); } ws.wake(); },
   };
   function whole2() { for (const p of shards) { ws.phys?.bodies.splice(ws.phys.bodies.indexOf(p.b), 1); ws.scene.remove(p.o); ws.unhot(p.hot); p.o.traverse(o => o.geometry?.dispose()); } shards = []; broken = false; back = 0; rpm = 0; killed = false; label(); draw(); ws.shadows(); }
