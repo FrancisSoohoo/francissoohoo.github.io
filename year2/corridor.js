@@ -105,7 +105,7 @@ add(boxG(W + 0.4, H + 0.4, 0.2), mWall, 0, H / 2, L0 + 0.1, scene, false);
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
 
 /* ---------- ceiling lights: dim, flickering one far down ---------- */
-scene.add(new THREE.HemisphereLight(0x8890a0, 0x1a1a20, 1.1));
+const hemi = new THREE.HemisphereLight(0x8890a0, 0x1a1a20, 1.1); scene.add(hemi);
 const lamps = [];
 for (const z of [1.2, -3.8, -8.8]) {
   const panel = add(boxG(0.9, 0.03, 0.22), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xdfe6ff, emissiveIntensity: 1.2 }), 0, H - 0.02, z, scene, false);
@@ -221,6 +221,7 @@ const neonL = new THREE.PointLight(0xffffff, 3, 5, 2); neonL.position.copy(S2C(0
 const moonL = new THREE.PointLight(0x6d7fc9, 5, 8, 2); moonL.position.copy(S2C(-kit.WX + 500, 1400, -1400)); scene.add(moonL);
 const key = new THREE.SpotLight(0xfff1d6, 14, 7, 0.42, 0.7, 2); key.position.copy(S2C(380, 2900, 900)); key.target.position.copy(S2C(0, 0, 0)); scene.add(key, key.target); // the track light on the desk
 const kitL = new THREE.PointLight(0xffc89a, 4, 4, 2); kitL.position.copy(S2C(1900, 900, -1100)); scene.add(kitL);
+const deskL = new THREE.PointLight(0xffb46a, 0, 2.6, 1.6); deskL.position.copy(S2C(-250, 520, 250)); scene.add(deskL); // lamp and candle light spread over the desk
 let seqStep = -1;
 function drawSeq(step) { if (step === seqStep) return; seqStep = step; kit.drawScreen({ step, playing: true }); }
 drawSeq(0);
@@ -243,8 +244,15 @@ composer.addPass(new OutputPass());
 const VIEWS = {
   hall: { p: new THREE.Vector3(0.35, 1.62, 2.4), t: new THREE.Vector3(-0.25, 1.35, -6) },
   pulsync: { p: new THREE.Vector3(0.2, 1.52, PZ + 0.74), t: new THREE.Vector3(-3.9, 1.05, PZ + 0.12) },
-  inside: { p: S2C(-1250, 1000, 1650), t: S2C(0, 40, 60) },
+  inside: { p: new THREE.Vector3(), t: new THREE.Vector3() },
 };
+// where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
+const insideFov = () => (camera.aspect < 1 ? 58 : 50);
+function setInside() {
+  const tall = camera.aspect < 1;
+  VIEWS.inside.p.copy(tall ? S2C(-450, 1300, 3050) : S2C(-650, 1150, 2950)); VIEWS.inside.t.copy(tall ? S2C(0, 650, -300) : S2C(0, 620, -300));
+}
+setInside();
 const cam = { p: VIEWS.hall.p.clone(), t: VIEWS.hall.t.clone() };
 let fly = null, view = 'hall';
 function flyTo(k, dur = 1.6, done) {
@@ -395,7 +403,6 @@ addEventListener('message', e => {
   if (m === 'exit' && embIn) { if (history.state?.pulsync) history.back(); else hideEmbed(); }
   if (m === 'title') document.title = e.data.title || TITLE;
 });
-const studio = () => { try { return emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pv; } catch (e) { return null; } };
 function showEmbed() {
   frozen = true; embIn = true;
   setMuffle(0, 0.7, 0.12); setTimeout(() => { if (embIn) ac?.suspend().catch(() => {}); }, 900); // the studio takes the beat over
@@ -410,14 +417,15 @@ function hideEmbed() {
   if (!embIn) return; embIn = false;
   emb.classList.remove('on'); emb.setAttribute('aria-hidden', 'true'); emb.tabIndex = -1;
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
-  const barMs = studio()?.bar?.(); // carry on from the studio's beat
+  let at = null; try { at = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvOut(); } catch (e) {} // where you stood, and the studio's beat
+  const barMs = at?.bar;
   if (ac) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;
-  returnFromStudio();
-  setTimeout(() => { try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }, 700);
+  returnFromStudio(at);
+  setTimeout(() => { try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }, 500);
 }
 addEventListener('popstate', e => {
-  if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); entering = true; openTarget = pul.open = 1.65; showEmbed(); } }
+  if (e.state?.pulsync) { if (!embIn && emb && embReady) { view = 'inside'; setInside(); dark = 1; cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); entering = true; openTarget = pul.open = 1.65; showEmbed(); } }
   else if (embIn) hideEmbed();
 });
 function go() {
@@ -432,22 +440,22 @@ function goPage() {
   location.href = '../pulsync/';
 }
 function enter() {
-  if (entering || fly) return; entering = true;
+  if (entering || fly) return; entering = true; setInside(); roomLit = false; lampR.visible = true;
   prefetch(); embed();
   ui.dataset.view = 'entering';
   setMuffle(0.26, 0.7, 0.9);
   openTarget = 1.65;
   view = 'inside';
-  if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
+  if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
   // through the doorway (the door swings first), then across the room towards the desk
-  const path = new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), VIEWS.inside.p.clone()]);
-  walk = { path, ft: cam.t.clone(), tt: VIEWS.inside.t.clone(), fov0: camera.fov, fov1: 35, fa: 0.55, fb: 1, k: 0, dur: 3.4, wait: 0.35, done: go };
+  const path = new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), new THREE.Vector3(-1.25, 1.68, PZ + 0.3), VIEWS.inside.p.clone()]);
+  walk = { path, ft: cam.t.clone(), tt: VIEWS.inside.t.clone(), fov0: camera.fov, fov1: insideFov(), fa: 0.3, fb: 1, k: 0, dur: 3, wait: 0.35, done: go };
 }
 function stepWalk(dt) {
   if (walk.wait > 0) { walk.wait -= dt; if (walk.fa === 0) { camera.fov = walk.fov0; camera.updateProjectionMatrix(); } return; }
   walk.k = Math.min(1, walk.k + dt / walk.dur);
   const k = walk.k < 0.5 ? 2 * walk.k * walk.k : 1 - Math.pow(-2 * walk.k + 2, 2) / 2;
-  cam.p.copy(walk.path.getPoint(k));
+  if (walk.even) walk.path.getPointAt(k, cam.p); else walk.path.getPoint(k, cam.p);
   cam.p.y += Math.abs(Math.sin(k * Math.PI * 5)) * 0.03 * Math.sin(k * Math.PI); // footsteps
   cam.t.lerpVectors(walk.ft, walk.tt, Math.min(1, k * (walk.tk || 1.25)));
   // ease between the corridor's lens and the studio camera's
@@ -456,17 +464,22 @@ function stepWalk(dt) {
   if (walk.k >= 1) { const w = walk; walk = null; w.done?.(); }
 }
 const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
-// Back from the studio: you stand where the studio left you, then walk out to the door, which swings back to ajar.
-function returnFromStudio() {
-  view = 'inside'; entering = true; ui.dataset.view = 'entering';
-  cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); openTarget = pul.open = 1.65;
-  camera.fov = 35; camera.updateProjectionMatrix();
+// Back from the studio: you stand exactly where you stood in there, and back out through the door in one move.
+// The room stays as dark as you left it; the light behind the door comes up again once you are outside.
+function returnFromStudio(at) {
+  view = 'inside'; entering = true; ui.dataset.view = 'entering'; setInside();
+  if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampR.visible = at.lamp !== false; }
+  else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
+  camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
   setMuffle(0.16, 0.4);
   const arrive = () => { setMuffle(DOOR, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
-  const path = new THREE.CatmullRomCurve3([VIEWS.inside.p.clone(), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone()]);
-  walk = { path, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: 35, fov1: corridorFov(), fa: 0, fb: 0.5, k: 0, dur: 3.2, wait: 0.9,
-    each: k => { if (k > 0.8) openTarget = AJAR; }, done: arrive };
+  const p = cam.p.clone(), pts = [p];
+  if (p.x < -3.4) pts.push(new THREE.Vector3(-2.7, Math.max(1.75, (p.y + 1.9) / 2), PZ + 0.5)); // from deep in the room, over the desk first
+  pts.push(new THREE.Vector3(-1.25, 1.62, PZ + 0.3), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone());
+  const path = new THREE.CatmullRomCurve3(pts), dur = Math.min(3.8, 1.7 + path.getLength() * 0.4);
+  walk = { path, even: true, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: camera.fov, fov1: corridorFov(), fa: 0, fb: 1, k: 0, dur, wait: 0,
+    each: k => { if (k > 0.72) openTarget = AJAR; }, done: arrive };
 }
 document.getElementById('cor-go').onclick = () => { audioOn(); approach(); };
 document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
@@ -475,7 +488,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && view === 'pulsync')
 addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
-let openTarget = AJAR;
+let openTarget = AJAR, dark = 0, roomLit = false; // dark 0..1: the room as seen from inside (as dark as the studio), roomLit: its lights were left on
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
@@ -493,8 +506,14 @@ function frame() {
     balls.forEach((m, i) => { m.material.emissiveIntensity = i === [0, 1, 3, 2].indexOf(v) ? 2 : 0; });
   }
   const env = reduce ? 0.6 : Math.exp(-ph * 3.2);
-  const near = view === 'hall' ? 1 : view === 'inside' ? 0.4 : 1.15;
-  pulse.intensity = (6 + 40 * env) * near;
+  const outside = view !== 'inside';
+  dark += ((outside ? 0 : 1) - dark) * Math.min(1, dt * (outside ? 1.6 : 2.2));
+  const near = view === 'hall' ? 1 : 1.15, D = 1 - dark;
+  pulse.intensity = (6 + 40 * env) * near * D + (0.6 + 6 * env) * dark;
+  hemi.intensity = 1.1 * D + (roomLit ? 0.6 : 0.09) * dark;
+  screenGlow.intensity = 5 * D + 1.1 * dark; neonL.intensity = 3 * D + (0.5 + env) * dark; moonL.intensity = 5 * D + 0.9 * dark;
+  key.intensity = 14 * D + (roomLit ? 16 : 0) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = 0.6 + 1.1 * dark; deskL.intensity = 0.8 * dark; bloom.strength = 0.9 - 0.65 * dark;
+  lamps.forEach(l => { l.l.intensity = l.base * (1 - 0.85 * dark); });
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { m.position.y = 106.7 + (m.material.emissiveIntensity > 0 ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
@@ -516,7 +535,7 @@ function frame() {
   }
   // flicker the far lamp
   const far = lamps[2]; const fl = reduce ? 1 : (Math.sin(t * 13) > 0.97 || Math.sin(t * 3.1) > 0.995) ? 0.25 : 1;
-  far.l.intensity = far.base * fl; far.panel.material.emissiveIntensity = 1.2 * fl;
+  far.l.intensity *= fl; far.panel.material.emissiveIntensity = 1.2 * fl;
   // camera
   if (walk) stepWalk(dt);
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
@@ -533,9 +552,10 @@ const mDoorH = std(0x363946, { roughness: 0.55, emissive: 0x111318 });
 Promise.all([document.fonts.load("900 100px Archivo"), document.fonts.load("italic 600 40px Archivo"), document.fonts.load("700 60px 'Noto Sans TC'")]).catch(() => {}).then(() => texts.forEach(f => f()));
 document.fonts.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
 let back3d = false; try { back3d = sessionStorage.getItem('pulsync-exit') === '1'; sessionStorage.removeItem('pulsync-exit'); } catch (e) {}
-if (back3d) returnFromStudio();
+if (back3d) { let at = null; try { at = JSON.parse(sessionStorage.getItem('pulsync-exit-at')); sessionStorage.removeItem('pulsync-exit-at'); } catch (e) {} returnFromStudio(at); }
 camera.position.copy(cam.p); camera.lookAt(cam.t);
 document.documentElement.classList.add('ready3d');
 // the studio's last frame covers the page until the corridor has drawn its first frame from the same spot
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('returned')));
 requestAnimationFrame(frame);
+

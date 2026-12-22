@@ -49,8 +49,9 @@
   let leaving = false;
   function exitTo(snap) {
     if (leaving === 'gone') return; leaving = 'gone';
-    try { sessionStorage.setItem('pulsync-exit', '1'); if (snap) sessionStorage.setItem(SNAP, snap); } catch (e) { try { sessionStorage.removeItem(SNAP); } catch (_) {} }
-    if (embedded) { up({ pulsyncEmbed: 'exit' }); return; }
+    if (embedded) { up({ pulsyncEmbed: 'exit' }); return; } // the corridor asks the studio where you stand
+    let at = null; try { at = frame.contentWindow.__pvOut?.(); } catch (e) {}
+    try { sessionStorage.setItem('pulsync-exit', '1'); if (at) sessionStorage.setItem('pulsync-exit-at', JSON.stringify(at)); if (snap) sessionStorage.setItem(SNAP, snap); } catch (e) { try { sessionStorage.removeItem(SNAP); } catch (_) {} }
     if (snap) { root.style.setProperty('--leave-img', 'url("' + snap + '")'); root.classList.add('leaving'); }
     location.href = '../year2/';
   }

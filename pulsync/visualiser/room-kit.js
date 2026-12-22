@@ -221,25 +221,32 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const stex = srgb(new THREE.CanvasTexture(sc));
   const screen = mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), basic({ map: stex }), 0, SCREEN.y, SCREEN.z + 1);
   screen.receiveShadow = false;
-  // what the control panel looks like (the studio shows the real panel on this screen; the corridor shows this)
+  // what the control panel looks like (the studio shows the real panel on this screen; the corridor shows this
+  // drawing of it, laid out like the real one at 960 x 480, so the change-over at the door does not show)
   function drawScreen(st) {
-    const g = sc.getContext('2d'), w = 1280, h = 640, P = st.pattern || pattern();
-    g.fillStyle = '#16171c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1d1f26'; g.fillRect(0, 0, w, 86);
-    const pill = (x, y, pw, ph, fill, txt, col) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, pw, ph, 10) : g.rect(x, y, pw, ph); g.fill(); g.fillStyle = col; g.font = '600 24px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(txt, x + pw / 2, y + ph / 2 + 8); g.textAlign = 'left'; };
-    pill(24, 20, 120, 46, st.mode === 'feel' ? '#2a2c34' : '#eceef2', 'Create', st.mode === 'feel' ? '#a9adb6' : '#0b0c10');
-    pill(150, 20, 100, 46, st.mode === 'feel' ? '#eceef2' : '#2a2c34', 'Feel', st.mode === 'feel' ? '#0b0c10' : '#a9adb6');
-    pill(274, 20, 110, 46, '#6d7cff', st.playing ? 'Pause' : 'Play', '#fff');
-    g.fillStyle = '#a9adb6'; g.font = '500 22px Inter, sans-serif'; g.fillText('Tempo', 410, 50); g.fillStyle = '#3a3d46'; g.fillRect(490, 41, 200, 6); g.fillStyle = '#eceef2'; g.beginPath(); g.arc(490 + 200 * ((st.bpm || 90) - 50) / 150, 44, 11, 0, 7); g.fill(); g.fillText((st.bpm || 90) + ' BPM', 710, 50);
-    const gx = 120, gy = 130, cw = (w - gx - 40) / 16, ch = 86;
-    ['Kick', 'Snare', 'Bass', 'Hi-hat'].forEach((n, v) => { g.fillStyle = COLS[v]; g.font = '600 22px Inter, sans-serif'; g.fillText(n, 24, gy + v * (ch + 12) + ch / 2 + 8); });
-    for (let v = 0; v < 4; v++) for (let s = 0; s < 16; s++) {
-      const on = P[v][s], cur = s === st.step;
-      g.fillStyle = on ? COLS[v] : cur ? '#3a3d48' : (s % 4 === 0 ? '#262830' : '#1f2128');
-      g.fillRect(gx + s * cw + 4, gy + v * (ch + 12), cw - 8, ch);
+    const g = sc.getContext('2d'), P = st.pattern || pattern(), IN = 'Inter, sans-serif';
+    g.setTransform(sc.width / 960, 0, 0, sc.height / 480, 0, 0); g.textBaseline = 'middle';
+    g.fillStyle = '#101116'; g.fillRect(0, 0, 960, 480);
+    const rr = (x, y, w, h, r, fill, line) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = 1.5; g.stroke(); } };
+    const txt = (s, x, y, f, col, al = 'left') => { g.font = f + ' ' + IN; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
+    const btn = (x, y, w, h, s, on, sz = 14) => { rr(x, y, w, h, 8, on === 2 ? '#7d97ff' : on ? '#ecebe6' : null, on ? null : '#2b2d33'); txt(s, x + w / 2, y + h / 2 + 1, '600 ' + sz + 'px', on ? '#0b0c10' : '#ecebe6', 'center'); };
+    const knob = (x, y, w, k) => { rr(x, y - 2, w, 4, 2, '#3b3b3b'); g.fillStyle = '#7d97ff'; g.beginPath(); g.arc(x + w * k, y, 7, 0, 7); g.fill(); };
+    btn(30, 22, 81, 38, 'Create', 1); btn(113, 22, 64, 38, 'Feel', 0); btn(195, 21, 92, 40, st.playing ? 'Pause' : 'Play', 2);
+    txt('Tempo', 301, 41, '400 13px', '#a9adb6'); knob(353, 41, 110, .27); txt('90 BPM (track)', 475, 41, '600 13px', '#ecebe6'); rr(586, 32, 18, 18, 4, '#7d97ff'); txt('Backing loop', 612, 41, '400 13px', '#ecebe6');
+    txt('Re-cock', 26, 93, '400 13px', '#a9adb6'); knob(88, 93, 110, .2); txt('0.25 s', 212, 93, '600 13px', '#ecebe6'); btn(276, 75, 58, 36, 'Mute', 0, 13); btn(747, 76, 103, 34, 'Offline Demo', 1, 13); btn(852, 76, 78, 34, 'Live Bela', 0, 13);
+    [['←', 'Kick', 26, 184], ['↑', 'Snare', 94, 124], ['↓', 'Bass', 94, 184], ['→', 'Hi-hat', 162, 184]].forEach(([a, n, x, y], i) => { rr(x, y, 62, 54, 9, '#1b1d21', COLS[i]); txt(a, x + 31, y + 19, '600 18px', '#ecebe6', 'center'); txt(n, x + 31, y + 40, '600 12px', '#ecebe6', 'center'); });
+    txt('Arrow keys = joystick. Space plays', 26, 256, '400 12px', '#a9adb6'); txt('or pauses; hold it 2 s to clear.', 26, 273, '400 12px', '#a9adb6');
+    txt('One-bar exchange (legacy) · import & export', 258, 135, '400 12px', '#9db0ff');
+    btn(250, 159, 58, 34, 'Demo', 1, 13); btn(310, 159, 62, 34, 'Studio', 0, 13); txt('Use the arrows to record · one new note per step each bar.', 384, 176, '400 13px', '#a9adb6');
+    for (let s = 0; s < 16; s++) {
+      const q = s && s % 4 === 0, x = 328 + s * 38.15 + (q ? 5 : 0), w = q ? 29 : 34, cur = s === st.step;
+      txt(s + 1, x + w / 2, 207, '400 11px', cur ? '#ecebe6' : '#8b8f99', 'center');
+      for (let v = 0; v < 4; v++) rr(x, 219 + v * 32, w, 28, 5, P[v][s] ? COLS[v] : '#25282d', cur ? '#ecebe6' : null);
     }
-    g.fillStyle = '#8b8f99'; g.font = '500 22px Inter, sans-serif';
-    g.fillText(st.hint || '← kick  ↑ snare  ↓ bass  → hi-hat  ·  Space play  ·  R clear', 24, h - 30);
+    ['Kick ←', 'Snare ↑', 'Bass ↓', 'Hi-hat →'].forEach((n, v) => { rr(246, 228 + v * 32, 10, 10, 3, COLS[v]); txt(n, 262, 233 + v * 32, '600 13px', '#ecebe6'); });
+    txt('Pattern', 246, 361, '400 13px', '#a9adb6'); [[298, 68, 'Starter'], [375, 129, 'Four on the floor'], [512, 84, 'Half-time'], [603, 59, 'Clear'], [670, 147, 'Copy as events.csv']].forEach(([x, w, s]) => btn(x, 343, w, 36, s, 0, 13));
+    txt("Playing over the team's backing track. Press the arrows to add beats.", 246, 397, '400 13px', '#a9adb6');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     stex.needsUpdate = true;
   }
   drawScreen({ step: -1 });
@@ -380,7 +387,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   cable([[-200, TOP - 30, -520], [-300, -400, -640], [-700, FLOOR + 14, -720], [-1900, FLOOR + 14, -700], [-1900, FLOOR + 14, WZ + 450]]);
   cable([[1400, FLOOR + 300, WZ + 10], [1300, FLOOR + 12, WZ + 120], [900, FLOOR + 12, -400], [700, TOP - 30, -400]], 6);
   seed = 321;
-  const plant = new THREE.Group(); plant.position.set(-2900, FLOOR, 3000); group.add(plant);
+  const plant = new THREE.Group(); plant.position.set(-2750, FLOOR, 2800); group.add(plant);
   const pot = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(200, 0), new THREE.Vector2(240, 80), new THREE.Vector2(265, 560), new THREE.Vector2(250, 560), new THREE.Vector2(240, 520), new THREE.Vector2(0, 520)], 32);
   mesh(pot, M(0x2a2826, { roughness: .9 }), 0, 0, 0, plant, true);
   const mLeaf = M(0x2a5232, { roughness: .6, side: THREE.DoubleSide });
@@ -388,6 +395,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     const stem = new THREE.Group(); stem.position.y = 540; stem.rotation.set((rnd() - .5) * 1.2, rnd() * 6.28, (rnd() - .5) * 1.2); plant.add(stem);
     cyl(8, 10, 700 + rnd() * 500, M(0x3d5a2e), 0, 400, 0, false, stem, 6);
     const leaf = mesh(new THREE.SphereGeometry(170, 14, 8), mLeaf, 0, 800 + rnd() * 400, 0, stem, true); leaf.scale.set(1, .12, .5); leaf.rotation.z = rnd();
+    // keep every leaf inside the walls (they used to come out into the corridor)
+    const bb = new THREE.Box3();
+    for (let k = 0; k < 24; k++) { plant.updateMatrixWorld(true); bb.setFromObject(leaf); if (bb.max.z < FZ - 60 && bb.min.x > -WX + 60) break; stem.rotation.x *= .8; stem.rotation.z *= .8; }
   }
 
   /* ---------- the chair, pushed back from the desk ---------- */

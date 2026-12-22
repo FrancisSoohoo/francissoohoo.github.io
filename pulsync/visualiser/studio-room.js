@@ -353,10 +353,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const roomHome = () => camera.aspect < 1
     ? [new THREE.Vector3(-450, 1300, 3050), new THREE.Vector3(0, 650, -300)]
     : [new THREE.Vector3(-650, 1150, 2950), new THREE.Vector3(0, 620, -300)];
-  const ARRIVE = [new THREE.Vector3(-1250, 1000, 1650), new THREE.Vector3(0, 40, 60)];
-  let walk = null, mode = 'room';
-  // the room is seen through a wider lens; at the door it narrows to the corridor's, so the hand-off lines up
-  const DOOR_FOV = 35, roomFov = () => camera.aspect < 1 ? 58 : 50;
+  let walk = null, mode = 'room', drawOnce = 0;
+  // the corridor's walk ends exactly on the home view, and picks you up again wherever you stand when you leave
+  const roomFov = () => camera.aspect < 1 ? 58 : 50;
   const setFov = f => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
   function walkTo(p, t, dur, after, bob = false, fov = null) {
     if (reduce) { camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); if (fov) setFov(fov); after?.(); return; }
@@ -389,9 +388,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     P.closeInfo();
     const prev = hist.pop();
     if (prev) { walkTo(prev[0], prev[1], 0.8); return; }
-    const [hp, ht] = roomHome();
-    if (camera.position.distanceTo(hp) > 80 || controls.target.distanceTo(ht) > 80) { walkTo(hp, ht, 0.9); return; }
-    leave();
+    leave(); // nothing to go back to: straight out of the room, from wherever you stand
   }
   function zoomProduct() {
     const dir = camera.position.clone().sub(PRODUCT_T); dir.y = Math.max(dir.y, dir.length() * 0.35); dir.z = Math.max(dir.z, dir.length() * 0.3); dir.normalize();
@@ -452,7 +449,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const lean = g.c.clone().addScaledVector(g.n, g.d0 * 2.6); lean.y += 260;
     walkTo(lean, g.c.clone().add(new THREE.Vector3(0, -60, 0)), 0.75, () => walkTo(prev[0], prev[1], 1.0, () => setMode('room')));
   }
-  function leaveLaptop(to) { duck(1); lap = null; hist.length = 0; if (to === 'corridor') { setMode('room'); leave(true); } else sitBack(); }
+  function leaveLaptop(to) { duck(1); lap = null; hist.length = 0; if (to === 'corridor') { setMode('room'); leave(); } else sitBack(); }
 
   /* ---------- the lamp ---------- */
   const bulbOn = new THREE.Color(0xffe7c2).convertSRGBToLinear(), bulbOff = new THREE.Color(0x2a2622).convertSRGBToLinear();
@@ -741,35 +738,41 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   window.__pvReset = msg => toast(msg);
 
   /* ---------- out through the door: walk back to where you came in, then the corridor takes over ---------- */
-  function leave(fast) {
+  function leave() {
     if (!inFrame) { toast('Open the PULSYNC page to walk back out through the door', 2200); return; }
     if (mode === 'leaving' || mode === 'held') return;
-    if (mode === 'pen') putPen();
-    setMode('leaving');
-    walkTo(ARRIVE[0], ARRIVE[1], fast ? 0.55 : 1.1, () => {
-      let snap = null; if (!params.has('hold')) try { snap = P.snap(0.8); } catch (e) { }
-      post({ pulsyncRoom: 'exit', snap });
-      if (params.has('hold')) hold();
-      else setTimeout(() => { if (mode === 'leaving') setMode('room'); }, 3000); // if the page stays, carry on
-    }, !fast, DOOR_FOV);
+    let snap = null; if (!params.has('hold')) try { snap = P.snap(0.85); } catch (e) { }
+    standStill();
+    post({ pulsyncRoom: 'exit', snap });
+    if (!params.has('hold')) setTimeout(() => { if (mode === 'leaving') { P.wake(); setMode('room'); } }, 3000); // if the page stays, carry on
   }
-  // preloaded by the corridor: wait at the door, drawing only now and then, until you walk in
+  function standStill() {
+    if (mode === 'pen') putPen();
+    P.closeInfo(); walk = null; hover = null; tip.style.opacity = 0; setMode('leaving'); controls.enabled = false;
+  }
+  // The corridor calls this as it takes over: the picture stops here, the sound fades, and it gets the spot
+  // you are standing on, so its own copy of the room starts from the same view and walks you straight out.
+  window.__pvOut = () => {
+    const r = v => v.toArray().map(x => +x.toFixed(1));
+    if (mode === 'held') return null;
+    const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
+    standStill(); P.sleep(0.1); return o;
+  };
+  // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
+  function toHome() { const [p, t] = roomHome(); camera.position.copy(p); controls.target.copy(t); setFov(roomFov()); camera.lookAt(t); }
   function hold() {
     if (lap || mode === 'reading') { lap = null; duck(1); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     if (mode === 'pen') putPen();
-    camera.position.copy(ARRIVE[0]); controls.target.copy(ARRIVE[1]); setFov(DOOR_FOV); camera.lookAt(ARRIVE[1]);
-    P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep();
+    controls.maxDistance = 3400; toHome();
+    P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep(); drawOnce = 2;
   }
   function enter(bar) {
     if (mode !== 'held') return;
-    P.wake(bar);
-    const [hp, ht] = roomHome(); setMode('flying');
-    walkTo(hp, ht, 1.6, () => setMode('room'), true, roomFov());
+    P.wake(bar); toHome(); setMode('room');
   }
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
-  let drawOnce = 0;
-  window.__pvSkip = () => { if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+    window.__pvSkip = () => { if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
   // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
   function warm() {
     const lamp = kit.lamp.on, tail = [[true, true], [true, false], [false, false], [false, true]];
@@ -843,9 +846,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
 
   /* ---------- entrance ---------- */
   // ?hold=1: preloaded by the corridor, wait at the door for 'enter'.
-  // ?arrive=1: you walked in through the corridor door, whose camera stopped exactly at ARRIVE.
+  // ?arrive=1: you walked in through the corridor door, whose camera stopped exactly on the home view.
   // Otherwise: start in the studio's own doorway and walk to the desk.
-  if (params.has('arrive') || params.has('hold')) { camera.position.copy(ARRIVE[0]); controls.target.copy(ARRIVE[1]); setFov(DOOR_FOV); }
+  if (params.has('arrive') || params.has('hold')) toHome();
   else { setFov(roomFov()); camera.position.set(0, 900, kit.FZ + 500); controls.target.set(0, 500, 0); }
   camera.lookAt(controls.target); controls.enabled = false;
   setMode('flying');
@@ -857,7 +860,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     ready();
     const [hp, ht] = roomHome();
     const settle = () => setMode('room');
-    if (params.has('arrive')) setTimeout(() => walkTo(hp, ht, 1.6, settle, true, roomFov()), 300);
+    if (params.has('arrive')) settle();
     else walkTo(hp, ht, 2.6, settle, true, roomFov());
   };
   Promise.race([modelReady, new Promise(r => setTimeout(r, 6000))]).then(begin);
