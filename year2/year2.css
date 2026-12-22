@@ -101,7 +101,8 @@ a{color:inherit}
 .cor-help-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cor-help .cor-btn{background:rgba(10,10,12,.8)}
 .cor-touch{display:none}
-@media (hover:none){.cor-mouse,.cor-keys{display:none}.cor-touch{display:grid!important}}
+@media (hover:none){.cor-help dl:is(.cor-mouse,.cor-keys){display:none!important}.cor-help dl.cor-touch{display:grid!important}}
+@media (max-width:700px){.cor-top{gap:16px}.cor-mark{visibility:hidden;width:0;overflow:hidden;white-space:nowrap}.cor-top .cor-link{white-space:nowrap}}
 @media (hover:none),(max-width:700px){
  .cor-help{width:min(460px,calc(100vw - 24px));padding:20px;background:rgba(8,8,10,.92);border:1px solid #2c2c29;text-align:left}
  .cor-help-text{position:static;width:auto;height:auto;clip-path:none}

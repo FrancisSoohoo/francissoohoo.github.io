@@ -330,8 +330,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     }
     function sfx(kind) {
       const t = ac.currentTime + 0.01;
-      if (kind === 'paper' || kind === 'paperUp') cut('turn', .85, .94 + Math.random() * .14) || paper('up'); // a sheet sweeping through the air
-      else if (kind === 'paperDown' || kind === 'slide') cut('down', kind === 'slide' ? .5 : .8, .94 + Math.random() * .16) || paper('down');
+      if (kind === 'paper' || kind === 'paperUp') cut('turn', 1.7, .94 + Math.random() * .14) || paper('up'); // a sheet sweeping through the air
+      else if (kind === 'paperDown' || kind === 'slide') cut('down', kind === 'slide' ? .8 : 1.1, .94 + Math.random() * .16) || paper('down');
       else if (kind === 'crumple') paper('up');
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
@@ -350,7 +350,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       cello: () => body([[98, 12, .9], [178, 18, 1], [203, 20, .9], [290, 22, .5], [385, 24, .55], [510, 26, .5], [640, 28, .4]], .42, .8),
       uke: () => body([[262, 11, 1], [415, 16, .9], [560, 18, .6], [735, 20, .5], [980, 22, .4]], 1.1, .35),
     }, bodies = {};
-    const bodyOf = k => bodies[k] ||= (() => { const c = BODY[k](), g = ac.createGain(); g.gain.value = { violin: 22, cello: 14, uke: 24 }[k]; c.connect(g); g.connect(kOut); return c; })();
+    const bodyOf = k => bodies[k] ||= (() => { const c = BODY[k](), g = ac.createGain(); g.gain.value = { violin: 18, cello: 14, uke: 13 }[k]; c.connect(g); g.connect(kOut); return c; })();
     let hiss = null; const noiseBuf = () => hiss ||= (() => { const b = ac.createBuffer(1, ac.sampleRate * 1.7, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
     // a bow on a string: the string sticks and slips (a saw), the hair hisses, vibrato comes in once the note has settled
     function bowOn(m, kind) {
@@ -376,7 +376,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       nylons.set(m, b); return b;
     }
     const ringing = [null, null, null, null]; // one note at a time on each string
-    function pluckU(i, m, vel = .5, when = 0) { const t = ac.currentTime + .004 + when, n = ac.createBufferSource(), g = ac.createGain(), dry = ac.createGain(); ringing[i]?.gain.setTargetAtTime(0, t, .012); n.buffer = nylon(m); g.gain.value = vel; dry.gain.value = .35; n.connect(g); g.connect(bodyOf('uke')); g.connect(dry); dry.connect(kOut); n.start(t); ringing[i] = g; }
+    function pluckU(i, m, vel = .5, when = 0) { const t = ac.currentTime + .004 + when, n = ac.createBufferSource(), g = ac.createGain(), dry = ac.createGain(); ringing[i]?.gain.setTargetAtTime(0, t, .012); n.buffer = nylon(m); g.gain.value = vel; dry.gain.value = .25; n.connect(g); g.connect(bodyOf('uke')); g.connect(dry); dry.connect(kOut); n.start(t); ringing[i] = g; }
     let hi = 0; function harp() { const ch = [[60, 64, 67, 72], [62, 65, 71, 74], [64, 67, 72, 76], [62, 65, 69, 74]][hi++ % 4], t = ac.currentTime + .01, g = ac.createGain(), bp = ac.createBiquadFilter(), tr = ac.createOscillator(), tg = ac.createGain(); bp.type = 'peaking'; bp.frequency.value = 1700; bp.gain.value = 7; tr.frequency.value = 5.2; tg.gain.value = .018; tr.connect(tg); tg.connect(g.gain); tr.start(t); tr.stop(t + 1.3); ch.forEach(m => { for (const d of [-5, 5]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'square'; o.frequency.value = hz(m); o.detune.value = d; og.gain.value = .27; o.connect(og); og.connect(bp); o.start(t); o.stop(t + 1.3); } }); bp.connect(g); g.connect(kOut); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.085, t + .06); g.gain.setValueAtTime(.085, t + .75); g.gain.linearRampToValueAtTime(.0001, t + 1.15); }
     const ring = (f, parts, vel) => { const t = ac.currentTime + .005; for (const [h, a, d] of parts) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * h; o.connect(g); g.connect(kOut); env(g, t, Math.max(.0002, a * vel), d, .002); o.start(t); o.stop(t + d + .1); } };
     let ki = 0; function kalimba() { const T = [60, 67, 72, 64, 76, 69, 67, 72]; [0, 1].forEach(i => setTimeout(() => { ring(hz(T[ki++ % T.length]), [[1, 1, 1.1], [2, .12, .5], [5.4, .16, .09]], .26); grain(ac.currentTime, .01, 1800, 2, .12); }, i * 170)); }
