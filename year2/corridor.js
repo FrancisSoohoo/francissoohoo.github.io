@@ -530,6 +530,14 @@ function resize() {
   if (view === 'help') { setHelp(); if (!fly) { cam.p.copy(VIEWS.help.p); cam.t.copy(VIEWS.help.t); } }
 }
 new ResizeObserver(resize).observe(host); resize();
+// The room behind the door is made ready while the visitor is still in the hall: its materials are compiled in the background
+// and its pictures go to the graphics card one a frame, so nothing catches when the door first comes into view.
+const toLoad = []; let warmAt = 40;
+function warmRoom() {
+  const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
+  const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
+  renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
+}
 const clock = new THREE.Clock(); let lastBeat = -1;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
 const embLoading = () => !!emb && !embReady; // (the studio loading behind the door makes frames late whatever the resolution)
@@ -537,6 +545,7 @@ function frame() {
   if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
   const took = clock.getDelta(), dt = Math.min(0.05, took), t = clock.elapsedTime;
   if (!embLoading()) tune(took);
+  if (warmAt && !--warmAt) warmRoom(); else if (toLoad.length) { const t = toLoad.pop(); if (t.image?.complete !== false) renderer.initTexture(t); }
   // beat
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
