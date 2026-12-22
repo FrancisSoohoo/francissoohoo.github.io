@@ -61,7 +61,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Play the violin', 'cello:Play the cello', 'uke:Strum the ukulele', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
@@ -326,6 +326,25 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
     }
+    // the new instruments
+    function pluckTo(m, t, vel, out) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = pluck(m); g.gain.value = vel; b.connect(g); g.connect(out); b.start(t); }
+    let ui = 0; const UKE = [['C', [67, 60, 64, 72]], ['Am', [69, 60, 64, 69]], ['F', [69, 60, 65, 69]], ['G7', [67, 62, 65, 71]]];
+    function uke() { const [n, ns] = UKE[ui]; ui = (ui + 1) % UKE.length; const t = ac.currentTime + .01; ns.forEach((m, i) => pluckTo(m, t + i * .022, .34, kOut)); return n; }
+    function bow(m, dur, low) { // two reedy strings through the body of the instrument, with a little vibrato that comes in late
+      const t = ac.currentTime + .01, f = hz(m), lp = ac.createBiquadFilter(), p1 = ac.createBiquadFilter(), p2 = ac.createBiquadFilter(), g = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = Math.min(6200, f * 8); lp.Q.value = .4; p1.type = p2.type = 'peaking'; p1.frequency.value = low ? 230 : 480; p1.gain.value = 5; p2.frequency.value = low ? 900 : 2700; p2.gain.value = 5; p2.Q.value = 1.2;
+      vib.frequency.value = low ? 5 : 5.8; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .007, t + .45); vib.connect(vg); vib.start(t); vib.stop(t + dur + .4);
+      for (const [d, a] of [[-3, .6], [4, .5]]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; og.gain.value = a; vg.connect(o.frequency); o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + .4); }
+      lp.connect(p1); p1.connect(p2); p2.connect(g); g.connect(kOut); const A = low ? .15 : .09; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(A, t + .13); g.gain.setValueAtTime(A, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .3);
+    }
+    const TUNE = { violin: [78, 78, 79, 81, 81, 79, 78, 76, 74, 74, 76, 78, 78, 76, 76], cello: [43, 50, 59, 57, 59, 50, 59, 50, 43, 52, 60, 59, 60, 52, 60, 52] }, tn = { violin: 0, cello: 0 }; // both long out of copyright
+    function bowed(k) { const T = TUNE[k]; bow(T[tn[k]++ % T.length], k === 'cello' ? 1 : .8, k === 'cello'); }
+    let hi = 0; function harp() { const ch = [[60, 64, 67, 72], [62, 65, 71, 74], [64, 67, 72, 76], [62, 65, 69, 74]][hi++ % 4], t = ac.currentTime + .01, g = ac.createGain(), bp = ac.createBiquadFilter(), tr = ac.createOscillator(), tg = ac.createGain(); bp.type = 'peaking'; bp.frequency.value = 1700; bp.gain.value = 7; tr.frequency.value = 5.2; tg.gain.value = .018; tr.connect(tg); tg.connect(g.gain); tr.start(t); tr.stop(t + 1.3); ch.forEach(m => { for (const d of [-5, 5]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'square'; o.frequency.value = hz(m); o.detune.value = d; og.gain.value = .16; o.connect(og); og.connect(bp); o.start(t); o.stop(t + 1.3); } }); bp.connect(g); g.connect(kOut); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.085, t + .06); g.gain.setValueAtTime(.085, t + .75); g.gain.linearRampToValueAtTime(.0001, t + 1.15); }
+    const ring = (f, parts, vel) => { const t = ac.currentTime + .005; for (const [h, a, d] of parts) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * h; o.connect(g); g.connect(kOut); env(g, t, Math.max(.0002, a * vel), d, .002); o.start(t); o.stop(t + d + .1); } };
+    let ki = 0; function kalimba() { const T = [60, 67, 72, 64, 76, 69, 67, 72]; [0, 1].forEach(i => setTimeout(() => { ring(hz(T[ki++ % T.length]), [[1, 1, 1.1], [2, .12, .5], [5.4, .16, .09]], .26); grain(ac.currentTime, .01, 1800, 2, .12); }, i * 170)); }
+    const glock = n => { ring(hz([72, 74, 76, 77, 79, 81, 83, 84][n] + 12), [[1, 1, 1.5], [2.76, .35, .7], [5.4, .16, .3]], .17); };
+    function cajon(top) { const t = ac.currentTime + .005; if (top > .72) { grain(t, .09, 2100, .7, .9); ring(260, [[1, .3, .08]], 1); } else { ring(82, [[1, .6, .28], [1.9, .2, .1]], 1); grain(t, .02, 700, 1, .5); } }
+    function shake(kind, k) { const t = ac.currentTime + .003; if (kind === 'maraca') grain(t, .055, 6200, .8, .75 * k); else { for (let i = 0; i < 4; i++) grain(t + i * .012 * Math.random(), .11, 6800 + Math.random() * 3000, 5, .7 * k); ring(5100 + Math.random() * 900, [[1, .03, .12], [1.51, .025, .1]], k); } }
     // things landing: a short knock and a few ringing tones, by what they are made of
     const RING = { wood: [[1150, .035, .5], [430, .05, .8]], plastic: [[1900, .03, .5], [820, .04, .6]], metal: [[2150, .3, .35], [3420, .22, .25], [5300, .14, .15]], glass: [[2650, .28, .4], [4180, .2, .22], [6900, .1, .1]],
       mug: [[1480, .11, .6], [2790, .08, .3]], pot: [[880, .16, .5], [1770, .14, .35], [2960, .1, .2]], book: [[130, .09, 1], [240, .05, .5]], paper: [], rubber: [[310, .05, .6]] };
@@ -341,7 +360,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       scr.gain.setTargetAtTime(v * 0.09, ac.currentTime, 0.03); if (v) scr.gain.setTargetAtTime(0, ac.currentTime + 0.12, 0.05);
     }
     update();
-    return (AU = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch });
+    return (AU = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, uke, bowed, harp, kalimba, glock, cajon, shake });
   }
 
   const sfx = k => { try { audio()?.sfx(k); } catch (e) { } };
@@ -353,14 +372,21 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   kit.drum.group.traverse(o => { if (o.isMesh) targets.set(o, { kind: 'drum', name: 'Drum kit · sit down and play' }); });
   const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Mic · check, one, two' };
   kit.instruments.forEach(ins => tag(ins.obj, ins.voice != null ? { kind: 'drum', name: ins.name + ' · plays ' + VOICES[ins.voice].name.toLowerCase(), ins }
-    : { kind: ins.kind, name: INS_NAME[ins.kind] || ins.name + ' · on / off', ins }));
+    : { kind: ins.kind, name: ins.tip || INS_NAME[ins.kind] || ins.name + ' · on / off', ins }));
+  kit.instruments.forEach(ins => ins.keys?.forEach((m, n) => targets.set(m, { kind: ins.kind, name: ins.tip, ins, n })));
+  kit.sheets.forEach(q => { if (!q.id) tag(q.grp, { kind: 'sheet', name: (q.name || 'Paper') + ' · draw on it, or slide it', sheet: q }); });
+  kit.candles.forEach((c, i) => { c.lit = true; tag(c.obj, { kind: 'candle', name: 'Candle · blow it out or light it', c, i }); });
+  kit.drawers.forEach(d => tag(d.obj, { kind: 'drawer', name: 'Drawer · open or close', d }));
+  tag(kit.blinds.obj, { kind: 'blinds', name: 'Blinds · raise or lower' });
+  tag(kit.chair, { kind: 'chair', name: 'Chair · give it a spin' });
+  tag(kit.bin.obj, { kind: 'bin', name: 'Bin · throw the paper balls in' });
   targets.set(screen, { kind: 'screen', name: 'Control screen · step up to use it' });
   kit.docs.forEach(d => d.parts.forEach(p => targets.set(p, { kind: 'doc', name: d.title, doc: d })));
   tag(kit.lamp.group, { kind: 'lamp', name: 'Desk lamp · click to switch' });
   tag(kit.board.group, { kind: 'board', name: 'Whiteboard · draw on it' });
   kit.board.markers.forEach(mk => tag(mk.obj, { kind: 'marker', name: 'Marker', mk }));
   tag(kit.board.eraser, { kind: 'eraser', name: 'Eraser' });
-  tag(kit.scribble.holder, { kind: 'scrap', name: 'Scrap paper · pick up a pen to draw' });
+  tag(kit.scribble.holder, { kind: 'scrap', sheet: kit.sheets.find(q => q.grp === kit.scribble.holder), name: 'Scrap paper · pick up a pen to draw' });
   kit.props.forEach(pr => tag(pr.obj, pr.act = pr.pen ? { kind: 'pen', name: pr.name + ' · pick it up and draw on any paper', pen: pr.pen, prop: pr } : { kind: 'prop', name: pr.name + (pr.tip || ''), prop: pr }));
   tag(kit.pot.obj, { kind: 'pot', name: 'Pen pot · take one, or drop one in' });
   kit.lightSwitches.forEach(sw => tag(sw.group, { kind: 'switch', name: 'Light switch · the room lights' }));
@@ -499,10 +525,30 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const ledOff = new THREE.Color(0x220808).convertSRGBToLinear();
   function setLed(ins, on, col) { ins.led.material.color.set(col).convertSRGBToLinear(); if (!on) ins.led.material.color.copy(ledOff); }
   kit.instruments.filter(i => i.kind === 'amp').forEach(i => setLed(i, true, 0xff3030));
-  function playIns(ins) {
+  // the rest of the room: candles, drawers, blinds, the chair
+  let blindTo = null, spin = 0;
+  function roomThing(t) {
+    audio();
+    if (t.kind === 'candle') { t.c.lit = !t.c.lit; t.c.flame.visible = t.c.lit; if (t.c.lit) sfx('click'); else AU?.hit('paper', .5); }
+    else if (t.kind === 'drawer') { t.d.open = !t.d.open; AU?.hit('wood', .4); }
+    else if (t.kind === 'blinds') toggleBlinds();
+    else if (t.kind === 'chair') { spin += (Math.random() < .5 ? -1 : 1) * (5 + Math.random() * 3); AU?.hit('plastic', .3); }
+    else if (t.kind === 'bin') toast('Throw a paper ball in', 1400);
+  }
+  function toggleBlinds() { blindTo = kit.blinds.k > .5 ? .08 : kit.blinds.k > .2 ? .02 : .95; if (Math.abs(blindTo - kit.blinds.k) < .02) blindTo = .95; AU?.hit('plastic', .4); }
+  function thingsTick(dt) {
+    if (blindTo != null) { const k = kit.blinds.k, n = reduce ? blindTo : k + Math.sign(blindTo - k) * Math.min(Math.abs(blindTo - k), dt * .9); kit.setBlinds(n); if (n === blindTo) blindTo = null; }
+    for (const d of kit.drawers) { const to = d.open ? 1 : 0; if (d.k !== to) { d.k = reduce ? to : d.k + (to - d.k) * Math.min(1, dt * 7); if (Math.abs(d.k - to) < .002) d.k = to; d.obj.position.z = d.k * 300; } }
+    if (Math.abs(spin) > .01) { kit.chair.rotation.y += (reduce ? 0 : spin) * dt; spin *= Math.exp(-dt * 1.1); }
+  }
+  function playIns(ins, n) {
     const a = audio(); ins.kick = 1;
     if (!a) { toast('Sound is not available in this browser', 1600); return; }
     if (ins.kind === 'guitar') { const c = a.strum(); toast(c, 500); }
+    else if (ins.kind === 'violin' || ins.kind === 'cello') a.bowed(ins.kind);
+    else if (ins.kind === 'uke') toast(a.uke(), 500);
+    else if (ins.kind === 'cajon') a.cajon(hitAt ? (hitAt.y - kit.FLOOR) / 480 : 0);
+    else if (ins.kind === 'glock') a.glock(n ?? Math.floor(Math.random() * 8));
     else if (ins.kind === 'amp') { const on = !a.amps.get(ins); a.amps.set(ins, on); setLed(ins, on, 0xff3030); a.update(); if (on) a.thump(); toast(ins.name + (on ? ' on' : ' off'), 900); }
     else if (ins.kind === 'pedal') {
       const on = a.fx[ins.fx] = !a.fx[ins.fx]; setLed(ins, on, 0xff2a2a); a.update();
@@ -612,15 +658,16 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
 
   /* ---------- hands: pick things up, put them down, throw them (room-physics.js does the moving) ---------- */
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
-  const PH = window.PulsyncPhysics(THREE, { onHit: (a, b, v) => { if (mode === 'held') return; const k = Math.min(1, v / 3200); AU?.hit(a.mat, k); if (b && b.mat !== a.mat) AU?.hit(b.mat, k * .6); } });
+  const PH = window.PulsyncPhysics(THREE, { onHit: (a, b, v) => { if (mode === 'held') return; const k = Math.min(1, v / 3200); AU?.hit(a.mat, k); if (a.data?.shake) AU?.shake(a.data.shake, Math.min(1, k * 1.6)); if (b && b.mat !== a.mat) AU?.hit(b.mat, k * .6); } });
   {
     const D = kit.desk, SH = window.PulsyncPhysics.shape;
     PH.plane([0, 1, 0], kit.FLOOR); PH.plane([0, -1, 0], -kit.CEIL); PH.plane([1, 0, 0], -kit.WX); PH.plane([-1, 0, 0], -kit.WX); PH.plane([0, 0, 1], WZ); PH.plane([0, 0, -1], -kit.FZ);
     PH.solid(V3((D.x0 + D.x1) / 2, TOP - 23.5, (D.z0 + D.z1) / 2), V3((D.x1 - D.x0) / 2, 25, (D.z1 - D.z0) / 2)); // its top sits a hair above the wood, on the paper
     PH.solid(V3(0, TOP + 113, kit.PROD_Z), V3(201 * PS, 113, 105 * PS)); PH.solid(V3(0, 247 * PS, kit.PROD_Z - 67 * PS), V3(148 * PS, 106 * PS, 28 * PS)); // the machine, its tubes
     kit.solids.forEach(o => PH.solidFrom(o));
+    kit.boxes.forEach(b => PH.solid(V3(...b.c), V3(...b.h), new THREE.Quaternion().setFromAxisAngle(UP, b.ry || 0)));
     kit.props.forEach(pr => {
-      const [k, ...a] = pr.shape, b = pr.body = PH.add(Object.assign({ obj: pr.obj, mass: pr.mass, mat: pr.mat, e: pr.e, mu: pr.mu, roll: pr.roll, data: pr }, SH[k](...a)));
+      const [k, ...a] = pr.shape, b = pr.body = PH.add(Object.assign({ obj: pr.obj, mass: pr.mass, mat: pr.mat, e: pr.e, mu: pr.mu, roll: pr.roll, air: pr.air, data: pr }, SH[k](...a)));
       pr.home = { p: pr.obj.position.clone(), q: pr.obj.quaternion.clone(), slot: pr.pen ? pr.pen.slot : null };
       if (pr.home.slot != null) b.off = true; // standing in the pot
     });
@@ -694,12 +741,26 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   // a click on a thing without dragging it: play it if it plays, otherwise give it a flick
   function useProp(pr) {
-    if (pr.play) return pr.play();
-    audio(); const b = pr.body; if (b.off) return; PH.wake(b); PH.wakeNear(b.p, 30);
+    audio(); const b = pr.body;
+    if (pr.id === 'harmonica') return AU?.harp(); if (pr.id === 'kalimba') return AU?.kalimba();
+    if (pr.id === 'phones') { worn = !worn; duck(worn ? 1.5 : 1); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
+    if (pr.shake) AU?.shake(pr.shake, .8);
+    if (pr.id === 'die') return rollDice();
+    if (b.off) return; PH.wake(b); PH.wakeNear(b.p, 30);
     b.v.set((Math.random() - .5) * 260, 900, (Math.random() - .3) * 200); b.w.set((Math.random() - .5) * 5, (Math.random() - .5) * 4, (Math.random() - .5) * 5); AU?.hit(pr.mat, .5);
   }
+  let worn = false, rolled = null;
+  function rollDice() { const ds = kit.props.filter(p => p.id === 'die'); rolled = ds; ds.forEach(p => { const b = p.body; PH.wake(b); b.v.set((Math.random() - .5) * 500, 1100 + Math.random() * 500, -150 - Math.random() * 350); b.w.set((Math.random() - .5) * 50, (Math.random() - .5) * 50, (Math.random() - .5) * 50); }); }
+  const DIE = [[1, 0, 0, 1], [-1, 0, 0, 6], [0, 1, 0, 2], [0, -1, 0, 5], [0, 0, 1, 3], [0, 0, -1, 4]];
+  const face = p => DIE.reduce((m, [x, y, z, n]) => { const u = hv.set(x, y, z).applyQuaternion(p.obj.quaternion).y; return u > m[0] ? [u, n] : m; }, [-2, 0])[1];
+  const lastV = V3();
+  function watchThings(now) { // a shaken shaker rattles, dice are read when they stop, and paper in the bin counts
+    if (hand?.pr.shake) { const j = hp2.copy(hand.b.v).sub(lastV).length(); if (j > 420 && now - (hand.at || 0) > .075) { hand.at = now; AU?.shake(hand.pr.shake, Math.min(1, j / 2600)); } lastV.copy(hand.b.v); }
+    if (rolled && rolled.every(p => p.body.asleep)) { const n = rolled.map(face); rolled = null; toast('You rolled ' + n.join(' and '), 1800); }
+    for (const p of kit.props) if (p.id === 'ball') { const o = p.obj.position, B = kit.bin, q = Math.hypot(o.x - B.x, o.z - B.z) < B.r - 20 && o.y < kit.FLOOR + B.h - 30; if (q && p.binned === false && p.body.asleep) { toast('In the bin!', 1200); p.binned = true; } if (!q) p.binned = false; else if (p.binned == null) p.binned = true; }
+  }
   const DESK_VIEW = () => camera.aspect < 1 ? [V3(0, 1900, 1500), V3(0, TOP, 230)] : [V3(-60, 1330, 1230), V3(-60, TOP, 170)];
-  const deskPlane = new THREE.Plane(V3(0, 1, 0), -TOP);
+  const sheetPlane = new THREE.Plane(V3(0, 1, 0), -TOP), planeOf = s => { sheetPlane.constant = -(s?.base ?? TOP); return sheetPlane; };
   const penTool = () => { const p = hand.pr.pen; return { kind: p.kind, ink: p.ink }; };
   // the pen's point goes exactly where the pointer is while it is on the paper
   function penOnPaper(point) {
@@ -748,14 +809,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   addEventListener('keydown', e => { if (e.key.toLowerCase() === 't' && !e.ctrlKey && !e.metaKey && !e.altKey && (mode === 'room' || mode === 'pen') && !e.target.closest?.('input,textarea,select')) tidy(); });
   // paper slides over the desk by the spot you hold, and swings round behind your finger
   function slideStart(pr) {
-    const s = pr.t.doc || pr.t.sheet || kit.sheets.find(q => q.grp === kit.scribble.holder); setRay({ clientX: pr.x, clientY: pr.y }); const p = ray.ray.intersectPlane(deskPlane, V3(0, 0, 0)); if (!s || !p) return;
+    const s = pr.t.doc || pr.t.sheet; setRay({ clientX: pr.x, clientY: pr.y }); const p = ray.ray.intersectPlane(planeOf(s), V3(0, 0, 0)); if (!s || !p) return;
     p.sub(s.grp.position).setY(0).applyAxisAngle(UP, -s.grp.rotation.y); slide = { s, l: p }; s.back = null; kit.restack(s); sfx('paperUp'); syncCtl();
   }
   function slideMove(e) {
-    setRay(e); const t = ray.ray.intersectPlane(deskPlane, hp2); if (!t) return; const { s, l } = slide, g = s.grp;
+    setRay(e); const t = ray.ray.intersectPlane(planeOf(slide.s), hp2); if (!t) return; const { s, l } = slide, g = s.grp, onFloor = s.base < TOP - 100;
     hv.copy(l).applyAxisAngle(UP, g.rotation.y); const dx = t.x - g.position.x - hv.x, dz = t.z - g.position.z - hv.z;
     g.rotation.y += Math.max(-.25, Math.min(.25, (hv.z * dx - hv.x * dz) / (hv.x * hv.x + hv.z * hv.z + 9000) * .7));
-    hv.copy(l).applyAxisAngle(UP, g.rotation.y); const D = kit.desk;
+    hv.copy(l).applyAxisAngle(UP, g.rotation.y); const D = onFloor ? { x0: -1900, x1: 1500, z0: 620, z1: 2950 } : kit.desk;
     g.position.x = Math.max(D.x0 + 60, Math.min(D.x1 - 60, t.x - hv.x)); g.position.z = Math.max(D.z0 + 60, Math.min(D.z1 - 60, t.z - hv.z)); kit.restack(s);
   }
   // where your hand wants the thing it holds
@@ -775,7 +836,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (g.k >= 1) { gliding.delete(g); PH.fromObj(g.pr.body); g.end?.(); }
     }
     for (const s of kit.sheets) if (s.back != null) { s.back = Math.min(1, s.back + dt / (reduce ? .01 : .7)); const k = s.back * s.back * (3 - 2 * s.back); s.grp.position.x = s.from.p.x + (s.home.p.x - s.from.p.x) * k; s.grp.position.z = s.from.p.z + (s.home.p.z - s.from.p.z) * k; s.grp.rotation.y = s.from.r + (s.home.r - s.from.r) * k; if (s.back >= 1) s.back = null; kit.restack(); }
-    PH.step(dt, now);
+    PH.step(dt, now); watchThings(now); thingsTick(dt);
   }
   function chooseMarker(mk) {
     kit.board.markers.forEach(m => m.obj.position.copy(m.base)); kit.board.eraser.position.y = -640;
@@ -785,7 +846,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
 
   /* ---------- picking (the visualiser hands us every click first) ---------- */
-  let hover = null, hoverXY = [0, 0], hoverEv = null;
+  let hover = null, hoverXY = [0, 0], hoverEv = null, hitAt = null;
   function pick(e) {
     setRay(e);
     for (const h of ray.intersectObjects(scene.children, true)) {
@@ -794,13 +855,13 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (!o.visible || !m || m.visible === false || o.isLine || o.isPoints || m.isShadowMaterial || o === kit.neon) continue;
       let hidden = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { hidden = true; break; }
       if (hidden || (m.transparent && m.opacity < 0.3)) continue;
-      const act = targets.get(o); if (act) { if (hand && act === hand.pr.act) continue; return act; }
+      const act = targets.get(o); if (act) { if (hand && act === hand.pr.act) continue; hitAt = h.point; return act; }
       if (partOf(o)) return { kind: 'product', name: productNear() ? 'Click a part for details' : 'PULSYNC · click to look closer' };
       return null;
     }
     return null;
   }
-  const INSTR = { guitar: 1, amp: 1, pedal: 1, mic: 1 };
+  const INSTR = { guitar: 1, amp: 1, pedal: 1, mic: 1 }, PLAYS = { violin: 1, cello: 1, uke: 1, cajon: 1, glock: 1 };
   window.__pvPick = e => {
     if (performance.now() - letGoAt < 500) return true; // that click was the hand letting go
     if (e.button === 2) { back(); return true; }
@@ -825,8 +886,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (t.kind === 'pen') pickPen(t.pen);
     else if (t.kind === 'prop') useProp(t.prop);
     else if (t.kind === 'pot') potClick();
+    else if (t.kind === 'sheet') pickPen(kit.pens[0]);
+    else if (PLAYS[t.kind]) playIns(t.ins, t.n);
     else if (t.kind === 'switch') { setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900); }
     else if (t.kind === 'laptop') openReader();
+    else roomThing(t);
     return true;
   };
   cv.addEventListener('pointermove', e => { if (!e.buttons) { hoverEv = e; const r = stage.getBoundingClientRect(); hoverXY = [e.clientX - r.left, e.clientY - r.top]; } });
@@ -905,7 +969,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   backBtn.onclick = toRoom; backT.onclick = back;
   sr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    ({ screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, back })[b.dataset.go]?.();
+    ({ screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[b.dataset.go]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === b.dataset.go); if (ins) playIns(ins);
   });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -944,7 +1008,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const r = v => v.toArray().map(x => +x.toFixed(1));
     if (mode === 'held') return null;
     const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
-    letGo(); o.things = { props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y].map(x => +x.toFixed(4))) };
+    letGo(); o.things = { blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y].map(x => +x.toFixed(4))) };
     standStill(); P.sleep(0.1); return o;
   };
   // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
@@ -992,7 +1056,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     glow.intensity = 0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = reduce ? 0.35 : 0.2 + 0.95 * maxF;
     kit.neonMat.opacity = reduce ? 0.9 : 0.72 + 0.28 * maxF + (st.playing ? 0 : 0.1 * Math.sin(now * 2.2));
     neonLight.intensity = 0.35 + 0.5 * maxF;
-    candleL.forEach((l, i) => { const f = reduce ? 1 : 0.85 + 0.1 * Math.sin(now * 9 + l.userData.ph) + 0.06 * Math.sin(now * 23 + i); l.intensity = 0.75 * f; });
+    kit.pane.value = reduce ? 0 : now % 3600; const lit = [kit.candles[0].lit || kit.candles[1].lit, kit.candles[2].lit, kit.candles[3].lit];
+    candleL.forEach((l, i) => { const f = !lit[i] ? 0 : reduce ? 1 : 0.85 + 0.1 * Math.sin(now * 9 + l.userData.ph) + 0.06 * Math.sin(now * 23 + i); l.intensity = 0.75 * f; });
     if (!reduce) kit.candles.forEach((c, i) => { const s = 0.9 + 0.12 * Math.sin(now * 11 + i * 2) + 0.05 * Math.sin(now * 29 + i); c.flame.scale.set(c.base.x * (2 - s), c.base.y * s, c.base.z * (2 - s)); });
     if (!reduce) kit.speakers.forEach(s => { const k = Math.max(maxF * 0.6, st.flash[2]); s.cab.scale.setScalar(1 + k * 0.03); s.woofer.position.z = 141 + k * 18; s.woofer.scale.set(1 + k * .06, 1 + k * .06, 1); s.led.set(0.18 + k * 1.3, VOICES[top].col); });
     kit.instruments.forEach(ins => { // instruments jolt when their voice fires, or when you play them

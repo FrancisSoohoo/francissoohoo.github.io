@@ -524,7 +524,7 @@ function frame() {
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
   if (pul.arrow && !reduce) pul.arrow.material.opacity = 0.65 + 0.35 * env;
-  kit.neonMat.opacity = 0.75 + 0.25 * env;
+  kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : 4));
   if (!reduce) pul.open += Math.sin(t * 0.9) * 0.0006; // draught

@@ -58,7 +58,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
     c.pen = pen; c.mu = mu; c.jn = 0; c.jt.set(0, 0, 0); c.k = 1 / kAlong(c, c.n);
     const vn = relVel(c, t4).dot(c.n); c.vn0 = vn; c.goal = vn < -160 ? -e * vn : 0;
     c.goal = Math.max(c.goal, Math.min(900, Math.max(0, pen - SLOP) * 0.18 / SUB));
-    a.touch = b && b.touch > a.touch ? b.touch : 2; if (b) b.touch = 2;
+    a.touch = 8; if (b) b.touch = 8;
     return c;
   }
   const mulI = (b, v) => v.applyQuaternion(b.qi).multiply(b.ii).applyQuaternion(b.q);
@@ -179,6 +179,8 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
 
 /* Shapes: what a thing feels like to the engine, from its size. All centred on `at`. */
 window.PulsyncPhysics.shape = {
+  // any shape, as a list of spheres
+  pts(pts, com, inertia) { return { pts, com, inertia }; },
   // lying along x: pens, batteries
   rod(L, r, at = [0, 0, 0], n = 7) { const pts = []; for (let i = 0; i < n; i++) pts.push([at[0] - L / 2 + r + (L - 2 * r) * i / (n - 1), at[1], at[2], r]); const I = L * L / 12; return { pts, com: at, inertia: [Math.max(r * r * 0.5, 14), I, I] }; },
   ball(r, at = [0, 0, 0]) { const I = 0.4 * r * r; return { pts: [[...at, r]], com: at, inertia: [I, I, I] }; },
@@ -187,7 +189,7 @@ window.PulsyncPhysics.shape = {
     return { pts, com: at, box: [w / 2, h / 2, d / 2], boxAt: at, inertia: [(h * h + d * d) / 12, (w * w + d * d) / 12, (w * w + h * h) / 12] };
   },
   // standing upright (y): mugs, candles, reels. Two rings of small spheres, so it stands, tips and rolls
-  can(r, h, at = [0, 0, 0], n = 14) {
+  can(r, h, at = [0, 0, 0], n = 16) {
     const pts = [], s = 2.5; for (const y of [-1, 1]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push([at[0] + Math.cos(a) * (r - s), at[1] + y * (h / 2 - s), at[2] + Math.sin(a) * (r - s), s]); }
     const k = r * 0.8, I = (3 * r * r + h * h) / 12; return { pts, com: at, box: [k, h / 2, k], boxAt: at, inertia: [I, r * r / 2, I] };
   },
