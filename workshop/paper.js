@@ -16,7 +16,6 @@ export const DOCS = {
   rc: { no: '05-01', en: 'RC car', zh: '遙控車', from: '.rc-story', pad: true },
   laps: { no: '05-02', en: 'Lap forecaster', zh: '圈速預測', from: '.laps', pad: true },
   final: { no: '05', en: 'Final build', zh: '成品', from: '#rp-final' }, fpv: { no: '05', en: 'FPV camera', zh: '第一視角', from: '#rp-fpv' }, ctl: { no: '05', en: 'Controls', zh: '遙控', from: '#rp-ctl' }, rproto: { no: '05', en: 'Prototypes', zh: '原型', from: '#rp-proto' }, elec: { no: '05', en: 'Electronics', zh: '電路', from: '#rp-elec' },
-  game: { no: '05', en: 'Circuit de Monaco', zh: '摩納哥賽道', from: '#track-fig', wide: true },
 };
 const BIG = 1.24;
 const $ = s => document.querySelector(s);

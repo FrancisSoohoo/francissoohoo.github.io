@@ -56,7 +56,7 @@ export function buildEngine(ws) {
     q.t('TAKE APART', 104, -118, 34, { w: 900 }); q.t('分解', 300, -119, 27, { w: 900, max: 50 }); q.t('Click: open it up', 220, -20, 24, { w: 800, max: 126 }); q.t('按一下分解', 220, 8, 18, c); q.t('Again: close it', 220, 66, 24, { w: 800, max: 126 }); q.t('再按復原', 220, 94, 18, c);
   } }); P.put(new THREE.Group(), -284, 40).add(lever); P.put(new THREE.Group(), 146, 30).add(tbar); const kill = button(P, 0, 24, INK, 40);
   thing(b => { b.rod(11, 190, 0, 95, 0, GREY); b.ball(36, 0, 210, 0, ZINC, { m: { amb: .5, glow: 1 } }); b.ring(36, 0, 210, 0, LINE, 28, 'z'); b.ring(36, 0, 210, 0, FINE, 28, 'y'); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, lever);
-  thing(b => { b.rod(11, 180, 0, 90, 0, GREY); b.rod(17, 104, 0, 190, 0, INK, { axis: 'x' }); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, tbar);
+  thing(b => { b.rod(11, 118, 0, 59, 0, GREY); b.rod(17, 84, 0, 126, 0, INK, { axis: 'x' }); b.rod(24, 40, 0, 6, 0, INK, { axis: 'x' }); }, tbar);
   const setLever = (g, k) => { g.rotation.x = lerp(.62, -.62, k); }; setLever(lever, 0); setLever(tbar, 0);
 
   /* ---------- the big rev counter on the wall ---------- */

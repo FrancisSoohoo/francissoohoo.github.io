@@ -23,7 +23,7 @@
 if(gl)d.classList.add('can3d');if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js','js/foley.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js',w+'race.js',w+'circuits.js',w+'track.js','js/foley.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>
@@ -121,7 +121,9 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   </div>
   <div class="ws-bar" id="bar-track" role="group" aria-label="Test track" data-at="track">
     <button class="btn btn--zinc take" type="button" aria-pressed="false"><b>Drive the RC car</b> <span lang="zh-Hant">駕駛</span></button>
-    <button class="btn game" type="button">Full circuit <span lang="zh-Hant">賽道</span></button>
+    <button class="btn btn--ink race-go" type="button">Race the circuit <span lang="zh-Hant">賽車</span></button>
+    <label class="ws-pick">Circuit <select class="pick-track"></select></label>
+    <label class="ws-pick">Car <select class="pick-car"></select></label>
     <span class="ws-tach mono"><span class="kmh">00</span> km/h</span>
   </div>
   <div class="ws-bar" id="bar-exit" role="group" aria-label="Exit" data-at="exit">
@@ -129,6 +131,13 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <button class="btn again" type="button">Back to the front door <span lang="zh-Hant">返回正門</span></button>
   </div>
   <div class="ws-pad" role="group" aria-label="Drive the RC car"><button type="button" aria-label="Steer left" data-key="left">◀</button><button type="button" aria-label="Steer right" data-key="right">▶</button><i></i><button type="button" aria-label="Brake and reverse" data-key="down">▼</button><button type="button" aria-label="Drive" data-key="up">▲</button></div>
+  <div class="race" id="race" hidden>
+    <div class="race-card"><p class="race-title"><b class="race-name"></b> <span class="race-zh" lang="zh-Hant"></span></p><p class="race-now mono"><b class="now">0:00.00</b></p><dl class="mono"><div><dt>Lap</dt><dd class="lap">1</dd></div><div><dt>Place</dt><dd class="pos">P2</dd></div><div><dt>Last</dt><dd class="last">–</dd></div><div><dt>Best</dt><dd class="best">–</dd></div><div class="wide"><dt>Next lap forecast</dt><dd class="next">after two laps</dd></div></dl></div>
+    <canvas class="race-map" width="360" height="250" aria-hidden="true"></canvas>
+    <div class="race-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="race-msg" role="status"></p>
+    <div class="race-dash mono" aria-hidden="true"><b class="gear">1</b><span><b class="spd">0</b> km/h</span><span class="revs"><i></i></span></div>
+    <div class="race-acts"><button class="btn race-x" type="button">Leave <kbd>Esc</kbd></button><button class="btn race-r" type="button">Restart <kbd>R</kbd></button><button class="btn race-c" type="button">Camera <kbd>C</kbd></button><span class="race-help">W A S D or arrows to drive, Space to slide</span></div>
+  </div>
   <button class="btn ws-back" id="ws-back" type="button">Step back <span lang="zh-Hant">後退</span></button>
   <p class="ws-hint" id="ws-hint" role="status"></p>
   <div class="ws-side">
@@ -767,7 +776,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
       </div>
       <p class="track-setup-note" id="rc-note" aria-live="polite">Grip set-up: rubber tyres, traction control, spoiler on.</p>
     </div>
-    <p class="fig-note"><span class="tag-ill">Illustrative model</span> The handling is a bicycle model with load-sensitive tyres, tuned to feel like the car, not data logged from it; the engine note is a real recording of a 2005 Red Bull-Cosworth RB1 V10 revving at the Goodwood Festival of Speed, by Edvvc (<a href="https://commons.wikimedia.org/wiki/File:Red_Bull-Cosworth_RB1_(2005).ogg" rel="noopener" target="_blank">CC BY-SA 3.0, Wikimedia Commons</a>), looped and pitched to the car&rsquo;s revs through an eight-speed sequential box, for fun. Switch to the synthesised engine if it cannot load. The camera, the wing and the weight slider mirror what we actually tried. Circuit layout from the open f1-circuits GeoJSON (MIT), scaled down; the scenery is invented.</p>
+    <p class="fig-note"><span class="tag-ill">Illustrative model</span> The handling is a bicycle model with load-sensitive tyres, tuned to feel like the car, not data logged from it; the engine note is a real recording of a 2005 Red Bull-Cosworth RB1 V10 revving at the Goodwood Festival of Speed, by Edvvc (<a href="https://commons.wikimedia.org/wiki/File:Red_Bull-Cosworth_RB1_(2005).ogg" rel="noopener" target="_blank">CC BY-SA 3.0, Wikimedia Commons</a>), looped and pitched to the car&rsquo;s revs through an eight-speed sequential box, for fun. Switch to the synthesised engine if it cannot load. The camera, the wing and the weight slider mirror what we actually tried. Circuit layout from the open f1-circuits GeoJSON (MIT), scaled down; the scenery is invented. The five circuits on the workshop table use the same layouts; the hills and buildings round them are drawn after the real places by eye, not surveyed.</p>
   </figure>
 
   <div class="track-below">

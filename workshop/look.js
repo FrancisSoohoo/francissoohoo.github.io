@@ -54,15 +54,16 @@ const BULK = print(0xffffff, { own: true, vertexColors: true }); { const f = BUL
 export const flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color: raw(color), ...o });
 
 /* ---------- ink lines ---------- */
-const inks = [];
+const inks = []; let sized = null; // the size of the picture, so a pen made later than the first frame knows it too
 export function ink(width = 1.6, color = INK, o = {}) {
   const m = new LineMaterial({ color: raw(color), linewidth: width, fog: true, ...o });
-  m.userData = { day: raw(color), flip: color !== ZINC, w: width }; inks.push(m); return m;
+  m.userData = { day: raw(color), flip: color !== ZINC, w: width }; inks.push(m); if (sized) fit(m); return m;
 }
 export const LINE = ink(1.7), FINE = ink(1.05), SOFT = ink(1, MID), HAIR = ink(0.8, RULE), DASH = ink(1.1, 0x6E6E66, { dashed: true, dashSize: 42, gapSize: 26 });
 const PAPER_C = raw(PAPER);
 export function setNight(k) { U.uNight.value = k; for (const m of inks) if (m.userData.flip) m.color.copy(m.userData.day).lerp(PAPER_C, k * (m.userData.day.r > .5 ? .35 : 1)); }
-export function sizeInk(w, h, dpr) { for (const m of inks) { m.resolution.set(w, h); m.linewidth = m.userData.w * Math.min(1.15, Math.max(.72, h / 900)); } U.uDot.value = Math.max(3.2, 4.5 * dpr); }
+const fit = m => { m.resolution.set(sized[0], sized[1]); m.linewidth = m.userData.w * Math.min(1.15, Math.max(.72, sized[1] / 900)); };
+export function sizeInk(w, h, dpr) { sized = [w, h]; inks.forEach(fit); U.uDot.value = Math.max(3.2, 4.5 * dpr); }
 
 const edgeCache = new WeakMap();
 function edgePts(geo, thr) { let e = edgeCache.get(geo); if (!e || e.thr !== thr) edgeCache.set(geo, e = { thr, a: new THREE.EdgesGeometry(geo, thr).attributes.position.array }); return e.a; }
@@ -116,7 +117,7 @@ function join(list, one) {
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), n3 = new THREE.Matrix3(), C = one && new Float32Array(nv * 3), K = one && new Float32Array(nv * 2); let a = 0, b = 0;
   for (const [g, M, mt] of list) {
     const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, x = g.index, c = (x || p).count; n3.getNormalMatrix(M);
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize().toArray(N, (a + i) * 3); if (t) { T[(a + i) * 2] = t.getX(i); T[(a + i) * 2 + 1] = t.getY(i); } if (one) { mt.color.toArray(C, (a + i) * 3); K[(a + i) * 2] = mt.userData.k[0]; K[(a + i) * 2 + 1] = mt.userData.k[1]; } }
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize().toArray(N, (a + i) * 3); if (t) { T[(a + i) * 2] = t.getX(i); T[(a + i) * 2 + 1] = t.getY(i); } if (one) { g.attributes.color ? C.set([g.attributes.color.getX(i), g.attributes.color.getY(i), g.attributes.color.getZ(i)], (a + i) * 3) : mt.color.toArray(C, (a + i) * 3); K[(a + i) * 2] = mt.userData.k[0]; K[(a + i) * 2 + 1] = mt.userData.k[1]; } }
     for (let i = 0; i < c; i++) I[b + i] = a + (x ? x.getX(i) : i);
     a += p.count; b += c;
   }

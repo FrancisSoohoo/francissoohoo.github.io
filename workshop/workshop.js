@@ -13,6 +13,7 @@ import { buildStuds } from './studs.js';
 import { buildData } from './data.js';
 import { buildWall } from './wall.js';
 import { buildTrack } from './track.js';
+import { buildRace } from './race.js';
 import { buildSound } from './sound.js';
 import { buildDecor } from './decor.js';
 import { buildLoose } from './loose.js';
@@ -38,7 +39,7 @@ export const ROUTE = [
   { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
   { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
   { p: [600, 1680, -18900], t: [900, 1400, -23000] },
-  { p: [950, 2080, -21150], t: [180, 760, -24600], stop: 'track', tall: [[1000, 2450, -19300], [600, 760, -24700]] },
+  { p: [1500, 2280, -20500], t: [-120, 640, -24600], stop: 'track', tall: [[1000, 2450, -19300], [100, 760, -24700]] },
   { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
   { p: [3780, 1640, -23900], t: [3860, 1390, -27500], stop: 'exit' },
 ];
@@ -72,7 +73,7 @@ export async function start() {
   function size() {
     W = host.clientWidth || innerWidth; Hh = host.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2) * res; renderer.setPixelRatio(dpr); renderer.setSize(W, Hh, false);
     target.setSize(Math.round(W * dpr), Math.round(Hh * dpr)); post.u.uPx.value.set(1 / (W * dpr), 1 / (Hh * dpr)); post.u.uDpr.value = dpr;
-    const a = W / Hh, k = Math.tan(23 * Math.PI / 180); camera.aspect = a; camera.fov = clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
+    const a = W / Hh, k = Math.tan(23 * Math.PI / 180); camera.aspect = a; camera.fov = clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); fov0 = camera.fov; camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
     { const k = clamp((1.15 - a) / .5, 0, 1); ROUTE.forEach((r, i) => { if (!r.tall) return; posC.points[i].set(...r.p).lerp(V(...r.tall[0]), k); tarC.points[i].set(...r.t).lerp(V(...r.tall[1]), k); }); } // an upright screen stands further back, so whole exhibits fit across it
     layoutFront(a); dirty = true;
   }
@@ -100,14 +101,14 @@ export async function start() {
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
     try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); } catch { } } // Back from Year 2 brings you to the exit, not the street
-  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.track.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
+  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
   const tw = { p: V(), t: V(), k: 1 }; function tween() { tw.p.copy(P); tw.t.copy(T); tw.k = reduced ? 1 : 0; }
   function look(p, t) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; }
   // riding along behind something you drive: the view eases over to it, and eases back to the route after
-  let chaser = null, ck = 0; const cp = V(), ct = V(), rc2 = new THREE.Raycaster();
-  function chase(f) { chaser = f; if (f && !ck) { const [a, b] = f(0); cp.copy(a); ct.copy(b); } if (focus) { tween(); focus = null; } clearOff(); dirty = true; }
+  let chaser = null, ck = 0, lens = null, lensAt = 0, fov0 = 46; const cp = V(), ct = V(), rc2 = new THREE.Raycaster();
+  function chase(f) { chaser = f; if (f) lens = f.lens; if (f && !ck) { const [a, b] = f(0); cp.copy(a); ct.copy(b); } if (focus) { tween(); focus = null; } clearOff(); dirty = true; }
   function follow(p) { if (ck < 1) return; const st = STOPS.reduce((a, b) => Math.abs(MID_Z[b.id] - p.z) < Math.abs(MID_Z[a.id] - p.z) ? b : a); s = goal = st.i; }
   function clear(cam, p) { dir.copy(cam).sub(p); const L = dir.length(); rc2.set(p, dir.divideScalar(L)); rc2.far = L; const h = rc2.intersectObjects(blockers, false)[0]; if (h) { const y = cam.y; cam.copy(h.point).addScaledVector(dir, -140); cam.y = Math.max(cam.y, lerp(y, cam.y, h.distance / L)); } }
   let joltK = 0; const jolt = k => { if (!reduced) joltK = Math.max(joltK, k); };
@@ -130,8 +131,8 @@ export async function start() {
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
   papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
-  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws);
-  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1]);
+  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
+  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1], [ws.race, 11, 1.7]);
   buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= 12.5 ? leave() : go('exit') });
   $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = 2.9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
@@ -164,7 +165,7 @@ export async function start() {
     goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); clearOff(); wheelIdle = .45;
   }
   canvas.addEventListener('pointerdown', e => {
-    canvas.focus({ preventScroll: true }); if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
+    canvas.focus({ preventScroll: true }); if (ws.race.driving && e.button === 0) return; if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
     try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.st && !q.h?.far ? null : q?.h, hit: q?.hit, st: q?.st, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (!down.st && down.h?.hold && !q.h.slide?.()) { down.live = down.hold = true; q.h.down(q.hit); }
   });
   canvas.addEventListener('pointermove', e => {
@@ -181,14 +182,14 @@ export async function start() {
   const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.st) return enter(d.st, d.hit.point); if (d.b === 0 && d.h && !d.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
   const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };
   canvas.addEventListener('pointerup', upH); canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); letGo(); down = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-  function back() { if (ws.paper?.close()) return; if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
+  function back() { if (ws.paper?.close()) return; if (ws.race.driving) return ws.race.stop(); if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
   addEventListener('keydown', e => {
     if (e.key === 'Escape') return back(); if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
     else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('start'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
-  ws.onKey = e => ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const k in ws.track.keys) ws.track.keys[k] = false; });
-  addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
+  ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
+  addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
   let push = 0, out = 0; const exitCam = V(EXIT.x, 1600, HALL.back - 1500), exitT = V(EXIT.x, 1500, HALL.back - 5000);
   function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; ws.engine.stop(); ws.flywheel.stop(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 }); root.classList.add('leaving'); dirty = true; setTimeout(() => { location.href = 'year2/'; }, 1450); }
@@ -228,10 +229,10 @@ export async function start() {
     if (shown > 90 && res0 >= 0 && res > .55) { slow += now - was; if (++n60 >= 50) { const ms = slow / n60; slow = n60 = 0; if (tuned && ms > tuned * .94) { res = res0; tuned = 0; res0 = -1; size(); } else if (ms > 25 && res0 >= 0) { tuned = ms; res0 = res; res = Math.max(.55, res * .84); size(); } } }
     const u = s / (ROUTE.length - 1); at(posC, u, P); at(tarC, u, T);
     if (focus) { P.copy(focus.p); T.copy(focus.t); } if (tw.k < 1) { const e = easeInOut(tw.k); P.lerpVectors(tw.p, P, e); T.lerpVectors(tw.t, T, e); }
-    if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; }
+    if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = chaser.lens ? 1 : 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; if (lens) { lensAt = e; camera.near = lerp(60, lens.near, e ** .35); camera.fov = lerp(fov0, Math.max(fov0, lens.fov), e); camera.updateProjectionMatrix(); } } else if (lensAt) { lensAt = 0; camera.near = 60; camera.fov = fov0; camera.updateProjectionMatrix(); } // down among small things the camera sees closer and wider
     if (out) { const e = easeInOut(Math.min(1, out * 1.05)); P.lerp(exitCam, e); T.lerp(exitT, e); }
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { dir.applyAxisAngle(up, -off.yaw).applyAxisAngle(right, -off.pitch); }
-    P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
+    P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
     { const riding = chaser || ck > 0, k = ws.snd.feet.walk(frameDt, riding ? NaN : P.x - right.x * off.x, P.z - right.z * off.x, 'hard', camera.position.z > 0 ? .15 : .2); if (!reduced) camera.position.y -= k * 15; if (k > .01) dirty = true; } // a step for every stride, and the head dips with it
     placeIntro(); mark(); ahead();
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer);
