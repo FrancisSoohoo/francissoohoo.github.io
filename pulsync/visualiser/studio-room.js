@@ -221,6 +221,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       Mo.foam.material = nothing;
       [Mo.gBase, Mo.gL1, Mo.gTop, Mo.gTubes, Mo.gF, Mo.gR, Mo.gLw, Mo.gRw].forEach(g => g.traverse(o => { if (o.isMesh && !o.userData.blend && !keep.has(o) && o.material !== nothing) o.visible = false; }));
       Mo.L.forEach(l => hideProc(l.g));
+      window.pulsyncFuse(THREE, parts.map(p => p.mesh), m => m.parent, m => m.material.uuid);
       linearise(Mo.gBase.parent);
       lastShell = null;
     }).catch(e => { console.warn('PULSYNC model', e); return P.loadCad?.(); });
@@ -813,8 +814,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (pr.home.slot != null || pr.of) b.off = true; // standing in the pot; or a ball no sheet has been made into yet
     });
   }
+  // now that the furniture has been measured, join the parts that never move; what a click does must be the same for all of them
+  { const ids = new Map([[undefined, 0]]); kit.fuse(m => { const a = targets.get(m); if (!ids.has(a)) ids.set(a, ids.size); return ids.get(a); }, (m, old) => { const a = targets.get(old[0]); old.forEach(o => targets.delete(o)); if (a) targets.set(m, a); }); }
   let letGoAt = -1e9, ptr = null, inkOn = false; // (ptr: the last pointer event)
-  P.things = { PH, kit, tidy: () => tidy(), hand: () => hand?.pr.name || null, mode: () => mode, screenOf: o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; } }; // for checks
+  P.things = { PH, kit, under: e => pick(e)?.name || null, tidy: () => tidy(), hand: () => hand?.pr.name || null, mode: () => mode, screenOf: o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; } }; // for checks
   const PEN_HOLD = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.6, 0.85)), hv = V3(), hq = new THREE.Quaternion(), hq2 = new THREE.Quaternion(), hp2 = V3(), hn = V3();
   // where the pointer touches the room: the first wall, floor or piece of furniture along its ray
   let touched = null;

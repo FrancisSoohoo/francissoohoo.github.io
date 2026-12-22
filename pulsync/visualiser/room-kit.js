@@ -22,6 +22,39 @@ window.pulsyncTuner = function (apply) {
     last = k; before = avg; set(Math.max(.5, k * .8));
   };
 };
+/* Fewer, larger meshes. The set is built from over a thousand small ones; those that hold still against the same parent
+   and look the same are joined, so the graphics card is asked for a few hundred things a frame instead.
+   home(mesh) is the object it moves with (null: leave it alone), look(mesh) is what has to match, done(joined, parts). */
+window.pulsyncFuse = function (THREE, meshes, home, look, done) {
+  const sets = new Map(), v = new THREE.Vector3();
+  for (const m of meshes) {
+    const h = m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && !m.children.length && m.visible && !Array.isArray(m.material) && m.geometry.attributes.normal && home(m); if (!h) continue;
+    const kind = look(m); if (kind == null) continue; const id = h.uuid + kind + m.castShadow + m.receiveShadow + m.renderOrder + m.frustumCulled;
+    let s = sets.get(id); if (!s) sets.set(id, s = { h, list: [] }); s.list.push(m);
+  }
+  for (const { h, list } of sets.values()) {
+    if (list.length < 2) continue;
+    const uv = list.every(m => m.geometry.attributes.uv); let nv = 0, ni = 0;
+    for (const { geometry: g } of list) { nv += g.attributes.position.count; ni += (g.index || g.attributes.position).count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = uv && new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
+    for (const m of list) {
+      const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, x = g.index, M = new THREE.Matrix4();
+      for (let o = m; o !== h; o = o.parent) { o.updateMatrix(); M.premultiply(o.matrix); }
+      const Q = new THREE.Matrix3().getNormalMatrix(M), c = (x || p).count, back = M.determinant() < 0;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3);
+        v.fromBufferAttribute(n, i).applyMatrix3(Q).normalize().toArray(N, (a + i) * 3);
+        if (U) { U[(a + i) * 2] = t.getX(i); U[(a + i) * 2 + 1] = t.getY(i); }
+      }
+      for (let i = 0; i < c; i++) { const j = back ? i - i % 3 + 2 - i % 3 : i; I[b + i] = a + (x ? x.getX(j) : j); }
+      a += p.count; b += c;
+    }
+    const g = new THREE.BufferGeometry(), m0 = list[0];
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const f = new THREE.Mesh(g, m0.material); f.castShadow = m0.castShadow; f.receiveShadow = m0.receiveShadow; f.renderOrder = m0.renderOrder; f.frustumCulled = m0.frustumCulled; Object.assign(f.userData, m0.userData); f.matrixAutoUpdate = false;
+    list.forEach(m => { m.parent.remove(m); m.geometry.dispose(); }); h.add(f); done?.(f, list);
+  }
+};
 window.buildPulsyncRoom = function (THREE, opt = {}) {
   const COLS = opt.colors || ['#e5484d', '#f0a20b', '#8a5cf6', '#12a58a']; // kick, snare, bass, hi-hat
   const pattern = () => (opt.pattern ? opt.pattern() : null) || [[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]];
@@ -1069,13 +1102,38 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     t.sheets?.forEach(([i, x, y, z, r]) => { const s = sheetIds[i]; if (s) { s.grp.position.set(x, y, z); s.grp.rotation.y = r; } });
   }
 
+  // Joins whatever in the set never moves on its own. Anything this function hands out below may be moved or recoloured
+  // by the page, so those objects, and the blinds, keep their own mesh. same(mesh): parts are only joined if this matches.
+  function fuse(same = () => '', done) {
+    const loose = new Set(), seen = new Set(); let depth = 0;
+    const visit = x => {
+      if (!x || typeof x !== 'object' || seen.has(x) || depth > 7 || x === solids) return; seen.add(x); depth++;
+      if (x.isObject3D) { if (x !== group) loose.add(x); visit(x.userData); if (x.isMesh && !Array.isArray(x.material)) loose.add(x.material); }
+      else if (x.isMaterial || x.isTexture) loose.add(x);
+      else if (Array.isArray(x) || x instanceof Map || Object.getPrototypeOf(x) === Object.prototype) for (const y of x instanceof Map ? x.values() : Object.values(x)) visit(y);
+      depth--;
+    };
+    visit(this);
+    const inBlinds = o => { for (; o; o = o.parent) if (o === blinds) return true; return false; };
+    const home = m => { if (loose.has(m) || inBlinds(m)) return null; let o = m.parent; while (o && o.parent !== group && !loose.has(o)) o = o.parent; return o; };
+    const n = x => x.toFixed(4), hue = c => c ? n(c.r) + n(c.g) + n(c.b) : '', tex = t => t ? t.uuid : '';
+    const look = m => {
+      const s = m.material; if (s.transparent || s.isShaderMaterial || Object.prototype.hasOwnProperty.call(s, 'onBeforeCompile') || s.visible === false) return null;
+      return same(m) + '|' + (loose.has(s) ? s.uuid : [s.type, hue(s.color), s.roughness, s.metalness, tex(s.map), hue(s.emissive), s.emissiveIntensity, tex(s.emissiveMap), tex(s.bumpMap), s.bumpScale, tex(s.normalMap), tex(s.roughnessMap), tex(s.alphaMap), s.side, s.flatShading, s.toneMapped, s.fog, s.envMapIntensity, s.alphaTest, s.polygonOffset, s.polygonOffsetFactor, s.polygonOffsetUnits, s.depthWrite, s.depthTest, s.opacity].join());
+    };
+    window.pulsyncFuse(THREE, built.filter(m => m.isMesh), home, look, done);
+    // and what never moves need not work out where it is every frame
+    for (const o of built) if (o !== group && o.parent && !loose.has(o) && !inBlinds(o)) { o.updateMatrix(); o.matrixAutoUpdate = false; }
+  }
+  const built = []; group.traverse(o => built.push(o));
+
   return {
-    group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
+    fuse, group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, trackCans, keyboards, pedals: pedalList, pens, lightSwitches,
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },
-    board, scribble, laptop: { screen: lapScreen, group: lap, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
+    board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
     redraw: () => redraws.forEach(f => f()),
   };

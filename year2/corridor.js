@@ -223,8 +223,8 @@ const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ 
 const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
 const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); const topLeds = kit.productLeds(prodC); // the machine, larger than life as in the studio
-window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); shade = true; }).catch(() => {});
-room.updateMatrixWorld(true);
+window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); window.pulsyncFuse(THREE, parts.map(p => p.mesh), m => m.parent, m => m.material.uuid); shade = true; }).catch(() => {});
+kit.fuse(); room.updateMatrixWorld(true);
 // lights for the room (physical units here)
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
