@@ -382,7 +382,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   function back() {
     if (mode === 'screen') return toRoom();
-    if (mode === 'laptop' && !walk) { duck(1); lap = null; setMode('flying'); const prev = hist.pop() || roomHome(); walkTo(prev[0], prev[1], 0.9, () => setMode('room')); return; }
+    if (lap) return sitBack();
     if (walk || mode === 'flying' || mode === 'leaving' || mode === 'held') return;
     if (mode === 'pen') putPen();
     if (mode !== 'room') setMode('room');
@@ -410,47 +410,61 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const c = obj.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(obj.getWorldQuaternion(new THREE.Quaternion()));
     const [p, t] = fitTo(c, n, w * 1.25, h * 1.25); go(p, t, 1.0, after);
   }
-  // The laptop shows the write-up. Click it to sit at it; scroll and the screen grows until it IS your screen,
-  // then the page takes over with the real text. The music drops back while you read.
-  const lapPts = [[-155, 97], [155, 97], [155, -97], [-155, -97]].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  let lap = null; // { c, n, d0, d1, k, s, merged }
+  // The laptop shows the write-up. Click it to sit at it: the page that holds this studio lays its real reader exactly
+  // on the laptop's screen (its four corners, every frame), and scrolling brings you closer until it fills the window.
+  // It is the same page all the way, so there is no change-over: scroll on and you are reading, scroll back up
+  // at the top and it shrinks into the laptop again.
+  let lap = null, lapA = 0; // lap: { c, n, d0, d1, k: where the scroll wants it, s: where it is (0 on the desk .. 1 the whole window), phase }
   const duck = k => { try { P.duck?.(k); } catch (e) { } };
+  const page = () => { try { return parent.pulsyncLap; } catch (e) { return null; } };
+  const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const lapPts = () => { const { hw, hh } = kit.laptop.page; return [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]].map(([x, y]) => new THREE.Vector3(x, y, 0)); };
   function lapGeom() {
-    const o = kit.laptop.screen; o.updateMatrixWorld();
+    const o = kit.laptop.screen; o.updateMatrixWorld(true); o.updateWorldMatrix(true, false);
     const c = o.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())).normalize();
-    const t = Math.tan(camera.fov * Math.PI / 360), W = 310, H = 194;
-    const fit = Math.max((H / 2) / t, (W / 2) / (t * camera.aspect)) * 1.4, cover = Math.min((H / 2) / t, (W / 2) / (t * camera.aspect)) * 0.97;
-    return { c, n, d0: fit, d1: cover };
+    const t = Math.tan(roomFov() * Math.PI / 360), d1 = kit.laptop.page.h / 2 / t; // at d1 the page is exactly the window
+    return { c, n, d1, d0: Math.max(d1 * 1.6, 155 / (t * camera.aspect) * 1.08) };
   }
   function openReader() {
     if (!inFrame) { location.href = '../#intro'; return; }
-    if (mode === 'laptop') { lap.k = 1; return; }
-    const g = lapGeom(); setMode('flying'); sfx('click');
-    go(g.c.clone().addScaledVector(g.n, g.d0), g.c.clone(), 1.0, () => { lap = Object.assign(g, { k: 0, s: 0, merged: false }); setMode('laptop'); });
+    if (lap) { lap.k = 1; return; }
+    if (mode !== 'room' || !page()) return;
+    P.closeInfo(); tip.style.opacity = 0;
+    lap = Object.assign(lapGeom(), { k: reduce ? 1 : 0, s: reduce ? 1 : 0, phase: 'in' }); setMode('flying'); sfx('click');
+    page().open();
+    go(lap.c.clone().addScaledVector(lap.n, lap.d0), lap.c.clone(), 1.0, () => { if (lap) { lap.phase = 'on'; setMode('laptop'); } });
   }
-  function lapNudge(dk) { if (mode !== 'laptop' || !lap || lap.merged) return; lap.k = Math.min(1, Math.max(0, lap.k + dk)); }
-  cv.addEventListener('wheel', e => { if (mode !== 'laptop') return; e.preventDefault(); e.stopImmediatePropagation(); lapNudge((e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) / 1100); }, { passive: false, capture: true });
-  let lapY = null;
-  cv.addEventListener('pointerdown', e => { if (mode === 'laptop') lapY = e.clientY; });
-  cv.addEventListener('pointermove', e => { if (mode === 'laptop' && lapY != null && e.buttons) { lapNudge((lapY - e.clientY) / 500); lapY = e.clientY; } });
-  addEventListener('pointerup', () => { lapY = null; });
-  addEventListener('keydown', e => { if (mode === 'laptop' && (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); lapNudge(e.key === 'ArrowDown' ? 0.12 : 0.35); } }, true);
+  // while you read, the page hides the room completely, so nothing behind it is drawn
+  const reading = () => mode === 'laptop' && !!lap && lap.s === 1 && lap.k === 1 && lap.shown;
   function lapTick(dt) {
+    if (camera.aspect !== lapA) { lapA = camera.aspect; kit.laptop.fit(stage.clientWidth, stage.clientHeight); if (lap) Object.assign(lap, lapGeom()); }
     if (mode !== 'laptop' || !lap || walk) return;
-    lap.s += (lap.k - lap.s) * Math.min(1, dt * (reduce ? 30 : 7));
-    const e = lap.s * lap.s * (3 - 2 * lap.s);
-    camera.position.copy(lap.c).addScaledVector(lap.n, lap.d0 + (lap.d1 - lap.d0) * e); controls.target.copy(lap.c); camera.lookAt(lap.c);
-    duck(1 - 0.7 * e);
-    if (!lap.merged && lap.s > 0.985) { lap.merged = true; setMode('reading'); camera.updateMatrixWorld(); post({ pulsyncRead: true, full: true, quad: screenQuad(kit.laptop.screen, lapPts) }); }
+    lap.s += (lap.k - lap.s) * Math.min(1, dt * (reduce ? 60 : 10)); if (Math.abs(lap.k - lap.s) < 0.0008) lap.s = lap.k;
+    const d = 1 / (1 / lap.d0 + (1 / lap.d1 - 1 / lap.d0) * lap.s); // even growth: the page gets bigger by the same amount for the same scroll
+    camera.position.copy(lap.c).addScaledVector(lap.n, d); controls.target.copy(lap.c); camera.lookAt(lap.c);
+    duck(1 - 0.7 * lap.s);
   }
-  // out of the laptop: lean back from the screen and you are in the room again
+  function lapPlace() {
+    if (!lap) return; const p = page(); if (!p) return;
+    if (mode === 'leaving') return; // the page fades with everything else as the corridor takes over
+    const a = lap.phase === 'in' ? smooth(0.45, 0.95, walk ? walk.k : 1) : lap.phase === 'out' ? 1 - smooth(0.2, 0.7, walk ? walk.k : 1) : 1;
+    const full = lap.phase === 'on' && lap.s === 1;
+    const q = full ? null : screenQuad(kit.laptop.screen, lapPts());
+    if (full || q) p.place(q, a); lap.shown = full;
+  }
+  // out of the laptop: one move back to where you stood, the page shrinking onto the screen as you go
   function sitBack() {
-    duck(1); lap = null; setMode('flying');
-    const g = lapGeom(), prev = hist.pop() || roomHome();
-    const lean = g.c.clone().addScaledVector(g.n, g.d0 * 2.6); lean.y += 260;
-    walkTo(lean, g.c.clone().add(new THREE.Vector3(0, -60, 0)), 0.75, () => walkTo(prev[0], prev[1], 1.0, () => setMode('room')));
+    if (!lap || lap.phase === 'out' || mode === 'leaving' || mode === 'held') return;
+    duck(1); lap.phase = 'out'; setMode('flying');
+    const prev = hist.pop() || roomHome();
+    walkTo(prev[0], prev[1], 1.2, () => { lap = null; page()?.close(); setMode('room'); });
   }
-  function leaveLaptop(to) { duck(1); lap = null; hist.length = 0; if (to === 'corridor') { setMode('room'); leave(); } else sitBack(); }
+  window.__pvLap = {
+    k: () => (lap ? lap.k : 0),
+    nudge: dk => { if (!lap || lap.phase === 'out') return 0; if (reduce) return Math.max(0, dk); const v = lap.k + dk; lap.k = Math.min(1, Math.max(0, v)); return Math.max(0, v - 1); }, // returns what is left over for the page itself
+    back: sitBack,
+    exit: () => { hist.length = 0; leave(); },
+  };
 
   /* ---------- the lamp ---------- */
   const bulbOn = new THREE.Color(0xffe7c2).convertSRGBToLinear(), bulbOff = new THREE.Color(0x2a2622).convertSRGBToLinear();
@@ -620,8 +634,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   window.__pvPick = e => {
     if (e.button === 2) { back(); return true; }
     if (e.button !== 0 || walk) return true;
-    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'reading') return true;
-    if (mode === 'laptop') { if (pick(e)?.kind === 'laptop') lapNudge(1); return true; }
+    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'laptop') return true;
     const t = pick(e);
     if (mode === 'pen') { if (t?.kind === 'pen') pickPen(t.pen); return true; }
     if (mode === 'drums') { if (t?.ins && t.ins.voice != null) { P.hit(t.ins.voice); t.ins.kick = 1; } return true; }
@@ -731,7 +744,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (m === 'screen') toScreen();
     if (m === 'room') toRoom();
     if (m === 'docClosed') docClosed();
-    if (m === 'readerClosed' && mode !== 'held' && mode !== 'leaving') { if (e.data.to === 'corridor') { if (mode === 'screen') { document.body.classList.remove('onscreen'); } leaveLaptop('corridor'); } else if (mode === 'reading' || mode === 'laptop') leaveLaptop(); }
+    if (m === 'readerClosed' && mode !== 'held' && mode !== 'leaving') { if (e.data.to === 'corridor') { document.body.classList.remove('onscreen'); hist.length = 0; leave(); } }
     if (m === 'leave') { if (mode === 'screen') { document.body.classList.remove('onscreen'); setMode('room'); } hist.length = 0; leave(); }
     if (m === 'enter') enter(e.data.bar);
     if (m === 'reset') hold();
@@ -742,6 +755,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function leave() {
     if (!inFrame) { toast('Open the PULSYNC page to walk back out through the door', 2200); return; }
     if (mode === 'leaving' || mode === 'held') return;
+    if (lap && !params.has('hold')) { lap = null; page()?.close(); }
     let snap = null; if (!params.has('hold')) try { snap = P.snap(0.85); } catch (e) { }
     standStill();
     post({ pulsyncRoom: 'exit', snap });
@@ -762,7 +776,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
   function toHome() { const [p, t] = roomHome(); camera.position.copy(p); controls.target.copy(t); setFov(roomFov()); camera.lookAt(t); }
   function hold() {
-    if (lap || mode === 'reading') { lap = null; duck(1); }
+    if (lap) { lap = null; duck(1); page()?.close(); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     if (mode === 'pen') putPen();
     controls.maxDistance = 3400; toHome();
@@ -773,7 +787,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     P.wake(bar); toHome(); setMode('room');
   }
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
-    window.__pvSkip = () => { if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+    window.__pvSkip = () => { if (reading()) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
   // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
   function warm() {
     const lamp = kit.lamp.on, tail = [[true, true], [true, false], [false, false], [false, true]];
@@ -843,7 +857,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     }
     if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); }
     if (now - fitAt > 1) { fitAt = now; fitDock(); }
-    camera.updateMatrixWorld(); placeDock();
+    camera.updateMatrixWorld(); placeDock(); lapPlace();
   };
 
   /* ---------- entrance ---------- */

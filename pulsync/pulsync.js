@@ -116,8 +116,9 @@
       fly(el, from, to, ms, () => { el.style.transform = ''; el.style.transformOrigin = ''; });
     } else el.showModal();
   }
-  function hide(el) {
+  function hide(el) { // also the way back out of the laptop
     if (!el.open || el.classList.contains('out')) return;
+    if (el === rdr && lapOn) { lapApi()?.back(); return; }
     if (calm.matches) return el.close();
     if (el.fromQuad) { el.classList.add('out', 'fly', 'back'); el.style.transformOrigin = '0 0'; fly(el, rectQuad(el), el.fromQuad, 520, () => el.close()); return; }
     el.classList.add('out'); setTimeout(() => { el.classList.remove('out'); el.close(); }, 320);
@@ -131,21 +132,75 @@
     show(dlg, quadIn(quad));
   }
   // the full write-up, as it would read on the laptop
-  // full: you scrolled into the laptop in the studio, so the page becomes your whole screen
   let exitTo2 = null;
-  function openReader(quad, at, full) {
+  function openReader(quad, at) {
     [dlg, rdr].forEach(d => { if (d.open) d.close(); });
     take([...document.querySelectorAll('main>section:not(.studio)')], rbody);
-    rdr.classList.toggle('full', !!full); exitTo2 = null;
-    show(rdr, quadIn(quad), full ? 420 : 700);
+    exitTo2 = null; show(rdr, quadIn(quad), 700);
     const t = at && rbody.querySelector(at); rbody.style.scrollBehavior = 'auto'; rbody.scrollTop = t ? t.offsetTop - 8 : 0; rbody.style.scrollBehavior = '';
   }
+  // The laptop in the studio: this same reader, laid on the laptop's screen by the studio (it calls place() every
+  // frame with the screen's corners). Scrolling moves you towards it until it is the whole window, and carries on
+  // into the text; scrolling back up at the top shrinks it into the laptop again.
+  let lapOn = false, lapOff = [0, 0];
+  const lapApi = () => { try { return frame.contentWindow.__pvLap; } catch (e) { return null; } };
+  const lapMeasure = () => { const r = frame.getBoundingClientRect(); lapOff = [r.left, r.top]; };
+  addEventListener('resize', () => { if (lapOn) lapMeasure(); });
+  window.pulsyncLap = {
+    open() {
+      [dlg, rdr].forEach(d => { if (d.open) d.close(); });
+      take([...document.querySelectorAll('main>section:not(.studio)')], rbody);
+      lapOn = true; exitTo2 = null; lapMeasure();
+      rdr.classList.add('full', 'lap'); rdr.style.opacity = 0; rdr.style.transformOrigin = '0 0';
+      rdr.showModal(); rbody.scrollTop = 0;
+    },
+    place(q, a) {
+      if (!lapOn) return;
+      rdr.style.opacity = a;
+      rdr.style.transform = q ? rectToQuad(rdr.offsetWidth, rdr.offsetHeight, q.map(([x, y]) => [x + lapOff[0], y + lapOff[1]])) : 'none';
+    },
+    close() { if (lapOn && rdr.open) rdr.close(); },
+  };
+  const lapSpan = () => innerHeight * 0.9; // about one screen of scrolling from the desk to the full page
+  function lapScroll(dy) {
+    const L = lapApi(); if (!L) return;
+    if (L.k() < 1 || (dy < 0 && rbody.scrollTop <= 0)) { const rest = L.nudge(dy / lapSpan()); if (rest > 0) rbody.scrollTop += rest * lapSpan(); }
+    else rbody.scrollTop += dy;
+  }
+  const lapOwns = dy => { const L = lapApi(); return !!L && (L.k() < 1 || (dy < 0 && rbody.scrollTop <= 0)); };
+  rdr.addEventListener('wheel', e => {
+    if (!lapOn || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
+    if (lapOwns(dy)) { if (e.cancelable) e.preventDefault(); lapScroll(dy); }
+  }, { passive: false, capture: true });
+  let tch = null, glide = 0;
+  rdr.addEventListener('touchstart', e => { cancelAnimationFrame(glide); const p = e.touches[0]; tch = lapOn && e.touches.length === 1 ? { x: p.clientX, y: p.clientY, t: e.timeStamp, v: 0, own: null } : null; }, { passive: true });
+  rdr.addEventListener('touchmove', e => {
+    if (!lapOn || !tch || e.touches.length !== 1) return;
+    const p = e.touches[0], dy = tch.y - p.clientY, dx = tch.x - p.clientX;
+    if (tch.own === null) { if (Math.abs(dx) + Math.abs(dy) < 3) return; tch.own = Math.abs(dy) >= Math.abs(dx) && lapOwns(dy); }
+    if (tch.own) { if (e.cancelable) e.preventDefault(); lapScroll(dy); tch.v = 0.7 * dy / Math.max(1, e.timeStamp - tch.t) + 0.3 * tch.v; }
+    tch.x = p.clientX; tch.y = p.clientY; tch.t = e.timeStamp;
+  }, { passive: false });
+  rdr.addEventListener('touchend', () => {
+    if (!tch?.own) { tch = null; return; } let v = tch.v, t0 = performance.now(); tch = null;
+    const run = t => { const dt = Math.min(40, t - t0); t0 = t; lapScroll(v * dt); v *= Math.pow(0.996, dt); if (lapOn && Math.abs(v) > 0.03) glide = requestAnimationFrame(run); };
+    glide = requestAnimationFrame(run);
+  });
+  rdr.addEventListener('keydown', e => {
+    if (!lapOn || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && e.target.closest('button,summary'))) return;
+    const f = { ArrowDown: 0.14, PageDown: 0.5, ' ': e.shiftKey ? -0.5 : 0.5, End: 1, ArrowUp: -0.14, PageUp: -0.5, Home: -1 }[e.key];
+    if (f && lapOwns(f)) { e.preventDefault(); lapScroll(f * lapSpan()); }
+  });
+  // while it is still on the laptop, a click on it brings it all the way up (links and buttons work once it is)
+  rdr.addEventListener('click', e => { if (lapOn && e.target !== rdr && (lapApi()?.k() ?? 1) < 0.97) { e.preventDefault(); e.stopPropagation(); lapApi().nudge(1); } }, true);
   for (const d of [dlg, rdr]) {
     d.addEventListener('cancel', e => { e.preventDefault(); hide(d); });
     d.addEventListener('click', e => { if (e.target === d) hide(d); });
     d.addEventListener('close', () => {
       if (d.open) return; flying++; restore();
-      d.classList.remove('out', 'fly', 'back'); d.style.transform = ''; d.style.transformOrigin = ''; d.fromQuad = null;
+      d.classList.remove('out', 'fly', 'back', 'full', 'lap'); d.style.transform = d.style.opacity = ''; d.style.transformOrigin = ''; d.fromQuad = null;
+      if (d === rdr) lapOn = false;
       const to = d === rdr ? exitTo2 : null; exitTo2 = null;
       if (to === 'corridor' && !booted) { if (embedded) up({ pulsyncEmbed: 'exit' }); else location.href = '../year2/'; return; }
       if (booted) try { frame.contentWindow.postMessage(d === rdr ? { pulsyncRoom: 'readerClosed', to } : { pulsyncRoom: 'docClosed' }, location.origin); frame.contentWindow.focus(); } catch (e) {}
@@ -154,6 +209,7 @@
     d.addEventListener('contextmenu', e => { e.preventDefault(); hide(d); });
   }
   rdr.querySelectorAll('[data-exit]').forEach(b => b.addEventListener('click', () => {
+    if (lapOn) { const L = lapApi(); if (b.dataset.exit === 'corridor') L?.exit(); else L?.back(); return; }
     exitTo2 = b.dataset.exit;
     if (exitTo2 === 'corridor') rdr.close(); else hide(rdr);
   }));
@@ -185,7 +241,6 @@
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data) return;
     if (DOC[e.data.pulsyncDoc]) openDoc(e.data.pulsyncDoc, e.data.quad);
-    if (e.data.pulsyncRead) openReader(e.data.quad, null, e.data.full);
     if (e.data.pulsyncRoom === 'ready') { arrived(); if (embedded) up({ pulsyncEmbed: 'ready' }); }
     if (e.data.pulsyncRoom === 'exit') exitTo(e.data.snap);
     if (embedded && e.source === parent) {

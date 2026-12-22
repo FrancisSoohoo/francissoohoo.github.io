@@ -492,6 +492,7 @@ let openTarget = AJAR, dark = 0, roomLit = false; // dark 0..1: the room as seen
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
+  if (w && h) kit.laptop.fit(w, h);
   camera.aspect = w / h; if (!walk && !entering) camera.fov = corridorFov(); camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(host); resize();

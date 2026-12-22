@@ -538,31 +538,50 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const lid = new THREE.Group(); lid.position.set(0, 14, -115); lid.rotation.x = -0.28; lap.add(lid);
   rbox(330, 220, 8, 3, mAlu, 0, 110, 0, true, lid);
   const lapScreen = mesh(new THREE.PlaneGeometry(310, 194), basic({ map: lapTex }), 0, 112, 4.5, lid); lapScreen.receiveShadow = false;
-  // the laptop shows the write-up itself (the same page that opens full screen when you scroll in)
-  lapCanvas.width = 1024; lapCanvas.height = 640;
-  const lapPage = document.createElement('canvas'); lapPage.width = 1024; lapPage.height = 640;
-  {
-    const g = lapPage.getContext('2d'), W = 1024, H = 640, IN = "Inter, 'Segoe UI', sans-serif";
-    g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#101116'; g.fillRect(0, 0, W, 44); g.fillStyle = '#1d1f25'; g.fillRect(0, 44, W, 1);
-    g.font = `500 15px ${IN}`; let x = 18; for (const n of ['Introduction', 'How to play', 'How it works', 'Wiring', 'Build', 'Team']) { g.fillStyle = n === 'Introduction' ? '#eceef2' : '#a9adb6'; g.fillText(n, x, 28); x += g.measureText(n).width + 26; }
-    g.fillStyle = '#eceef2'; g.font = `700 56px ${SG}`; g.fillText('Introduction', 48, 130);
-    const wrap = (txt, x0, y0, w, lh, font, col, colour = {}) => { g.font = font; let x = x0, y = y0; for (const word of txt.split(' ')) { const ww = g.measureText(word + ' ').width; if (x + ww > x0 + w) { x = x0; y += lh; } g.fillStyle = colour[word.replace(/[^A-Z]/g, '')] || col; g.fillText(word + ' ', x, y); x += ww; } return y; };
-    let y = wrap('A multisensory rhythm instrument. Build a beat in CREATE, or feel a recorded performance in FEEL: four balls leap up clear tubes and a palm pad taps out every beat.', 48, 196, 640, 34, `400 23px ${IN}`, '#d6d5cf', { CREATE: '#e5484d', FEEL: '#12a58a' });
-    g.fillStyle = '#8f939c'; g.font = `400 15px ${IN}`; g.fillText('Francis Soo-Hoo & Chinemerem "Chine" Afoka · Physical Computing · Imperial College London', 48, y + 44);
-    const card = (cx, title, col, txt) => { g.fillStyle = '#16171c'; g.beginPath(); g.roundRect(cx, y + 80, 450, 260, 14); g.fill(); g.fillStyle = col; g.fillRect(cx + 10, y + 80, 430, 4); g.font = `700 38px ${SG}`; g.fillText(title, cx + 30, y + 140); wrap(txt, cx + 30, y + 186, 390, 28, `400 19px ${IN}`, '#c9ccd2'); };
-    card(48, 'CREATE', '#e5484d', 'A 16-step loop at 90 BPM over the backing track. Push the joystick while it plays and that voice is recorded on the nearest step.');
-    card(526, 'FEEL', '#12a58a', 'Plays a recorded track exactly as mixed. Each of its 208 authored events fires a launcher and taps the palm pad.');
+  // The laptop shows the top of the write-up, drawn where the real page puts it, and its lid takes the shape of the
+  // window: scrolling in, the page on this screen grows into the page in front of you without changing shape.
+  // On an upright phone the page stands in the middle of a normal wide screen.
+  const lapPage = { w: 310, h: 194, hw: 155, hh: 97 }; // the page on the screen: size in mm, and half sizes in the screen's own units
+  let lapSize = [1280, 800];
+  function drawLap() {
+    const [cw, ch] = lapSize, S = 310 / (194 * lid.scale.y), W = 1280, H = Math.round(1280 / S);
+    if (lapCanvas.width !== W || lapCanvas.height !== H) { lapCanvas.width = W; lapCanvas.height = H; lapTex.dispose(); }
+    const g = lapCanvas.getContext('2d'), IN = "Inter, 'Segoe UI', sans-serif", clamp = (a, v, b) => Math.min(b, Math.max(a, v));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#050608'; g.fillRect(0, 0, W, H);
+    const pw = W * lapPage.w / 310, ph = pw * ch / cw, z = pw / cw;
+    g.save(); g.beginPath(); g.rect((W - pw) / 2, (H - ph) / 2, pw, ph); g.clip(); g.translate((W - pw) / 2, (H - ph) / 2); g.scale(z, z);
+    g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, cw, ch);
+    // section links
+    g.font = `500 13px ${IN}`; const names = ['Introduction', 'How to play', 'How it works', 'Wiring', 'Build', 'Team'], pos = []; let x = 12, y = 8;
+    for (const n of names) { const w = g.measureText(n).width + 20; if (x + w > cw - 12) { x = 12; y += 30; } pos.push([n, x + 10, y + 18]); x += w + 4; }
+    const bar = y + 35; g.fillStyle = '#101116'; g.fillRect(0, 0, cw, bar); g.fillStyle = '#1d1f25'; g.fillRect(0, bar - 1, cw, 1);
+    g.fillStyle = '#a9adb6'; pos.forEach(([n, a, b]) => g.fillText(n, a, b));
+    const wrap = (txt, x0, y0, w, lh, font, col, colour = {}) => { g.font = font; let x = x0, y = y0; for (const word of txt.split(' ')) { const ww = g.measureText(word).width; if (x + ww > x0 + w && x > x0) { x = x0; y += lh; } g.fillStyle = colour[word.replace(/[^A-Z]/g, '')] || col; g.fillText(word, x, y); x += ww + g.measureText(' ').width; } return y; };
+    const pad = clamp(16, cw * 0.04, 48), right = cw - pad - (cw > 700 ? 15 : 0), h2 = clamp(32, cw * 0.045, 54.4), le = clamp(17.6, cw * 0.0175 + 9, 22.4);
+    g.fillStyle = '#ecebe6'; g.font = `700 ${h2}px ${SG}`; g.fillText('Introduction', pad, bar + 32 + h2 * 1.115);
+    y = bar + 32 + h2 * 1.55 + 32;
+    y = wrap('A multisensory rhythm instrument. Build a beat in CREATE, or feel a recorded performance in FEEL: four balls leap up clear tubes and a palm pad taps out every beat.', pad, y + le * 1.08, Math.min(735, right - pad), le * 1.45, `400 ${le}px ${IN}`, '#d6d5cf', { CREATE: '#e5484d', FEEL: '#12a58a' }) + le * 0.37;
+    y = wrap('Francis Soo-Hoo & Chinemerem \u201cChine\u201d Afoka · Physical Computing, Dyson School of Design Engineering, Imperial College London · Dec 2026', pad, y + 13 + 15.5, right - pad, 21.7, `400 14px ${IN}`, '#a2a6ad') + 6;
+    const two = cw > 760, gap = 20, cwd = two ? (right - pad - gap) / 2 : right - pad;
+    const card = (cx, cy, title, col, paras) => {
+      g.fillStyle = '#1b1d21'; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, cwd, two ? 356 : 480, 14) : g.rect(cx, cy, cwd, two ? 356 : 480); g.fill(); g.fillStyle = col; g.fillRect(cx + 12, cy, cwd - 24, 4);
+      g.font = `700 35.2px ${SG}`; g.fillText(title, cx + 33, cy + 33 + 39); let yy = cy + 100 + 17;
+      paras.forEach(([t, dot], i) => { if (dot) { g.fillStyle = '#6b6f78'; g.beginPath(); g.arc(cx + 40, yy - 5, 2.6, 0, 7); g.fill(); } yy = wrap(t, cx + (dot ? 52 : 33), yy, cwd - (dot ? 85 : 66), 24.8, `400 16px ${IN}`, dot ? '#a2a6ad' : '#d6d5cf') + (i ? 30 : 39); });
+    };
+    y += 36;
+    card(pad, y, 'CREATE', '#e5484d', [["A 16-step loop at 90 BPM over the team's backing track. Push the joystick while it plays and that voice is recorded on the nearest step, one new note per step per bar, so a beat builds up layer by layer."], ['Demo: the four hardware voices on a 16-step grid', 1], ['Studio: 8 channels, patterns A\u2013H, per-step velocity, pitch and chance, an arrangement timeline, mixer and effects, export as events.csv', 1]]);
+    card(two ? pad + cwd + gap : pad, two ? y : y + 500, 'FEEL', '#12a58a', [['Plays a recorded track exactly as mixed. Each of its 208 authored events fires a launcher and taps the palm pad, so you feel the rhythm as well as hear it. Tap along with the joystick; rest your palm on the pad.'], ['First beat lands at 1:04, after the intro', 1], ['Built for people who want to feel music through touch and sight, not only sound', 1]]);
+    if (two && y + 428 + h2 < ch) { g.fillStyle = '#ecebe6'; g.font = `700 ${h2}px ${SG}`; g.fillText('How to play', pad, y + 428 + h2 * 1.115); }
+    g.restore(); lapTex.needsUpdate = true;
   }
-  function drawLap(t = 0) {
-    const g = lapCanvas.getContext('2d'), W = 1024, H = 640; g.drawImage(lapPage, 0, 0);
-    const a = 0.55 + 0.45 * Math.sin(t * 2.6), grd = g.createLinearGradient(0, H - 150, 0, H); grd.addColorStop(0, 'rgba(11,12,15,0)'); grd.addColorStop(1, 'rgba(11,12,15,.96)'); g.fillStyle = grd; g.fillRect(0, H - 150, W, 150);
-    g.globalAlpha = a; g.fillStyle = '#eceef2'; g.font = "600 22px Inter, sans-serif"; g.textAlign = 'center'; g.fillText('Scroll to read on', W / 2, H - 48);
-    g.strokeStyle = '#eceef2'; g.lineWidth = 3; g.beginPath(); const ay = H - 30 + Math.sin(t * 2.6) * 4; g.moveTo(W / 2 - 12, ay); g.lineTo(W / 2, ay + 10); g.lineTo(W / 2 + 12, ay); g.stroke();
-    g.globalAlpha = 1; g.textAlign = 'left'; lapTex.needsUpdate = true;
+  function fitLaptop(cw, ch) {
+    const a = cw / Math.max(1, ch), S = a >= 1.4 ? Math.min(a, 2.4) : 1.6, h = 310 / S;
+    lapSize = [cw, ch]; lid.scale.y = h / 194;
+    lapPage.w = Math.min(310, h * a); lapPage.h = lapPage.w / a; lapPage.hw = lapPage.w / 2; lapPage.hh = lapPage.h / 2 / lid.scale.y;
+    drawLap();
   }
-  const drawDaw = st => drawLap(st?.t || 0);
-  drawLap(0);
+  const drawDaw = () => {};
+  fitLaptop(1280, 800); redraws.push(drawLap); // (again once the web fonts are in)
   // desk lamp (click to switch)
   const lampG = on(-1380, -560, 0.3); const mLampC = M(0x1f6b5a, { roughness: 0.4, metalness: 0.25 });
   cyl(70, 80, 22, mLampC, 0, 11, 0, true, lampG);
@@ -741,7 +760,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drumSeat, look: drumLook, group: kit },
     views: { guitar: guitarView, keys: keysView },
-    board, scribble, laptop: { screen: lapScreen, group: lap }, chair, desk: DESK,
+    board, scribble, laptop: { screen: lapScreen, group: lap, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
     redraw: () => redraws.forEach(f => f()),
   };

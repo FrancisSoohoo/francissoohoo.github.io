@@ -1073,7 +1073,7 @@ const ro=new ResizeObserver(()=>{
 });
 ro.observe(stage);
 let last=performance.now(),ageAt=0;
-function frame(ms){if(window.__pvSkip?.(ms)){requestAnimationFrame(frame);return}const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS();
+function frame(ms){if(window.__pvSkip?.(ms)){last=ms;for(const n=nowS();Q.length&&Q[0].t<=n;)Q.shift();requestAnimationFrame(frame);return}const dt=Math.min(.05,(ms-last)/1000);last=ms;const now=nowS();
  if(native&&snapshot&&ms>=ageAt&&$('#diagnostics').open){
   ageAt=ms+100;
   $('#age').textContent='Last browser receipt · '+Math.max(0,Date.now()-client.last)+' ms ago';
