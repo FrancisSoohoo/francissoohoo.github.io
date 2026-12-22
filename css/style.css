@@ -302,6 +302,10 @@ main { display: block; }
 }
 .fig-cap b { font-weight: 900; margin-right: .55em; }
 .fig-cap [lang] { letter-spacing: .02em; }
+/* a picture of something that runs in the workshop, and the way to it */
+.still { margin: 0; display: flex; flex-direction: column; } .still img { display: block; width: 100%; height: auto; min-height: 0; } .still .fig-cap { border-top: 1px solid var(--ink); align-items: center; } .still .fig-cap:last-child { border-bottom: 0; }
+.still-go { flex: none; padding: 5px 10px; background: var(--ink); color: var(--paper); font-weight: 800; text-decoration: none; } .still-go:hover, .still-go:focus-visible { background: var(--zinc); color: var(--ink); } html:not(.can3d) .still-go { display: none; }
+.still.fig--engine img { flex: 1; object-fit: cover; }
 .tag-ill { background: var(--ink); color: var(--paper); padding: 1px 7px; font-weight: 700; }
 .fig-note { padding: 12px 14px; border-top: 1px solid var(--ink); font-size: .85rem; color: var(--ink-2); max-width: 78ch; }
 .fig-hint { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }

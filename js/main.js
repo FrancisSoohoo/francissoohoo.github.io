@@ -39,9 +39,9 @@ if (!location.hash) {
   toTop();
   window.addEventListener('load', () => { toTop(); setTimeout(toTop, 60); }, { once: true });
 }
-// The front page is the 3D workshop; the parts bin and the page's own engine only run in the list view.
+// The front page is the 3D workshop; the parts bin on the cover only runs in the list view.
 let listOn = false;
-function bootList() { if (listOn) return; listOn = true; initCover(); bootEngine(); }
+function bootList() { if (listOn) return; listOn = true; initCover(); }
 if (document.documentElement.classList.contains('has3d')) window.addEventListener('list-view', bootList, { once: true });
 else bootList();
 
@@ -78,11 +78,6 @@ function revealInFolder(el) {
   const panel = el.closest('[role="tabpanel"]');
   if (panel?.hidden) document.querySelector(`[role="tab"][aria-controls="${panel.id}"]`)?.click();
 }
-// other modules (the engine callouts) ask for a part by id
-window.addEventListener('catalogue:goto', (ev) => {
-  const t = document.getElementById(ev.detail);
-  if (t) goTo(t, `#${ev.detail}`);
-});
 if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) { revealInFolder(t); requestAnimationFrame(() => t.scrollIntoView()); } }
 
 const turn = initPageTurn();
@@ -90,6 +85,7 @@ function goTo(target, hash, viaKeyboard = false) {
   revealInFolder(target);
   if (turn) turn(target, hash).then(() => { if (viaKeyboard) focusTarget(target); });
   else {
+    const page = target.closest('section[data-page]'); if (page) page.style.transform = '';
     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     if (hash) history.pushState(null, '', hash);
     if (viaKeyboard) focusTarget(target);
@@ -132,15 +128,16 @@ function setCurrent(sec) {
 // The current section is the last one whose top has reached the middle of the screen;
 // at the very bottom of the page it is always the last section.
 function pickSection() {
-  if (document.documentElement.classList.contains('has3d')) return; // the workshop keeps the counter itself
+  const root = document.documentElement.classList, on3d = root.contains('has3d'); if (on3d && !root.contains('reading')) return; // the workshop keeps the counter itself, except while you read this page on its computer
   const line = window.innerHeight * 0.5;
   let cur = sections[0];
   for (const s of sections) if (s.getBoundingClientRect().top <= line) cur = s;
-  const doc = document.documentElement;
-  if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) cur = sections[sections.length - 1];
+  const doc = on3d ? document.querySelector('.ws-screen-body') : document.documentElement;
+  if (doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 4) cur = sections[sections.length - 1];
   setCurrent(cur);
 }
-window.addEventListener('scroll', pickSection, { passive: true });
+window.addEventListener('scroll', pickSection, { passive: true, capture: true }); // capture: the page also scrolls inside the workshop's computer
+window.addEventListener('reading', () => { current = null; pickSection(); });
 window.addEventListener('resize', pickSection);
 window.addEventListener('hashchange', pickSection);
 
@@ -168,7 +165,7 @@ if (!reduced) {
     });
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(lift); } };
-  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('scroll', queue, { passive: true, capture: true });
   window.addEventListener('resize', queue);
   lift();
 }
@@ -314,26 +311,5 @@ document.getElementById('copy-email')?.addEventListener('click', async (ev) => {
   }
 });
 
-/* ---------- interactive parts, loaded as they come near ---------- */
-async function bootEngine() {
-  const fb = document.getElementById('engine-fallback');
-  try {
-    const probe = document.createElement('canvas');
-    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no webgl');
-    const { initEngine } = await import('./engine.js');
-    initEngine();
-  } catch (err) {
-    console.warn('Engine figure fell back to the static drawing:', err);
-    fb.hidden = false;
-    document.getElementById('engine-canvas').hidden = true;
-    document.querySelector('.engine-controls').hidden = true;
-    document.getElementById('engine-hint').textContent = 'Static drawing';
-  }
-}
-
-onceNear(document.getElementById('part-studs'), () => import('./studs.js').then((m) => m.initStuds()));
-onceNear(document.getElementById('part-flywheel'), () => import('./flywheel.js').then((m) => m.initFlywheel()));
-onceNear(document.getElementById('part-tree'), () => import('./tree.js').then((m) => m.initTree()));
-onceNear(document.getElementById('hcd-fig'), () => import('./hcd.js').then((m) => m.initHcd()));
-onceNear(document.getElementById('track-fig'), () => import('./track.js').then((m) => m.initTrack()));
+/* ---------- the piano and the volleyball, loaded as they come near (the Year 1 machines live in the workshop) ---------- */
 onceNear(document.getElementById('offspec'), () => import('./offspec.js').then((m) => m.initOffspec()));

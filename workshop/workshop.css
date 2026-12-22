@@ -1,7 +1,7 @@
 /* The workshop: Year 1 as a room. The list view underneath keeps css/style.css to itself. */
 .workshop { display: none; }
 .has3d body { overflow: hidden; height: 100dvh; padding-right: 0; }
-.has3d main, .has3d .search, .has3d .thumbs a[data-tab="record"], .has3d .thumbs a[data-tab="offspec"], .has3d .thumbs a[data-tab="contact"] { display: none; }
+.has3d body > main, .has3d:not(.reading) .search { display: none; }
 .has3d .workshop { display: block; position: fixed; inset: var(--head-h) var(--tabs-w) 0 0; background: var(--paper); overflow: hidden; }
 #ws-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 .has3d .workshop::after { content: ""; position: absolute; inset: 0; background: var(--paper); pointer-events: none; opacity: 1; transition: opacity .5s; }
@@ -94,3 +94,10 @@
 @media (max-width: 900px) { .close-up .ws-side { visibility: hidden; } .race-help, .race-title, .race-chart, .race-note, .race-order, .race-best { display: none; } .race-acts { top: 148px; bottom: auto; } .race-acts .btn { padding: .55em .7em; } .race-card { width: 196px; padding: 6px 10px 8px; } .race-now { font-size: 1.4rem; } .race-map { width: 130px; height: 90px; } .race-lights i { width: 26px; height: 26px; } .race-lights { top: 200px; } .race-msg { top: 260px; font-size: .95rem; } .race-dash .gear { font-size: 2rem; } .race-dash .spd { font-size: 1.3rem; } #bar-track .ws-tach { display: none; } }
 @media (max-height: 520px) { .race-chart, .race-note, .race-order, .race-best, .race-title { display: none; } .race-acts { top: 14px; bottom: auto; left: 224px; } .race-lights { top: 56px; } .race-msg { top: 112px; } }
 #bar-track .lap { min-width: 9.5em; text-align: right; font-size: .8rem; } #bar-track .lap:empty { display: none; }
+/* the computer: the page itself, laid on the monitor and then the whole window */
+.ws-screen { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--paper); transform-origin: 0 0; will-change: transform, opacity; backface-visibility: hidden; }
+.ws-screen-body { --head-h: 0px; height: 100%; overflow: hidden auto; overscroll-behavior: contain; outline: none; container: screen / size; }
+.ws-screen .cover { min-height: max(640px, 100cqh); } .ws-screen .cover-sheet { min-height: max(638px, calc(100cqh - 2px)); } .ws-screen .page--hero { min-height: max(680px, 100cqh); } @media (min-width: 901px) { .ws-screen .fig--engine { height: 100cqh; } }
+.cover-parts { display: none; } .ws-screen .cover-parts { display: block; position: absolute; right: 0; bottom: 118px; width: min(54%, 772px); height: auto; } .ws-screen .cover-bin, .ws-screen .cover-bintools { display: none; }
+.reading #ws-canvas { pointer-events: none; } .reading .ws-back { visibility: hidden; } .reading .ws-walk { display: inline-flex; justify-self: start; background: var(--ink); color: var(--paper); } .walk-back, .reading .walk-in { display: none; } .reading .walk-back { display: inline; } @media (min-width: 901px) { .reading .masthead { grid-template-columns: auto auto 1fr auto auto auto; } } .reading .ws-side, .reading .ws-bar { visibility: hidden; } .reading .ws-hint { z-index: 5; } .paper .still-go { display: none; }
+@media (max-width: 900px) { .reading .ws-walk { display: none; } .reading .ws-back { z-index: 5; top: auto; bottom: 10px; visibility: visible; } .ws-screen .cover-parts { bottom: 292px; width: 88%; } }

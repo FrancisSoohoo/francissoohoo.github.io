@@ -111,16 +111,17 @@ export async function start() {
   const station = o => { const st = { ...o, c: V(...o.at), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -(o.ry || 0), 0)), size: o.half[0] * o.half[1] * o.half[2] }; stations.push(st); stations.sort((a, b) => a.size - b.size); return st; };
   const stAt = p => stations.find(o => inside(o, p));
   // (held upright, a phone needs its own spot to stand: tall)
-  function enter(st, hit) { const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tall = camera.aspect < .8 && st.tall?.(half); if (tall) { tween(); clearOff(); focus = { p: V(...tall[0]), t: V(...tall[1]) }; dirty = true; } else look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
+  function enter(st, hit) { if (st.open) return st.open(); const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tall = camera.aspect < .8 && st.tall?.(half); if (tall) { tween(); clearOff(); focus = { p: V(...tall[0]), t: V(...tall[1]) }; dirty = true; } else look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
     try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); } catch { } } // Back from Year 2 brings you to the exit, not the street
-  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
+  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.reader.close(); ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
   const tw = { p: V(), t: V(), k: 1 }; function tween() { tw.p.copy(P); tw.t.copy(T); tw.k = reduced ? 1 : 0; }
   function look(p, t) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; }
+  function sit(p, t, quick) { if (Math.abs(s - STOP.desk) > 1.5) { ws.track.drive(false); ws.race.drive(false); s = goal = STOP.desk; quick = true; } tween(); if (quick) tw.k = 1; clearOff(); focus = { p, t }; dirty = true; return focus; } // at the computer: it moves the view itself
   // riding along behind something you drive: the view eases over to it, and eases back to the route after
   let chaser = null, ck = 0, lens = null, lensAt = 0, fov0 = 46; const cp = V(), ct = V(), rc2 = new THREE.Raycaster();
   function chase(f) { chaser = f; if (f) lens = f.lens; if (f && !ck) { const [a, b] = f(0); cp.copy(a); ct.copy(b); } if (focus) { tween(); focus = null; } clearOff(); dirty = true; }
@@ -133,7 +134,7 @@ export async function start() {
   const blockers = [], hots = [], wallM = new THREE.MeshBasicMaterial();
   const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
   const ws = {
-    station, stations, enter, THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
+    station, stations, enter, sit, rise() { tween(); focus = null; clearOff(); dirty = true; }, get eased() { return tw.k; }, marks() { tabAt = -1; mark(); }, THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
     get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
     near: (id, r = 1.6) => Math.abs(s - STOP[id]) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
@@ -162,7 +163,7 @@ export async function start() {
   /* ---------- hands ---------- */
   let down = null, over = null; const rc = new THREE.Raycaster(), m2 = new THREE.Vector2(), hint = $('ws-hint'); rc.far = 14000; rc.params.Points = {};
   const touches = new Map(); let pinch = 0, soft = null; // soft: a loose thing one click picked up, that is not a tool
-  const say = t => { if (hint.textContent !== (t || '') && t) hint.textContent = t; hint.classList.toggle('on', !!t); }; ws.say = say;
+  const say = t => { if (hint.textContent !== (t || '') && t) hint.textContent = t; hint.classList.toggle('on', !!t); }; ws.say = say; Object.defineProperty(ws, 'said', { get: () => hint.textContent });
   function ray(e) { const r = canvas.getBoundingClientRect(); m2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rc.setFromCamera(m2, camera); }
   // what is under the pointer: { h, hit } to use it, or with st: the place it belongs to, which you have to go to first
   function pick(e) {
@@ -176,7 +177,7 @@ export async function start() {
     p.y = Math.max(b.R * .4, p.y + d.lift); b.drive = { at: p, k: 17, max: 9000, q: h.held ? h.held() : null }; phys.wake(b); dirty = true;
   }
   host.addEventListener('wheel', e => {
-    if (e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true; if (chaser) return;
+    if (ws.reader.on || e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true; if (chaser) return;
     if (soft) { soft.lift = clamp(soft.lift - d * 1.4, -200, 2200); hold(soft.e, soft); return; }
     if (down?.live && down.h?.body) { down.lift = clamp(down.lift - d * 1.4, -200, 2200); hold(down.e); return; }
     if (focus) { const L = focus.p.distanceTo(focus.t); offGoal.z = clamp(offGoal.z - d * L * .0016, -L * .3, L * .62); if (d > 0 && offGoal.z <= -L * .29) back(); return; }
@@ -209,9 +210,9 @@ export async function start() {
   ws.lift = (h, e) => { soft = { h, lift: 0, e: e || down?.e }; phys.wake(h.body); canvas.style.cursor = 'grabbing'; if (soft.e) hold(soft.e, soft); say(coarse ? 'Tap where it goes' : 'Click to put it down · scroll to lift it'); }; function drop() { const h = soft.h; h.body.drive = null; h.body.v.multiplyScalar(.25); soft = null; h.drop?.(h.body); canvas.style.cursor = ''; over = null; say(''); dirty = true; }
   const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };
   canvas.addEventListener('pointerup', upH); canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); letGo(); down = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-  function back() { if (ws.paper?.close()) return; if (ws.race.driving) return ws.race.stop(); if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
+  function back() { if (ws.paper?.close() || ws.reader.close()) return; if (ws.race.driving) return ws.race.stop(); if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (soft) return drop(); return ws.hand.back() || back(); } if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
+    if (e.key === 'Escape') { if (soft) return drop(); return ws.hand.back() || back(); } if (e.target.closest?.('input,textarea,select,button,a,.paper,.ws-screen') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
     else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('start'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel, bolts: ws.rig }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
@@ -239,7 +240,7 @@ export async function start() {
   /* ---------- each frame ---------- */
   let closeUp = false, last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
   function frame(now) {
-    requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt;
+    requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt; if (ws.reader.full) return; // the page covers the room: nothing to draw
     if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
     if (!!focus !== closeUp) { closeUp = !!focus; root.classList.toggle('close-up', closeUp); }
     let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
@@ -264,14 +265,16 @@ export async function start() {
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { const lean = Math.asin(clamp(dir.y / dir.length(), -1, 1)); dir.applyAxisAngle(right, clamp(-off.pitch, -1.45 - lean, 1.45 - lean)).applyAxisAngle(up, -off.yaw); }
     P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
     { const riding = chaser || ck > 0, k = ws.snd.feet.walk(frameDt, riding ? NaN : P.x - right.x * off.x, P.z - right.z * off.x, 'hard', camera.position.z > 0 ? .15 : .2); if (!reduced) camera.position.y -= k * 15; if (k > .01) dirty = true; } // a step for every stride, and the head dips with it
-    placeIntro(); mark(); ahead();
+    placeIntro(); ws.reader.place(); mark(); ahead();
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer); if (out === 1 && !gone) handOver();
     if (!shown++) { root.classList.add('ready3d'); }
   }
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d')) return; if (['#main', '#contact', '#record', '#offspec'].includes(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); location.href = '?plain' + a.getAttribute('href'); return; } ws.paper.close(); const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' ? 'front' : id); }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"],a[data-walk]'); if (!a || !root.classList.contains('has3d')) return; const id = a.dataset.walk || a.getAttribute('href').slice(1); if (ws.reader.on && !a.dataset.walk) return; // inside the page, its own links work as they do on any page
+    e.preventDefault(); e.stopPropagation(); ws.paper.close(); if (['contact', 'record', 'offspec'].includes(id)) ws.reader.open(id); else go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
+  document.querySelector('.ws-walk').addEventListener('click', e => { if (ws.reader.close()) e.preventDefault(); }); $('ws-page').addEventListener('click', () => ws.reader.open());
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1, barAt = '';
-  function mark() { const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
+  function mark() { if (ws.reader.on) return; const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; for (const o of deep) o.visible = o.userData.far > cullZ - 19000; return false; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);

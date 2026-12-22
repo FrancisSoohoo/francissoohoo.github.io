@@ -35,6 +35,7 @@ export function initPageTurn() {
       await sheet.animate([{ transform: inFrom }, { transform: 'none' }], { duration: 360, easing: ease, fill: 'forwards' }).finished;
       const html = document.documentElement, sb = html.style.scrollBehavior;
       html.style.scrollBehavior = 'auto';
+      sec.style.transform = ''; // a page above has been tilted away: measure it flat
       target.scrollIntoView({ block: 'start' });
       html.style.scrollBehavior = sb;
       if (hash) history.pushState(null, '', hash);
