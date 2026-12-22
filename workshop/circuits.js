@@ -2,7 +2,7 @@
 // z to the south (open data: bacinger/f1-circuits, MIT). Hills, banking and what stands around them follow the real places
 // as well as boxes and cones allow. A model is only built when somebody picks it.
 import * as THREE from 'three';
-import { thing, paint, write, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
+import { Build, thing, paint, write, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
 import { clamp, lerp, rng } from '../js/util.js';
 
 const PI = Math.PI, W = 4200, H = 2800, WATER = -5, UP = 24; // the model block, the water line, and how thick the base is (mm)
@@ -46,6 +46,8 @@ function terrain(L) {
     if (p) { d = Math.sqrt(d); const off = (x - p.x) * p.rx + (z - p.z) * p.rz, lim = off > 0 ? p.r : p.l; h = lerp(t / u + p.b * clamp(off, -lim, lim) - 3, base, smooth((d - lim - 6) / (base < 0 ? 46 : 150))); }
     A[j * nx + i] = h; K[j * nx + i] = D.skin(a, b, h); }
   const g = (x, z) => { const u = clamp((x + W / 2) / S, 0, nx - 1.001), v = clamp((z + H / 2) / S, 0, nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * nx + i; return lerp(lerp(A[o], A[o + 1], a), lerp(A[o + nx], A[o + nx + 1], a), b); };
+  // no lump of ground may come up through a road: wherever it would, the corners of that square go down until it does not
+  for (let r = 0; r < 4; r++) for (const p of L.P) { if (p.hi) continue; for (const u of [-1, -.6, -.2, .2, .6, 1]) { const o = u * (u < 0 ? p.l : p.r), x = p.x + p.rx * o, z = p.z + p.rz * o, over = g(x, z) - (p.y + p.b * o - 1.6); if (over <= 0) continue; const i = clamp((x + W / 2) / S, 0, nx - 1.001) | 0, j = clamp((z + H / 2) / S, 0, nz - 1.001) | 0; for (const q of [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1]) A[q] -= over; } }
   return { A, K, nx, nz, S, g };
 }
 function ground(b, T) {
@@ -65,16 +67,16 @@ function ground(b, T) {
 /* ---------- the road ---------- */
 // a strip that follows the road between two distances from its middle; f picks the samples, d lifts it, up: vertical instead of flat
 function strip(L, f, from, to, d0, d1 = d0) {
-  const P = [], N = [], U = [], up = d1 !== d0; let on = false; for (let i = 0; i < L.n; i++) { const p = L.P[i], q = L.w(i + 1); if (!f(p, q)) continue; on = true; const v = (s, o, d) => [s.x + s.rx * o, s.y + s.b * o + d, s.z + s.rz * o], a = v(p, from(p), d0), b = v(p, to(p), d1), c = v(q, from(q), d0), e = v(q, to(q), d1);
+  const P = [], N = [], U = [], up = d1 !== d0, H = (h, s, o) => typeof h === 'function' ? h(s, o) : h; let on = false; for (let i = 0; i < L.n; i++) { const p = L.P[i], q = L.w(i + 1); if (!f(p, q)) continue; on = true; const v = (s, o, d) => [s.x + s.rx * o, s.y + s.b * o + H(d, s, o), s.z + s.rz * o], a = v(p, from(p), d0), b = v(p, to(p), d1), c = v(q, from(q), d0), e = v(q, to(q), d1);
     for (const t of [a, b, c, b, e, c]) P.push(...t); for (let k = 0; k < 6; k++) { N.push(...(up ? [p.rx, 0, p.rz] : [-p.rx * p.b, 1, -p.rz * p.b])); U.push(0, 0); } }
   if (!on) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
 }
 const two = (c, amb = .7) => print(c, { side: THREE.DoubleSide, amb });
-function road(b, L) {
+function road(b, L, T) {
   const { D, P, hw } = L, all = () => true, o = { line: 0, cast: false }, lay = (g, c, amb) => g && b.geo(g, [0, 0, 0], c, { ...o, mat: two(c, amb) }), edge = (off, d, m) => { const out = b.bin(m, 0); for (let i = 0; i < L.n; i++) { const p = P[i], q = L.w(i + 1); out.push(p.x + p.rx * off(p), p.y + p.b * off(p) + d, p.z + p.rz * off(p), q.x + q.rx * off(q), q.y + q.b * off(q) + d, q.z + q.rz * off(q)); } };
   lay(strip(L, all, p => -p.l, p => p.r, -.7), D.apron ?? GRASS, .66); lay(strip(L, all, p => -p.hl, p => p.hr, .2), GREY, .84);
   for (const s of [-1, 1]) { const h = p => s * p[s < 0 ? 'hl' : 'hr'], lim = p => s * p[s < 0 ? 'l' : 'r'], bend = p => Math.abs(p.k) * hw > .11 && p[s < 0 ? 'l' : 'r'] > p[s < 0 ? 'hl' : 'hr'] + 2; lay(strip(L, all, p => h(p) - s * 1.6, h, .5), PAPER, .9); for (const k of [0, 1]) lay(strip(L, p => bend(p) && (p.i >> 1) % 2 === k, p => h(p), p => h(p) + s * Math.min(6, Math.abs(lim(p)) - Math.abs(h(p)) - .5), .9), k ? ZINC : PAPER, .85);
-    lay(strip(L, all, lim, lim, -3, D.wall || 6), D.fence ?? PAPER, .55); edge(lim, D.wall || 6, FINE); edge(h, .8, FINE); lay(strip(L, p => p.hi || L.w(p.i + 9).hi || L.w(p.i - 9).hi, lim, lim, -7, 0), RULE, .4); }
+    lay(strip(L, all, lim, lim, -3, D.wall || 6), D.fence ?? PAPER, .55); { const drop = (p, o) => T.g(p.x + p.rx * (o + s * 2), p.z + p.rz * (o + s * 2)) - p.y - p.b * o; lay(strip(L, p => !p.hi && !L.w(p.i + 9).hi && !L.w(p.i - 9).hi && drop(p, lim(p)) < -4, lim, lim, (p, o) => Math.min(-3, drop(p, o) - 3), -2.9), RULE, .4); } /* where the ground falls away, a wall down to it */ edge(lim, D.wall || 6, FINE); edge(h, .8, FINE); lay(strip(L, p => p.hi || L.w(p.i + 9).hi || L.w(p.i - 9).hi, lim, lim, -7, 0), RULE, .4); }
   lay(strip(L, p => p.hi || L.w(p.i + 9).hi || L.w(p.i - 9).hi, p => -p.l, p => p.r, -7), RULE, .35);
   for (let i = 6; i < L.n; i += 9) { const p = P[i], q = L.w(i + 3); b.bin(DASHES, 0).push(p.x, p.y + .6, p.z, q.x, q.y + .6, q.z); }
   // the line, the grid and the start lights over it
@@ -173,7 +175,7 @@ export const CIRCUITS = [
     skin: (x, z, h) => oval(x, z, 10, 200, 420, 480) < 1 ? 0 : 2,
     scene(K) { const { b, R, kit, put, by, scatter, L, spin } = K;
       for (const q of [128.6, .5]) by(q, 1, 8, c => { kit.stand(c, 150, { rows: 9, roof: 0 }); for (let i = -2; i <= 2; i++) { c.geo(ext(shape([[-34, 0], [14, 10], [16, 12], [-34, 3]]), 27), [i * 29, 46, -22], PAPER, { cast: false, line: FINE, r: [0, -PI / 2, 0] }); c.box(1.6, 50, 1.6, i * 29, 22, -50, INK, G0); } }, 80); // shades like sails
-      by(1.4, -1, 9, c => { kit.pits(c, 210, { tower: 0 }); c.cyl(15, 15, 84, 124, 36, -16, PAPER, { n: 18, cast: false, line: FINE }); for (let y = 8; y < 76; y += 9) c.ring(15.4, 124, y, -16, SOFT, 18, 'y'); c.cyl(20, 15, 9, 124, 80, -16, INK, { n: 18, cast: false, line: FINE }); }, 130);
+      by(1.4, -1, 9, c => { kit.pits(c, 210, { tower: 0 }); c.cyl(15, 15, 84, -124, 36, -16, PAPER, { n: 18, cast: false, line: FINE }); for (let y = 8; y < 76; y += 9) c.ring(15.4, -124, y, -16, SOFT, 18, 'y'); c.cyl(20, 15, 9, -124, 80, -16, INK, { n: 18, cast: false, line: FINE }); }, 130);
       for (const q of [29, 35]) by(q, 1, 14, c => kit.stand(c, 100, { rows: 9, roof: ZINC }), 54); by(62, 1, 10, c => kit.stand(c, 74, { rows: 7 }), 42); by(75, 1, 12, c => kit.stand(c, 74, { rows: 7, roof: 0 }), 42); by(103, 1, 10, c => kit.stand(c, 60, { rows: 7 }), 34);
       { // the hotel either side of the road, and the glass net over both halves
         K.hotel(L.P[L.at(114.6)]); }
@@ -188,19 +190,41 @@ function casino(b) { const o = { cast: false, line: FINE, m: { amb: .5 } }; b.bo
 /* ---------- put one together: returns the group, its layout, and a step for whatever turns ---------- */
 export function buildModel(D) {
   const SC = D.sc || 1.65;
-  const L = layout(D), T = terrain(L), R = rng(D.id.length * 71 + D.pts.length), g = T.g, hold = new THREE.Group(), spins = [], taken = [];
+  const L = layout(D), T = terrain(L), R0 = rng(D.id.length * 71 + D.pts.length), g = T.g, hold = new THREE.Group(), spins = [], taken = [];
   const free = (x, z, r) => { if (Math.abs(x) > W / 2 - r - 6 || Math.abs(z) > H / 2 - r - 6 || g(x, z) < 0) return false; const q = L.near(x, z, 70 + r); if (q.p && q.d < Math.max(q.p.l, q.p.r) + r + 5) return false; return !taken.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + r) ** 2); }, take = (x, z, r) => { if (r) taken.push([x, z, r]); };
-  const model = thing(b => {
-    b.cast = false; b.line = FINE; ground(b, T); road(b, L);
-    const K = { b, L, R, kit, g, hold, free, take, spin: f => spins.push(f),
-      put(xm, zm, ry, fn, r = 0, y = null, s = SC) { r *= s; const [x, z] = L.M(xm, zm); if (Math.abs(x) > W / 2 - r * .5 || Math.abs(z) > H / 2 - r * .5) return; take(x, z, r); b.at([x, y === null ? g(x, z) : 0, z], [0, ry, 0], fn, s); },
-      by(ci, s, gap, fn, r = 0) { r *= SC; gap *= 1.3; const p = L.P[L.at(ci)], o = s * ((s < 0 ? p.l : p.r) + gap), x = p.x + p.rx * o, z = p.z + p.rz * o; if (r) { const q = s * (Math.abs(o) + 28); for (const k of [-.6, 0, .6]) take(p.x + p.rx * q + p.tx * k * r, p.z + p.rz * q + p.tz * k * r, r * .62); } b.at([x, Math.max(g(x, z), p.y - 4), z], [0, Math.atan2(-s * p.rx, -s * p.rz), 0], fn, SC); },
-      scatter(n, [x0, x1, z0, z1], r, fn, ok) { r *= SC; for (let i = 0, m = 0; i < n * 5 && m < n; i++) { const a = lerp(x0, x1, R()), c = lerp(z0, z1, R()); if (ok && !ok(a, c)) continue; const [x, z] = L.M(a, c); if (!free(x, z, r)) continue; take(x, z, r); b.at([x, g(x, z) - 1, z], [0, L.near(x, z).p ? Math.atan2(L.near(x, z).p.x - x, L.near(x, z).p.z - z) : Math.round(R() * 4) * PI / 2, 0], fn, SC); m++; } },
-      hotel(p) { const a = Math.atan2(p.rx, p.rz); take(p.x + p.rx * 84, p.z + p.rz * 84, 78); take(p.x - p.rx * 84, p.z - p.rz * 84, 78); b.at([p.x, p.y, p.z], [0, a, 0], c => { const o = { cast: false, line: FINE, m: { amb: .5 } }; for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) { const g = new THREE.CylinderGeometry(1, 1, 7.2, 26); g.scale(74, 1, 25); c.geo(g, [0, i * 8.4 + 2, s * (L.hw + 48)], i % 2 ? GREY : PAPER, o); } } c.box(24, 11, L.hw * 2 + 56, 0, 44, 0, PAPER, o); const net = (u, v) => { const x = Math.cos(u) * Math.cos(v), z = Math.sin(u) * Math.cos(v), y = Math.sin(v); return [x * 96, 8 + y * 56 + 6 * Math.cos(z * 3.4), z * 118]; }; for (let i = 0; i < 30; i++) for (const d of [-1, 1]) { const q = []; for (let j = 0; j <= 9; j++) q.push(...net(i / 30 * 6.283 + d * j * .15, .16 + j * .152)); c.stroke(q, FINE); } }); } };
-    D.scene(K);
+  // Nothing may stand on the road. A building is first put up on a drawing board, which gives its real shape as a cloud of
+  // points; then it goes where it was asked for or, if any point falls inside the barriers, to the nearest place where none does.
+  const dice = []; let di = 0, trying = false; const R = () => { if (di === dice.length) dice.push(R0()); return dice[di++]; }, nowhere = new THREE.Group(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), moved = [];
+  function cloud(fn, s) { // the same dice are thrown again when it is really built, so it comes out the same
+    const keep = di, c = new Build(), h = K.hold; trying = true; K.hold = nowhere; c.cast = false; fn(c); K.hold = h; trying = false; di = keep; const out = new Map(), st = 5.5 / s;
+    for (const q of c.sets.values()) for (const [gm, M] of q.list) { const p = gm.attributes.position, ix = gm.index, n = ix ? ix.count : p.count, at = (v, i) => v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(M);
+      for (let t = 0; t < n; t += 3) { at(va, t); at(vb, t + 1); at(vc, t + 2); const k = Math.max(1, Math.ceil(Math.max(va.distanceTo(vb), va.distanceTo(vc), vb.distanceTo(vc)) / st)); for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) { const u = i / k, w = j / k, r = 1 - u - w, x = va.x * r + vb.x * u + vc.x * w, y = va.y * r + vb.y * u + vc.y * w, z = va.z * r + vb.z * u + vc.z * w, id = Math.round(x / st) + ',' + Math.round(y / 9) + ',' + Math.round(z / st); if (!out.has(id)) out.set(id, [x, y, z]); } } }
+    nowhere.clear(); return [...out.values()];
+  }
+  const M4 = new THREE.Matrix4(), E4 = new THREE.Euler(), Q4 = new THREE.Quaternion(), S4 = new THREE.Vector3(), P4 = new THREE.Vector3();
+  function onRoad(pts, x, y, z, ry, s, pad = 5) { // true when any of it stands between the barriers, or closer to them than a car's width
+    M4.compose(P4.set(x, y, z), Q4.setFromEuler(E4.set(0, ry, 0)), S4.set(s, s, s)); const e = M4.elements;
+    for (const [a, b, c] of pts) { const X = e[0] * a + e[8] * c + e[12], Y = e[5] * b + e[13], Z = e[2] * a + e[10] * c + e[14]; let d = 1e9, p = null; L.around(X, Z, 62, q => { const h = Y - q.y; if (h < -9 || h > 46) return; const k = (q.x - X) ** 2 + (q.z - Z) ** 2; if (k < d) { d = k; p = q; } }); if (p && Math.sqrt(d) < ((X - p.x) * p.rx + (Z - p.z) * p.rz < 0 ? p.l : p.r) + pad) return true; }
+    return false;
+  }
+  let K; const model = thing(b => {
+    b.cast = false; b.line = FINE; ground(b, T); road(b, L, T);
+    K = { b, L, R, kit, g, hold, free, take, moved, spin: f => trying || spins.push(f),
+      put(xm, zm, ry, fn, r = 0, y = null, s = SC) { r *= s; let [x, z] = L.M(xm, zm); if (Math.abs(x) > W / 2 - r * .5 || Math.abs(z) > H / 2 - r * .5) return; const Y = () => y === null ? g(x, z) : 0;
+        if (L.near(x, z, 420).p) { const pts = cloud(fn, s), x0 = x, z0 = z; let ok = false; for (const k of [1, .8, .62]) { for (let d = 0; d <= 150 && !ok; d += 10) for (let a = 0; a < (d ? 16 : 1) && !ok; a++) { x = x0 + Math.cos(a * PI / 8) * d; z = z0 + Math.sin(a * PI / 8) * d; ok = !(y !== null && d && g(x, z) > WATER) && !onRoad(pts, x, Y(), z, ry, s * k); if (ok && (d || k < 1)) moved.push(['put', Math.round(xm), Math.round(zm), d, k]); } if (ok) { s *= k; r *= k; break; } } if (!ok) { moved.push(['left out', Math.round(xm), Math.round(zm)]); return; } }
+        take(x, z, r); b.at([x, Y(), z], [0, ry, 0], fn, s); },
+      by(ci, s, gap, fn, r = 0) { r *= SC; gap *= 1.3; const i0 = L.at(ci), pts = cloud(fn, SC); let best = null; // along the road, away from it, a little smaller: whichever is the least change
+        for (const k of [1, .85, .7, .55]) { for (let c = 0; c <= 30 && !best; c++) for (let u = 0; u <= c && !best; u++) for (const w of u ? [-1, 1] : [1]) { const p = L.w(i0 + w * u * 3), o = s * ((s < 0 ? p.l : p.r) + gap + (c - u) * 7), x = p.x + p.rx * o, z = p.z + p.rz * o, y = Math.max(g(x, z), p.y - 4), ry = Math.atan2(-s * p.rx, -s * p.rz); if (Math.abs(x) > W / 2 - 30 || Math.abs(z) > H / 2 - 30 || g(x, z) < WATER) continue; if (!onRoad(pts, x, y, z, ry, SC * k)) { best = { p, o, x, y, z, ry, k }; if (c || k < 1) moved.push(['by', ci, w * u * 3, (c - u) * 7, k]); break; } } if (best) break; }
+        if (!best) return void moved.push(['left out', ci]); const { p, o, x, y, z, ry, k: q0 } = best; r *= q0; if (r) { const q = s * (Math.abs(o) + 28); for (const k of [-.6, 0, .6]) take(p.x + p.rx * q + p.tx * k * r, p.z + p.rz * q + p.tz * k * r, r * .62); } b.at([x, y, z], [0, ry, 0], fn, SC * q0); },
+      scatter(n, [x0, x1, z0, z1], r, fn, ok) { r *= SC; for (let i = 0, m = 0; i < n * 5 && m < n; i++) { const a = lerp(x0, x1, R()), c = lerp(z0, z1, R()); if (ok && !ok(a, c)) continue; const [x, z] = L.M(a, c); if (!free(x, z, r)) continue; const q = L.near(x, z, 150), y = g(x, z) - 1, ry = L.near(x, z).p ? Math.atan2(L.near(x, z).p.x - x, L.near(x, z).p.z - z) : Math.round(R() * 4) * PI / 2; if (q.p && q.d < Math.max(q.p.l, q.p.r) + r + 40 && onRoad(cloud(fn, SC), x, y, z, ry, SC)) continue; take(x, z, r); b.at([x, y, z], [0, ry, 0], fn, SC); m++; } },
+      hotel(p) { let room = 0; for (let i = -14; i <= 14; i++) { const q = L.w(p.i + i), lean = Math.abs((q.x - p.x) * p.rx + (q.z - p.z) * p.rz); room = Math.max(room, q.l + lean, q.r + lean); } const HO = room + 33, a = Math.atan2(p.rx, p.rz); take(p.x + p.rx * 84, p.z + p.rz * 84, 78); take(p.x - p.rx * 84, p.z - p.rz * 84, 78); b.at([p.x, p.y, p.z], [0, a, 0], c => { const o = { cast: false, line: FINE, m: { amb: .5 } }; for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) { const g = new THREE.CylinderGeometry(1, 1, 7.2, 26); g.scale(74, 1, 25); c.geo(g, [0, i * 8.4 + 2, s * HO], i % 2 ? GREY : PAPER, o); } } c.box(24, 11, HO * 2 - 20, 0, 44, 0, PAPER, o); const net = (u, v) => { const x = Math.cos(u) * Math.cos(v), z = Math.sin(u) * Math.cos(v), y = Math.sin(v); return [x * 96, 8 + y * 56 + 6 * Math.cos(z * 3.4), z * 118]; }; for (let i = 0; i < 30; i++) for (const d of [-1, 1]) { const q = []; for (let j = 0; j <= 9; j++) q.push(...net(i / 30 * 6.283 + d * j * .15, .16 + j * .152)); c.stroke(q, FINE); } }); } };
+    D.scene(K); D.moved = moved;
     const list = [...D.names.map(n => n[1]), 'GRAND PRIX', '大賽車', D.full.toUpperCase()], sign = signs(list);
-    for (const [ci, t] of D.names) { const p = L.P[(L.at(ci) + L.n - 26) % L.n], s = L.w(p.i + 26).k > 0 ? -1 : 1, o = s * ((s < 0 ? p.l : p.r) + 5), x = p.x + p.rx * o, z = p.z + p.rz * o, y = p.y + p.b * o; b.at([x, y, z], [0, Math.atan2(-p.tx, -p.tz), 0], c => { c.box(1.4, 40, 1.4, 0, 17, 0, INK, G0); sign(c, t, 78, 12, 0, 40, .9); }); } // the corner's name, on its way in
-    L.P.forEach(p => { if (p.i % 61 === 20 && Math.abs(p.k) < .0016 && !p.hi && !p.lo) { const s = p.i % 2 ? 1 : -1, o = s * ((s < 0 ? p.l : p.r) + 2), t = p.i % 3 ? 'GRAND PRIX' : '大賽車'; b.at([p.x + p.rx * o, p.y + p.b * o, p.z + p.rz * o], [0, Math.atan2(-s * p.rx, -s * p.rz), 0], c => { sign(c, t, 54, 8, 0, 7.5, 0); }); } });
+    for (const [ci, t] of D.names) { // the corner's name on its way in, beside the road and clear of every other stretch of it
+      const board = c => { c.box(1.4, 40, 1.4, 0, 17, 0, INK, G0); c.box(78, 12, .8, 0, 40, -.4, INK, G0); sign(c, t, 78, 12, 0, 40, .9); }, pts = cloud(board, 1), i0 = L.at(ci), s0 = L.w(i0).k > 0 ? -1 : 1; let done = false;
+      for (const k of [1, .75, .55]) for (const back of [26, 38, 50, 14, 64, 2, 80]) for (const s of [s0, -s0]) for (const gap of [47, 60, 80]) { if (done) continue; const p = L.w(i0 - back), o = s * ((s < 0 ? p.l : p.r) + gap * k), x = p.x + p.rx * o, z = p.z + p.rz * o, y = Math.max(g(x, z), WATER), ry = Math.atan2(-p.tx, -p.tz); if (Math.abs(x) > W / 2 - 40 || Math.abs(z) > H / 2 - 40 || y > p.y + 26 || y < p.y - 40 || onRoad(pts, x, y, z, ry, k)) continue; if (taken.some(q => q[2] > 12 && (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + 6) ** 2)) continue; done = true; take(x, z, 22 * k); b.at([x, y, z], [0, ry, 0], board, k); }
+      if (!done) moved.push(['no sign', t]); }
+    L.P.forEach(p => { if (p.i % 61 === 20 && Math.abs(p.k) < .0016 && !p.hi && !p.lo) { const s = p.i % 2 ? 1 : -1, o = s * ((s < 0 ? p.l : p.r) + 2), t = p.i % 3 ? 'GRAND PRIX' : '大賽車', ends = [[-27, 6, 0], [-14, 6, 0], [14, 6, 0], [27, 6, 0]]; if (onRoad(ends, p.x + p.rx * o, p.y + p.b * o, p.z + p.rz * o, Math.atan2(-s * p.rx, -s * p.rz), 1, .5)) return; b.at([p.x + p.rx * o, p.y + p.b * o, p.z + p.rz * o], [0, Math.atan2(-s * p.rx, -s * p.rz), 0], c => { c.box(54, 8, .8, 0, 7.5, -1.2, INK, G0); sign(c, t, 54, 8, 0, 7.5, 0); }); } });
     sign(b, D.full.toUpperCase(), 620, 80, -W / 2 + 350, 0, H / 2 + 56, [-PI / 2, 0, 0]);
   });
   const G = new THREE.Group(); G.add(model, hold); let t = 0;
