@@ -13,6 +13,8 @@ import { buildData } from './data.js';
 import { buildWall } from './wall.js';
 import { buildTrack } from './track.js';
 import { buildSound } from './sound.js';
+import { buildDecor } from './decor.js';
+import { buildLoose } from './loose.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
@@ -115,10 +117,11 @@ export async function start() {
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
-  papers.pocket('spec', 1180, 1480, -7398); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
+  papers.pocket('spec', 1240, 1480, -7398); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws);
   ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1]);
+  buildDecor(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: 'Come in', click: () => s < 2.4 ? go('engineer') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', click: () => goal >= 12.5 ? leave() : go('exit') });
 
   /* ---------- hands ---------- */
@@ -161,7 +164,7 @@ export async function start() {
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
     else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('engineer'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
-  ws.onKey = e => ws.track.driving && ws.track.key(e, true); addEventListener('blur', () => { for (const k in ws.track.keys) ws.track.keys[k] = false; });
+  ws.onKey = e => ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; addEventListener('blur', () => { for (const k in ws.track.keys) ws.track.keys[k] = false; });
   addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   function leave() { location.href = 'year2/'; }
 
@@ -207,7 +210,8 @@ export async function start() {
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1;
   function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', n); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].id; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
-  ws.still.done(scene); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
+  ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
+  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; for (const o of deep) o.visible = o.userData.far > cullZ - 19000; return false; }); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
   expose('workshop', ws); window.__ws = ws;
   return ws;
 }

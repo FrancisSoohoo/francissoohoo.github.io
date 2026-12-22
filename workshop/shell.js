@@ -54,7 +54,7 @@ export function buildShell(scene, line) {
   // side walls: painted dado below, brick-free plaster above, windows let into them
   S.cast = false;
   for (const s of [-1, 1]) {
-    S.box(120, HALL.eave, L, s * (X + 60), HALL.eave / 2, Z / 2, wall, { m: { amb: .5 } }); S.box(14, 1100, L, s * (X - 7), 550, Z / 2, PALE, { m: { amb: .22 } }); S.stroke([s * (X - 15), 1100, 0, s * (X - 15), 1100, Z], LINE); S.box(26, 120, L, s * (X - 13), 60, Z / 2, GREY);
+    S.box(120, HALL.eave, L, s * (X + 60), HALL.eave / 2, Z / 2, wall, { m: { amb: .74 } }); S.box(14, 1100, L, s * (X - 7), 550, Z / 2, PALE, { m: { amb: .56 } }); S.stroke([s * (X - 15), 1100, 0, s * (X - 15), 1100, Z], LINE); S.box(26, 120, L, s * (X - 13), 60, Z / 2, GREY);
   }
   // exit wall
   const ex0 = EXIT.x - EXIT.w / 2 - 60, ex1 = EXIT.x + EXIT.w / 2 + 60, eh = EXIT.h + 60;
@@ -66,7 +66,7 @@ export function buildShell(scene, line) {
   S.line = LINE;
   for (const w of WALLS) {
     const W = w.x1 - w.x0, cx = (w.x0 + w.x1) / 2, free = w.x0 > -X ? w.x0 : w.x1, d = free === w.x0 ? 1 : -1;
-    S.box(W, WALL_H, 150, cx, WALL_H / 2, w.z - 75, PAPER); S.box(W + 40, 46, 190, cx, WALL_H + 23, w.z - 75, INK, { line: 0 }); S.box(W, 110, 20, cx, 55, w.z + 10, GREY, { line: FINE }); S.box(W, 110, 20, cx, 55, w.z - 160, GREY, { line: FINE });
+    S.box(W, WALL_H, 150, cx, WALL_H / 2, w.z - 75, PAPER, { m: { amb: .5 } }); S.box(W + 40, 46, 190, cx, WALL_H + 23, w.z - 75, INK, { line: 0 }); S.box(W, 110, 20, cx, 55, w.z + 10, GREY, { line: FINE }); S.box(W, 110, 20, cx, 55, w.z - 160, GREY, { line: FINE });
     // steel post at the free end, bolted down
     S.box(90, WALL_H + 260, 190, free - d * 45, (WALL_H + 260) / 2, w.z - 75, ZINC, { m: { amb: .4 } }); S.box(240, 16, 320, free - d * 45, 8, w.z - 75, GREY, { line: FINE }); for (const a of [-1, 1]) for (const b of [-1, 1]) S.cyl(13, 13, 14, free - d * 45 + a * 92, 22, w.z - 75 + b * 128, PAPER, { n: 6, line: FINE });
     // section name painted on the wall

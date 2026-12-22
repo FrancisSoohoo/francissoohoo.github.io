@@ -40,7 +40,7 @@ export function print(color = PAPER, o = {}) {
   const id = own || rest.map ? null : JSON.stringify([color, amb, glow, rest]);
   if (id && cache.has(id)) return cache.get(id);
   const m = new THREE.MeshLambertMaterial({ color: raw(color), polygonOffset: true, polygonOffsetFactor: 1.2, polygonOffsetUnits: 2, ...rest });
-  m.userData.u = { uAmb: { value: amb }, uGlow: { value: glow } };
+  m.userData.u = { uAmb: { value: amb }, uGlow: { value: glow } }; m.userData.k = [amb, glow, !rest.map && !own && !rest.side && !rest.transparent];
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, m.userData.u);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <opaque_fragment>', BODY + '\n#include <opaque_fragment>');
@@ -49,6 +49,8 @@ export function print(color = PAPER, o = {}) {
   if (id) cache.set(id, m);
   return m;
 }
+// plain surfaces are all drawn by one material: colour, brightness and glow travel with the corners, so a whole bay is one draw
+const BULK = print(0xffffff, { own: true, vertexColors: true }); { const f = BULK.onBeforeCompile; BULK.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK; varying vec2 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = aK;'); s.fragmentShader = s.fragmentShader.replace('uNight, uAmb, uGlow;', 'uNight; varying vec2 vK;\n#define uAmb vK.x\n#define uGlow vK.y\n'); }; BULK.customProgramCacheKey = () => 'print-one'; }
 export const flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color: raw(color), ...o });
 
 /* ---------- ink lines ---------- */
@@ -82,8 +84,8 @@ export class Build {
   key(z) { return this.zone ? Math.floor(z / this.zone) : 0; }
   geo(g, p, color, o = {}) {
     const M = this.M.clone().multiply(mat4(p, o.r)), m = o.mat || print(color, o.m), z = this.key(M.elements[14]), cast = o.cast ?? this.cast, recv = o.recv !== false;
-    const id = m.uuid + z + cast + recv; let s = this.sets.get(id); if (!s) this.sets.set(id, s = { m, cast, recv, list: [] }); s.list.push([g, M]);
-    const lm = o.line === undefined ? this.line : o.line;
+    const one = m.userData.k?.[2], id = (one ? 'one' : m.uuid) + z + cast + recv; let s = this.sets.get(id); if (!s) this.sets.set(id, s = { m: one ? BULK : m, z, one, cast, recv, list: [] }); s.list.push([g, M, m]);
+    const lm = o.line === undefined ? this.line : o.line && this.only || o.line;
     if (lm) { const a = edgePts(g, o.thr ?? 28), out = this.bin(lm, z); for (let i = 0; i < a.length; i += 3) { v.set(a[i], a[i + 1], a[i + 2]).applyMatrix4(M); out.push(v.x, v.y, v.z); } }
     return this;
   }
@@ -101,26 +103,27 @@ export class Build {
     const out = this.bin(m, this.key(p[0].z)); for (let i = 1; i < p.length; i++) out.push(p[i - 1].x, p[i - 1].y, p[i - 1].z, p[i].x, p[i].y, p[i].z); return this;
   }
   ring(r, x, y, z, m = this.line, n = 40, ax = 'z') { const a = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; a.push(...(ax === 'z' ? [x + c, y + s, z] : ax === 'y' ? [x + c, y, z + s] : [x, y + c, z + s])); } return this.stroke(a, m); }
-  bin(m, z) { const id = m.uuid + z; let s = this.lines.get(id); if (!s) this.lines.set(id, s = Object.assign([], { m })); return s; }
+  bin(m, z) { const id = m.uuid + z; let s = this.lines.get(id); if (!s) this.lines.set(id, s = Object.assign([], { m, z })); return s; }
   done(parent = new THREE.Group()) {
-    for (const s of this.sets.values()) { const me = new THREE.Mesh(join(s.list), s.m); me.castShadow = s.cast; me.receiveShadow = s.recv; parent.add(me); }
-    for (const l of this.lines.values()) if (l.length) parent.add(lineObj(l, l.m));
+    const far = (o, z) => { if (this.zone) o.userData.far = z * this.zone + this.zone; return o; };
+    for (const s of this.sets.values()) { const me = new THREE.Mesh(join(s.list, s.one), s.m); me.castShadow = s.cast; me.receiveShadow = s.recv; parent.add(far(me, s.z)); }
+    for (const l of this.lines.values()) if (l.length) parent.add(far(lineObj(l, l.m), l.z));
     this.sets.clear(); this.lines.clear(); return parent;
   }
 }
-function join(list) {
+function join(list, one) {
   let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += (g.index || g.attributes.position).count; }
-  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), n3 = new THREE.Matrix3(); let a = 0, b = 0;
-  for (const [g, M] of list) {
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), n3 = new THREE.Matrix3(), C = one && new Float32Array(nv * 3), K = one && new Float32Array(nv * 2); let a = 0, b = 0;
+  for (const [g, M, mt] of list) {
     const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, x = g.index, c = (x || p).count; n3.getNormalMatrix(M);
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize().toArray(N, (a + i) * 3); if (t) { T[(a + i) * 2] = t.getX(i); T[(a + i) * 2 + 1] = t.getY(i); } }
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize().toArray(N, (a + i) * 3); if (t) { T[(a + i) * 2] = t.getX(i); T[(a + i) * 2 + 1] = t.getY(i); } if (one) { mt.color.toArray(C, (a + i) * 3); K[(a + i) * 2] = mt.userData.k[0]; K[(a + i) * 2 + 1] = mt.userData.k[1]; } }
     for (let i = 0; i < c; i++) I[b + i] = a + (x ? x.getX(i) : i);
     a += p.count; b += c;
   }
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(T, 2)); out.setIndex(new THREE.BufferAttribute(I, 1)); return out;
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(T, 2)); out.setIndex(new THREE.BufferAttribute(I, 1)); if (one) { out.setAttribute('color', new THREE.BufferAttribute(C, 3)); out.setAttribute('aK', new THREE.BufferAttribute(K, 2)); } return out;
 }
 // one moving thing, built with a Build of its own
-export function thing(fn, parent) { const b = new Build(); fn(b); const g = b.done(); parent?.add(g); return g; }
+export function thing(fn, parent, only) { const b = new Build(); if (only) b.line = b.only = only; fn(b); const g = b.done(); parent?.add(g); return g; }
 
 /* ---------- print on canvas ---------- */
 export const SANS = '"Archivo","Noto Sans TC",sans-serif', MONO = '"JetBrains Mono",monospace', SEAL = '"Noto Serif TC","Noto Sans TC",serif';
