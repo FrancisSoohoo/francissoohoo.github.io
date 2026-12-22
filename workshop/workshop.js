@@ -1,0 +1,221 @@
+// Year 1 as a workshop you walk into. You start in the street, look in through the glass of the door, and follow the
+// yellow line past every section in the order the catalogue has them, to a separate exit that leads to Year 2.
+// Scrolling walks. A click goes to a thing. Hold left slides the view, hold middle turns it, right click steps back.
+import * as THREE from 'three';
+import '../pulsync/visualiser/room-physics.js';
+import { U, Build, sizeInk, setNight, setAniso, raw, PAPER, INK } from './look.js';
+import { buildEngine } from './engine.js';
+import { buildFlywheel } from './flywheel.js';
+import { buildFx } from './fx.js';
+import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
+import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
+
+const $ = id => document.getElementById(id), root = document.documentElement;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/* ---------- the route: where you stand and what you look at. `stop` is a place to pause ---------- */
+export const ROUTE = [
+  { p: [-600, 1580, 4650], t: [-600, 1580, 0], stop: 'front' },
+  { p: [1150, 1600, 1500], t: [1500, 1560, -2600] },
+  { p: [1220, 1610, -420], t: [2000, 1540, -4600] },
+  { p: [1700, 1610, -1500], t: [2650, 1500, -7400], stop: 'engineer' },
+  { p: [-900, 1610, -5000], t: [-2300, 1500, -9800] },
+  { p: [-2650, 1610, -8150], t: [-2750, 1480, -12400], stop: 'powertrain' },
+  { p: [300, 1610, -9900], t: [2300, 1550, -14200] },
+  { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data' },
+  { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
+  { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design' },
+  { p: [600, 1640, -18900], t: [1500, 1500, -23000] },
+  { p: [1650, 1900, -21500], t: [100, 900, -25100], stop: 'track' },
+  { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
+  { p: [3900, 1610, -24900], t: [3900, 1500, -27500], stop: 'exit' },
+];
+export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i }).filter(Boolean);
+
+export async function start() {
+  const host = $('workshop'), canvas = $('ws-canvas');
+  await Promise.race([Promise.all(['900 40px "Archivo"', '700 40px "Archivo"', '400 40px "Archivo"', '600 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'Aa0')).concat(['900 40px "Noto Sans TC"', '700 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(f => document.fonts.load(f, '司徒兆浚工程師動力總成數據設計出口年級歡迎參觀')))).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // colours are drawn exactly as written
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
+  setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const scene = new THREE.Scene(), dayBg = raw(PAPER), nightBg = raw(INK).multiplyScalar(1.2); scene.background = dayBg.clone(); scene.fog = new THREE.Fog(scene.background, 13000, 42000);
+  const camera = new THREE.PerspectiveCamera(46, 1, 60, 60000);
+
+  /* ---------- light: one sun through the roof, one sky ---------- */
+  const sun = new THREE.DirectionalLight(0xffffff, 2.5), skyL = new THREE.HemisphereLight(0xffffff, 0xB8B8B0, 2); scene.add(sun, sun.target, skyL);
+  sun.position.set(-5200, 14000, -13500 + 9000); sun.target.position.set(0, 0, -13500); sun.castShadow = true; sun.shadow.mapSize.set(2048, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = 14;
+  { const c = sun.shadow.camera; c.left = -7600; c.right = 7600; c.top = 17500; c.bottom = -17500; c.near = 1000; c.far = 32000; c.updateProjectionMatrix(); }
+
+  /* ---------- the route as smooth curves ---------- */
+  const curve = k => new THREE.CatmullRomCurve3(ROUTE.map(r => V(...r[k])), false, 'centripetal'), posC = curve('p'), tarC = curve('t');
+  const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [900, 0, -2600], [-900, 0, -5300], [-2700, 0, -8300], [-1500, 0, -10300], [700, 0, -11200], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [3500, 0, -24200], [3900, 0, -26200], [3900, 0, -27700]].map(p => V(...p)));
+  const shell = buildShell(scene, floor);
+  $('ws-enter').addEventListener('click', () => go('engineer'));
+
+  /* ---------- size ---------- */
+  let W = 1, Hh = 1, res = 1, dpr = 1; const target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.UnsignedByteType, depthBuffer: true });
+  const post = makePost(target);
+  function size() {
+    W = host.clientWidth || innerWidth; Hh = host.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2) * res; renderer.setPixelRatio(dpr); renderer.setSize(W, Hh, false);
+    target.setSize(Math.round(W * dpr), Math.round(Hh * dpr)); post.u.uPx.value.set(1 / (W * dpr), 1 / (Hh * dpr)); post.u.uDpr.value = dpr;
+    const a = W / Hh, k = Math.tan(23 * Math.PI / 180); camera.aspect = a; camera.fov = clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 46, 74); camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr); layoutFront(a); dirty = true;
+  }
+
+  // the street view is composed for the shape of the screen: lettering beside the door, or above it on a phone
+  let front = {};
+  function layoutFront(a) {
+    const half = Math.tan(camera.fov * Math.PI / 360) * a, phone = a < .72;
+    front = phone ? { x0: DOOR.x - 1500, y1: 6350, w: 3000 } : a < 1.35 ? { x0: -2750, y1: 2560, w: 3150 } : { x0: -3850, y1: 2500, w: 3650 };
+    const x0 = front.x0 - (phone ? 150 : 260), x1 = phone ? DOOR.x + 1650 : a < 1.35 ? 2150 : 2950, d = clamp((x1 - x0) / 2 / half, 3600, 9000), cx = (x0 + x1) / 2, cy = phone ? 2950 : 1580;
+    posC.points[0].set(cx, phone ? 2300 : cy, d); tarC.points[0].set(cx, cy, 0); intro.classList.toggle('is-phone', phone);
+  }
+  const intro = $('ws-intro');
+
+  /* ---------- where the visitor is ---------- */
+  let s = 0, goal = 0, dirty = true, tOff = 0, night = 0, nightGoal = 0; // s runs along ROUTE
+  const off = { x: 0, y: 0, yaw: 0, pitch: 0, z: 0 }, offGoal = { ...off }; // how far the visitor has slid, turned or leant in from the route
+  let focus = null; // looking at one thing closely
+  const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
+  const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
+  { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i; }
+  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
+  const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
+  // closer looks: the view glides from wherever it is to the thing, and back again
+  const tw = { p: V(), t: V(), k: 1 }; function tween() { tw.p.copy(P); tw.t.copy(T); tw.k = reduced ? 1 : 0; }
+  function look(p, t) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; }
+  let joltK = 0; const jolt = k => { if (!reduced) joltK = Math.max(joltK, k); };
+
+  /* ---------- things with weight ---------- */
+  const phys = window.PulsyncPhysics(THREE, { onHit: (a, b, v) => ws.onHit?.(a, b, v) }); phys.plane([0, 1, 0], 0); phys.plane([1, 0, 0], -HALL.x); phys.plane([-1, 0, 0], -HALL.x); phys.plane([0, 0, 1], HALL.back);
+  const blockers = [], hots = [], wallM = new THREE.MeshBasicMaterial();
+  const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
+  const ws = {
+    THREE, scene, camera, renderer, shell, phys, still: new Build(7000), exhibits: [], look, jolt, go, off, offGoal, blockers, hots,
+    get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
+    near: (i, r = 1.6) => Math.abs(s - i) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
+    solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
+    hot(m, h) { m.userData.hot = h; h.mesh = m; hots.push(m); return h; }, unhot(h) { const i = hots.indexOf(h.mesh); if (i >= 0) hots.splice(i, 1); },
+    holdButton(b, on, offF) { let d = false; const u = () => { if (d) { d = false; offF(); b.classList.remove('is-running'); } }, dn = () => { if (!d) { d = true; on(); b.classList.add('is-running'); } }; b.addEventListener('pointerdown', e => { if (e.button) return; try { b.setPointerCapture(e.pointerId); } catch { } dn(); }); ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(n => b.addEventListener(n, u)); b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); dn(); } }); b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); u(); } }); b.addEventListener('contextmenu', e => e.preventDefault()); },
+  };
+  block([0, -50, -13000], [9000, 50, 22000]); block([-HALL.x - 50, 2400, -13750], [50, 2400, 13750]); block([HALL.x + 50, 2400, -13750], [50, 2400, 13750]);
+  for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
+  block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
+  ws.fx = buildFx(ws);
+  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9]);
+  ws.hot(shell.door.pick, { hint: 'Come in', click: () => s < 2.4 ? go('engineer') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', click: () => goal >= 12.5 ? leave() : go('exit') });
+
+  /* ---------- hands ---------- */
+  let down = null, wheelIdle = 0, over = null; const rc = new THREE.Raycaster(), m2 = new THREE.Vector2(), hint = $('ws-hint'); rc.far = 14000; rc.params.Points = {};
+  const touches = new Map(); let pinch = 0;
+  const say = t => { if (hint.textContent !== (t || '') && t) hint.textContent = t; hint.classList.toggle('on', !!t); }; ws.say = say;
+  function ray(e) { const r = canvas.getBoundingClientRect(); m2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rc.setFromCamera(m2, camera); }
+  function pick(e) { ray(e); const a = rc.intersectObjects(hots, false)[0]; if (!a) return null; const b = rc.intersectObjects(blockers, false)[0]; return b && b.distance < a.distance - 4 ? null : { h: a.object.userData.hot, hit: a }; }
+  function hold(e) { // whatever is in your hand goes where you point: over the floor, a table, against a wall
+    const h = down.h, b = h.body; ray(e); const hit = rc.intersectObjects(blockers, false)[0]; let p = down.at || (down.at = V());
+    if (hit && hit.distance < 6500) { const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); p.copy(hit.point).addScaledVector(n, Math.min(b.R, 190) * .7 + 14); } else p.copy(rc.ray.origin).addScaledVector(rc.ray.direction, 3200);
+    p.y = Math.max(b.R * .4, p.y + down.lift); b.drive = { at: p, k: 17, max: 9000, q: h.held ? h.held() : null }; phys.wake(b); dirty = true;
+  }
+  host.addEventListener('wheel', e => {
+    if (e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true;
+    if (down?.live && down.h?.body) { down.lift = clamp(down.lift - d * 1.4, -200, 2200); hold(down.e); return; }
+    if (focus) { const L = focus.p.distanceTo(focus.t); offGoal.z = clamp(offGoal.z - d * L * .0016, -L * .3, L * .62); if (d > 0 && offGoal.z <= -L * .29) back(); return; }
+    goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); clearOff(); wheelIdle = .45;
+  }, { passive: false });
+  canvas.addEventListener('pointerdown', e => {
+    canvas.focus({ preventScroll: true }); if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
+    try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.h, hit: q?.hit, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (q?.h.hold) { down.live = true; q.h.down(q.hit); }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) { const o = touches.get(e.pointerId), n = [e.clientX, e.clientY]; touches.set(e.pointerId, n); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const L = focus ? focus.p.distanceTo(focus.t) : 4200; offGoal.z = clamp(offGoal.z + (d - pinch) * L * .003, -L * .3, L * .62); } pinch = d; offGoal.yaw = clamp(offGoal.yaw + (n[0] - o[0]) * .002, -1.5, 1.5); offGoal.pitch = clamp(offGoal.pitch + (n[1] - o[1]) * .002, -.7, .7); dirty = true; return; } }
+    if (!down) { if (e.pointerType !== 'touch') { const q = pick(e); if (q?.h !== over) { over = q?.h; say(over ? (typeof over.hint === 'function' ? over.hint() : over.hint) : ''); canvas.style.cursor = over ? over.body || over.grab ? 'grab' : 'pointer' : ''; } } return; }
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.moved < 5 || down.h?.hold) return; dirty = true;
+    if (down.b === 1) { offGoal.yaw = clamp(offGoal.yaw + dx * .0036, -1.6, 1.6); offGoal.pitch = clamp(offGoal.pitch + dy * .003, -.8, .8); return; } if (down.b !== 0) return;
+    if (down.h?.body && !down.h.fixed) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
+    if (down.h?.grab) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab(down.hit); } ray(e); down.h.move(dx, dy, rc.ray); return; }
+    const L = focus ? P.distanceTo(focus.t) : 4200, k = L * 2 * Math.tan(camera.fov * Math.PI / 360) / Hh; offGoal.x = clamp(offGoal.x - dx * k, -2600, 2600); offGoal.y = clamp(offGoal.y + dy * k, -1100, 1400);
+  });
+  function letGo() { if (!down) return; const h = down.h; if (h?.hold && down.live) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
+  const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.h && !d.h.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
+  const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };
+  canvas.addEventListener('pointerup', upH); canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); letGo(); down = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+  function back() { if (ws.paper?.close()) return; if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') return back(); if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
+    if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
+    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('engineer'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()]; if (x) { e.preventDefault(); x.press(); } }
+  });
+  addEventListener('keyup', e => { if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
+  function leave() { location.href = 'year2/'; }
+
+  /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
+  const baseT = V(); ws.ticks = []; let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
+  function placeIntro() {
+    const on = s < 2.2; if (on !== introOn) { introOn = on; intro.hidden = !on; } if (!on) return;
+    const { x0, y1, w } = front, h = w * intro.offsetHeight / intro.offsetWidth;
+    [[x0, y1], [x0 + w, y1], [x0 + w, y1 - h], [x0, y1 - h]].forEach(([x, y], i) => corner[i].set(x, y, 2).project(camera)); if (corner.some(c => c.z > 1)) { intro.style.visibility = 'hidden'; return; } intro.style.visibility = '';
+    intro.style.transform = quad(intro.offsetWidth, intro.offsetHeight, corner.map(c => [(c.x + 1) / 2 * W, (1 - c.y) / 2 * Hh]));
+  }
+
+  /* ---------- each frame ---------- */
+  let last = performance.now(), shown = 0;
+  function frame(now) {
+    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
+    // walking: a wheel pushes the goal along; when it stops between two places you drift on to the nearer one
+    if (wheelIdle > 0 && (wheelIdle -= dt) <= 0) { const st = stopNear(goal); if (Math.abs(st.i - goal) < .8) goal = st.i; }
+    if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
+    let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
+    if (Math.abs(nightGoal - night) > .001) { night += (nightGoal - night) * (1 - Math.exp(-dt * 9)); if (Math.abs(nightGoal - night) < .004) night = nightGoal; setNight(night); scene.background.copy(dayBg).lerp(nightBg, night); scene.fog.color.copy(scene.background); sun.intensity = lerp(2.5, .5, night); skyL.intensity = lerp(2, .6, night); dirty = true; }
+    const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
+    // the exhibits you are near run themselves
+    let moved = false; for (const [x, i, r, back] of ws.exhibits) moved = x.step(dt, s > i - (back ?? r) && s < i + r) || moved;
+    { const x = ws.engine.thr > ws.flywheel.thr ? ws.engine : ws.flywheel; ws.fx.rev(x.at, x.thr > .02 ? x.thr * clamp(x.rpm / 9000, 0, 1) : 0, x === ws.engine ? 1 : 1.05); } moved = ws.fx.step(dt) || moved;
+    if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
+    if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
+    if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / .85); moved = true; }
+    if (moved) dirty = true;
+    if (!dirty) return; dirty = false;
+    const u = s / (ROUTE.length - 1); at(posC, u, P); at(tarC, u, T);
+    if (focus) { P.copy(focus.p); T.copy(focus.t); } if (tw.k < 1) { const e = easeInOut(tw.k); P.lerpVectors(tw.p, P, e); T.lerpVectors(tw.t, T, e); }
+    dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { dir.applyAxisAngle(up, -off.yaw).applyAxisAngle(right, -off.pitch); }
+    P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
+    if (reduced ? false : Math.abs(goal - s) > .01) camera.position.y += Math.sin(s * 9.5) * 9; // the bob of a step
+    placeIntro(); mark();
+    renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer);
+    if (!shown++) { root.classList.add('ready3d'); }
+  }
+  /* ---------- the page's own tabs, brand and counter follow you round ---------- */
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (!a || !root.classList.contains('has3d') || a.closest('.paper')) return; const id = a.getAttribute('href').slice(1); e.preventDefault(); go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
+  const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1;
+  function mark() { const n = STOPS.indexOf(stopNear(s)); if (n === tabAt) return; tabAt = n; tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].id))); roll('page-roll', n); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', b.dataset.at === STOPS[n].id)); }
+  const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
+  ws.still.done(scene); addEventListener('resize', size); size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
+  expose('workshop', ws); window.__ws = ws;
+  return ws;
+}
+
+/* ---------- printing: the yellow plate a little out of register, more so away from the middle ---------- */
+function makePost(target) {
+  const u = { tMap: { value: target.texture }, uPx: { value: new THREE.Vector2() }, uDpr: { value: 1 }, uShift: { value: 1 }, uSlip: { value: new THREE.Vector2() }, uNight: U.uNight, uZinc: { value: raw(0xE3B505) } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uPx; uniform vec2 uSlip; uniform float uDpr, uShift, uNight; uniform vec3 uZinc;
+    float dark(vec3 c) { return 1.0 - smoothstep(0.1, 0.75, dot(c, vec3(0.3, 0.59, 0.11))); }
+    void main() {
+      vec2 vUv = vUv; if (uSlip.x > 0.0) { float r = fract(sin(floor(vUv.y * 22.0 + uSlip.y) * 91.7) * 4373.0); vUv.x += (r - 0.5) * uSlip.x * step(0.55, r); }
+      vec2 c = vUv - 0.5; float away = smoothstep(0.12, 0.72, length(c));
+      vec2 o = (vec2(0.9, -0.7) * 0.6 + c * 4.2 * away) * uShift * uDpr * uPx * away;
+      vec3 a = texture2D(tMap, vUv).rgb, b = texture2D(tMap, vUv + o * 1.6).rgb, d = texture2D(tMap, vUv - o).rgb;
+      float ghost = dark(b) * (1.0 - dark(a)) * (1.0 - uNight), g2 = dark(d) * (1.0 - dark(a)) * (1.0 - uNight);
+      a = mix(a, min(a, uZinc), ghost * 0.5 * away); a = mix(a, a * 0.82, g2 * 0.2 * away);
+      gl_FragColor = vec4(a, 1.0);
+    }` });
+  const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), cam = new THREE.Camera(); tri.frustumCulled = false; sc.add(tri);
+  return { u, draw(r) { r.render(sc, cam); } };
+}
+// CSS matrix that lays a w x h element onto four screen points (top left, top right, bottom right, bottom left)
+export function quad(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / D, k = (dx1 * sy - sx * dy1) / D;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
+  return `matrix3d(${[a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map(n => +n.toFixed(9)).join(',')})`;
+}

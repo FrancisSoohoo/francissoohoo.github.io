@@ -39,7 +39,11 @@ if (!location.hash) {
   toTop();
   window.addEventListener('load', () => { toTop(); setTimeout(toTop, 60); }, { once: true });
 }
-initCover();
+// The front page is the 3D workshop; the parts bin and the page's own engine only run in the list view.
+let listOn = false;
+function bootList() { if (listOn) return; listOn = true; initCover(); bootEngine(); }
+if (document.documentElement.classList.contains('has3d')) window.addEventListener('list-view', bootList, { once: true });
+else bootList();
 
 /* ---------- page turns for links inside the catalogue ---------- */
 /* ---------- folders: hanging-file tabs that switch panels ---------- */
@@ -128,6 +132,7 @@ function setCurrent(sec) {
 // The current section is the last one whose top has reached the middle of the screen;
 // at the very bottom of the page it is always the last section.
 function pickSection() {
+  if (document.documentElement.classList.contains('has3d')) return; // the workshop keeps the counter itself
   const line = window.innerHeight * 0.5;
   let cur = sections[0];
   for (const s of sections) if (s.getBoundingClientRect().top <= line) cur = s;
@@ -325,7 +330,6 @@ async function bootEngine() {
     document.getElementById('engine-hint').textContent = 'Static drawing';
   }
 }
-bootEngine();
 
 onceNear(document.getElementById('part-studs'), () => import('./studs.js').then((m) => m.initStuds()));
 onceNear(document.getElementById('part-flywheel'), () => import('./flywheel.js').then((m) => m.initFlywheel()));

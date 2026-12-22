@@ -18,9 +18,9 @@ const SCALE = 240e6, RPM_MAX = 13000, RPM_LIMIT = 12500, RPM_RATED = 12000;
 const K1 = (3 + NU) / 8, K2 = (1 + 3 * NU) / (3 + NU);
 const DEFORM = 400, CM = 100; // scene units are centimetres
 
-const w2Of = (rpm) => RHO * (rpm * Math.PI / 30) ** 2;
+export const w2Of = (rpm) => RHO * (rpm * Math.PI / 30) ** 2;
 
-function geometry(s) {
+export function geometry(s) {
   const t = s.tMM / 1000, skim = s.skimMM / 1000, w = W0 - skim, Ri = R - w;
   let rp = 0;
   if (s.n) {
@@ -30,7 +30,7 @@ function geometry(s) {
   }
   return { n: s.n, rp, t, w, Ri, skim };
 }
-function massProps(g) {
+export function massProps(g) {
   const web = Math.PI * (g.Ri ** 2 - HUB_R ** 2) * g.t - g.n * Math.PI * g.rp ** 2 * g.t;
   const hub = Math.PI * (HUB_R ** 2 - A ** 2) * HUB_T;
   const rim = Math.PI * (R ** 2 - g.Ri ** 2) * H_RIM;
@@ -38,9 +38,10 @@ function massProps(g) {
     + 0.5 * Math.PI * HUB_T * (HUB_R ** 4 - A ** 4) + 0.5 * Math.PI * H_RIM * (R ** 4 - g.Ri ** 4);
   return { m: RHO * (web + hub + rim), I: RHO * I };
 }
-const STOCK = massProps({ n: 0, rp: 0, t: 0.008, w: W0, Ri: R - W0 });
+export const FLY = { R, A, HUB_R, HUB_T, H_RIM, PITCH, LIMIT, SCALE, RHO }; // for the workshop's flywheel
+export const STOCK = massProps({ n: 0, rp: 0, t: 0.008, w: W0, Ri: R - W0 });
 
-function axi(r, g, w2) {
+export function axi(r, g, w2) {
   if (r >= g.Ri) return { st: w2 * r * r * (1 - 0.5 * KAPPA), sr: 0 };
   const b = g.Ri, a = A;
   let st = K1 * w2 * (b * b + a * a + (a * a * b * b) / (r * r) - K2 * r * r);
@@ -50,7 +51,7 @@ function axi(r, g, w2) {
   st += kq * (1 + (a * a) / (r * r)) * thin; sr += kq * (1 - (a * a) / (r * r)) * thin;
   return { st, sr };
 }
-function vmAt(x, y, g, w2) {
+export function vmAt(x, y, g, w2) {
   const r = Math.hypot(x, y);
   if (r < A || r > R) return -1;
   const { st: st0, sr } = axi(r, g, w2);
@@ -69,7 +70,7 @@ function vmAt(x, y, g, w2) {
   }
   return Math.sqrt(st * st - st * sr + sr * sr);
 }
-function peak(g, w2) {
+export function peak(g, w2) {
   let best = 0;
   const sector = g.n ? (Math.PI * 2) / g.n : Math.PI / 3;
   for (let i = 0; i <= 50; i++) {
@@ -80,7 +81,7 @@ function peak(g, w2) {
   return best;
 }
 const STOPS = [[0, 30, 60, 200], [0.25, 0, 170, 255], [0.5, 40, 200, 80], [0.75, 255, 215, 0], [1, 225, 25, 25]];
-function band(v) {
+export function band(v) {
   const t = Math.min(11, Math.max(0, Math.floor(v * 12))) / 11;
   for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) {
     const [t0, r0, g0, b0] = STOPS[i - 1], [t1, r1, g1, b1] = STOPS[i], u = (t - t0) / (t1 - t0);
