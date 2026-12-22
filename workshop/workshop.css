@@ -14,7 +14,7 @@
 .ws-name { margin: 0; font-weight: 850; font-stretch: 66%; font-size: 76px; line-height: .95; letter-spacing: -.01em; }
 .ws-name span { display: inline-block; font-stretch: 100%; font-size: 52px; margin-left: 10px; letter-spacing: .04em; }
 .ws-lede { margin: 20px 0 0; font-size: 25px; line-height: 1.36; max-width: 30em; font-weight: 500; }
-.ws-not { position: relative; display: inline-block; margin: 0 .16em 0 .1em; font-style: normal; font-weight: 900; font-stretch: 80%; font-size: 1.22em; line-height: 1; color: #D2231B; transform: rotate(-6deg) translateY(-.3em); }
+.ws-not { position: relative; display: inline-block; margin: 0 .16em 0 .1em; font-style: normal; font-weight: 900; font-stretch: 80%; font-size: 1.22em; line-height: 1; color: #D2231B; transform: rotate(-6deg) translateY(-.16em); }
 .ws-not::after { content: ""; position: absolute; left: 50%; top: 88%; width: .34em; height: .34em; border: solid #D2231B; border-width: .1em 0 0 .1em; transform: translateX(-50%) rotate(51deg); } /* written in afterwards, with the mark an editor uses */
 .ws-cells { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 0; border-top: 3px solid var(--ink); }
 .ws-cells div { padding: 9px 0 10px; border-bottom: 1.5px solid var(--ink); }

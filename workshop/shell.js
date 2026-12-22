@@ -21,7 +21,7 @@ const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6].map(i => -3450
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(8128);
 
 export function buildShell(scene, line) {
-  const S = new Build(7000), out = { hot: [], solids: [] };
+  const S = new Build(7000), out = { hot: [], solids: [], scene };
   const X = HALL.x, Z = HALL.back, L = -Z;
   /* ---------- floor ---------- */
   S.line = 0;
@@ -115,7 +115,7 @@ function street(S, sx0, sx1, sh, out) {
   // door frame, plaque, letterbox, lamp, bell
   const { x, w, h } = DOOR; for (const s of [-1, 1]) S.box(80, h + 80, 200, x + s * (w / 2 + 40), (h + 80) / 2, -70, INK, { line: 0 }); S.box(w + 160, 80, 200, x, h + 40, -70, INK, { line: 0 }); S.box(w + 300, 34, 330, x, 17, 130, PALE);
   S.sign(paint(512, 300, g => { g.lineWidth = 14; g.strokeRect(12, 12, 488, 276); write(g, 'YEAR 1', 256, 158, 150, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '一年級', 256, 252, 74, { w: 900, align: 'center', track: 12 }); }, { bg: '#E3B505' }), 380, 223, x + 860, 1760, 16, { m: { amb: .8, glow: 1 } }); S.box(396, 238, 14, x + 860, 1760, 7, INK);
-  S.box(300, 210, 80, x + 860, 1180, 40, INK); S.box(210, 22, 6, x + 860, 1230, 83, PAPER, { line: FINE }); S.box(70, 100, 26, x + 640, 1330, 13, PALE); S.cyl(17, 17, 14, x + 640, 1345, 30, ZINC, { r: [Math.PI / 2, 0, 0] });
+  S.box(300, 210, 80, x + 860, 1180, 40, INK); S.box(210, 22, 6, x + 860, 1230, 83, PAPER, { line: FINE }); S.box(70, 100, 26, x + 640, 1330, 13, PALE); S.sign(paint(140, 40, g => write(g, '門鐘', 70, 31, 32, { w: 900, align: 'center' }), { bg: 'none' }), 56, 16, x + 640, 1301, 26.6, { m: { transparent: true, amb: .8 } }); { const bell = thing(b => b.cyl(17, 17, 14, 0, 0, 0, ZINC, { r: [Math.PI / 2, 0, 0], m: { amb: .6, glow: 1 } }), out.scene); bell.position.set(x + 640, 1345, 30); out.bell = bell.position; }
   // hanging street sign on a bracket, Hong Kong fashion
   S.box(40, 40, 900, 2700, 2560, 450, GREY, { line: FINE }); const vs = paint(300, 900, g => { g.lineWidth = 16; g.strokeRect(14, 14, 272, 872); write(g, '司', 150, 300, 220, { w: 900, align: 'center', font: SEAL }); write(g, '徒', 150, 560, 220, { w: 900, align: 'center', font: SEAL }); g.fillRect(40, 640, 220, 6); write(g, '工', 150, 790, 120, { w: 900, align: 'center', font: SEAL }); }, { bg: '#E3B505' });
   S.box(90, 1180, 400, 2700, 1930, 600, INK); for (const s of [-1, 1]) S.sign(vs, 372, 1116, 2700 + s * 46.5, 1930, 600, { r: [0, s * Math.PI / 2, 0], m: { amb: .85, glow: 1 } });

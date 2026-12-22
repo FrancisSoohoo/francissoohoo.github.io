@@ -25,7 +25,7 @@ const KINDS = {
 // what you can hold and use: which point of it does the work, and what to do with it
 const GRIP = {
   spanner: { say: 'Spanner: click a nut to turn it · right click puts it back' },
-  hammer: { tip: [110, 0, 76], say: 'Hammer: click to hit · right click puts it back' },
+  hammer: { tip: [110, 0, 76], say: 'Hammer: aim the white dot, click to hit · right click puts it back' },
   driver: { tip: [131, 0, 0], say: 'Screwdriver: click a screw · right click puts it back' },
   marker: { tip: [92, 0, 0], say: 'Marker: draw on the big sheet · right click puts it back' },
 };
