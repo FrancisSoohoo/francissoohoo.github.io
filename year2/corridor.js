@@ -346,9 +346,9 @@ renderer.domElement.addEventListener('click', e => {
 // right-click: step back to where you were
 renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
-  ui.dataset.view = 'moving'; prefetch(); embed();
+  ui.dataset.view = 'moving'; if (!emb) prefetch();
   setMuffle(DOOR, 0.02);
-  flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
+  flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); setTimeout(embed, 60); }); // (loading it is heavy: never during the walk)
 }
 function back() {
   ui.dataset.view = 'moving'; setMuffle(HALL, 0);
