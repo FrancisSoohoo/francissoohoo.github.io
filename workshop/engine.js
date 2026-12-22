@@ -60,7 +60,7 @@ export function buildEngine(ws) {
   const setLever = (g, k) => { g.rotation.x = lerp(.62, -.62, k); }; setLever(lever, 0); setLever(tbar, 0);
 
   /* ---------- the big rev counter on the wall ---------- */
-  const dial = new THREE.Group(); dial.position.set(4720, 2120, -7384); ws.scene.add(dial);
+  const dial = new THREE.Group(); dial.position.set(2060, 1500, -7384); ws.scene.add(dial);
   S.at(dial.position.toArray(), [0, 0, 0], b => {
     b.cyl(430, 430, 60, 0, 0, 14, INK, { n: 56, r: [Math.PI / 2, 0, 0] });
     b.geo(new THREE.CircleGeometry(400, 56), [0, 0, 46], 0, { line: 0, cast: false, mat: print(0xffffff, { map: paint(900, 900, g => { g.translate(450, 450); g.lineCap = 'butt'; const A = k => (.75 + k / 12 * 1.5) * Math.PI; g.lineWidth = 54; g.strokeStyle = '#E3B505'; g.beginPath(); g.arc(0, 0, 372, A(10), A(12)); g.stroke(); g.strokeStyle = '#111'; for (let i = 0; i <= 60; i++) { const a = A(i / 5), l = i % 5 ? 24 : 58; g.lineWidth = i % 5 ? 4 : 11; g.beginPath(); g.moveTo(Math.cos(a) * 400, Math.sin(a) * 400); g.lineTo(Math.cos(a) * (400 - l), Math.sin(a) * (400 - l)); g.stroke(); if (i % 5 === 0) write(g, String(i / 5), Math.cos(a) * 290, Math.sin(a) * 290 + 32, 92, { w: 850, align: 'center' }); } write(g, 'rpm × 1000', 0, 190, 50, { w: 700, align: 'center' }); write(g, '轉速', 0, -110, 62, { w: 900, align: 'center' }); }), amb: .7 }) });

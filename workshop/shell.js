@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { Build, thing, print, flat, paint, write, dotsOn, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, MONO, SEAL } from './look.js';
 
+import { buildOutside } from './outside.js';
+
 export const HALL = { x: 5500, back: -27500, eave: 4700, ridge: 6150 };
 export const DOOR = { x: 1200, w: 960, h: 2100 };
 export const EXIT = { x: 3900, w: 1000, h: 2100 };
@@ -14,25 +16,8 @@ export const WALLS = [
   { no: '04', en: 'Design', zh: '設計', x0: -5500, x1: 0, z: -21400 },
 ];
 export const WALL_H = 2950;
+const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6].map(i => -3450 - 3500 * i) };
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(8128);
-
-export function skyline(w, h) { // the harbour outside the windows, drawn once and shared
-  return paint(w, h, g => {
-    const hill = (base, amp, tone, seed) => { const y = x => base - amp * (.55 + .3 * Math.sin(x * .0031 + seed) + .18 * Math.sin(x * .0087 + seed * 2.3) + .05 * Math.sin(x * .031 + seed)); g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, y(x)); g.lineTo(w, h); g.closePath(); g.fillStyle = '#F2F2EE'; g.fill(); g.save(); g.clip(); dotsOn(g, 0, base - amp, w, h, t => tone * (1 - t * .5), 8); g.restore(); g.lineWidth = 2.5; g.stroke(); };
-    dotsOn(g, 0, 0, w, h * .5, t => .045 * (1 - t), 12); g.lineWidth = 2;
-    for (const [x, y, s] of [[260, 90, 1], [980, 60, 1.3], [1650, 120, .9], [2500, 70, 1.2], [3300, 100, 1], [3850, 60, .8]]) { g.beginPath(); for (const [a, b, r] of [[-60, 0, 26], [-22, -18, 34], [26, -10, 30], [64, 4, 20]]) { g.moveTo(x + (a + r) * s, y + b * s); g.arc(x + a * s, y + b * s, r * s, 0, Math.PI, true); } g.moveTo(x - 90 * s, y + 2); g.lineTo(x + 92 * s, y + 2); g.stroke(); }
-    hill(h * .62, h * .36, .16, 1.2); hill(h * .74, h * .22, .3, 4.1);
-    let x = -20; while (x < w) {
-      const bw = 34 + rnd() * 62, bh = h * (.16 + rnd() * .42), y = h * .9 - bh, k = rnd(); g.fillStyle = k > .82 ? '#111' : k > .74 ? '#E3B505' : '#F2F2EE'; g.fillRect(x, y, bw, bh); g.lineWidth = 2.5; g.strokeStyle = '#111'; g.strokeRect(x, y, bw, bh);
-      if (k <= .74) { dotsOn(g, x + bw * .66, y, bw * .34, bh, () => .3, 7); g.lineWidth = 1.2; g.beginPath(); const st = 9 + rnd() * 7; for (let q = y + 9; q < y + bh - 6; q += st) { g.moveTo(x + 6, q); g.lineTo(x + bw * .6, q); } g.stroke(); if (rnd() > .5) { g.fillStyle = '#E3B505'; for (let i = 0; i < 4; i++) g.fillRect(x + 7 + rnd() * bw * .4, y + 10 + rnd() * (bh - 24), 7, 5); } }
-      else if (k > .82) { g.fillStyle = '#F2F2EE'; for (let q = y + 10; q < y + bh - 8; q += 11) for (let u = x + 7; u < x + bw - 6; u += 11) if (rnd() > .35) g.fillRect(u, q, 5, 5); }
-      if (rnd() > .7) { g.beginPath(); g.moveTo(x + bw / 2, y); g.lineTo(x + bw / 2, y - 26 - rnd() * 30); g.stroke(); }
-      x += bw + (rnd() > .7 ? 14 : -4);
-    }
-    g.fillStyle = '#F2F2EE'; g.fillRect(0, h * .9, w, h * .1); g.lineWidth = 3; g.beginPath(); g.moveTo(0, h * .9); g.lineTo(w, h * .9); g.stroke(); g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i < 260; i++) { const a = rnd() * w, b = h * (.915 + rnd() * .08), l = 14 + rnd() * 50; g.moveTo(a, b); g.lineTo(a + l, b); } g.stroke();
-    for (const bx of [620, 2050, 3480]) { g.fillStyle = '#111'; g.beginPath(); g.moveTo(bx, h * .925); g.lineTo(bx + 120, h * .925); g.lineTo(bx + 104, h * .955); g.lineTo(bx + 14, h * .955); g.fill(); g.fillStyle = '#E3B505'; g.fillRect(bx + 30, h * .9, 58, h * .025); g.strokeRect(bx + 30, h * .9, 58, h * .025); }
-  });
-}
 
 export function buildShell(scene, line) {
   const S = new Build(7000), out = { hot: [], solids: [] };
@@ -54,7 +39,7 @@ export function buildShell(scene, line) {
   // side walls: painted dado below, brick-free plaster above, windows let into them
   S.cast = false;
   for (const s of [-1, 1]) {
-    S.box(120, HALL.eave, L, s * (X + 60), HALL.eave / 2, Z / 2, wall, { m: { amb: .74 } }); S.box(14, 1100, L, s * (X - 7), 550, Z / 2, PALE, { m: { amb: .56 } }); S.stroke([s * (X - 15), 1100, 0, s * (X - 15), 1100, Z], LINE); S.box(26, 120, L, s * (X - 13), 60, Z / 2, GREY);
+    { const a = { m: { amb: .74 } }, y0 = WIN.y, y1 = WIN.y + WIN.h; S.box(120, y0, L, s * (X + 60), y0 / 2, Z / 2, wall, a); S.box(120, HALL.eave - y1, L, s * (X + 60), (HALL.eave + y1) / 2, Z / 2, wall, a); let z = 0; for (const c of WIN.z) { const e = c + WIN.w / 2; S.box(120, WIN.h, z - e, s * (X + 60), y0 + WIN.h / 2, (z + e) / 2, wall, a); z = c - WIN.w / 2; } S.box(120, WIN.h, z - Z, s * (X + 60), y0 + WIN.h / 2, (z + Z) / 2, wall, a); } S.box(14, 1100, L, s * (X - 7), 550, Z / 2, PALE, { m: { amb: .56 } }); S.stroke([s * (X - 15), 1100, 0, s * (X - 15), 1100, Z], LINE); S.box(26, 120, L, s * (X - 13), 60, Z / 2, GREY);
   }
   // exit wall
   const ex0 = EXIT.x - EXIT.w / 2 - 60, ex1 = EXIT.x + EXIT.w / 2 + 60, eh = EXIT.h + 60;
@@ -94,20 +79,17 @@ export function buildShell(scene, line) {
   // gable ends above the eaves
   for (const z of [Z + 1, -241]) S.geo(new THREE.ShapeGeometry(shape([[-X, 0], [X, 0], [0, R - H]])), [0, H, z], wall, { line: 0, cast: false, mat: print(wall, { side: THREE.DoubleSide }) });
 
-  /* ---------- windows: harbour one side, hills the other ---------- */
-  const sky = skyline(4096, 640), skyM = print(0xffffff, { map: sky, amb: .92 }); let wi = 0;
-  for (const s of [-1, 1]) for (let z = -3450; z > Z + 1500; z -= bay, wi++) {
-    const w = 2500, y0 = 2420, h = 1720, g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, u0 = ((wi * .131 + (s > 0 ? .07 : 0)) % .84); for (let i = 0; i < 4; i++) uv.setX(i, u0 + uv.getX(i) * .155);
-    S.at([s * (X - 1), y0 + h / 2, z], [0, -s * Math.PI / 2, 0], b => {
-      b.geo(g, [0, 0, -26 + 27.5], 0, { mat: skyM, line: 0, cast: false, recv: false });
-      b.box(w + 160, 70, 70, 0, h / 2 + 30, 20, PAPER); b.box(w + 220, 50, 170, 0, -h / 2 - 25, 60, PAPER); for (const k of [-1, 1]) b.box(70, h, 70, k * (w / 2 + 30), 0, 20, PAPER);
-      b.line = FINE; for (let i = 1; i < 5; i++) b.box(26, h, 34, -w / 2 + w * i / 5, 0, 16, PAPER); for (let i = 1; i < 3; i++) b.box(w, 26, 34, 0, -h / 2 + h * i / 3, 16, PAPER); b.line = LINE;
+  /* ---------- windows: real holes, with the town outside them (outside.js) ---------- */
+  for (const s of [-1, 1]) for (const z of WIN.z) { const { w, h, y } = WIN;
+    S.at([s * (X - 1), y + h / 2, z], [0, -s * Math.PI / 2, 0], b => {
+      b.box(w + 160, 70, 190, 0, h / 2 + 30, -40, PAPER); b.box(w + 220, 50, 290, 0, -h / 2 - 25, 0, PAPER); for (const k of [-1, 1]) b.box(70, h, 190, k * (w / 2 + 30), 0, -40, PAPER);
+      b.line = FINE; for (let i = 1; i < 5; i++) b.box(26, h, 34, -w / 2 + w * i / 5, 0, -30, PAPER); for (let i = 1; i < 3; i++) b.box(w, 26, 34, 0, -h / 2 + h * i / 3, -30, PAPER); b.line = LINE;
     });
   }
 
   S.cast = true;
   street(S, sx0, sx1, sh, out); exitDoor(S, scene, out);
-  S.done(scene);
+  S.done(scene); out.outside = buildOutside(scene);
   out.door = frontDoor(scene, S); S.done(scene);
   return out;
 }

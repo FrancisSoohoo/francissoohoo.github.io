@@ -99,7 +99,7 @@ export function buildDecor(ws) {
   S.at([2900, 0, -7552], [0, PI, 0], b => { poster(b, -1300, 1500, 1100, 1500, 'piston'); poster(b, 200, 1500, 1100, 1500, 'gear'); radiator(b, 1600, 1100); }); S.at([-2750, 0, -12552], [0, PI, 0], b => { poster(b, 0, 1550, 1900, 1330, 'fly'); }); S.at([2750, 0, -17552], [0, PI, 0], b => { poster(b, -900, 1500, 1100, 1500, 'grid'); poster(b, 700, 1500, 1100, 1500, 'exit'); });
   // sockets along the skirting, and plants where a corner looks empty
   for (const [x, z] of [[2100, -7398], [5250, -7398], [-1900, -12398], [4900, -17398], [-5300, -21398], [-900, HALL.back + 2]]) S.at([x, 340, z], [0, 0, 0], b => { b.box(150, 90, 14, 0, 0, 7, PAPER, { line: FINE }); for (const k of [-36, 36]) { b.ring(24, k, 0, 15, FINE, 14); b.box(6, 12, 2, k, 8, 15, INK, { line: 0 }); } });
-  plant(S, 5050, 0, -6950, 1.1); plant(S, -5060, 0, -11900, 1.05); plant(S, 5080, 0, -16900, 1.1); plant(S, -5060, 0, -27000, 1.3); plant(S, -4900, 0, -700, 1.4); plant(S, -300, 0, -27050, 1);
+  plant(S, 3600, 0, -7000, 1.1); plant(S, -5060, 0, -11900, 1.05); plant(S, 5080, 0, -16900, 1.1); plant(S, -5060, 0, -27000, 1.3); plant(S, -4900, 0, -700, 1.4); plant(S, -300, 0, -27050, 1);
   S.at([5020, 0, -21000], [0, 0, 0], () => { });
   ws.ticks.push((dt, now) => { let live = false; for (const f of T) live = f(dt, now) || live; return live; });
   return { rockers };

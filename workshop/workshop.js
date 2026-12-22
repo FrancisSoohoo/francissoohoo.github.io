@@ -16,6 +16,7 @@ import { buildTrack } from './track.js';
 import { buildSound } from './sound.js';
 import { buildDecor } from './decor.js';
 import { buildLoose } from './loose.js';
+import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx } from '../js/sound.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
@@ -36,8 +37,8 @@ export const ROUTE = [
   { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data', tall: [[2430, 1640, -11850], [2430, 1180, -17400]] },
   { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
   { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
-  { p: [600, 1640, -18900], t: [1500, 1500, -23000] },
-  { p: [1500, 1880, -21350], t: [560, 800, -25100], stop: 'track', tall: [[1450, 2350, -19300], [1330, 760, -24700]] },
+  { p: [600, 1680, -18900], t: [900, 1400, -23000] },
+  { p: [950, 2080, -21150], t: [180, 760, -24600], stop: 'track', tall: [[1000, 2450, -19300], [600, 760, -24700]] },
   { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
   { p: [3780, 1640, -23900], t: [3860, 1390, -27500], stop: 'exit' },
 ];
@@ -131,7 +132,7 @@ export async function start() {
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws);
   ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1]);
-  buildDecor(ws); ws.loose = buildLoose(ws);
+  buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= 12.5 ? leave() : go('exit') });
   $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = 2.9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
   // long reading lists start folded: the main sheets show, the rest open with "more"
@@ -221,7 +222,7 @@ export async function start() {
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
     if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / .85); moved = true; }
-    if (moved) dirty = true;
+    if (moved) { dirty = true; shell.outside(dt); } // the cranes outside only move while something else is being drawn
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one
     if (shown > 90 && res0 >= 0 && res > .55) { slow += now - was; if (++n60 >= 50) { const ms = slow / n60; slow = n60 = 0; if (tuned && ms > tuned * .94) { res = res0; tuned = 0; res0 = -1; size(); } else if (ms > 25 && res0 >= 0) { tuned = ms; res0 = res; res = Math.max(.55, res * .84); size(); } } }

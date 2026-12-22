@@ -105,15 +105,16 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
         const b = bodies[k]; if (b === a || b.off || (!b.asleep && k < i)) continue;
         if (a.p.distanceToSquared(b.p) > (a.R + b.R) ** 2) continue;
         const e = Math.min(0.6, (a.e + b.e) / 2), mu = Math.sqrt(a.mu * b.mu), before = nC;
-        // something asleep counts as furniture for this step; if it was hit hard enough it wakes for the next one
-        const z = b.asleep ? null : b;
-        if (b.box) for (const s of a.pts) { const pen = sphereBox(s.w, s.r, b.box.w, b.box.h, b.q, b.qi, a.p); if (pen > 0) contact(a, z, N, P, pen, e, mu); }
-        if (a.box) for (const s of b.pts) { const pen = sphereBox(s.w, s.r, a.box.w, a.box.h, a.q, a.qi, b.p); if (pen > 0) { if (z) contact(b, a, N, P, pen, e, mu); else contact(a, null, N.negate(), P, pen, e, mu); } }
+        // Something asleep counts as furniture for a slow touch. Anything faster wakes it first, so the two share the blow by
+        // weight: a car sends a ball flying and hardly slows, and is itself stopped by something heavy.
+        const quick = a.drive || a.v.lengthSq() > 2500 || a.w.lengthSq() > 4, touch = () => { if (b.asleep && quick) wake(b); return b.asleep ? null : b; };
+        if (b.box) for (const s of a.pts) { const pen = sphereBox(s.w, s.r, b.box.w, b.box.h, b.q, b.qi, a.p); if (pen > 0) contact(a, touch(), N, P, pen, e, mu); }
+        if (a.box) for (const s of b.pts) { const pen = sphereBox(s.w, s.r, a.box.w, a.box.h, a.q, a.qi, b.p); if (pen > 0) { if (touch()) contact(b, a, N, P, pen, e, mu); else contact(a, null, N.negate(), P, pen, e, mu); } }
         if (!a.box && !b.box) for (const s of a.pts) for (const u of b.pts) {
           N.copy(s.w).sub(u.w); const d = N.length(), r = s.r + u.r; if (d >= r || d < 1e-6) continue;
-          N.multiplyScalar(1 / d); contact(a, z, N, P.copy(u.w).addScaledVector(N, u.r), r - d, e, mu);
+          N.multiplyScalar(1 / d); contact(a, touch(), N, P.copy(u.w).addScaledVector(N, u.r), r - d, e, mu);
         }
-        if (nC > before && b.asleep && (a.v.lengthSq() > 4900 || a.drive)) wake(b);
+        if (b.asleep && quick && b.p.y > a.p.y && nC === before && a.p.distanceToSquared(b.p) < (a.R + b.R) ** 2 * 0.8) wake(b); // it may have been resting on what just moved away
       }
     }
   }
