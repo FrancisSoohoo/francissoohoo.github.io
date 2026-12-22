@@ -104,6 +104,6 @@ export function buildFlywheel(ws) {
   P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Brake it', click: () => { ws.snd.click(); F.stop(); } });
   P.control([88, 348], [KX, KZ, 100, 50, 100], { hint: 'Choose how much metal is taken out', click: hit => { const p = P.local(hit.point), d = Math.hypot(p.x - KX, p.z - KZ), a = Math.atan2(p.z - KZ, p.x - KX); ws.snd.click(); F.kind(d < 54 ? kind + 1 : [0, 1, 2].reduce((b, i) => { const u = i => Math.abs(Math.atan2(Math.sin(a - KA(i)), Math.cos(a - KA(i)))); return u(i) < u(b) ? i : b; }, 0)); } });
   if (bar) { ws.holdButton($('.go'), () => F.press(), F.release); $('.stop').onclick = F.stop; $('.fea').onclick = () => F.colours(); bar.querySelectorAll('.kind').forEach((b, i) => { b.onclick = () => F.kind(i); }); }
-  ws.solid([AT.x, 200, AT.z], [520, 200, 520]); label(); draw();
+  for (const r of [0, Math.PI / 4]) ws.solid([AT.x, 190, AT.z], [440, 190, 440], { r: [0, r, 0] }); label(); draw();
   return Object.assign(F, { step, pivot, at: AT });
 }

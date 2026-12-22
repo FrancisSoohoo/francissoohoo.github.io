@@ -3,12 +3,15 @@
 
    A body is a handful of contact spheres plus, for boxy things, one box, so it can rest, slide, tip and roll:
      { obj, mass, com:[x,y,z], pts:[[x,y,z,r],...], box:[hx,hy,hz] | null, inertia:[x,y,z] (mm^2, per unit mass) }
-   The room itself is planes (floor, walls) and oriented boxes (desk, laptop, ...), which never move.
+   The room itself is planes (floor, walls) and oriented boxes (desk, laptop, ...). Boxes stay put, or are moved with
+   move(): a drawer sliding out carries what is in it along.
+   Every contact sphere remembers where it last was in the open, so however fast a thing is thrown or pulled it stops at
+   the side it came from and never ends up under the table.
    Contacts are solved with sequential impulses (friction, bounce, rolling resistance). Things that have come to
    rest go to sleep and cost nothing until something touches them. */
 window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  const bodies = [], solids = [], planes = [];
+  const bodies = [], solids = [], planes = [], moving = [];
   const SUB = 1 / 240, SLOP = 0.25;
   const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 
@@ -16,6 +19,11 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
   function solid(center, half, quat = null, o = {}) {
     const s = Object.assign({ c: center.clone(), h: half.clone(), q: (quat || new THREE.Quaternion()).clone(), e: 0.25, mu: 0.45, on: true }, o);
     s.qi = s.q.clone().invert(); s.R = s.h.length(); solids.push(s); return s;
+  }
+  // slide a solid to a new place over the next dt seconds
+  function move(s, to, dt) {
+    if (!s.v) { s.v = V(); s.to = V(); } s.to.copy(to); wakeNear(s.c, s.R + 40); if (!moving.includes(s)) moving.push(s);
+    if (busy()) s.v.copy(to).sub(s.c).divideScalar(Math.max(dt, SUB)); else { s.c.copy(to); s.v.set(0, 0, 0); }
   }
   // a solid from an object's own bounding box, turned with the object
   function solidFrom(obj, pad = 0, o = {}) {
@@ -31,31 +39,33 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
     const com = V(...(d.com || [0, 0, 0])), I = d.inertia;
     const b = {
       obj: d.obj, com, im: 1 / d.mass, ii: V(1 / (d.mass * I[0]), 1 / (d.mass * I[1]), 1 / (d.mass * I[2])),
-      pts: d.pts.map(([x, y, z, r]) => ({ o: V(x, y, z).sub(com), r, w: V() })), box: d.box ? { h: V(...d.box), c: V(...(d.boxAt || [0, 0, 0])).sub(com), w: V() } : null,
+      pts: d.pts.map(([x, y, z, r]) => ({ o: V(x, y, z).sub(com), r, w: V(), f: V(), in: false })), box: d.box ? { h: V(...d.box), c: V(...(d.boxAt || [0, 0, 0])).sub(com), w: V() } : null,
       p: V(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), v: V(), w: V(),
       e: d.e ?? 0.25, mu: d.mu ?? 0.45, roll: d.roll ?? 1.5, air: d.air ?? 0.15, mat: d.mat || 'wood', data: d.data || null,
-      asleep: true, still: 0, drive: null, ghost: false, off: false, touch: 0, hitAt: 0, R: 0,
+      asleep: true, still: 0, drive: null, ghost: false, off: false, pin: false, // pin: it hangs on a hook, and nothing knocks it off
+       touch: 0, hitAt: 0, R: 0,
     };
     b.R = Math.max(...b.pts.map(p => p.o.length() + p.r), b.box ? b.box.h.length() + b.box.c.length() : 0);
     fromObj(b); b.rest = { p: b.p.clone(), q: b.q.clone() };
     bodies.push(b); return b;
   }
-  function fromObj(b) { b.q.copy(b.obj.quaternion); b.p.copy(b.com).applyQuaternion(b.q).add(b.obj.position); refresh(b); }
+  function fromObj(b) { b.q.copy(b.obj.quaternion); b.p.copy(b.com).applyQuaternion(b.q).add(b.obj.position); place(b); }
   function toObj(b) { b.obj.quaternion.copy(b.q); b.obj.position.copy(b.p).sub(t1.copy(b.com).applyQuaternion(b.q)); }
   function refresh(b) {
     b.qi.copy(b.q).invert();
     for (const s of b.pts) s.w.copy(s.o).applyQuaternion(b.q).add(b.p);
     if (b.box) b.box.w.copy(b.box.c).applyQuaternion(b.q).add(b.p);
   }
-  const wake = b => { if (b.off) return; b.asleep = false; b.still = 0; };
+  function place(b) { refresh(b); for (const s of b.pts) s.f.copy(s.w); } // put somewhere else by hand: it starts afresh from there
+  const wake = b => { if (b.off || b.pin) return; b.asleep = false; b.still = 0; };
   function wakeNear(p, r) { for (const b of bodies) if (b.asleep && b.p.distanceTo(p) < r + b.R) wake(b); }
 
   /* ---- contacts ---- */
   const pool = []; let nC = 0;
-  function contact(a, b, n, pt, pen, e, mu) {
+  function contact(a, b, n, pt, pen, e, mu, sv = null) {
     let c = pool[nC]; if (!c) c = pool[nC] = { n: V(), ra: V(), rb: V(), jt: V() }; nC++;
     c.a = a; c.b = b; c.n.copy(n); c.ra.copy(pt).sub(a.p); if (b) c.rb.copy(pt).sub(b.p);
-    c.pen = pen; c.mu = mu; c.jn = 0; c.jt.set(0, 0, 0); c.k = 1 / kAlong(c, c.n);
+    c.pen = pen; c.mu = mu; c.sv = sv; c.jn = 0; c.jt.set(0, 0, 0); c.k = 1 / kAlong(c, c.n);
     const vn = relVel(c, t4).dot(c.n); c.vn0 = vn; c.goal = vn < -160 ? -e * vn : 0;
     c.goal = Math.max(c.goal, Math.min(900, Math.max(0, pen - SLOP) * 0.18 / SUB));
     a.touch = 8; if (b) b.touch = 8;
@@ -69,20 +79,29 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
   }
   function relVel(c, out) {
     out.copy(c.a.w).cross(c.ra).add(c.a.v);
-    if (c.b) out.sub(t3.copy(c.b.w).cross(c.rb)).sub(c.b.v);
+    if (c.b) out.sub(t3.copy(c.b.w).cross(c.rb)).sub(c.b.v); else if (c.sv) out.sub(c.sv);
     return out;
   }
   function impulse(c, j) {
     c.a.v.addScaledVector(j, c.a.im); c.a.w.add(mulI(c.a, t2.copy(c.ra).cross(j)));
     if (c.b) { c.b.v.addScaledVector(j, -c.b.im); c.b.w.sub(mulI(c.b, t2.copy(c.rb).cross(j))); }
   }
-  // a sphere against a box (center c, half h, rotation q): the normal points out of the box
-  const L = V(), N = V(), P = V(), C = V();
-  function sphereBox(s, r, c, h, q, qi, from) {
-    L.copy(s).sub(c).applyQuaternion(qi);
-    const ax = Math.abs(L.x), ay = Math.abs(L.y), az = Math.abs(L.z);
+  // a sphere against a box (center c, half h, rotation q): the normal points out of the box. free: where the sphere last was
+  // in the open. If the way from there to here goes into the box, or right through it, it comes out where it went in
+  const L = V(), N = V(), P = V(), C = V(), F0 = V(), AX = ['x', 'y', 'z']; let INS = false;
+  function sphereBox(s, r, c, h, q, qi, from, free = null) {
+    L.copy(s).sub(c).applyQuaternion(qi); INS = false;
+    const ax = Math.abs(L.x), ay = Math.abs(L.y), az = Math.abs(L.z), inside = ax < h.x && ay < h.y && az < h.z;
+    if (free && (inside || free.distanceToSquared(s) > 1)) {
+      C.copy(free).sub(c).applyQuaternion(qi); let a = 0, b = 1, k = null, sg = 0;
+      for (const i of AX) {
+        const d = L[i] - C[i]; if (Math.abs(d) < 1e-7) { if (Math.abs(C[i]) >= h[i]) { b = -1; break; } continue; }
+        const g = d > 0 ? 1 : -1, t0 = (-g * h[i] - C[i]) / d, t1 = (g * h[i] - C[i]) / d; if (t0 >= a && t0 >= 0) { a = t0; k = i; sg = -g; } if (t1 < b) b = t1; if (a >= b) { b = -1; break; }
+      }
+      if (b >= 0 && k) { const deep = h[k] - sg * L[k] + r; INS = true; N.set(0, 0, 0); N[k] = sg; P.copy(L); P[k] = sg * h[k]; N.applyQuaternion(q); P.applyQuaternion(q).add(c); return deep; }
+    }
     if (ax > h.x + r || ay > h.y + r || az > h.z + r) return -1;
-    if (ax < h.x && ay < h.y && az < h.z) { // inside: out through the face on the side the whole thing is on
+    if (inside) { // out through the face on the side the whole thing is on
       C.copy(from).sub(c).applyQuaternion(qi);
       const mx = Math.abs(C.x) - h.x, my = Math.abs(C.y) - h.y, mz = Math.abs(C.z) - h.z, k = my >= mx && my >= mz ? 1 : mx >= mz ? 0 : 2, sg = C.getComponent(k) < 0 ? -1 : 1;
       const deep = h.getComponent(k) - sg * L.getComponent(k) + r; if (deep > 60) return -1;
@@ -97,10 +116,15 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
     for (let i = 0; i < n; i++) {
       const a = bodies[i]; if (a.off || a.asleep) continue;
       for (const s of a.pts) for (const pl of planes) { const d = s.w.dot(pl.n) - pl.d; if (d < s.r) contact(a, null, pl.n, P.copy(s.w).addScaledVector(pl.n, -d), s.r - d, a.e, a.mu); }
+      for (const s of a.pts) { s.in = false; if (a.ghost || s.f.distanceToSquared(s.w) > 9e4) s.f.copy(s.w); }
       for (const so of solids) {
-        if (!so.on || a.ghost || a.p.distanceToSquared(so.c) > (a.R + so.R) ** 2) continue;
-        for (const s of a.pts) { const pen = sphereBox(s.w, s.r, so.c, so.h, so.q, so.qi, a.p); if (pen > 0) contact(a, null, N, P, pen, Math.max(a.e, so.e) * 0.9, Math.sqrt(a.mu * so.mu)); }
+        if (!so.on || a.ghost || a.p.distanceToSquared(so.c) > (a.R + so.R + 40) ** 2) continue;
+        for (const s of a.pts) {
+          const f = so.v ? F0.copy(s.f).addScaledVector(so.v, SUB) : s.f, pen = sphereBox(s.w, s.r, so.c, so.h, so.q, so.qi, a.p, f);
+          if (pen > 0) { if (INS) { s.in = true; if (so.v) s.f.copy(f); } contact(a, null, N, P, pen, Math.max(a.e, so.e) * 0.9, Math.sqrt(a.mu * so.mu), so.v || null); }
+        }
       }
+      for (const s of a.pts) if (!s.in) s.f.copy(s.w);
       for (let k = 0; k < n; k++) {
         const b = bodies[k]; if (b === a || b.off || (!b.asleep && k < i)) continue;
         if (a.p.distanceToSquared(b.p) > (a.R + b.R) ** 2) continue;
@@ -135,6 +159,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
   }
   /* ---- one small step ---- */
   function sub(now) {
+    for (let i = moving.length - 1; i >= 0; i--) { const s = moving[i]; t1.copy(s.to).sub(s.c); if (t1.lengthSq() <= s.v.lengthSq() * SUB * SUB * 1.02) { s.c.copy(s.to); s.v.set(0, 0, 0); moving.splice(i, 1); } else s.c.addScaledVector(s.v, SUB); }
     for (const b of bodies) {
       if (b.off || b.asleep) continue;
       const dr = b.drive;
@@ -169,13 +194,13 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
   let acc = 0;
   const busy = () => bodies.some(b => !b.asleep && !b.off);
   function step(dt, now) {
-    if (!busy()) { acc = 0; return false; }
+    if (!busy()) { acc = 0; for (const s of moving) { s.c.copy(s.to); s.v.set(0, 0, 0); } moving.length = 0; return false; }
     acc = Math.min(acc + dt, 0.05); // after a hitch, carry on from here instead of catching up
     while (acc >= SUB) { sub(now); acc -= SUB; }
     for (const b of bodies) if (!b.asleep && !b.off) toObj(b);
     return true;
   }
-  return { bodies, solids, planes, add, plane, solid, solidFrom, step, wake, wakeNear, fromObj, toObj, refresh, busy };
+  return { bodies, solids, planes, add, plane, solid, solidFrom, move, step, wake, wakeNear, fromObj, toObj, refresh: place, busy };
 };
 
 /* Shapes: what a thing feels like to the engine, from its size. All centred on `at`. */

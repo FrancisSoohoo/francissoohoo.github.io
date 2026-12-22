@@ -105,6 +105,6 @@ export function buildEngine(ws) {
   P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Stop the engine', click: () => { ws.snd.click(); E.stop(); } });
   P.control([88, 348], [146, 30, 124, 215, 70], { hint: () => apart ? 'Put it back together' : 'Take the engine apart', click: () => { ws.snd.clink('tool', .3); E.explode(); } });
   if (bar) { ws.holdButton($('.go'), E.press, E.release); $('.stop').onclick = E.stop; $('.apart').onclick = () => E.explode(); label(); }
-  ws.solid([ax, 200, az], [560, 200, 560]);
+  for (const r of [0, Math.PI / 4]) ws.solid([ax, 190, az], [440, 190, 440], { r: [0, r, 0] }); ws.phys.solid(new THREE.Vector3(ax, 1540, az), new THREE.Vector3(430, 560, 300)); // and things bounce off the engine itself
   return Object.assign(E, { step, pivot, at: AT });
 }

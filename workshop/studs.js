@@ -47,6 +47,6 @@ export function buildStuds(ws) {
     else { if (done.length === 6) { job = { i: -1, from: wr.position.clone(), r0: wr.rotation.y }; t = 0; } else job = null; }
     return true;
   };
-  FAST.forEach(([px, pz], i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.62, .6, .62)); m.visible = false; m.position.set(px, .8, pz); at.add(m); ws.hot(m, { hint: () => done.length === 6 ? 'Undo them all and start again' : done.includes(i) ? 'Done up already' : `Do up nut ${i + 1}`, click: () => A.nut(i) }); });
+  FAST.forEach(([px, pz], i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.62, .6, .62)); m.visible = false; m.position.set(px, .8, pz); at.add(m); ws.hot(m, { uses: { spanner: { n: new THREE.Vector3(0, 1, 0), at: () => nuts[i].getWorldPosition(V), hint: 'Do it up by feel', turn: q => { if (!done.includes(i)) nuts[i].rotation.y = -q * 1.05; }, do: () => { ws.tick(.7); say = 'Tight by feel. But how tight? Use the torque wrench'; draw(); ws.wake(); } } }, hint: () => done.length === 6 ? 'Undo them all and start again' : done.includes(i) ? 'Done up already' : `Do up nut ${i + 1}`, click: () => A.nut(i) }); });
   ws.station({ id: 'studs', at: [x, h + 180, z], half: [w / 2 + 40, 320, d / 2 + 40], name: 'The engine head: go closer', p: [x - 60, h + 1010, z + 1010], t: [x - 60, h + 150, z + 10] }); draw(); return A;
 }
