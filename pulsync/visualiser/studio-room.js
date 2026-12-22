@@ -1228,18 +1228,39 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (dozing) { dozing = false; if (mode !== 'held' && !gone) P.wake(); }
   });
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
-  window.__pvSkip = () => { if (reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+  let begun = window.__pvBegun = false; // no picture before the first shaders are there
+  window.__pvSkip = () => { if (!begun || reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+  // Have the shaders for one lighting built in the background, so the page never stops for them (on a first visit they take
+  // seconds). Three asks each new shader for its inputs at once, and that question is what makes the page wait: while they are
+  // being ordered it gets an empty answer, and every material asks again the next time it is drawn. (r128 insides)
+  function build(on, lamp) {
+    const gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return Promise.resolve();
+    const was = lightsOn, wasLamp = lampLight.visible, list = renderer.info.programs, made = [], none = { seq: [], map: {} }, check = renderer.debug.checkShaderErrors;
+    setLights(on); lampLight.visible = lampFill.visible = lamp;
+    renderer.debug.checkShaderErrors = false;
+    list.push = p => { made.push([p, p.getUniforms]); p.getUniforms = () => none; return Array.prototype.push.call(list, p); };
+    try { renderer.compile(scene, camera); } catch (e) { }
+    delete list.push; renderer.debug.checkShaderErrors = check;
+    setLights(was); lampLight.visible = lampFill.visible = wasLamp;
+    for (const [p, ask] of made) p.getUniforms = ask;
+    scene.traverse(o => { for (const m of [].concat(o.material || [])) { const p = renderer.properties.get(m); p.currentProgram = undefined; p.__version = -1; } });
+    return new Promise(done => {
+      const t0 = performance.now(), look = () => {
+        if (performance.now() - t0 < 20000 && !made.every(([p]) => gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) return setTimeout(look, 50);
+        done();
+      }; look();
+    });
+  }
   // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
-  function warm() {
-    const lamp = kit.lamp.on, tail = [[true, true], [true, false], [false, false], [false, true]];
-    const step = () => {
-      const s = tail.shift();
-      if (!s) { setLights(false); lampLight.visible = lampFill.visible = lamp; return Promise.resolve(); }
-      setLights(s[0]); lampLight.visible = lampFill.visible = s[1];
+  async function warm() {
+    const lamp = kit.lamp.on;
+    for (const [on, lit] of [[false, true], [false, false], [true, true], [true, false]]) {
+      await build(on, lit); if (begun) continue; // (the room is on screen: the rest is a matter of milliseconds when a switch is flipped)
+      setLights(on); lampLight.visible = lampFill.visible = lit;
       try { renderer.render(scene, camera); } catch (e) { }
-      return new Promise(r => setTimeout(r, 60)).then(step);
-    };
-    return step();
+      setLights(false); lampLight.visible = lampFill.visible = lamp;
+      await new Promise(r => setTimeout(r, 60));
+    }
   }
 
   /* ---------- per frame ---------- */
@@ -1335,12 +1356,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   else { setFov(roomFov()); camera.position.set(0, 900, kit.FZ + 500); controls.target.set(0, 500, 0); }
   camera.lookAt(controls.target); controls.enabled = false;
   setMode('flying');
-  const begin = () => {
+  const begin = async () => {
     window.dispatchEvent(new Event('pv-room-ready'));
     const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ pulsyncRoom: 'ready' })));
-    if (params.has('hold')) { hold(); warm().then(() => { drawOnce = 2; ready(); }); return; }
-    try { renderer.compile(scene, camera); } catch (e) { }
-    ready();
+    if (params.has('hold')) { hold(); warm().then(() => { begun = window.__pvBegun = true; drawOnce = 2; ready(); }); return; }
+    await build(false, kit.lamp.on); begun = window.__pvBegun = true; ready(); setTimeout(warm, 1500);
     const [hp, ht] = roomHome();
     const settle = () => setMode('room');
     if (params.has('arrive')) settle();

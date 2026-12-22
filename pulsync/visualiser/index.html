@@ -1080,7 +1080,7 @@ const ro=new ResizeObserver(()=>{
  const ratio=fitDist()/oldFit;
  if(ratio!==1&&!tween)camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
  // Resizing clears WebGL after rAF. Draw the resized viewport before paint.
- renderer.render(scene,camera);placeLabels();
+ if(window.__pvBegun!==false)renderer.render(scene,camera);placeLabels(); // (the studio is still getting its shaders ready)
 });
 ro.observe(stage);
 let last=performance.now(),ageAt=0;
