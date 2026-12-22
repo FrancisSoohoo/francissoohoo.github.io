@@ -152,8 +152,8 @@ const y1 = (() => {
   });
   const plate = add(new THREE.PlaneGeometry(0.6, 0.33), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), lw / 2, 0.69, -0.032, pivot, false); plate.rotation.y = Math.PI; plate.userData.door = 'year1';
   const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z + 0.12, scene, false); way.rotation.y = Math.PI; way.userData.door = 'year1';
-  return { id: 'year1', hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+  return { id: 'year1', tex, hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; drawnOnce(); }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
 // skirting strips
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
@@ -444,6 +444,11 @@ function pose() {
   const a = TURN.a0 + (TURN.a1 - TURN.a0) * e, b = TURN.b0 + (TURN.b1 - TURN.b0) * e, n = 8.4 - 5 * e; cam.p.lerpVectors(VIEWS.hall.p, TURN.p, e); cam.t.set(cam.p.x + Math.sin(a) * n, cam.p.y + Math.tan(b) * n, cam.p.z + Math.cos(a) * n);
 }
 let glide = null;
+// the first drawing of anything costs a moment: the wall behind you is drawn once, unseen, while you stand still
+function drawnOnce() {
+  if (fly || walk || glide || entering || wkS !== wk || toLoad.length || warmAt) { setTimeout(drawnOnce, 400); return; }
+  const c = camera.clone(), was = renderer.getRenderTarget(); c.position.copy(TURN.p); c.lookAt(0, 1.3, L0); c.updateMatrixWorld(); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, c); renderer.setRenderTarget(was);
+}
 function glideTo(to, done) { if (to < 0) y1.load(); if (reduce) { wk = wkS = to; view = 'hall'; pose(); done?.(); return; } glide = { a: wkS, b: to, t: 0, dur: 0.7 + Math.abs(wkS - to) * 1.15, done }; }
 // back into the workshop: turn round, the door opens, and you walk through it
 function toYear1() {
@@ -633,7 +638,7 @@ new ResizeObserver(resize).observe(host); resize();
 const toLoad = []; let warmAt = 40;
 function warmRoom() {
   const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
-  const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
+  toLoad.push(y1.tex); const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
   renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
   setTimeout(audioReady, 300); setTimeout(() => y1.load(), 2500);
 }

@@ -46,6 +46,6 @@ export function buildGallery(ws, T) {
   const tag = thing(b => { b.box(196, 104, 8, 0, 0, 0, ZINC, { m: { amb: .6, glow: 1 } }); b.sign(paint(392, 208, g => { write(g, 'NEW SHEET', 196, 96, 70, { w: 900, wide: 'condensed', align: 'center' }); write(g, '換過張紙', 196, 170, 56, { w: 850, align: 'center' }); }, { bg: 'none' }), 188, 100, 0, 0, 5, { m: { transparent: true, amb: .9, glow: 1 } }); }, A); tag.position.set(FX + 236, 1122, 66); tag.rotation.x = -.1;
   const tm = new THREE.Mesh(new THREE.BoxGeometry(200, 110, 40)); tm.visible = false; tag.add(tm); ws.hot(tm, { hint: () => gone ? 'Bring my drawing back' : 'A clean sheet', click() { if (gone) { lines = gone; gone = null; } else if (lines.length) { gone = lines; lines = []; } else return; keep(); redo(); ws.snd.slide ? ws.snd.slide(.2) : ws.snd.bump(.12, 2.8, 2600); } });
 
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), step = () => { if (drawNext()) idle(step, { timeout: 900 }); ws.wake(); }; document.fonts.ready.then(() => setTimeout(() => idle(step, { timeout: 900 }), 700));
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), step = () => { if (ws.hanging = drawNext()) { if (ws.held?.()) setTimeout(step, 0); else idle(step, { timeout: 900 }); } ws.wake(); }; ws.hanging = true; document.fonts.ready.then(() => ws.held?.() ? step() : setTimeout(() => idle(step, { timeout: 900 }), 700)); // (behind a held picture there is no need to be polite)
   return { nails, get lines() { return lines; } };
 }

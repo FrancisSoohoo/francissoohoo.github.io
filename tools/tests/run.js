@@ -11,10 +11,8 @@ import * as cover from './cover.js';
 export async function all({ quick = false } = {}) {
   const t0 = performance.now(), n = quick ? 12 : 30, out = {};
   const step = async (name, fn) => { try { out[name] = await fn(); } catch (e) { out[name] = { error: String(e.message || e) }; } };
-  await step('walls', () => track.walls());
-  await step('crash', () => track.crash({ every: quick ? 20 : 7 }));
-  await step('engineRevs', () => engines.engine());
-  await step('flywheelRevs', () => engines.flywheel());
+  // The track, engine and flywheel figures left this page for the workshop (workshop/), so track.js and engines.js have nothing
+  // to test here any more; they are kept for the old figures in js/.
   await step('coverSettle', () => cover.settle());
   for (const lvl of ['rookie', 'pro', 'advanced']) await step(`serve_${lvl}`, () => volley.serveReturns(lvl, n));
   await step('spikes_pro', () => volley.attack('pro', { mode: 'spike', n }));

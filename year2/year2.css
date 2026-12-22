@@ -98,6 +98,7 @@ a{color:inherit}
 .cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
 /* the sign on the wall carries the words; the same list is here for screen readers, and is shown on small or touch screens */
 .cor-out{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .4s}
+.cor-out .cor-btn{backdrop-filter:none}.cor-out .cor-btn--ghost{background:rgba(10,10,12,.86)}/* (blurring what is behind them cost a frame as they came up) */
 .cor-ui:not([data-view=exit]) .cor-out{opacity:0;visibility:hidden;pointer-events:none}
 .cor-help{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);text-align:center;transition:opacity .4s}
 .cor-ui:not([data-view=help]) .cor-help{opacity:0;visibility:hidden;pointer-events:none}
