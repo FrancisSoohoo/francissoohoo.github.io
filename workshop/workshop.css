@@ -44,6 +44,7 @@
 .ws-warn { font-weight: 650; padding-right: 6px; min-width: 15.5em; } .ws-warn i { display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; background: var(--rule, #c9c9c2); color: var(--paper); font-style: normal; font-weight: 900; margin-right: 4px; } .ws-warn.is-on i { background: #e11919; }
 @media (max-width: 1100px) { .ws-more { flex-wrap: wrap; justify-content: center; width: min(620px, calc(100vw - 24px)); } }
 .paper-open .ws-bar { visibility: hidden; }
+@media (min-width: 901px) and (max-width: 1600px) { .ws-bar { left: calc(50% + 128px); width: max-content; max-width: calc(100% - 288px); flex-wrap: wrap; justify-content: center; box-sizing: border-box; } } /* clear of the buttons in the corner */
 @media (max-width: 900px) { .ws-bar { bottom: 8px; flex-wrap: wrap; justify-content: center; width: max-content; } .ws-bar .btn { font-size: .74rem; } .ws-bar .btn--hold { min-width: 0; flex: 1 1 100%; } .ws-bar.on ~ .ws-hint { bottom: 118px; } .ws-bar.on ~ .ws-list { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .ws-bar, .ws-bar.on { transition: none; } }
 
@@ -59,7 +60,7 @@
 .ws-range { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 650; padding: 0 8px; white-space: nowrap; } .ws-range input { width: 118px; accent-color: var(--ink); } .ws-range output { min-width: 1em; font-weight: 700; }
 .ws-left { font-size: .84rem; font-weight: 650; white-space: nowrap; padding: 0 4px; } .ws-left b { font-size: 1.25rem; }
 .ws-bar .msg { font-size: .82rem; font-weight: 600; width: 13.5em; line-height: 1.2; }
-#bar-bolts .msg { width: 11em; } #bar-bolts .btn--hold { min-width: 10em; }
+#bar-bolts .msg { width: 11em; } #bar-lathe .msg { width: 12em; } #bar-lathe .ws-range input { width: 92px; } #bar-lathe .ws-range { padding: 0 4px; } #bar-bolts .btn--hold { min-width: 10em; }
 .ws-pad { display: none; } .driving .ws-side { visibility: hidden; }
 @media (pointer: coarse) { .driving .ws-pad { position: absolute; left: 10px; right: 10px; bottom: 74px; display: flex; gap: 8px; } .ws-pad i { flex: 1; } .ws-pad button { width: 62px; height: 62px; font-size: 1.3rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); touch-action: none; user-select: none; } .ws-pad button.is-running { background: var(--zinc); } }
 

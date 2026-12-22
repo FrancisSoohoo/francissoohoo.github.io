@@ -52,6 +52,6 @@ export function buildLoose(ws) {
   [[1500, -23300], [3300, -23500], [1300, -22500], [3300, -20500], [1300, -20600]].forEach(([x, z], i) => put('cone', x, 0, z, i)); put('tyre', 3050, 0, -25200, 0); put('tyre', 3060, 91, -25205, .4); put('tyre', 3050, 182, -25195, .9); put('carton', 1900, 0, -26600, .2); put('carton', 2290, 0, -26630, -.06); put('carton', 2100, 300, -26610, .1); put('ball', 700, 0, -25600);
   // small things a long way off are not drawn
   const at = ws.camera.position; let lx = 1e9, lz = 0; ws.ticks.push(() => { if (Math.abs(at.x - lx) + Math.abs(at.z - lz) < 260) return false; lx = at.x; lz = at.z; for (const { b, g } of all) g.visible = b.p.distanceTo(at) < 5200 + b.R * 32; return false; });
-  function tidy() { if (!reduced) ws.jolt(.9); for (const { b } of all) home(b); ws.snd.bump(.3, 1.3, 1800); ws.track.home?.(); ws.shadows(); ws.say('Tidy again'); setTimeout(() => ws.say(''), 1400); }
+  function tidy() { if (!reduced) ws.jolt(.9); for (const { b } of all) home(b); for (const q of ws.made || []) if (!q.body.off) home(q.body); ws.snd.bump(.3, 1.3, 1800); ws.track.home?.(); ws.shadows(); ws.say('Tidy again'); setTimeout(() => ws.say(''), 1400); }
   return { all, tidy, put };
 }

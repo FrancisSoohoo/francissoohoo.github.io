@@ -23,7 +23,7 @@
 if(gl)d.classList.add('can3d');if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js',w+'race.js',w+'exit.js',w+'circuits.js',w+'track.js','js/foley.js',w+'paper.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js',w+'race.js',w+'exit.js',w+'circuits.js',w+'track.js','js/foley.js',w+'paper.js',w+'decor.js',w+'prints.js',w+'gears.js',w+'lathe.js',w+'hand.js',w+'loose.js',w+'garage.js',w+'rig.js',w+'pipe.js',w+'data.js',w+'wall.js',w+'studs.js',w+'sound.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>
@@ -119,6 +119,15 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <button class="btn fit" type="button" disabled>New bolts <span lang="zh-Hant">換過啲螺絲</span></button>
     <span class="ws-left">Hard revs <b class="count">0 of 10</b></span><span class="msg" role="status"></span>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
+  </div>
+  <div class="ws-bar" id="bar-lathe" role="group" aria-label="The lathe">
+    <button class="btn btn--zinc run" type="button" aria-pressed="false"><b>Run</b> <span lang="zh-Hant">開機</span></button>
+    <button class="btn off" type="button" disabled>Take it off <span lang="zh-Hant">攞落嚟</span></button>
+    <button class="btn new" type="button">New bar <span lang="zh-Hant">換料</span></button>
+    <label class="ws-range">Drawing <select><option value="pawn">Pawn</option><option value="top">Spinning top</option><option value="candle">Candlestick</option><option value="">My own</option></select></label>
+    <label class="ws-range">Along <input type="range" min="0" max="100" value="86" data-k="x"></label>
+    <label class="ws-range">In <input type="range" min="0" max="100" value="0" data-k="r"></label>
+    <span class="msg" role="status"></span>
   </div>
   <div class="ws-bar" id="bar-data" role="group" aria-label="Risk classifier" data-at="data">
     <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒入病人</span></button>
