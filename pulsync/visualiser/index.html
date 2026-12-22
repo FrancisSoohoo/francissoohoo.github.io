@@ -560,17 +560,30 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
 const AUTH_BPM=PULSYNC.bpm; // the team plays the tracks at 90 BPM on the Bela (a beat every 0.667 s in events.csv); 129.33 s = 48.5 bars
 const A={create:null,feel:null,smp:[null,null,null,null]};
 let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null,duckK=1;
+/* portfolio copy: levels sit well under full scale, and everything that turns the sound up or down (mute, the
+   reader's duck, sleeping behind the corridor door) goes through setLevels, so none of them undoes another */
+const LV={master:.34,track:.4};let trackIn=null,fadeK=1,asleep=/[?&]hold=1/.test(location.search);
+if(asleep)fadeK=0;
+function setLevels(tc=0){if(!ac||!master||native)return;const k=muted?0:duckK*fadeK,t=ac.currentTime;
+ for(const [n,v] of [[master,LV.master*k],[trackOut,LV.track*k]]){n.gain.cancelScheduledValues(t);if(tc)n.gain.setTargetAtTime(v,t,tc);else{n.gain.value=v}}}
 function makeAC(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- makeOutputs();
+ makeOutputs();if(asleep)ac.suspend().catch(()=>{});
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
 function makeOutputs(){
- trackOut=ac.createGain();trackOut.connect(ac.destination);master=ac.createGain();master.gain.value=.8;compressor=ac.createDynamicsCompressor();master.connect(compressor);compressor.connect(ac.destination);}
-function initAudio(){if(native)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();restartTrack()};
+ trackOut=ac.createGain();trackOut.connect(ac.destination);trackIn=ac.createGain();trackIn.connect(trackOut);master=ac.createGain();setLevels();compressor=ac.createDynamicsCompressor();master.connect(compressor);compressor.connect(ac.destination);}
+function initAudio(){if(native||asleep)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();if(!trackSrc)restartTrack()};
  if(ac.state==='running')go();else ac.resume().then(go,()=>{})}
 function sndLabel(){$('#snd').textContent=!unlocked?'Sound on':muted?'Unmute':'Mute'}
-$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;master.gain.value=muted?0:.8*duckK;trackOut.gain.value=muted?0:duckK;sndLabel()};
+$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;setLevels(.02);sndLabel()};
 const live=()=>!native&&ac&&ac.state==='running';
-const at=t=>ac.currentTime+Math.max(0,t-nowS())+.01;
+/* The page clock (nowS) runs the pattern and the audio clock runs the music. They are tied by one offset, so a hit
+   and the track are always placed on the same line; when the two clocks part (a sleep, a dropout, slow drift) the
+   pattern is moved to follow the music, never the other way round. */
+let acOff=0,acRaw=null;
+function lockClock(hard){if(!ac)return;const raw=ac.currentTime-nowS();acRaw=hard||acRaw==null||Math.abs(raw-acRaw)>.12?raw:acRaw+(raw-acRaw)*.15;
+ const d=acRaw-acOff;if(!hard&&Math.abs(d)<.02)return;acOff=acRaw;
+ if(trackSrc&&playing){nextT-=d;feelStart-=d;for(const q of Q)q.t-=d}}
+const at=t=>Math.max(ac.currentTime+.002,t+acOff+.01);
 function env(g,t,peak,dec,a=.002){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
 function osc(type,f,t,dur,dest){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(t+dur);return o}
 function nz(t,dur,dest){const s=ac.createBufferSource();s.buffer=noise;s.connect(dest);s.start(t);s.stop(t+dur)}
@@ -584,10 +597,12 @@ function sound(vi,vel,T){if(!live())return;const t=at(T);
  else{const g=gain();env(g,t,.5*vel,.42,.006);const lp=filt('lowpass',900,g,5);lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(180,t+.35);osc('sawtooth',55,t,.5,lp);osc('sine',55,t,.5,g)}}
 function stopTrack(){if(trackSrc){try{trackSrc.stop()}catch(e){}trackSrc=null}}
 function startTrack(T,off){stopTrack();const buf=S.mode==='create'?(S.backing?A.create:null):A.feel;if(!buf||!live())return;
- const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackOut);
- s.start(at(T),((off%buf.duration)+buf.duration)%buf.duration);trackSrc=s}
+ const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackIn);
+ startAt(s,T,off);trackSrc=s}
+/* start a track so that second `off` of it falls at time T, even if T has already gone by */
+function startAt(s,T,off){const D=s.buffer.duration,t=T+acOff+.01,late=Math.max(0,ac.currentTime+.005-t);s.t0=t-off;s.start(t+late,(((off+late)%D)+D)%D)}
 const trackPos=T=>S.mode==='create'?(absStep-(nextT-T)/stepDur())*stepDur():T-feelStart;
-function restartTrack(){if(playing){const T=nowS()+.05;startTrack(T,trackPos(T))}}
+function restartTrack(){if(playing){if(!trackSrc)lockClock(true);const T=nowS()+.05;startTrack(T,trackPos(T))}}
 
 /* loading, with real progress */
 /* portfolio copy: the two backing tracks are 192 kbps MP3s made from the WAVs (same 129.33 s length) */
@@ -655,21 +670,37 @@ const stepDur=()=>60/S.bpm/4;
 let FEEL=[],LOOP=5703600/44100,FIRST=0;
 let feelStart=0,fi=0,fl=0,feelPaused=0;const judged=[];const score={on:0,close:0,off:0};
 const feelPos=()=>native?position():playing&&S.mode==='feel'?((nowS()-feelStart)%LOOP+LOOP)%LOOP:feelPaused;
-function tick(){if(!playing)return;const h=nowS()+.12;
- if(S.mode==='create'){if(nextT<h-.4)nextT=h-.1;while(nextT<h){if(S.cv==='studio')stWrap();else if(S.backing&&A.create){const ls=Math.round(A.create.duration/stepDur());if(absStep>=ls)absStep-=ls}const n=absStep,s=n%16,t=nextT;
+/* after a stall, whole steps are skipped, so the pattern stays where the music is */
+function wrapStep(){if(S.cv==='studio')stWrap();else if(S.backing&&A.create){const ls=Math.round(A.create.duration/stepDur());if(absStep>=ls)absStep-=ls}}
+function skipLate(now){for(let i=0;nextT<now-.03&&i<4000;i++){wrapStep();absStep++;stPos=(stPos+1)%ST.len;nextT+=stepDur()}}
+function tick(){if(!playing||asleep||waking)return;if(live())lockClock();const now=nowS(),h=now+.2;
+ if(S.mode==='create'){skipLate(now);while(nextT<h){wrapStep();const n=absStep,s=n%16,t=nextT;
    if(S.cv==='studio')stStep(t);else{for(let v=0;v<4;v++)if(S.pattern[v][s])fire(v,v===3?.75:1,t);queueAt(t,()=>setVisStep(s))}
    absStep++;nextT+=stepDur();}}
  else if(FEEL.length){for(;;){const e=FEEL[fi],t=feelStart+fl*LOOP+e.s;if(t>=h)break;
    if(t>h-.3)fire(e.v,e.vel,t,false,true);
    fi++;if(fi>=FEEL.length){fi=0;fl++}}}}
 let demoTimer=setInterval(tick,25);
-function play(){if(native||playing)return;
+function play(from){if(native||playing)return;
  if(S.mode==='feel'&&loaded&&!A.feel){status('FEEL audio unavailable · restore feel_track.wav and reload.');return}
- playing=true;const n=nowS()+.06;
+ playing=true;const n=typeof from==='number'?from:nowS()+.06;if(live())lockClock(true);
  if(S.mode==='create'){if(S.cv==='studio')stBeforePlay();nextT=n;startTrack(n,absStep*stepDur())}
  else{feelStart=n-feelPaused;fl=0;fi=FEEL.findIndex(e=>e.s>=feelPaused);if(fi<0){fi=0;fl=1}startTrack(n,feelPaused)}
  $('#play').textContent='Pause';tick()}
 function pause(){if(!playing)return;if(S.mode==='feel')feelPaused=feelPos();playing=false;Q.length=0;stopTrack();$('#play').textContent='Play'}
+/* behind the corridor door the studio sleeps: silent, and the transport stands still. Waking it takes up the
+   corridor's beat: `bar` is when one of its bars started, in absolute ms, and the pattern joins at that point of a bar. */
+const BAR=240/AUTH_BPM;let sleepT=0,waking=false;
+const absMs=()=>performance.timeOrigin;
+function barStart(){if(!playing)return null;const T=S.mode==='feel'?feelStart:nextT-(absStep%16)*stepDur();return S.mode==='create'&&S.bpm!==AUTH_BPM?null:absMs()+T*1000}
+function sleepAudio(tc=.12){if(asleep)return;asleep=true;fadeK=0;Q.length=0;if(!ac)return;setLevels(tc);clearTimeout(sleepT);sleepT=setTimeout(()=>{if(asleep)ac.suspend().catch(()=>{})},tc*5000)}
+function wakeAudio(bar,tc=.35){if(!asleep)return;asleep=false;waking=true;clearTimeout(sleepT);Q.length=0;const was=playing;
+ const join=()=>{waking=false;if(asleep)return;if(ac)lockClock(true);if(was){if(playing)pause();const T=nowS()+.03;let ph=0;
+   if(bar&&(S.mode==='feel'||S.bpm===AUTH_BPM))ph=(((T-(bar-absMs())/1000)%BAR)+BAR)%BAR;
+   if(S.mode==='feel'){feelPaused=(Math.floor(feelPaused/BAR+.01)*BAR+ph)%LOOP;play(T)}
+   else{const sd=stepDur(),k=Math.ceil(ph/sd-1e-6);absStep=Math.floor(absStep/16)*16+k;stPos=absStep%ST.len;play(T+k*sd-ph)}}
+  fadeK=1;setLevels(tc);if(ac&&ac.state!=='running')unlocked=false;initAudio()};
+ if(ac&&ac.state!=='running'){let done=false;const once=()=>{if(!done){done=true;join()}};ac.resume().then(once,once);setTimeout(once,400)}else join()}
 const toggle=()=>{initAudio();playing?pause():play()};
 $('#play').onclick=toggle;
 function seekTo(x){const was=playing;pause();feelPaused=Math.max(0,Math.min(LOOP-.01,x));if(was)play()}
@@ -766,7 +797,7 @@ function stStep(t){const n=absStep,sd=stepDur();
  for(const [p,i] of plays){const tt=t+(i%2?ST.swing/100*sd*.5:0);
   for(let c=0;c<NCH;c++){const s=ST.pats[p][c][i];if(!s.o||Math.random()>s.c||!audible(c))continue;
    stVoice(c,s.v,s.p,tt);if(c<4&&!fired.has(c)){fired.add(c);const v=s.v;queueAt(tt,()=>{launch(c,v,tt);haptic(c,v)})}
-   if(c===0&&ST.duck&&trackOut&&live()&&!muted){const g=trackOut.gain,a=at(tt);g.cancelScheduledValues(a);g.setValueAtTime(.35,a);g.linearRampToValueAtTime(1,a+.22)}}}
+   if(c===0&&ST.duck&&trackIn&&live()){const g=trackIn.gain,a=at(tt);g.cancelScheduledValues(a);g.setValueAtTime(.35,a);g.linearRampToValueAtTime(1,a+.22)}}}
  if(ST.metro&&n%4===0&&live()){const g=gain();env(g,at(t),.22,.03);osc('square',n%16===0?1500:1000,at(t),.05,g)}
  const vis=plays.find(q=>q[0]===ST.view)||plays[0]||[-1,-1];queueAt(t,()=>{stSetNow(vis[0],vis[1]);arrHead(n)});
  stPos=(stPos+1)%ST.len}
@@ -926,7 +957,7 @@ function stWrap(){const N=stLenSteps(),lE=Math.min(ST.lB*16,N);
  if(ST.loop&&ST.lA*16<N&&absStep===lE){absStep=ST.lA*16;stPos=absStep%ST.len;jumpTrack(nextT,absStep*stepDur())}
  else if(absStep>=N){absStep-=N;stPos=absStep%ST.len}}
 function jumpTrack(T,off){const old=trackSrc;trackSrc=null;if(old)try{old.stop(at(T))}catch(e){}
- const buf=S.backing?A.create:null;if(!buf||!live())return;const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackOut);s.start(at(T),off%buf.duration);trackSrc=s}
+ const buf=S.backing?A.create:null;if(!buf||!live())return;const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackIn);startAt(s,T,off);trackSrc=s}
 let drag=null;
 arrCv.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const p=arrPt(e);try{arrCv.setPointerCapture(e.pointerId)}catch(x){}
  if(p.zone==='ruler'){drag={k:'ruler',a:p.bar,moved:false};return}
@@ -1332,7 +1363,7 @@ function environment(on){
   client.close('Disconnected','Connect to PULSYNC_AUDIO_TEST');
  }else{
   client.close();snapshot=null;clock=null;$('#keys').hidden=false;$('#seek').max=LOOP.toFixed(1);
-  if(ac){makeOutputs();master.gain.value=muted?0:.8*duckK;trackOut.gain.value=muted?0:duckK}
+  if(ac){makeOutputs();setLevels()}
   sndLabel();
   $('#play').onclick=toggle;$('#play').textContent='Play';
   $('.keynote').textContent='Arrow keys = joystick. Space plays or pauses; hold it 2 s to clear.';
@@ -1462,7 +1493,9 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:k=>{pScale=k},duck:k=>{duckK=k;if(!ac||muted)return;const t=ac.currentTime;master.gain.setTargetAtTime(.8*k,t,.12);trackOut.gain.setTargetAtTime(k,t,.12)},audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:k=>{pScale=k},duck:k=>{if(k===duckK)return;duckK=k;setLevels(.12)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
+  level:()=>({master:master?.gain.value,track:trackOut?.gain.value,ctx:ac?.state,playing,absStep,slip:trackSrc&&S.mode==='create'?((nextT+acOff+.01-trackSrc.t0-absStep*stepDur()+BAR*1.5)%BAR+BAR)%BAR-BAR/2:trackSrc?feelStart+acOff+.01-trackSrc.t0:null,bar:barStart()}),
+  audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
   explodeT:()=>explodeT,cadReady:cadP,
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};

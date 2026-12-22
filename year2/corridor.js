@@ -259,20 +259,45 @@ addEventListener('pointermove', e => { look.set(e.clientX / innerWidth - 0.5, e.
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
 let vol = 0.55, muted = false;
 try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {}
-let ac = null, lp = null, out = null; const smp = [];
+let ac = null, lp = null, out = null, bar = null, src = null, loopT0 = 0;
+const BAR = BEAT * 4;
+// The beat is one pre-mixed bar that the audio thread loops, so a busy frame can never push it off. The lights
+// follow it: p0 is when a bar started on the page clock, corrected to the audio clock whenever the two part.
+let p0 = performance.now() / 1000;
+function beatNow() {
+  const w = performance.now() / 1000;
+  if (src && ac.state === 'running') { const a = ac.currentTime - loopT0; if (Math.abs(a - (w - p0)) > 0.03) p0 = w - a; }
+  return w - p0;
+}
+function mixBar(smp) {
+  const n = Math.round(BAR * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    smp.forEach((s, i) => { if (!s) return; const x = s.getChannelData(Math.min(c, s.numberOfChannels - 1)), o = Math.round(i * BEAT * ac.sampleRate); for (let k = 0; k < x.length; k++) d[(o + k) % n] += x[k]; });
+  }
+  return b;
+}
+function startLoop(barMs) { // barMs: when a bar started, in absolute ms (the studio's beat, on the way out)
+  if (barMs) p0 = (barMs - performance.timeOrigin) / 1000;
+  if (!ac || !bar || ac.state !== 'running') return;
+  try { src?.stop(); } catch (e) {}
+  const at = ac.currentTime + 0.03, off = (((performance.now() / 1000 + 0.03 - p0) % BAR) + BAR) % BAR;
+  src = ac.createBufferSource(); src.buffer = bar; src.loop = true; src.connect(lp); src.start(at, off); loopT0 = at - off;
+}
 function audioOn() {
   if (ac || muted || vol === 0) return;
   try { ac = new AudioContext(); } catch (e) { return; }
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
   out = ac.createGain(); out.gain.value = 0; lp.connect(out).connect(ac.destination);
-  ['Kick', 'Snare', 'HiHat', 'Bass'].forEach((n, i) => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(d => { smp[i] = d; }).catch(() => {}));
+  Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
+    .then(s => { bar = mixBar(s); return ac.resume(); }).then(() => { if (!embIn) startLoop(); }).catch(() => {});
 }
-function setMuffle(level, open) { // level 0..1 loudness, open 0..1 filter
+const HALL = 0.012, DOOR = 0.075; // barely there in the hall; a soft thud through the door
+function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
   if (!ac) return; const t = ac.currentTime;
-  out.gain.setTargetAtTime(level * vol * 0.9, t, 0.25);
+  out.gain.setTargetAtTime(level * vol * 0.9, t, tc);
   lp.frequency.setTargetAtTime(260 + open * open * 4200, t, 0.25);
 }
-function thump(v) { if (!ac || !smp[v]) return; const s = ac.createBufferSource(); s.buffer = smp[v]; s.connect(lp); s.start(); }
 function rattle() {
   if (!ac) return; const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   for (let i = 0; i < 3; i++) {
@@ -314,11 +339,11 @@ renderer.domElement.addEventListener('click', e => {
 renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (!fly && view === 'pulsync' && !entering) back(); });
 function approach() {
   ui.dataset.view = 'moving'; prefetch(); embed();
-  setMuffle(0.09, 0.02);
+  setMuffle(DOOR, 0.02);
   flyTo('pulsync', 1.7, () => { ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); });
 }
 function back() {
-  ui.dataset.view = 'moving'; setMuffle(0.03, 0);
+  ui.dataset.view = 'moving'; setMuffle(HALL, 0);
   flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; });
 }
 let entering = false, walk = null;
@@ -356,6 +381,13 @@ function embed() {
   emb.src = '../pulsync/?via=corridor';
   document.body.appendChild(emb);
 }
+// Load it while the visitor is still looking around the hall, so nothing heavy happens when the door is clicked.
+// Not on phones or with data saving on: there it waits until they walk up to the door.
+if (!matchMedia('(pointer: coarse), (max-width: 760px)').matches && !navigator.connection?.saveData) {
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  const soon = () => setTimeout(() => idle(() => embed(), { timeout: 3000 }), 1200);
+  document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true });
+}
 addEventListener('message', e => {
   if (e.origin !== ORIGIN || !e.data || !emb || e.source !== emb.contentWindow) return;
   const m = e.data.pulsyncEmbed;
@@ -363,12 +395,13 @@ addEventListener('message', e => {
   if (m === 'exit' && embIn) { if (history.state?.pulsync) history.back(); else hideEmbed(); }
   if (m === 'title') document.title = e.data.title || TITLE;
 });
+const studio = () => { try { return emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pv; } catch (e) { return null; } };
 function showEmbed() {
   frozen = true; embIn = true;
-  try { ac?.suspend(); } catch (e) {}
+  setMuffle(0, 0.7, 0.12); setTimeout(() => { if (embIn) ac?.suspend().catch(() => {}); }, 900); // the studio takes the beat over
   emb.removeAttribute('aria-hidden'); emb.tabIndex = 0;
   emb.classList.add('on'); document.documentElement.classList.add('in-studio');
-  emb.contentWindow.postMessage({ pulsyncEmbed: 'enter' }, ORIGIN);
+  emb.contentWindow.postMessage({ pulsyncEmbed: 'enter', bar: performance.timeOrigin + p0 * 1000 }, ORIGIN);
   if (!history.state?.pulsync) history.pushState({ pulsync: 1 }, '', '../pulsync/');
   try { document.title = emb.contentDocument.title; } catch (e) {}
   setTimeout(() => { try { emb.focus(); emb.contentWindow.focus(); } catch (e) {} }, 50);
@@ -377,7 +410,8 @@ function hideEmbed() {
   if (!embIn) return; embIn = false;
   emb.classList.remove('on'); emb.setAttribute('aria-hidden', 'true'); emb.tabIndex = -1;
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
-  try { if (ac) ac.resume(); } catch (e) {}
+  const barMs = studio()?.bar?.(); // carry on from the studio's beat
+  if (ac) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;
   returnFromStudio();
   setTimeout(() => { try { emb.contentWindow.postMessage({ pulsyncEmbed: 'reset' }, ORIGIN); } catch (e) {} }, 700);
@@ -401,7 +435,7 @@ function enter() {
   if (entering || fly) return; entering = true;
   prefetch(); embed();
   ui.dataset.view = 'entering';
-  setMuffle(0.35, 0.6);
+  setMuffle(0.26, 0.7, 0.9);
   openTarget = 1.65;
   view = 'inside';
   if (reduce) { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = 35; camera.updateProjectionMatrix(); requestAnimationFrame(() => requestAnimationFrame(go)); return; }
@@ -427,8 +461,8 @@ function returnFromStudio() {
   view = 'inside'; entering = true; ui.dataset.view = 'entering';
   cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); openTarget = pul.open = 1.65;
   camera.fov = 35; camera.updateProjectionMatrix();
-  setMuffle(0.2, 0.3);
-  const arrive = () => { setMuffle(0.09, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
+  setMuffle(0.16, 0.4);
+  const arrive = () => { setMuffle(DOOR, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const path = new THREE.CatmullRomCurve3([VIEWS.inside.p.clone(), new THREE.Vector3(-2.6, 1.68, PZ + 0.55), new THREE.Vector3(-1.7, 1.6, PZ + 0.12), new THREE.Vector3(-0.55, 1.58, PZ + 0.35), VIEWS.pulsync.p.clone()]);
   walk = { path, ft: cam.t.clone(), tt: VIEWS.pulsync.t.clone(), tk: 1, fov0: 35, fov1: corridorFov(), fa: 0, fb: 0.5, k: 0, dur: 3.2, wait: 0.9,
@@ -453,17 +487,16 @@ function frame() {
   if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   // beat
-  const b = Math.floor(t / BEAT), ph = (t / BEAT) % 1, v = b % 4;
+  const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
     lastBeat = b; pulse.color.setHex(VOICE[v]); gapM.color.setHex(VOICE[v]);
     balls.forEach((m, i) => { m.material.emissiveIntensity = i === [0, 1, 3, 2].indexOf(v) ? 2 : 0; });
-    if (view !== 'hall' || ac) thump(v);
   }
   const env = reduce ? 0.6 : Math.exp(-ph * 3.2);
   const near = view === 'hall' ? 1 : view === 'inside' ? 0.4 : 1.15;
   pulse.intensity = (6 + 40 * env) * near;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35);
-  drawSeq(Math.floor(t / (BEAT / 4)) % 16);
+  drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { m.position.y = 106.7 + (m.material.emissiveIntensity > 0 ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
   if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });

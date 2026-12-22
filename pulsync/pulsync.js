@@ -189,7 +189,7 @@
     if (e.data.pulsyncRoom === 'exit') exitTo(e.data.snap);
     if (embedded && e.source === parent) {
       const m = e.data.pulsyncEmbed;
-      if (m === 'enter') { leaving = false; scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'enter' }, location.origin); frame.contentWindow.focus(); } catch (err) {} }
+      if (m === 'enter') { leaving = false; scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'enter', bar: e.data.bar }, location.origin); frame.contentWindow.focus(); } catch (err) {} }
       if (m === 'reset') { leaving = false; [dlg, rdr].forEach(d => { if (d.open) d.close(); }); scrollTo(0, 0); try { frame.contentWindow.postMessage({ pulsyncRoom: 'reset' }, location.origin); } catch (err) {} }
     }
   });

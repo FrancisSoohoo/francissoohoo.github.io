@@ -735,7 +735,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (m === 'docClosed') docClosed();
     if (m === 'readerClosed' && mode !== 'held' && mode !== 'leaving') { if (e.data.to === 'corridor') { if (mode === 'screen') { document.body.classList.remove('onscreen'); } leaveLaptop('corridor'); } else if (mode === 'reading' || mode === 'laptop') leaveLaptop(); }
     if (m === 'leave') { if (mode === 'screen') { document.body.classList.remove('onscreen'); setMode('room'); } hist.length = 0; leave(); }
-    if (m === 'enter') enter();
+    if (m === 'enter') enter(e.data.bar);
     if (m === 'reset') hold();
   });
   window.__pvReset = msg => toast(msg);
@@ -759,15 +759,29 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     if (mode === 'pen') putPen();
     camera.position.copy(ARRIVE[0]); controls.target.copy(ARRIVE[1]); setFov(DOOR_FOV); camera.lookAt(ARRIVE[1]);
-    P.closeInfo(); setMode('held'); controls.enabled = false;
+    P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep();
   }
-  function enter() {
+  function enter(bar) {
     if (mode !== 'held') return;
+    P.wake(bar);
     const [hp, ht] = roomHome(); setMode('flying');
     walkTo(hp, ht, 1.6, () => setMode('room'), true, roomFov());
   }
-  let skipAt = 0;
-  window.__pvSkip = ms => { if (mode !== 'held') return false; if (ms - skipAt < 250) return true; skipAt = ms; return false; };
+  // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
+  let drawOnce = 0;
+  window.__pvSkip = () => { if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
+  // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
+  function warm() {
+    const lamp = kit.lamp.on, tail = [[true, true], [true, false], [false, false], [false, true]];
+    const step = () => {
+      const s = tail.shift();
+      if (!s) { setLights(false); lampLight.visible = lampFill.visible = lamp; return Promise.resolve(); }
+      setLights(s[0]); lampLight.visible = lampFill.visible = s[1];
+      try { renderer.render(scene, camera); } catch (e) { }
+      return new Promise(r => setTimeout(r, 60)).then(step);
+    };
+    return step();
+  }
 
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0;
@@ -836,13 +850,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   camera.lookAt(controls.target); controls.enabled = false;
   setMode('flying');
   const begin = () => {
-    try { renderer.compile(scene, camera); } catch (e) { }
     window.dispatchEvent(new Event('pv-room-ready'));
-    requestAnimationFrame(() => requestAnimationFrame(() => post({ pulsyncRoom: 'ready' })));
+    const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ pulsyncRoom: 'ready' })));
+    if (params.has('hold')) { hold(); warm().then(() => { drawOnce = 2; ready(); }); return; }
+    try { renderer.compile(scene, camera); } catch (e) { }
+    ready();
     const [hp, ht] = roomHome();
     const settle = () => setMode('room');
-    if (params.has('hold')) hold();
-    else if (params.has('arrive')) setTimeout(() => walkTo(hp, ht, 1.6, settle, true, roomFov()), 300);
+    if (params.has('arrive')) setTimeout(() => walkTo(hp, ht, 1.6, settle, true, roomFov()), 300);
     else walkTo(hp, ht, 2.6, settle, true, roomFov());
   };
   Promise.race([modelReady, new Promise(r => setTimeout(r, 6000))]).then(begin);
