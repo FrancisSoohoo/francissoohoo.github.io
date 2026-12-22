@@ -121,7 +121,7 @@ function street(S, sx0, sx1, sh, out) {
   // base course, and bricks showing through the plaster here and there
   S.box(7000 + DOOR.x - 540, 260, 34, (-7000 + DOOR.x - 540) / 2, 130, 17, PALE); S.box(sx0 - DOOR.x - 540, 260, 34, (sx0 + DOOR.x + 540) / 2, 130, 17, PALE);
   S.line = FINE; const patch = (cx, cy, n) => { for (let i = 0; i < n; i++) { const r = Math.round((rnd() + rnd() - 1) * 4), c = Math.round((rnd() + rnd() - 1) * 3); const x = cx + c * 232 + (r % 2 ? 116 : 0), y = cy + r * 78; S.stroke([x, y, 1, x + 218, y, 1, x + 218, y + 66, 1, x, y + 66, 1], FINE, true); } };
-  patch(-4700, 1950, 14); patch(-3300, 470, 9); patch(2350, 700, 9); patch(-300, 520, 7); patch(2480, 2350, 8); S.line = LINE;
+  patch(-5200, 1950, 14); patch(-3300, 470, 9); patch(2350, 700, 9); patch(-300, 520, 7); patch(2480, 2350, 8); S.line = LINE;
   // fascia: the name of the place
   const name = paint(4096, 440, (g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); const a = write(g, 'SOO-HOO', 70, 372, 440, { w: 900, wide: 'extra-condensed', color: '#F2F2EE' }); const b = write(g, '司徒', a + 130, 350, 330, { w: 900, color: '#E3B505' }); g.fillStyle = '#F2F2EE'; g.fillRect(a + b + 210, 90, 8, 260); write(g, 'DESIGN ENGINEER', a + b + 270, 200, 128, { w: 800, wide: 'condensed', color: '#F2F2EE', track: 4 }); write(g, '設計工程師', a + b + 270, 336, 104, { w: 800, color: '#F2F2EE', track: 24 }); }, { bg: '#111111' });
   S.box(8300, 760, 130, -100, 3140, 65, INK, { cast: false }); S.sign(name, 6700, 720, -650, 3140, 131, { m: { amb: 1, glow: 1 } }); S.box(8420, 40, 230, -100, 3540, 115, PALE, { cast: false }); S.box(8420, 34, 190, -100, 2745, 95, PALE, { cast: false });

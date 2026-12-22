@@ -79,8 +79,8 @@ export async function start() {
   let front = {};
   function layoutFront(a) {
     const half = Math.tan(camera.fov * Math.PI / 360) * a, phone = a < .72;
-    front = phone ? { x0: DOOR.x - 1500, y1: 6350, w: 3000 } : a < 1.35 ? { x0: -2750, y1: 2560, w: 3150 } : { x0: -3850, y1: 2500, w: 3650 };
-    const x0 = front.x0 - (phone ? 150 : 260), x1 = phone ? DOOR.x + 1650 : a < 1.35 ? 2150 : 2950, d = clamp((x1 - x0) / 2 / half, 3600, 9000), cx = (x0 + x1) / 2, cy = phone ? 2950 : 1580;
+    front = phone ? { x0: DOOR.x - 1500, y1: 6350, w: 3000 } : a < 1.35 ? { x0: -3850, y1: 2560, w: 4150 } : { x0: -3850, y1: 2500, w: 3650 };
+    const x0 = front.x0 - (phone ? 150 : 260), x1 = phone ? DOOR.x + 1650 : a < 1.35 ? 2800 : 2950, d = clamp((x1 - x0) / 2 / half, 3600, 9000), cx = (x0 + x1) / 2, cy = phone ? 2950 : 1580;
     posC.points[0].set(cx, phone ? 2300 : cy, d); tarC.points[0].set(cx, cy, 0); intro.classList.toggle('is-phone', phone);
   }
   const intro = $('ws-intro');
