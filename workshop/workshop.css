@@ -40,6 +40,9 @@
 .ws-bar .seg button { font-size: .74rem; padding: .72em .7em; white-space: nowrap; }
 .ws-tach { min-width: 8.2em; text-align: right; font-size: .86rem; font-weight: 600; padding: 0 6px; } .ws-tach .tach-digits { display: inline; font-size: 1.15rem; }
 .ws-bar.on ~ .ws-hint { bottom: 92px; }
+.ws-more { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); align-items: center; gap: 8px; padding: 8px; background: var(--paper); border: 2px solid var(--ink); font-size: .82rem; white-space: nowrap; } .more > .ws-more { display: flex; } .ws-more .ws-range input { width: 78px; } .ws-more .ws-range { padding: 0 2px; } .ws-bar.on.more ~ .ws-hint { bottom: 146px; } .ws-more .ws-range output { min-width: 3.6em; }
+.ws-warn { font-weight: 650; padding-right: 6px; min-width: 15.5em; } .ws-warn i { display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; background: var(--rule, #c9c9c2); color: var(--paper); font-style: normal; font-weight: 900; margin-right: 4px; } .ws-warn.is-on i { background: #e11919; }
+@media (max-width: 1100px) { .ws-more { flex-wrap: wrap; justify-content: center; width: min(620px, calc(100vw - 24px)); } }
 .paper-open .ws-bar { visibility: hidden; }
 @media (max-width: 900px) { .ws-bar { bottom: 8px; flex-wrap: wrap; justify-content: center; width: max-content; } .ws-bar .btn { font-size: .74rem; } .ws-bar .btn--hold { min-width: 0; flex: 1 1 100%; } .ws-bar.on ~ .ws-hint { bottom: 118px; } .ws-bar.on ~ .ws-list { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .ws-bar, .ws-bar.on { transition: none; } }

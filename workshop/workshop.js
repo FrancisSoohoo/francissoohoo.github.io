@@ -135,7 +135,7 @@ export async function start() {
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
   buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
-  papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
+  papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -3190, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
   ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
   ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1], [ws.race, 11, 1.7]);
@@ -235,7 +235,7 @@ export async function start() {
     const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { const D = [DOOR.x, 1100, -120], was = shell.door.open; if (dk > was && was < .02) { ws.snd.door('open', .5, D); ws.snd.door('creak', .16, D, { rate: 1.15, wait: .25 }); } else if (dk < was && dk < .02) ws.snd.door('open', .4, D, { len: .5 }); shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
     // the exhibits you are near run themselves
     let moved = false; for (const [x, i, r, back] of ws.exhibits) moved = x.step(dt, s > i - (back ?? r) && s < i + r || !!x.heard) || moved; ws.snd.step(dt);
-    { const x = ws.engine.thr > ws.flywheel.thr ? ws.engine : ws.flywheel; ws.fx.rev(x.at, x.thr > .02 ? x.thr * clamp(x.rpm / 9000, 0, 1) : 0, x === ws.engine ? 1 : 1.05); } moved = ws.fx.step(dt) || moved;
+    moved = ws.fx.step(dt) || moved;
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
     if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / .85); moved = true; }

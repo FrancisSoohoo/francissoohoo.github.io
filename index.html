@@ -104,9 +104,14 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   <div class="ws-bar" id="bar-powertrain" role="group" aria-label="Flywheel" data-at="powertrain">
     <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to spin</b> <span lang="zh-Hant">按住旋轉</span></button>
     <button class="btn stop" type="button" disabled>Stop <span lang="zh-Hant">停</span></button>
-    <span class="seg" role="radiogroup" aria-label="Metal taken out"><button class="kind" type="button" role="radio" aria-checked="false">Solid</button><button class="kind" type="button" role="radio" aria-checked="true">Lightened</button><button class="kind" type="button" role="radio" aria-checked="false">Too far</button></span>
+    <button class="btn shape" type="button" aria-expanded="false" aria-controls="fw-shape">Change it <span lang="zh-Hant">改設計</span></button>
     <button class="btn fea" type="button" aria-pressed="true">Stress colours <span lang="zh-Hant">應力</span></button>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
+    <div class="ws-more" id="fw-shape"><span class="seg" role="radiogroup" aria-label="Number of holes"><button class="hole" type="button" role="radio" aria-checked="false">0</button><button class="hole" type="button" role="radio" aria-checked="false">4</button><button class="hole" type="button" role="radio" aria-checked="true">6</button><button class="hole" type="button" role="radio" aria-checked="false">8</button></span> <b>holes</b>
+      <label class="ws-range">Hole size <input type="range" min="0" max="100" value="70" data-k="pocket"> <output class="mono"></output></label>
+      <label class="ws-range">Thickness <input type="range" min="4" max="12" step="0.1" value="6" data-k="tMM"> <output class="mono"></output></label>
+      <label class="ws-range">Rim thinned <input type="range" min="0" max="5.5" step="0.1" value="1" data-k="skimMM"> <output class="mono"></output></label>
+      <span class="ws-warn" role="status"><i aria-hidden="true">!</i> <span></span></span></div>
   </div>
   <div class="ws-bar" id="bar-data" role="group" aria-label="Risk classifier" data-at="data">
     <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒入病人</span></button>
