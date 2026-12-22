@@ -120,18 +120,18 @@ export function buildRace(ws) {
 
   /* ---------- the desk ---------- */
   const DW = 1180, rows = i => -78 + i * 47, P = panel(ws, { x: 380, z: -22560, ry: .34, w: DW, h: 930, id: 'race desk', name: 'Pick a circuit and drive it: go closer', half: [660, 400, 360], print(w) {
-    w.line(-108); w.line(212); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '選賽道', -566); h(2, 'PICK A CAR', '選車', -84); { const a = w.t('3  DRIVE IT', 366, 132, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('開車', 366 + a / 2 / 2 + 14, 131, 25, { w: 800 }); }
+    w.line(-108); w.line(212); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '選賽道', -566); h(2, 'PICK A CAR', '選車', -84); { const a = w.t('3  DRIVE IT', 366, 126, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('開車', 366 + a / 2 / 2 + 14, 125, 25, { w: 800 }); }
     CIRCUITS.forEach((c, i) => { const a = w.t(c.name, -498, rows(i) + 9, 30, { w: 800, wide: 'condensed' }); w.t(`${c.zh}  ${c.where}`, -498 + a / 2 + 12, rows(i) + 8, 17, { w: 600 }); w.t(c.km, -124, rows(i) + 8, 16, { w: 600, align: 'right' }); });
     CARS.forEach((c, i) => { w.t(c.name, -12, -34 + i * 108, 38, { w: 850, wide: 'condensed' }); w.t(c.zh, -12, -8 + i * 108, 17, { w: 700 }); w.t(c.note, -12, 16 + i * 108, 15, { w: 600, max: 210 }); });
-    w.t('Click the wheel  點擊方向盤', 398, 166, 20, { w: 700, align: 'center' });
+    w.t('Click the wheel  點擊方向盤', 398, 158, 20, { w: 700, align: 'center' });
   } });
   const pair = (x, z, r) => { const a = button(P, x, z, ZINC, r), b = button(P, x, z, PAPER, r); return v => { a.visible = v; a.position.y = -12; b.visible = !v; }; };
-  const tr = CIRCUITS.map((c, i) => { P.control([-580, -112, rows(i) - 23, rows(i) + 23], [-538, rows(i), 50, 40, 44], { hint: () => i === at ? `${c.full}: on the table now` : `Put ${c.full} on the table`, click: () => pick(i) }); return pair(-538, rows(i), 15); }), cr = CARS.map((c, i) => { P.control([-104, 208, -96 + i * 108, 8 + i * 108], [-52, -36 + i * 108, 74, 46, 74], { hint: () => i === kind ? `${c.name}: yours` : `Take the ${c.name}`, click: () => take(i) }); return pair(-52, -36 + i * 108, 26); });
+  const tr = CIRCUITS.map((c, i) => { P.control([-580, -112, rows(i) - 23, rows(i) + 23], [-538, rows(i), 42, 36, 36], { hint: () => i === at ? `${c.full}: on the table now` : `Put ${c.full} on the table`, click: () => pick(i) }); return pair(-538, rows(i), 15); }), cr = CARS.map((c, i) => { P.control([-104, 208, -96 + i * 108, 8 + i * 108], [-52, -36 + i * 108, 74, 46, 74], { hint: () => i === kind ? `${c.name}: yours` : `Take the ${c.name}`, click: () => take(i) }); return pair(-52, -36 + i * 108, 26); });
   const wheel = P.put(new THREE.Group(), 400, 0); thing(b => { b.rod(17, 120, 0, 60, -20, GREY, { r: [-.35, 0, 0], line: FINE }); }, wheel); const rim = new THREE.Group(); rim.position.set(0, 128, 4); rim.rotation.x = -.82; wheel.add(rim); const spin = thing(b => { b.geo(new THREE.TorusGeometry(116, 15, 10, 44), [0, 0, 0], INK, { line: 0 }); b.ring(131, 0, 0, 0, FINE, 44); b.ring(101, 0, 0, 0, FINE, 44); b.box(206, 34, 12, 0, 0, 0, GREY, { line: FINE }); b.box(34, 104, 12, 0, -54, 0, GREY, { line: FINE }); b.cyl(32, 32, 24, 0, 0, 0, ZINC, { r: [PI / 2, 0, 0], m: { amb: .6, glow: 1 }, n: 24 }); b.box(22, 12, 34, 0, 116, 0, ZINC, { line: FINE }); }, rim);
   P.control([216, 580], [400, 10, 270, 260, 210], { hint: () => `Drive ${CIRCUITS[at].name} in the ${CARS[kind].name}`, click: () => start(), over: h => { if (h && !reduced) { spinT = 1; ws.wake(); } } }); let spinT = 0; ws.ticks.push(dt => { if (spinT <= 0) return false; spinT = Math.max(0, spinT - dt * 1.3); spin.rotation.z = Math.sin(spinT * PI * 2) * .5; return true; });
   function take(i) { if (i === kind) return; kind = i; mark(); ws.snd.click(); ws.wake(); }
   // the table itself: go close, then click to drive
-  const table = ws.station({ at: [TX, TY + 120, TZ], half: [TW / 2, 320, TD / 2], name: 'The circuit: go closer', id: 'circuit', p: () => { const tall = ws.camera.aspect < 1; return [TX, TY + (tall ? 3000 : 2150), TZ + (tall ? 2500 : 2280)]; }, t: [TX, TY - 40, TZ - 40] });
+  const table = ws.station({ at: [TX, TY + 120, TZ], half: [TW / 2, 320, TD / 2], name: 'The circuit: go closer', id: 'circuit', p: [TX, TY + 2150, TZ + 2280], t: [TX, TY - 40, TZ - 40], tall: () => [[TX, TY + 2750, TZ + 2950], [TX, TY - 420, TZ + 60]] });
   { const m = new THREE.Mesh(new THREE.BoxGeometry(TW, 170, TD)); m.visible = false; m.position.set(TX, TY + 70, TZ); ws.scene.add(m); ws.hot(m, { hint: () => `Click to drive ${CIRCUITS[at].name}`, click: () => start() }); }
 
   /* ---------- the same by buttons, for keyboard and touch ---------- */
@@ -139,7 +139,7 @@ export function buildRace(ws) {
   function mark() { tr.forEach((f, i) => f(i === at)); cr.forEach((f, i) => f(i === kind)); if (pt) { pt.value = at; pc.value = kind; } } mark();
   const A = {
     get driving() { return on; }, keys, me, foe, CIRCUITS, start, stop, pick, take, step, drone, get L() { return L; }, get model() { return M; }, get phase() { return phase; }, set view(v) { view = v; },
-    drive(v) { v ? start() : stop(true); }, ready() { if (!M) get(0); },
+    drive(v) { v ? start() : stop(true); }, ready() { if (M) return; show(at); const all = []; hall.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; all.push(o); } }); ws.wake(); let n = 0; const f = () => { if (++n < 3) return requestAnimationFrame(f); all.forEach(o => o.frustumCulled = true); }; requestAnimationFrame(f); }, // built, and handed to the graphics card, before anyone walks up to it
     key(e, dn) { const k = e.key.toLowerCase(), n = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', ' ': 'hand' }[k]; if (n) { keys[n] = dn; return true; } if (!dn || e.repeat) return false; if (k === 'r') { grid(); lights(); return true; } if (k === 'c') { view = (view + 1) % 3; return true; } if (k === 'b') { back2(); return true; } return false; },
   };
   return A;

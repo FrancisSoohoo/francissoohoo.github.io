@@ -94,7 +94,7 @@ export function buildFlywheel(ws) {
     press += ((held ? 1 : 0) - press) * (1 - Math.exp(-dt * 25)); cap.position.y = -18 * press; kb += (-(kind - 1) * .27 * Math.PI - kb) * (1 - Math.exp(-dt * 14)); knob.rotation.y = kb; kill.position.y += ((rpm > 20 ? 0 : -12) - kill.position.y) * (1 - Math.exp(-dt * 18));
     if (back > 0) { back = Math.max(0, back - dt / .8); const e = 1 - back * back * back; spin.updateWorldMatrix(true, false); const q = spin.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(); for (const p of shards) { p.o.position.lerpVectors(p.p0, v.set(p.c[0], p.c[1], 0).applyMatrix4(spin.matrixWorld), e); p.o.quaternion.slerpQuaternions(p.q0, q, e); } if (!back) whole2(); }
     clock += dt; const s = Math.round(rpm / 10) + '|' + broken + kind; if (clock > .09 && s !== shown) { clock = 0; shown = s; draw(); if (bar) { $('.tach-digits').textContent = String(Math.round(rpm / 10) * 10).padStart(5, '0'); $('.stop').disabled = rpm < 20; } } if (bar) $('.go').style.setProperty('--hold', String(clamp(rpm / LIM, 0, 1)));
-    return true;
+    return !reduced || rpm > 0 || held || grabbed || back > 0 || s !== shown || press > .01 || Math.abs(vy) > 1e-4 || Math.abs(kb + (kind - 1) * .27 * Math.PI) > .002 || Math.abs(kill.position.y + 12) > .05; // with less motion it only draws while something is happening
   }
   const box = (w, h, d, p, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.position.set(...p); parent.add(m); return m; };
   ws.hot(box(16.4, 16.4, 3, [0, 0, 0], pivot), { hint: 'Drag to turn the flywheel', far: true, grab() { grabbed = true; vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -1.2, 1.2); vy = dx * .008; }, drop() { grabbed = false; } });

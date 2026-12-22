@@ -15,12 +15,13 @@ export function panel(ws, o) {
     b.at([0, h, 0], [TILT, 0, 0], c => { c.box(w + 48, 60, PH + 48, 0, 0, 0, INK); c.box(w + 12, 10, PH + 12, 0, 34, 0, PAPER, { line: FINE }); c.sign(tex, w, PH, 0, 39.6, 0, { r: [-Math.PI / 2, 0, 0], m: { amb: .55, glow: 1 } }); top.applyMatrix4(c.M); });
   });
   ws.scene.add(top); ws.solid([x, (h - 60) / 2, z], [90, (h - 60) / 2, 90], { r: [0, ry, 0] }); ws.solid([x, h, z], [w / 2 + 24, 30, PH / 2 + 24], { r: [TILT, ry, 0, 'YXZ'] });
-  const st = ws.station({ at: [x, h, z], half: o.half || [w / 2 + 70, 330, 330], ry, name: o.name || 'Controls: go closer', p: o.p || [x + n[0] * 1080, h + 610, z + n[1] * 1080], t: o.t || [x - n[0] * 560, h - 20, z - n[1] * 560], id: o.id });
+  const st = ws.station({ at: [x, h, z], half: o.half || [w / 2 + 70, 330, 330], ry, name: o.name || 'Controls: go closer', p: o.p || [x + n[0] * 1080, h + 610, z + n[1] * 1080], t: o.t || [x - n[0] * 560, h - 20, z - n[1] * 560], id: o.id,
+    tall: half => { const d = (w / 2 + 34) / half; return [[x + n[0] * d * .74, h + d * .67, z + n[1] * d * .74], [x, h - d * .1, z]]; } });
   const hit = (a, b, y, bw, bh, bd, hot) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd)); m.visible = false; m.position.set(a, y, b); top.add(m); ws.hot(m, hot); return m; };
   return {
     top, st, put(g, a, b) { g.position.set(a, UP, b); top.add(g); return g; },
     // what a control answers to: its whole printed field, lying flat, and a snug box round the part that stands up
-    control(field, stem, hot) { hot.st = st; const [x0, x1, y0 = -PH / 2 + 12, y1 = PH / 2 - 12] = field; hit((x0 + x1) / 2, (y0 + y1) / 2, 44, x1 - x0 - 6, 10, y1 - y0, hot); if (stem) { const [a, b, sw, sh, sd] = stem; hit(a, b, UP + sh / 2, sw, sh, sd, hot); } return hot; },
+    control(field, stem, hot) { hot.st = st; const [x0, x1, y0 = -PH / 2 + 12, y1 = PH / 2 - 12] = field; hit((x0 + x1) / 2, (y0 + y1) / 2, 40, x1 - x0 - 2, 1.4, y1 - y0, hot); if (stem) { const [a, b, sw, sh, sd] = stem; hit(a, b, UP + sh / 2, sw, sh, sd, hot); } return hot; },
     local: p => top.worldToLocal(p.clone()),
   };
 }

@@ -96,7 +96,8 @@ export async function start() {
   const stations = [], sv = V(), inside = (o, p) => { sv.copy(p).sub(o.c).applyQuaternion(o.q); return Math.abs(sv.x) < o.half[0] && Math.abs(sv.y) < o.half[1] && Math.abs(sv.z) < o.half[2]; };
   const station = o => { const st = { ...o, c: V(...o.at), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -(o.ry || 0), 0)), size: o.half[0] * o.half[1] * o.half[2] }; stations.push(st); stations.sort((a, b) => a.size - b.size); return st; };
   const stAt = p => stations.find(o => inside(o, p));
-  function enter(st, hit) { const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
+  // (held upright, a phone needs its own spot to stand: tall)
+  function enter(st, hit) { const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tall = camera.aspect < .8 && st.tall?.(half); if (tall) { tween(); clearOff(); focus = { p: V(...tall[0]), t: V(...tall[1]) }; dirty = true; } else look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
@@ -191,14 +192,14 @@ export async function start() {
   ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
   addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
-  let push = 0, out = 0; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
+  let push = 0, out = 0, early = 0, calm = 0; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
   function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
     const r = host.getBoundingClientRect(); root.classList.add('leaving'); size(); from = [W / 2 - r.left - r.width / 2, Hh / 2 - r.top - r.height / 2, Math.tan(camera.fov * Math.PI / 360) * Hh / r.height]; dirty = true; }
   // the last frame here is the first frame there: hand it over, so the page changes behind a picture that does not move
   function handOver() { gone = true; try { const k = Math.min(1, 1600 / canvas.width), c = document.createElement('canvas'); c.width = canvas.width * k | 0; c.height = canvas.height * k | 0; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); sessionStorage.setItem('year1-snap', c.toDataURL('image/jpeg', .86)); } catch { } location.href = 'year2/'; }
   addEventListener('pageshow', e => { if (!e.persisted) return; out = push = 0; gone = false; root.classList.remove('leaving'); camera.clearViewOffset(); size(); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
   ws.ticks.push(dt => { const x = shell.exit, to = out ? 1 : push * .42; if (out) out = Math.min(1, out + dt / 3); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 3.4 : 12)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
-  let fetched = false; const ahead = () => { if (fetched || s < 10) return; fetched = true; shell.exit.load(ws.wake); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
+  let fetched = false; const ahead = () => { if (fetched || s < 10) return; fetched = true; shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
   const baseT = V(); let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
@@ -226,6 +227,8 @@ export async function start() {
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
     if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / .85); moved = true; }
+    // the two heavy things at the far end are made ready while the visitor stands still, never during a walk
+    if (early < 2 && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !down && !out ? calm + 1 : 0; if (calm > 50) { calm = 0; if (early++) shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); else ws.race.ready(); } }
     if (moved) { dirty = true; shell.outside(dt); } // the cranes outside only move while something else is being drawn
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one

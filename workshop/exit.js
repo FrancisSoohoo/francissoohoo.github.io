@@ -47,5 +47,5 @@ export function buildExit(S, scene, out, EXIT, HALL) {
     fragmentShader: 'uniform sampler2D map; uniform float on; uniform vec3 E, F, R, U; uniform vec2 k; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, 1.) * k); vec3 c = texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb; gl_FragColor = vec4(mix(vec3(.035, .037, .052), c, on * smoothstep(-120., 420., w)), 1.); }' }));
   hall.position.set(x, 1500, z - 202 - LONG * 500); hall.userData.far = z; scene.add(hall);
   out.exit = { pivot, pick, eye, look, open: 0, set(k) { this.open = k; pivot.rotation.y = k * 1.72; },
-    load(done) { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load(new URL('./img/year2.webp', import.meta.url).href, t => { u.on.value = 1; done?.(); }); u.map.value.generateMipmaps = false; u.map.value.minFilter = THREE.LinearFilter; } };
+    load(done) { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load(new URL('./img/year2.webp', import.meta.url).href, t => { const go = () => { done?.(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); u.map.value.generateMipmaps = false; u.map.value.minFilter = THREE.LinearFilter; } };
 }
