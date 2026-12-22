@@ -49,8 +49,8 @@ export function buildData(ws) {
   const INKC = raw(0x1a1a1a), PAPC = raw(PAPER);
   const A = {
     pour, get depth() { return depth; }, setDepth(d) { depth = clamp(d | 0, 1, 6); label(); grow(); clearTimeout(A.tm); A.tm = setTimeout(pour, 260); }, setSet(s) { set = s; label(); grow(); pour(); }, get rolling() { return roll; }, get score() { return sc; },
-    step(dt, near) {
-      if (near && !A.once) { A.once = true; pour(); } if (!roll) return dialStep(dt); clock += dt; let left = 0;
+    step(dt, near, off = 9) { // it starts as you walk up to it, not before, and again each time you come back
+      if (Math.abs(off) > 1.3) A.once = false; else if (Math.abs(off) < .74 && !A.once) { A.once = true; if (!roll) pour(); } if (!roll) return dialStep(dt); clock += dt; let left = 0;
       for (let i = 0; i < beads.length; i++) { const b = beads[i]; let t = clock - b.t0, x, y; if (t < 0) { M.makeScale(0, 0, 0); bead.setMatrixAt(i, M); rim.setMatrixAt(i, M); left++; continue; } const L = b.T.length; if (t >= b.T[L - 1]) { [x, y] = b.path[L]; if (!b.done) { b.done = true; if (i % 5 === 0) ws.tick?.(.1); } } else { left++; let j = 0; while (t > b.T[j]) j++; const s = j ? b.T[j - 1] : 0, k = (t - s) / (b.T[j] - s), [x0, y0] = b.path[j], [x1, y1] = b.path[j + 1], drop = j === L - 1 || j % 2 === 0; x = x0 + (x1 - x0) * k; y = y0 + (y1 - y0) * (drop ? k * k : k * (.55 + .45 * k)); } M.makeTranslation(x, y, b.z); bead.setMatrixAt(i, M); rim.setMatrixAt(i, M); }
       bead.instanceMatrix.needsUpdate = rim.instanceMatrix.needsUpdate = true; if (!left) { roll = false; sc = score(tree, rows, split[set]); paintBoard(); } dialStep(dt); return true;
     },
