@@ -7,6 +7,7 @@
 <meta name="claude:search" content="An interactive 3D model of PULSYNC, a four-voice rhythm instrument with ball launchers in clear tubes and a haptic palm pad. Orbit, pan and zoom it like a CAD viewer, switch between solid, see-through and exploded views, and play beats with the arrow keys. Create mode records a 16-step drum pattern over the backing track; Feel mode plays the Feel track while its timed events fire the rack-and-pinion launchers and tap the pad.">
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="icon" href="data:,">
+<script>/* the studio belongs inside the PULSYNC page, which has the way out: opened on its own (a reload, an old tab) it goes there, straight into the room. &solo keeps it here, for testing */if(/[?&]room=1/.test(location.search)&&!/[?&]solo/.test(location.search)&&window.parent===window){try{sessionStorage.setItem('pulsync-gate','1')}catch(e){}location.replace('../')}</script>
 <script>/* portfolio: ?theme=dark|light picks the theme before paint */try{const t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 /* VOICE work: an engineering model viewer the team can demo and record

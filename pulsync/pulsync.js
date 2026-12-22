@@ -11,6 +11,7 @@
   let booted = false;
   function bootStudio(minWait = 0) {
     if (booted) return; booted = true;
+    if (!embedded) try { history.replaceState({ ...history.state, pulsync: 1 }, ''); } catch (e) {} // a reload comes back to the studio, not to the cover
     const t0 = performance.now();
     start.disabled = true; start.textContent = 'Opening the studio…';
     frame.src = 'visualiser/?theme=dark&room=1' + (embedded ? '&hold=1' : root.classList.contains('walked') ? '&arrive=1' : '');
