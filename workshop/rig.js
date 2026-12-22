@@ -107,7 +107,7 @@ export function buildRig(ws) {
   };
   const say = () => B.gone ? 'The bolts let go. Fit new ones to try again, or rev the studs alone' : count ? `Hold to rev · ${count} so far` : 'Hold to start it and rev';
   P.control([-298, 90], [-222, 40, 130, 56, 130], { hint: say, hold: true, down: A.press, up: A.release }); P.control([102, 298], [200, 24, 104, 46, 104], { hint: 'Fit new bolts and start again', click: () => { ws.snd.click(); A.fresh(); } });
-  const c = W(0, 0, 900); ws.station({ id: 'rev rig', at: [c.x, 900, c.z], half: [1060, 760, 360], ry: RY, name: 'Bolts against studs: go closer', p: W(-120, 2500, 1560).toArray(), t: W(0, 0, 900).toArray(), tall: [W(-430, 2700, 1500).toArray(), W(-430, 0, 900).toArray()] });
+  const c = W(0, 0, 900); ws.station({ id: 'rev rig', at: [c.x, 900, c.z], half: [1060, 760, 360], ry: RY, name: 'Bolts against studs: go closer', p: W(-120, 2500, 1560).toArray(), t: W(0, 0, 900).toArray(), tall: () => [W(-430, 2700, 1500).toArray(), W(-430, 0, 900).toArray()] });
   const E = new THREE.Euler(0, RY, 0), Q = new THREE.Quaternion().setFromEuler(E), solid = (x, y, z, w, h, dd) => { const p = W(x, z, y); ws.solid(p.toArray(), [w / 2, h / 2, dd / 2], { r: [0, RY, 0] }); }; solid(0, BH / 2, 0, 2060, BH, 760); for (const { x } of SIDES) solid(x, BH + 350, 0, 470, 700, 410); { const p = W(UX, 0, TOP + 130); ws.phys.solid(p, new THREE.Vector3(235, 130, 205), Q); }
   if (bar) { ws.holdButton($('.go'), A.press, A.release); $('.stop').onclick = A.stop; $('.fit').onclick = A.fresh; }
   U.forEach(u => { u.r = u.j.at(0, 0); u.pipe.set(u.r.stress); pose(u); board(u); }); label(); A.step(.016, true); A.wall = W; return A;
