@@ -126,7 +126,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const candleL = [[-1130, -630], [1420, -640], [-760, 420]].map(([x, z], i) => { const l = new THREE.PointLight(0xff9a40, 0.75, 1500, 2); l.position.set(x, TOP + 220, z); l.userData.ph = i * 1.7; scene.add(l); return l; });
   function setLights(on) {
     lightsOn = on;
-    roomLights.forEach(l => { l.visible = on; }); if (sun) { sun.shadow.autoUpdate = on; sun.shadow.needsUpdate = true; }
+    roomLights.forEach(l => { l.visible = on; }); if (sun) { sun.shadow.autoUpdate = on; sun.shadow.needsUpdate = true; } renderer.shadowMap.needsUpdate = true;
     amb.forEach(([o, I]) => { o.intensity = on ? I : (o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0); });
     moon.intensity = on ? 0.6 : 0.5;
     kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; sw.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); });
@@ -1217,6 +1217,12 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode !== 'held') return;
     P.wake(bar); toHome(); setMode('room');
   }
+  // Out of sight, out of hearing: the music rests while the tab is hidden and joins in again when you come back (Year 1 does the same)
+  let dozing = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (!P.asleep()) { dozing = true; P.sleep(.08); } }
+    else if (dozing) { dozing = false; if (mode !== 'held' && !gone) P.wake(); }
+  });
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
   window.__pvSkip = () => { if (reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
   // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.

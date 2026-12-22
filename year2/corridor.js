@@ -322,6 +322,9 @@ function audioOn() {
   Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
     .then(s => { bar = mixBar(s); return ac.resume(); }).then(() => { if (!embIn) startLoop(); }).catch(() => {});
 }
+document.addEventListener('visibilitychange', () => { // the beat rests while the tab is hidden, as on the Year 1 page
+  if (!ac || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
+});
 const HALL = 0.012, DOOR = 0.075; // barely there in the hall; a soft thud through the door
 function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
   if (!ac) return; const t = ac.currentTime;

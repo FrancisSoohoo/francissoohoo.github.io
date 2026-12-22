@@ -7,18 +7,21 @@
    A dark, warm room: panelled walls, posters, blueprints of the machine, instruments around the edges. */
 /* Slow machine? Draw fewer pixels. Feed it each frame's length in seconds; when most of a second and a half of frames
    run under ~40 a second it calls apply(k), k = share of full resolution (1 down to 0.5). If fewer pixels did not help
-   (a 30 Hz screen, a busy processor) it goes back up and leaves things alone. What it learns carries over to the next page. */
+   (a 30 Hz screen, a busy processor) it goes back up and leaves things alone; if all has been well for a while it tries
+   going up once, in case the machine was only busy starting. What it learns carries over to the next page. */
 window.pulsyncTuner = function (apply) {
-  let k = 1, n = 0, slow = 0, sum = 0, before = 0, last = 1, done = false;
+  let k = 1, n = 0, slow = 0, sum = 0, before = 0, last = 1, done = false, settle = 3, good = 0, tried = false;
   const set = v => { k = v; try { sessionStorage.setItem('pulsync-res', v); } catch (e) { } apply(v); };
   try { const v = +sessionStorage.getItem('pulsync-res'); if (v >= .5 && v < 1) { k = v; apply(v); } } catch (e) { }
   return dt => {
     if (done || document.hidden || !(dt > 0) || dt > .4) return; // (longer gaps are loading, or a tab out of sight)
+    if (settle > 0) { settle -= dt; return; } // the first moments say little
     n++; sum += dt; if (dt > .025) slow++;
     if (sum < 1.5 || n < 20) return;
     const avg = sum / n, bad = slow / n > .7; n = slow = sum = 0;
     if (before) { if (avg > before * .93) { done = true; set(last); return; } before = 0; }
-    if (!bad) return; if (k <= .5) { done = true; return; }
+    if (!bad) { if (k < 1 && !tried && ++good >= 12) { tried = true; set(Math.min(1, k / .8)); } return; }
+    good = 0; if (k <= .5) { done = true; return; }
     last = k; before = avg; set(Math.max(.5, k * .8));
   };
 };
