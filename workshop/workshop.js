@@ -91,7 +91,8 @@ export async function start() {
   let focus = null; // looking at one thing closely
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
-  { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i; }
+  { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
+    try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); } catch { } } // Back from Year 2 brings you to the exit, not the street
   function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.track.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
@@ -179,7 +180,7 @@ export async function start() {
   addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
   let push = 0, out = 0; const exitCam = V(EXIT.x, 1600, HALL.back - 1500), exitT = V(EXIT.x, 1500, HALL.back - 5000);
-  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; ws.snd.bump(.3, .8, 900); root.classList.add('leaving'); dirty = true; setTimeout(() => { location.href = 'year2/'; }, 1450); }
+  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; ws.snd.bump(.3, .8, 900); root.classList.add('leaving'); dirty = true; setTimeout(() => { location.href = 'year2/'; }, 1450); }
   addEventListener('pageshow', e => { if (!e.persisted) return; out = push = 0; root.classList.remove('leaving'); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
   ws.ticks.push(dt => { const x = shell.exit, to = out ? 1 : push * .42; if (out) out = Math.min(1, out + dt / 1.7); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 5 : 12)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
   let fetched = false; const ahead = () => { if (fetched || s < 10) return; fetched = true; for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
