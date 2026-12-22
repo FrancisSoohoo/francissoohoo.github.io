@@ -532,7 +532,7 @@ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.cli
 const VIEWS={iso:[-560,420,640],front:[0,190,860],top:[0,980,60],side:[860,240,0],rear:[380,420,-700]};
 let tween=null,explodeT=S.shell==='explode'?1:0;
 const fitDist=()=>{const t=Math.tan(camera.fov*Math.PI/360);return Math.max(640/(2*t),840/(2*t*camera.aspect))};
-let pScale=1;function viewPos(k){const ex=S.shell==='explode';return [new THREE.Vector3(...VIEWS[k]).normalize().multiplyScalar(fitDist()*(ex?1.3:1)*pScale),new THREE.Vector3(0,(ex?240:175)*pScale,0)]}
+let pScale=1,pZ=0;function viewPos(k){const ex=S.shell==='explode';return [new THREE.Vector3(...VIEWS[k]).normalize().multiplyScalar(fitDist()*(ex?1.3:1)*pScale).setZ(new THREE.Vector3(...VIEWS[k]).normalize().z*fitDist()*(ex?1.3:1)*pScale+pZ),new THREE.Vector3(0,(ex?240:175)*pScale,pZ)]}
 function goView(k){const [to,tt]=viewPos(k);
  if(reduce){camera.position.copy(to);controls.target.copy(tt);return}
  tween={f:camera.position.clone(),to,tf:controls.target.clone(),tt,t:0};}
@@ -1494,14 +1494,14 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:k=>{pScale=k},duck:k=>{if(k===duckK)return;duckK=k;setLevels(.12)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:(k,z=0)=>{pScale=k;pZ=z},duck:k=>{if(k===duckK)return;duckK=k;setLevels(.12)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
   level:()=>({master:master?.gain.value,track:trackOut?.gain.value,ctx:ac?.state,playing,absStep,slip:trackSrc&&S.mode==='create'?((nextT+acOff+.01-trackSrc.t0-absStep*stepDur()+BAR*1.5)%BAR+BAR)%BAR-BAR/2:trackSrc?feelStart+acOff+.01-trackSrc.t0:null,bar:barStart()}),
   audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
   explodeT:()=>explodeT,cadReady:cadP,
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-kit.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-kit.js'),load('room-physics.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

@@ -205,7 +205,7 @@ scene.add(room);
 const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
 const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
-const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); room.add(prodC); balls.forEach(b => prodC.add(b)); // the machine, larger than life as in the studio
+const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); // the machine, larger than life as in the studio
 window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => parts.forEach(({ mesh }) => prodC.add(mesh))).catch(() => {});
 room.updateMatrixWorld(true);
 // lights for the room (physical units here)
@@ -360,7 +360,7 @@ let fetched = false;
 function prefetch() {
   if (fetched) return; fetched = true;
   const v = '../pulsync/visualiser/';
-  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-kit.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin',
+  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin',
    v + 'cad/launcher-small.json', v + 'cad/launcher-big.json', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3', v + 'audio/feel_track.mp3']
     .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); });
 }
@@ -468,6 +468,7 @@ const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
 // The room stays as dark as you left it; the light behind the door comes up again once you are outside.
 function returnFromStudio(at) {
   view = 'inside'; entering = true; ui.dataset.view = 'entering'; setInside();
+  kit.placeThings(at?.things); // anything moved about in the studio lies where it was left
   if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampR.visible = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
   camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
