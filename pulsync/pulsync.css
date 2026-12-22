@@ -18,7 +18,7 @@ code{font:500 .9em ui-monospace,monospace;color:var(--mute)}
 
 /* top bar */
 .top{position:fixed;left:0;right:0;top:0;transition:background .3s,border-color .3s;z-index:20;display:flex;align-items:center;gap:20px;padding:12px var(--gut);background:rgba(11,12,15,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top-back{text-decoration:none;color:var(--mute);font-weight:500;font-size:14px}
+.top-back{display:inline-block;padding:10px 0;margin:-10px 0;text-decoration:none;color:var(--mute);font-weight:500;font-size:14px}
 .top-back:hover{color:var(--ink)}
 .top-mark{font:700 15px 'Space Grotesk',sans-serif;letter-spacing:.18em}
 .top-nav{margin-left:auto;display:flex;gap:18px;font-size:14px}

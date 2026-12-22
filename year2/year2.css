@@ -14,6 +14,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--zinc);outline-offset:3px}
 
 .mast{display:flex;align-items:center;justify-content:space-between;gap:16px;height:58px;padding:0 var(--gut);border-bottom:2px solid var(--ink)}
+.mast-back,.foot a,.cor-link{display:inline-block;padding:10px 0;margin:-10px 0} /* room for a fingertip; nothing moves */
 .mast-back{text-decoration:none;font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.92rem}
 .mast-back:hover{color:var(--zinc)}
 .mast-vol{color:var(--mute)}
@@ -93,7 +94,7 @@ a{color:inherit}
 .cor-hall,.cor-door{position:absolute;transition:opacity .6s,transform .6s}
 .cor-hall{left:50%;bottom:4.5vh;transform:translateX(-50%);text-align:center}
 .cor-lede{margin:0 0 14px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.4rem,2.6vw,2.2rem);text-transform:uppercase;text-shadow:0 2px 18px #000}
-.cor-top button.cor-link{padding:0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
+.cor-top button.cor-link{padding:10px 0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
 .cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
 /* the sign on the wall carries the words; the same list is here for screen readers, and is shown on small or touch screens */
 .cor-help{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);text-align:center;transition:opacity .4s}
