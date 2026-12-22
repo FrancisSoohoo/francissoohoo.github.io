@@ -49,3 +49,10 @@
 .paper-no { font-weight: 600; } .paper-title { margin: 0; font-size: 1.5rem; font-weight: 850; font-stretch: 68%; line-height: 1; } .paper-zh { font-weight: 800; } .paper-x { margin-left: auto; align-self: center; }
 .paper-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; } .paper-body > * { transform: none !important; filter: none !important; }
 @media (max-width: 900px) { .ws-side { left: 8px; right: 8px; top: 8px; bottom: auto; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: none; } .ws-side > * { pointer-events: auto; flex: none; } .ws-read { flex-direction: row; } .ws-read button, .ws-list { font-size: .78rem; white-space: nowrap; min-height: 34px; } .paper { left: 0; right: 0; top: 0; bottom: 0; border-width: 0; box-shadow: none; } .paper-head { padding: 10px 12px 8px; gap: 9px; } .paper-title { font-size: 1.2rem; } }
+
+/* ---------- controls for the tree, the pixel wall and the car ---------- */
+.ws-range { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 650; padding: 0 8px; white-space: nowrap; } .ws-range input { width: 118px; accent-color: var(--ink); } .ws-range output { min-width: 1em; font-weight: 700; }
+.ws-left { font-size: .84rem; font-weight: 650; white-space: nowrap; padding: 0 4px; } .ws-left b { font-size: 1.25rem; }
+.ws-bar .msg { font-size: .82rem; font-weight: 600; width: 13.5em; line-height: 1.2; }
+.ws-pad { display: none; } .driving .ws-side { visibility: hidden; }
+@media (pointer: coarse) { .driving .ws-pad { position: absolute; left: 10px; right: 10px; bottom: 74px; display: flex; gap: 8px; } .ws-pad i { flex: 1; } .ws-pad button { width: 62px; height: 62px; font-size: 1.3rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); touch-action: none; user-select: none; } .ws-pad button.is-running { background: var(--zinc); } }

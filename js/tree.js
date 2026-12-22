@@ -10,7 +10,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 
 /* ---------- features: numeric splits on value <= t, categorical splits on value == c ---------- */
-const FEATURES = [
+export const FEATURES = [
   { key: 'age', label: 'Age', kind: 'num', fmt: (t) => `Age ≤ ${Math.round(t)}` },
   { key: 'sex', label: 'Sex', kind: 'cat', cats: ['Female', 'Male'], fmt: (c) => (c === 1 ? 'Male' : 'Female') },
   { key: 'cp', label: 'Chest pain', kind: 'cat', cats: ['typical', 'atypical', 'non-anginal', 'none (silent)'], fmt: (c) => `Chest pain: ${['typical', 'atypical', 'non-anginal', 'none'][c]}` },
@@ -27,7 +27,7 @@ const FEATURES = [
 ];
 
 /* ---------- synthetic patients ---------- */
-function makeData(seed = 303) {
+export function makeData(seed = 303) {
   const R = rng(seed);
   const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const N = (m, s, lo, hi) => clamp(m + s * gauss(), lo, hi);
@@ -60,7 +60,7 @@ const impurity = (p, crit) => {
   if (p <= 0 || p >= 1) return 0;
   return crit === 'entropy' ? -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p)) : 2 * p * (1 - p);
 };
-function fit(rows, w, idx, o, depth = 0, imp = null) {
+export function fit(rows, w, idx, o, depth = 0, imp = null) {
   let W = 0, Wp = 0;
   for (const i of idx) { W += w[i]; if (rows[i].y) Wp += w[i]; }
   const node = { n: idx.length, w: W, p: W ? Wp / W : 0, depth, idx };
@@ -103,8 +103,8 @@ function fit(rows, w, idx, o, depth = 0, imp = null) {
   node.no = fit(rows, w, no, o, depth + 1);
   return node;
 }
-const predictP = (node, r) => { while (node.split) node = node.test(r) ? node.yes : node.no; return node.p; };
-function weights(rows, idx, balanced) {
+export const predictP = (node, r) => { while (node.split) node = node.test(r) ? node.yes : node.no; return node.p; };
+export function weights(rows, idx, balanced) {
   const w = new Float64Array(rows.length).fill(1);
   if (balanced) {
     let pos = 0; for (const i of idx) pos += rows[i].y;
@@ -113,13 +113,13 @@ function weights(rows, idx, balanced) {
   }
   return w;
 }
-function score(tree, rows, idx) {
+export function score(tree, rows, idx) {
   let tp = 0, fp = 0, tn = 0, fn = 0;
   for (const i of idx) { const yhat = predictP(tree, rows[i]) >= 0.5 ? 1 : 0, y = rows[i].y; if (yhat && y) tp++; else if (yhat) fp++; else if (y) fn++; else tn++; }
   const n = idx.length || 1;
   return { tp, fp, tn, fn, acc: (tp + tn) / n, prec: tp / Math.max(1, tp + fp), rec: tp / Math.max(1, tp + fn), spec: tn / Math.max(1, tn + fp) };
 }
-function stratSplit(rows, testFrac, seed) {
+export function stratSplit(rows, testFrac, seed) {
   const R = rng(seed);
   const by = [[], []];
   rows.forEach((r, i) => by[r.y].push(i));
@@ -138,8 +138,8 @@ function importance(tree) {
   const tot = Object.values(imp).reduce((a, b) => a + b, 0) || 1;
   return FEATURES.map((f) => ({ f, v: imp[f.key] / tot })).sort((a, b) => b.v - a.v);
 }
-const leaves = (n, out = []) => { if (!n.split) out.push(n); else { leaves(n.yes, out); leaves(n.no, out); } return out; };
-const depthOf = (n) => (n.split ? 1 + Math.max(depthOf(n.yes), depthOf(n.no)) : 0);
+export const leaves = (n, out = []) => { if (!n.split) out.push(n); else { leaves(n.yes, out); leaves(n.no, out); } return out; };
+export const depthOf = (n) => (n.split ? 1 + Math.max(depthOf(n.yes), depthOf(n.no)) : 0);
 
 /* ---------- UI ---------- */
 export function initTree() {

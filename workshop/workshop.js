@@ -8,11 +8,17 @@ import { buildEngine } from './engine.js';
 import { buildFlywheel } from './flywheel.js';
 import { buildFx } from './fx.js';
 import { buildPapers } from './paper.js';
+import { buildStuds } from './studs.js';
+import { buildData } from './data.js';
+import { buildWall } from './wall.js';
+import { buildTrack } from './track.js';
+import { buildSound } from './sound.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const MID_Z = { front: 1e9, engineer: -4600, powertrain: -10400, data: -15400, design: -19400, track: -23800, exit: -1e9 };
 
 /* ---------- the route: where you stand and what you look at. `stop` is a place to pause ---------- */
 export const ROUTE = [
@@ -27,7 +33,7 @@ export const ROUTE = [
   { p: [0, 1610, -14900], t: [-2100, 1550, -18800] },
   { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design' },
   { p: [600, 1640, -18900], t: [1500, 1500, -23000] },
-  { p: [1650, 1900, -21500], t: [100, 900, -25100], stop: 'track' },
+  { p: [1500, 1880, -21350], t: [560, 800, -25100], stop: 'track' },
   { p: [3300, 1650, -23600], t: [3850, 1500, -27400] },
   { p: [3900, 1610, -24900], t: [3900, 1500, -27500], stop: 'exit' },
 ];
@@ -81,11 +87,16 @@ export async function start() {
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i; }
-  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
+  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.track.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
   const tw = { p: V(), t: V(), k: 1 }; function tween() { tw.p.copy(P); tw.t.copy(T); tw.k = reduced ? 1 : 0; }
   function look(p, t) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; }
+  // riding along behind something you drive: the view eases over to it, and eases back to the route after
+  let chaser = null, ck = 0; const cp = V(), ct = V(), rc2 = new THREE.Raycaster();
+  function chase(f) { chaser = f; if (f && !ck) { const [a, b] = f(0); cp.copy(a); ct.copy(b); } if (focus) { tween(); focus = null; } clearOff(); dirty = true; }
+  function follow(p) { if (ck < 1) return; const st = STOPS.reduce((a, b) => Math.abs(MID_Z[b.id] - p.z) < Math.abs(MID_Z[a.id] - p.z) ? b : a); s = goal = st.i; }
+  function clear(cam, p) { dir.copy(cam).sub(p); const L = dir.length(); rc2.set(p, dir.divideScalar(L)); rc2.far = L; const h = rc2.intersectObjects(blockers, false)[0]; if (h) { const y = cam.y; cam.copy(h.point).addScaledVector(dir, -140); cam.y = Math.max(cam.y, lerp(y, cam.y, h.distance / L)); } }
   let joltK = 0; const jolt = k => { if (!reduced) joltK = Math.max(joltK, k); };
 
   /* ---------- things with weight ---------- */
@@ -93,7 +104,7 @@ export async function start() {
   const blockers = [], hots = [], wallM = new THREE.MeshBasicMaterial();
   const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
   const ws = {
-    THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, off, offGoal, blockers, hots,
+    THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
     get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
     near: (i, r = 1.6) => Math.abs(s - i) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
@@ -103,10 +114,11 @@ export async function start() {
   block([0, -50, -13000], [9000, 50, 22000]); block([-HALL.x - 50, 2400, -13750], [50, 2400, 13750]); block([HALL.x + 50, 2400, -13750], [50, 2400, 13750]);
   for (const w of WALLS) ws.solid([(w.x0 + w.x1) / 2, WALL_H / 2, w.z - 75], [(w.x1 - w.x0) / 2, WALL_H / 2, 75]);
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
-  ws.fx = buildFx(ws); const papers = buildPapers(ws);
+  buildSound(ws); ws.fx = buildFx(ws); const papers = buildPapers(ws);
   papers.pocket('spec', 1180, 1480, -7398); papers.pocket('flywheel', -3330, 1480, -12398); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
   papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('rc', 1150, 1480, HALL.back + 2); papers.pocket('laps', 1780, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2500, 1450, HALL.back + 2);
-  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9]);
+  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws);
+  ws.exhibits.push([ws.engine, 3, 1.7, 4.5], [ws.flywheel, 5, 1.9, 1.9], [ws.studs, 5, 1.9], [ws.data, 7, 1.7], [ws.wall, 9, 1.9], [ws.track, 11, 2.1]);
   ws.hot(shell.door.pick, { hint: 'Come in', click: () => s < 2.4 ? go('engineer') : go('front') }); ws.hot(shell.exit.pick, { hint: 'To Year 2', click: () => goal >= 12.5 ? leave() : go('exit') });
 
   /* ---------- hands ---------- */
@@ -121,35 +133,36 @@ export async function start() {
     p.y = Math.max(b.R * .4, p.y + down.lift); b.drive = { at: p, k: 17, max: 9000, q: h.held ? h.held() : null }; phys.wake(b); dirty = true;
   }
   host.addEventListener('wheel', e => {
-    if (e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true;
+    if (e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true; if (chaser) return;
     if (down?.live && down.h?.body) { down.lift = clamp(down.lift - d * 1.4, -200, 2200); hold(down.e); return; }
     if (focus) { const L = focus.p.distanceTo(focus.t); offGoal.z = clamp(offGoal.z - d * L * .0016, -L * .3, L * .62); if (d > 0 && offGoal.z <= -L * .29) back(); return; }
     goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); clearOff(); wheelIdle = .45;
   }, { passive: false });
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true }); if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
-    try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.h, hit: q?.hit, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (q?.h.hold) { down.live = true; q.h.down(q.hit); }
+    try { canvas.setPointerCapture(e.pointerId); } catch { } const q = e.button === 0 ? pick(e) : null; down = { x: e.clientX, y: e.clientY, b: e.button, moved: 0, h: q?.h, hit: q?.hit, lift: 0, e, live: false, t: performance.now() }; if (e.button === 1) e.preventDefault(); if (q?.h.hold && !q.h.slide?.()) { down.live = down.hold = true; q.h.down(q.hit); }
   });
   canvas.addEventListener('pointermove', e => {
     if (touches.has(e.pointerId)) { const o = touches.get(e.pointerId), n = [e.clientX, e.clientY]; touches.set(e.pointerId, n); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const L = focus ? focus.p.distanceTo(focus.t) : 4200; offGoal.z = clamp(offGoal.z + (d - pinch) * L * .003, -L * .3, L * .62); } pinch = d; offGoal.yaw = clamp(offGoal.yaw + (n[0] - o[0]) * .002, -1.5, 1.5); offGoal.pitch = clamp(offGoal.pitch + (n[1] - o[1]) * .002, -.7, .7); dirty = true; return; } }
-    if (!down) { if (e.pointerType !== 'touch') { const q = pick(e); if (q?.h !== over) { over = q?.h; say(over ? (typeof over.hint === 'function' ? over.hint() : over.hint) : ''); canvas.style.cursor = over ? over.body || over.grab ? 'grab' : 'pointer' : ''; } } return; }
-    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.moved < 5 || down.h?.hold) return; dirty = true;
+    if (!down) { if (e.pointerType !== 'touch') { const q = pick(e); if (over?.over && q?.h !== over) over.over(null); q?.h.over?.(q.hit); if (q) say(typeof q.h.hint === 'function' ? q.h.hint() : q.h.hint); if (q?.h !== over) { over = q?.h; if (!over) say(''); canvas.style.cursor = over ? over.body || over.grab ? 'grab' : 'pointer' : ''; } } return; }
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.hold) { if (down.h.paint) { ray(e); down.h.paint(rc.ray); } return; } if (down.moved < 5) return; dirty = true;
     if (down.b === 1) { offGoal.yaw = clamp(offGoal.yaw + dx * .0036, -1.6, 1.6); offGoal.pitch = clamp(offGoal.pitch + dy * .003, -.8, .8); return; } if (down.b !== 0) return;
     if (down.h?.body && !down.h.fixed) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
     if (down.h?.grab) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab(down.hit); } ray(e); down.h.move(dx, dy, rc.ray); return; }
     const L = focus ? P.distanceTo(focus.t) : 4200, k = L * 2 * Math.tan(camera.fov * Math.PI / 360) / Hh; offGoal.x = clamp(offGoal.x - dx * k, -2600, 2600); offGoal.y = clamp(offGoal.y + dy * k, -1100, 1400);
   });
-  function letGo() { if (!down) return; const h = down.h; if (h?.hold && down.live) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
-  const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.h && !d.h.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
+  function letGo() { if (!down) return; const h = down.h; if (down.hold) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
+  const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; letGo(); down = null; if (d.moved >= 5) return; if (d.b === 2) return back(); if (d.b === 0 && d.h && !d.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
   const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };
   canvas.addEventListener('pointerup', upH); canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); letGo(); down = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-  function back() { if (ws.paper?.close()) return; if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
+  function back() { if (ws.paper?.close()) return; if (ws.track.driving) return ws.track.drive(false); if (Object.values(offGoal).some(v => Math.abs(v) > .02)) { clearOff(); dirty = true; if (!focus) return; } if (focus) { tween(); focus = null; clearOff(); dirty = true; return; } const st = STOPS.filter(x => x.i < goal - .5).pop(); if (st) go(st.id); }
   addEventListener('keydown', e => {
     if (e.key === 'Escape') return back(); if (e.target.closest?.('input,textarea,select,button,a,.paper') || e.ctrlKey || e.metaKey || e.altKey) return; const at = STOPS.indexOf(stopNear(goal)); if (ws.onKey?.(e)) { e.preventDefault(); return; }
     if (['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.min(at + 1, STOPS.length - 1)].id); } else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(STOPS[Math.max(at - 1, 0)].id); }
-    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('engineer'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()]; if (x) { e.preventDefault(); x.press(); } }
+    else if (e.key === 'Home') go('front'); else if (e.key === 'Enter' && s < 1) go('engineer'); else if (e.key === 'l' || e.key === 'L') ws.night(); else if (e.key === ' ' && !e.repeat) { const x = { engineer: ws.engine, powertrain: ws.flywheel }[ws.stop()], y = { data: ws.data.pour, design: ws.wall.tap }[ws.stop()]; if (x || y) { e.preventDefault(); x ? x.press() : y(); } }
   });
-  addEventListener('keyup', e => { if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
+  ws.onKey = e => ws.track.driving && ws.track.key(e, true); addEventListener('blur', () => { for (const k in ws.track.keys) ws.track.keys[k] = false; });
+  addEventListener('keyup', e => { ws.track.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); } });
   function leave() { location.href = 'year2/'; }
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
@@ -162,9 +175,9 @@ export async function start() {
   }
 
   /* ---------- each frame ---------- */
-  let last = performance.now(), shown = 0;
+  let last = performance.now(), shown = 0, frameDt = .016;
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
+    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt;
     // walking: a wheel pushes the goal along; when it stops between two places you drift on to the nearer one
     if (wheelIdle > 0 && (wheelIdle -= dt) <= 0) { const st = stopNear(goal); if (Math.abs(st.i - goal) < .8) goal = st.i; }
     if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
@@ -181,6 +194,7 @@ export async function start() {
     if (!dirty) return; dirty = false;
     const u = s / (ROUTE.length - 1); at(posC, u, P); at(tarC, u, T);
     if (focus) { P.copy(focus.p); T.copy(focus.t); } if (tw.k < 1) { const e = easeInOut(tw.k); P.lerpVectors(tw.p, P, e); T.lerpVectors(tw.t, T, e); }
+    if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; }
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { dir.applyAxisAngle(up, -off.yaw).applyAxisAngle(right, -off.pitch); }
     P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(250, P.y + off.y); camera.position.copy(P); camera.lookAt(T.copy(P).add(dir));
     if (reduced ? false : Math.abs(goal - s) > .01) camera.position.y += Math.sin(s * 9.5) * 9; // the bob of a step

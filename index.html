@@ -107,6 +107,23 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
     <button class="btn fea" type="button" aria-pressed="true">Stress colours <span lang="zh-Hant">應力</span></button>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
   </div>
+  <div class="ws-bar" id="bar-data" role="group" aria-label="Risk classifier" data-at="data">
+    <button class="btn btn--zinc pour" type="button">Pour the patients <span lang="zh-Hant">倒入病人</span></button>
+    <label class="ws-range">Tree depth <span lang="zh-Hant">樹深</span> <input type="range" min="1" max="6" step="1" value="4"> <output class="mono">4</output></label>
+    <span class="seg" role="radiogroup" aria-label="Which patients"><button class="set" data-set="test" type="button" role="radio" aria-checked="true">New patients</button><button class="set" data-set="train" type="button" role="radio" aria-checked="false">Learned from</button></span>
+  </div>
+  <div class="ws-bar" id="bar-design" role="group" aria-label="The Canvas" data-at="design">
+    <button class="btn btn--zinc tap" type="button">Tap your card <span lang="zh-Hant">拍卡</span></button>
+    <span class="ws-left"><b class="left mono">0</b> pixels</span>
+    <span class="seg" role="radiogroup" aria-label="Pixel"><button class="tone t1" data-tone="1" type="button" role="radio" aria-checked="true">Ink</button><button class="tone t2" data-tone="2" type="button" role="radio" aria-checked="false">Dense</button><button class="tone t3" data-tone="3" type="button" role="radio" aria-checked="false">Light</button><button class="tone t4" data-tone="4" type="button" role="radio" aria-checked="false">Yellow</button><button class="tone t0" data-tone="0" type="button" role="radio" aria-checked="false">Rub out</button></span>
+    <span class="msg" role="status"></span>
+  </div>
+  <div class="ws-bar" id="bar-track" role="group" aria-label="Test track" data-at="track">
+    <button class="btn btn--zinc take" type="button" aria-pressed="false"><b>Drive the RC car</b> <span lang="zh-Hant">駕駛</span></button>
+    <button class="btn game" type="button">Full circuit <span lang="zh-Hant">賽道</span></button>
+    <span class="ws-tach mono"><span class="kmh">00</span> km/h</span>
+  </div>
+  <div class="ws-pad" aria-hidden="true"><button type="button" tabindex="-1" data-key="left">◀</button><button type="button" tabindex="-1" data-key="right">▶</button><i></i><button type="button" tabindex="-1" data-key="down">▼</button><button type="button" tabindex="-1" data-key="up">▲</button></div>
   <p class="ws-hint" id="ws-hint" role="status"></p>
   <div class="ws-side">
     <div class="ws-read" data-at="engineer" hidden><button type="button" data-paper="spec"><b>01</b> Specification</button></div>
@@ -1021,6 +1038,6 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="js/main.js"></script>
-<script type="module">if (document.documentElement.classList.contains('has3d')) import('./workshop/workshop.js').then(m => m.start());</script>
+<script type="module">if (document.documentElement.classList.contains('has3d')) import('./workshop/workshop.js').then(m => m.start()).catch(e => { console.error(e); document.documentElement.classList.remove('has3d'); window.dispatchEvent(new Event('list-view')); });</script>
 </body>
 </html>
