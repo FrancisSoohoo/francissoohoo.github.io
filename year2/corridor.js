@@ -282,7 +282,7 @@ const haveRoom = () => { if (kit) return; if (plain === false) plain = true; fur
 // Work that can wait (this room, and the studio's own page, which asks for this through its window) is done while you stand still,
 // or while you are on your way in and need it.
 const quietly = (f, n = 30) => setTimeout(() => (n && (!calm() || performance.now() - moved < 400) ? quietly(f, n - 1) : f()), 250); // (and the mouse rests too)
-let goingIn = false, moved = 0; const calm = window.__calm = () => frozen || goingIn || !(fly || walk || glide || wkS !== wk);
+let goingIn = false, moved = 0, idle = 0; const calm = window.__calm = () => frozen || goingIn || !(fly || walk || glide || wkS !== wk);
 // lights for the room (physical units here)
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
@@ -498,7 +498,7 @@ function glideTo(to, done) { if (to < 0) y1.load(); if (reduce) { wk = wkS = to;
 function toYear1() {
   if (walk || entering || fly || glide || embIn) return; audioOn(); prefetchYear1();
   helpOn = false; if (view === 'board' || view === 'roof') { ui.dataset.view = 'moving'; flyTo('hall', view === 'roof' ? 2.6 : 1.1, () => { wk = wkS = 0; toYear1(); }); return; }
-  if (wkS > -0.97) glideTo(-1, through); else through();
+  prepare('../'); if (wkS > -0.97) glideTo(-1, through); else through();
 }
 function through() {
   if (walk || entering) return; if (reduce) { leaveYear1(); return; } y1.load(); y1.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.15 }); setMuffle(0, 0, 0.7);
@@ -771,7 +771,7 @@ function frame() {
     if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }
     else if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; pose(); }
     if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; if (met) setMuffle(...LEVEL.hall, 0.9); else setMuffle(0, 0, 0.9); }
-    if (view === 'hall' && !walk && !helpOn) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) { ui.dataset.view = u; if (u === 'exit') prepare('../'); } }
+    if (view === 'hall' && !walk && !helpOn) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) { ui.dataset.view = u; if (u === 'exit') prepare('../'); } if (u !== 'hall' || !calm()) idle = 0; else if ((idle += dt) > 2.2) prepare('../'); }
   }
   feet.walk(dt, cam.p.x * 1000, cam.p.z * 1000, cam.p.x < -1.75 ? 'wood' : 'hard', 0.3);
   lookS.lerp(look, Math.min(1, dt * 3));

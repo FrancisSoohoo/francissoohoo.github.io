@@ -5,6 +5,11 @@
 import * as THREE from 'three';
 // See-through things with two sides are drawn by three in two turns, each time with their shader looked up as if it were new. One will do.
 export const once = root => { root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; }); return root; };
+/** Hands every picture in the scene to the graphics card now (those already there cost nothing), so that turning your head later has none to wait for. */
+export function upload(renderer, scene) {
+  const seen = new Set(), put = t => { if (!t?.isTexture || t.isRenderTargetTexture || seen.has(t)) return; seen.add(t); const i = t.image; if (t.version > 0 && i && i.complete !== false && (i.width || t.isCompressedTexture)) renderer.initTexture(t); };
+  scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k]?.value); } });
+}
 export async function ready(renderer, scene, camera, { composer = null, target = null, most = 5000 } = {}) {
   once(scene); if (target) renderer.setRenderTarget(target);
   renderer.debug.checkShaderErrors = false; // (asking for each one's messages is a wait of its own)

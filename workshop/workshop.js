@@ -21,7 +21,7 @@ import { buildLoose } from './loose.js';
 import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx, warmAudio } from '../js/sound.js';
-import { ready } from '../js/shaders.js';
+import { ready, upload } from '../js/shaders.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 import { quad } from '../js/quad.js';
@@ -316,7 +316,7 @@ export async function start() {
   const there = ready(renderer, scene, camera, { target }); if (!made) warmAudio(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
   there.then(() => {
     if (!made) { requestAnimationFrame(frame); return; }
-    frame(performance.now()); // drawn once, unseen, so that all of it is on the graphics card
+    frame(performance.now()); const all = () => { if (!unseen()) return; upload(renderer, scene); setTimeout(all, 500); }; all(); // drawn once, unseen, so that all of it is on the graphics card, also what is not in view yet or is painted a little later
     seen(() => { arrive(); if (!coming) { camera.clearViewOffset(); shell.exit.set(0); } set(); last = performance.now(); heldTo = last + 4500; lifted = !document.querySelector('.ret-cover'); dirty = true; setTimeout(soon[early++], 60); }); // (the sound while the two pictures still melt)
   });
   expose('workshop', ws); window.__ws = ws;
