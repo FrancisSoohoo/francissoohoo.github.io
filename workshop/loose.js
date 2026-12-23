@@ -41,7 +41,7 @@ export function buildLoose(ws) {
   // over the bench: each on its own hook, on its own outline
   { const bx = X - 40, z0 = -3450; for (let i = 0; i < 5; i++) { const L = 190 + i * 26; put('spanner', bx, 2073 - L / 2, z0 - 984 + i * 116, 0, { hook: 1, L, rz: -PI / 2 }); } put('hammer', bx - 24, 1882, z0 + 460, 0, { hook: 1, rz: PI / 2 }); put('driver', bx, 1905, z0 + 804, 0, { hook: 1, rz: -PI / 2 }); }
   // on the bench
-  put('mug', X - 430, 940, -4080, .6); put('bolt', X - 560, 940, -3560, .3); put('bolt', X - 500, 940, -3430, 1.6); put('bolt', X - 610, 940, -3340, 2.6); put('hat', X - 420, 940, -2760, 1.2); put('marker', X - 600, 940, -3800, 1.1);
+  put('mug', X - 430, 940, -4080, .6); put('bolt', X - 560, 940, -3560, .3); put('bolt', X - 500, 940, -3430, 1.6); put('bolt', X - 672, 940, -3340, 2.6); put('hat', X - 420, 940, -2640, 1.2); put('marker', X - 600, 940, -3800, 1.1);
   put('ball', 4000, 0, -3900); put('cone', 4550, 0, -5250, .3); put('carton', 5080, 0, -5650, .15); put('carton', 5060, 300, -5630, -.1);
   // cones and tyres on the floor track
   put('cone', -2050, 0, -13610, .4); put('cone', -1350, 0, -14000, 1.1); put('cone', -650, 0, -13370, .2); for (const [x, z] of [[640, -1560], [1300, -1150], [1960, -1580]]) put('tyre', x, 0, z);
