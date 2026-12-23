@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { picture } from './set.js';
 import { PIECES } from './content.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KEYS = 88, black = k => [1, 3, 6, 8, 10].includes((k + 9) % 12), AT = V(4.2, 0, -7.35), WW = .0235;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KEYS = 88, black = k => [1, 3, 6, 8, 10].includes((k + 9) % 12), AT = V(.95, 0, -5.4), WW = .0235;
 const HUE = [[1, .3, .25], [1, .62, .22], [.27, .93, .74], [.62, .52, 1]].map(c => new THREE.Color(...c)), hueOf = (k, out) => { const x = clamp(k / 87, 0, 1) * 3, i = Math.min(2, x | 0); return out.lerpColors(HUE[i], HUE[i + 1], x - i); };
 const MOOD = { lieb: [1.05, .5], clair: [.3, 1.15], moon: [.12, 1.3], rach: [.62, .25] }, PART = { lieb: [8.3, 78], clair: [1.9, 80], moon: [3.9, 80], rach: [.3, 74] }; // the evening each piece brings, and the stretch of it the game uses
 const LANES = ['d', 'f', 'j', 'k'], FLY = 2.3;
 
+export const FEET = [[.95, -6.45, .5, .75, .5, .5], [.95, -4.78, .32, .1, .2, .6]]; // where it stands on the floor (see set.js)
 export function makePiano({ renderer, scene, city, camera, A, say, hint, reduce, M, hits, mood }) {
   const $ = id => document.getElementById(id), G = new THREE.Group(); G.position.copy(AT); scene.add(G); const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, ...o });
   const lacquer = std(0x0b0b10, { roughness: .16, metalness: .35, envMapIntensity: 2.4 }), gold = std(0xc79a45, { roughness: .32, metalness: .85 }), spruce = std(0xb98a52, { roughness: .55 }), felt = std(0x6e1420, { roughness: 1 });
@@ -78,7 +79,7 @@ export function makePiano({ renderer, scene, city, camera, A, say, hint, reduce,
   $('piano-stop').onclick = () => { endGame(); stop(); }; $('piano-game').onclick = () => { A.start(); endGame(); startGame(); };
   const KB = 'awsedftgyhujkolp', held2 = new Map();
   const api = {
-    near: false, playing: false, G, desk,
+    near: false, playing: false, duck: 1, G, desk,
     wake() { load(); if (!navigator.connection?.saveData && !reduce) setTimeout(() => { if (song < 0 && !game) play(1, { soft: true }); }, 900); }, // it is playing by itself when you come up
     rest(h) { hidden = h; if (!el) return; if (h) el.pause(); else if (song >= 0) el.play().catch(() => {}); },
     fade(s) { fadeK = 0; if (gain) gain.gain.setTargetAtTime(0, A.c.currentTime, s / 3); },
@@ -89,7 +90,7 @@ export function makePiano({ renderer, scene, city, camera, A, say, hint, reduce,
     click(u) { if (u.piece !== undefined) { endGame(); if (song === u.piece && !ambient) stop(); else play(u.piece); } else if (u.body && (song < 0 || ambient)) play(0); },
     key(e, dn) { if (!api.near) return false; const k = e.key.toLowerCase(); if (game) { const i = LANES.indexOf(k); if (i < 0) return false; if (dn && !e.repeat) tap(i); return true; } const i = KB.indexOf(k); if (i < 0) return false; const n = 39 + i; if (dn) { if (!held2.has(n)) { held2.set(n, 1); voice(n, .75); strike(n, .75, 9); } } else { held2.delete(n); want[n] = 0; } return true; },
     tick(dt, now, cam) {
-      const d = Math.hypot(cam[0] - AT.x, cam[2] - AT.z - 1.4); if (gain && song >= 0) { loud += ((ambient ? .8 : 1) / (1 + (d / 4.2) ** 2) - loud) * Math.min(1, dt * 3); const t = A.c.currentTime, b = game ? game.bright : 1; gain.gain.setTargetAtTime(loud * fadeK * (.62 + .38 * b) * ({ moon: 4.7, rach: 5.9, lieb: 3.1, clair: 3 }[PIECES[song].id]), t, .08); tone.frequency.setTargetAtTime((700 + 19000 / (1 + (d / 2.4) ** 2)) * (b < .6 ? .14 : 1), t, .1); }
+      const d = Math.hypot(cam[0] - AT.x, cam[2] - AT.z - 1.4); if (gain && song >= 0) { loud += ((ambient ? .8 : 1) / (1 + (d / 4.2) ** 2) - loud) * Math.min(1, dt * 3); const t = A.c.currentTime, b = game ? game.bright : 1; gain.gain.setTargetAtTime(loud * fadeK * api.duck * (.62 + .38 * b) * ({ moon: 4.7, rach: 5.9, lieb: 3.1, clair: 3 }[PIECES[song].id]), t, .08); tone.frequency.setTargetAtTime((700 + 19000 / (1 + (d / 2.4) ** 2)) * (b < .6 ? .14 : 1), t, .1); }
       if (song >= 0 && el && !el.paused && !hidden) { clockT += dt; const real = el.currentTime - (A.c.outputLatency || .02), off = real - clockT; clockT += Math.abs(off) > .12 ? off : off * Math.min(1, dt * 4); if (Math.abs(off) > .4) seek(); while (ni < list.length && list[ni][0] <= clockT) { const [t, k, v, len] = list[ni++]; if (clockT - t < .25) strike(k, v, len); } if (clockT > PIECES[song].end && !game) stop(); }
       if (game) gameTick(dt); $('credit').classList.toggle('on', song >= 0 && api.near);
       for (const k of moving) { want[k] -= dt; const to = want[k] > 0 ? 1 : 0; down[k] += (to - down[k]) * Math.min(1, dt * (to ? 46 : 20)); glow[k] *= Math.exp(-dt * (to ? 1.5 : 5)); if (!to && down[k] < .004 && glow[k] < .01) { down[k] = glow[k] = 0; moving.delete(k); } putKey(k); }

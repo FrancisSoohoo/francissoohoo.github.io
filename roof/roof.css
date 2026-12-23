@@ -1,7 +1,7 @@
 /* The roof: the corridor's own interface (year2.css), and what is only up here. */
 .corridor{touch-action:none}
 .corridor canvas{outline:none}
-.cor-ui[data-view=walk] .cor-hall{opacity:1;visibility:visible;transform:translateX(-50%)}
+.cor-ui[data-view=home] .cor-hall{opacity:1;visibility:visible;transform:translateX(-50%)}
 #roof .cor-top button.cor-link{opacity:1;visibility:visible}
 #roof .cor-top{background:linear-gradient(rgba(8,8,20,.5),transparent)}
 #roof .cor-link{color:#e9e2dc}#roof .cor-link:hover{color:#ffc48a}#roof .cor-mark{color:#f3d9c4}
@@ -9,15 +9,38 @@
 .roof-row .cor-btn{backdrop-filter:none}.roof-row .cor-btn--ghost{background:rgba(12,11,20,.82)}
 .roof-row .cor-btn[aria-pressed=true]{background:#f3b27a;border-color:#f3b27a;color:#1b1420}
 .roof-row .cor-btn span{font-size:.8em}
-.cor-ui:not([data-view=court]) #row-court,.cor-ui:not([data-view=piano]) #row-piano,.cor-ui:not([data-view=read]) #row-read,.cor-ui:not([data-view=play]) #row-play,.cor-ui:not([data-view=panel]) #row-panel,.cor-ui:not([data-view=door]) #row-door{opacity:0;visibility:hidden;pointer-events:none}
+.cor-ui:not([data-view=ball]) #row-ball,.cor-ui:not([data-view=game]) #row-game,.cor-ui:not([data-view=piano]) #row-piano,.cor-ui:not([data-view=read]) #row-read,.cor-ui:not([data-view=play]) #row-play,.cor-ui:not([data-view=panel]) #row-panel,.cor-ui:not([data-view=door]) #row-door{opacity:0;visibility:hidden;pointer-events:none}
 .roof-level,.roof-songs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .roof-level .cor-btn,.roof-songs .cor-btn{font-size:.92rem;padding:.7em .95em;text-transform:none;font-weight:800}
+.roof-card{padding:12px 14px 12px 20px;background:rgba(10,9,16,.84)}
+.roof-how{margin:0 10px 0 0;max-width:56ch;color:#ece7e0;font-size:1rem;line-height:1.35}.roof-how strong{display:block;font-weight:900;font-variation-settings:'wdth' 78;font-size:1.12rem;color:#fff}
 .roof-hint{position:absolute;left:50%;bottom:calc(3.4vh + 70px);transform:translateX(-50%);margin:0;color:#fff;font-weight:650;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
 .roof-hint.on{opacity:1}
-.cor-ui[data-view=walk] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:74px}
+.cor-ui[data-view=home] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:74px}
 #row-play{left:var(--gut);transform:none;bottom:20px}#row-play .cor-btn{font-size:.95rem}
+/* the volleyball match: a page on the laptop, or on the plain page of the roof */
+.roof-screen{position:absolute;inset:0;overflow:hidden;background:#0c1220;z-index:5}.roof-screen[hidden]{display:none}.roof-screen .mp-card{animation:card .32s ease-out}@keyframes card{from{opacity:0}}
+.cor-ui[data-view=match] .cor-top{opacity:0;visibility:hidden}
+.mp{position:absolute;inset:0;overflow:hidden;background:#0c1220;color:#fff;user-select:none;-webkit-user-select:none}
+.mp-c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+.mp[data-state=play] .mp-c{cursor:crosshair}
+.mp-card{position:absolute;left:max(24px,5vw);top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 48px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;padding:26px 28px 28px;background:rgba(9,12,22,.93);display:grid;gap:16px;transition:opacity .3s,visibility .3s}
+.mp[data-state=play] .mp-card{opacity:0;visibility:hidden}
+.mp-title{margin:0;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:.95;text-transform:uppercase;text-wrap:balance}.mp-title span{font-size:.62em}
+.mp-line{margin:0;line-height:1.45;color:#dfe3ec;max-width:42ch}
+.mp-levels,.mp-row{display:flex;flex-wrap:wrap;gap:8px}.mp-levels .cor-btn{font-size:.92rem;padding:.65em .85em;text-transform:none;font-weight:750;background:transparent;color:#fff;border-color:#7d879d}.mp-levels .cor-btn[aria-pressed=true]{background:#fff;border-color:#fff;color:#10131d}.mp .cor-btn span{font-size:.82em}
+.mp-row .cor-btn--ghost{background:transparent}.mp-row [hidden]{display:none}
+.mp-keys{margin:0;display:grid;gap:5px;font-size:.93rem}.mp-keys div{display:grid;grid-template-columns:7.2em 1fr;gap:10px}.mp-keys dt{font-weight:800;color:#ffd34d}.mp-keys dd{margin:0;color:#dfe3ec}
+.mp-tip{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);margin:0;padding:.5em .9em;background:rgba(9,12,22,.86);font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}.mp-tip.on{opacity:1}.mp:not([data-state=play]) .mp-tip{opacity:0}
+.mp-pad,.mp-stop{transition:opacity .2s}.mp:not([data-state=play]) :is(.mp-pad,.mp-stop){opacity:0;visibility:hidden}
+.mp-stick{position:absolute;left:0;bottom:0;width:46%;height:46%;touch-action:none}.mp-stick::before{content:'';position:absolute;left:26px;bottom:26px;width:132px;height:64px;border-radius:40px;border:2px solid rgba(255,255,255,.4);box-sizing:border-box}.mp-stick i{position:absolute;left:66px;bottom:32px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.86)}
+.mp-acts{position:absolute;right:16px;bottom:22px;display:grid;grid-template-columns:repeat(2,76px);gap:10px}.mp-act{height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(9,12,22,.62);color:#fff;font:800 .95rem Archivo,'Noto Sans TC',sans-serif;touch-action:none;padding:0}.mp-act span{display:block;font-size:.8em}.mp-act--hit{background:#f2b93a;border-color:#f2b93a;color:#14100a}.mp-act:active{transform:scale(.94)}
+.mp-stop{position:absolute;right:12px;top:12px;padding:.55em .8em;border:1px solid rgba(255,255,255,.5);background:rgba(9,12,22,.7);color:#fff;font:700 .82rem Archivo,sans-serif}
+.mp--plain{position:relative;inset:auto;width:100%;aspect-ratio:16/10;margin:22px 0}
+@media (max-width:700px){.mp-card{left:12px;right:12px;width:auto;padding:20px 18px;gap:13px}.mp-tip{bottom:auto;top:128px;font-size:.92rem}.mp--plain{aspect-ratio:3/4.6}}
+@media (max-height:560px){.mp-card{padding:14px 18px;gap:9px}.mp-keys{font-size:.82rem;gap:2px}}
 .roof-credit{position:absolute;right:16px;bottom:12px;margin:0;font:600 .72rem 'JetBrains Mono',monospace;color:#d9cfcb;opacity:0;transition:opacity .5s;text-shadow:0 1px 3px #000;pointer-events:none}
-.roof-credit.on,.cor-ui[data-view=court] .roof-credit--ball{opacity:.85}
+.roof-credit.on,.cor-ui[data-view=home] .roof-credit--view{opacity:.7}
 .roof-sheet{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,18,.6);pointer-events:auto;padding:max(4vh,16px) 14px}
 .roof-sheet[hidden]{display:none}
 #sheet-in{width:min(880px,100%);max-height:calc(100vh - max(8vh,32px));overflow:auto;background:#f4f1ea;color:#16161a;padding:clamp(20px,3.4vw,44px);outline:none;overscroll-behavior:contain}

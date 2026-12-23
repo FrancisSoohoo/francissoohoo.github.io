@@ -24,6 +24,7 @@ import { liveCtx, warmAudio } from '../js/sound.js';
 import { ready } from '../js/shaders.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
+import { quad } from '../js/quad.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), soft5 = k => k * k * k * (k * (k * 6 - 15) + 10);
@@ -339,10 +340,4 @@ function makePost(target) {
     }` });
   const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), cam = new THREE.Camera(); tri.frustumCulled = false; sc.add(tri);
   return { u, draw(r) { r.render(sc, cam); } };
-}
-// CSS matrix that lays a w x h element onto four screen points (top left, top right, bottom right, bottom left)
-export function quad(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
-  const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / D, k = (dx1 * sy - sx * dy1) / D;
-  const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
-  return `matrix3d(${[a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map(n => +n.toFixed(9)).join(',')})`;
 }

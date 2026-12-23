@@ -2,7 +2,7 @@
 // on the monitor by its four corners. Scrolling brings you closer until the page fills the window, then it scrolls the text; at the
 // top, scrolling back up puts it on the monitor again, and once more gets you up. The same way in and out as the laptop in Year 2.
 import * as THREE from 'three';
-import { quad } from './workshop.js';
+import { quad } from '../js/quad.js';
 import { paint, write } from './look.js';
 import { reduced, clamp, coarse } from '../js/util.js';
 

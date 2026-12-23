@@ -1,5 +1,5 @@
-// The wall of the lift machine room. In Hong Kong every lift has a service record on the wall, a rating plate, and a
-// panel to call the engineer: here they carry the record, the summary and the contact details.
+// The wall beside the door. In Hong Kong every lift has a service record on the wall, a rating plate, and a panel to call
+// the engineer: here they carry the record, the summary and the contact details.
 import * as THREE from 'three';
 import { picture, FRONT } from './set.js';
 import { pen } from '../js/next.js';
@@ -21,7 +21,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   let data = null;
 
   /* the record: what was done, for whom, when, newest first */
-  const record = board('record', 5.1, 1.62, 3.3, 1.9, 780, (g, w, h) => {
+  const record = board('record', 2.75, 1.6, 3.3, 1.9, 780, (g, w, h) => {
     g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#27433a'; g.fillRect(0, 0, w, .235); g.fillStyle = '#f3f0e6'; g.textBaseline = 'alphabetic'; g.font = FONT(900, .13); g.fillText('SERVICE RECORD', .07, .165); const tw = g.measureText('SERVICE RECORD').width; g.font = FONT(900, .115); g.fillText('維修記錄', .07 + tw + .07, .163);
     g.textAlign = 'right'; g.font = FONT(700, .042); g.fillText('LIFT No. FSH-MENG-29', w - .07, .105); g.font = FONT(600, .036); g.fillText('newest first · 最新在上', w - .07, .165); g.textAlign = 'left';
     const X = [.07, .2, 2.33, 2.66], rows = data?.rows || []; let y = .3; g.fillStyle = '#6b6a60'; g.font = FONT(700, .032); for (const [i, t] of ['No.', 'Work 工作', 'Place 地點', 'Date 日期'].entries()) g.fillText(t, X[i], y); y += .022;
@@ -33,7 +33,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   }, { frameM: M.green, frame: .045 });
 
   /* the rating plate: what it is and what it can take */
-  const plate = board('plate', 7.52, 1.62, 1.24, 1.3, 900, (g, w, h) => {
+  const plate = board('plate', -1.5, 1.6, 1.24, 1.3, 900, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, h); s.addColorStop(0, '#c9ccd0'); s.addColorStop(.35, '#e6e8ea'); s.addColorStop(.6, '#bfc3c8'); s.addColorStop(1, '#d8dadd'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalAlpha = .08; g.strokeStyle = '#000'; g.lineWidth = .0012; for (let i = 0; i < 260; i++) { const y = i / 260 * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#0a0b0d'; g.lineWidth = .005; g.strokeRect(.03, .03, w - .06, h - .06); for (const [x, y] of [[.055, .055], [w - .055, .055], [.055, h - .055], [w - .055, h - .055]]) { g.fillStyle = '#7e848b'; g.beginPath(); g.arc(x, y, .013, 0, 7); g.fill(); g.lineWidth = .003; g.beginPath(); g.moveTo(x - .008, y - .006); g.lineTo(x + .008, y + .006); g.stroke(); }
     g.fillStyle = '#0a0b0d'; g.font = FONT(900, .1); g.fillText('SIU TSUN SOO-HOO', .085, .165, w - .17); g.font = FONT(900, .062); g.fillText('司徒兆浚', .085, .245); g.font = FONT(700, .042); g.fillText('Call me Francis. Design engineer.', .38, .24, w - .46); let y = .29; const X = .34;
@@ -43,7 +43,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   /* the call panel: one round button for every way to reach him */
   const C = window.CONTACT || {}, ways = [['Email', '電郵', C.email, () => copy('Email', C.email)], ['LinkedIn', '領英', (C.linkedin || '').replace(/^https:\/\/www\./, ''), () => open(C.linkedin, '_blank', 'noopener')], ['Instagram', 'IG', '@' + C.instagram, () => open(`https://www.instagram.com/${C.instagram}/`, '_blank', 'noopener')]]; if (C.phone) ways.push(['Phone', '電話', C.phone, () => copy('Phone', C.phone)]);
   function copy(k, v) { (navigator.clipboard?.writeText(v) || Promise.reject()).then(() => { say(`${k} copied: ${v}`); show(`${v}  已複製`, 3); }, () => say(v)); }
-  const PW = .8, PH = 1.36, by = i => .56 + i * (ways.length > 3 ? .19 : .235), px = 2.78, py = 1.56; let on = -1, text = '', until = 0, shown = '';
+  const PW = .8, PH = 1.36, by = i => .56 + i * (ways.length > 3 ? .19 : .235), px = -2.82, py = 1.57; let on = -1, text = '', until = 0, shown = '';
   const panel = board('panel', px, py, PW, PH, 1000, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, 0); s.addColorStop(0, '#aeb3b9'); s.addColorStop(.3, '#dfe2e5'); s.addColorStop(.55, '#b9bec4'); s.addColorStop(1, '#d2d5d9'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalAlpha = .07; g.strokeStyle = '#000'; g.lineWidth = .001; for (let i = 0; i < 300; i++) { const x = i / 300 * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.globalAlpha = 1;
     g.fillStyle = '#0a0b0d'; g.font = FONT(900, .064); g.fillText('CALL THE ENGINEER', .06, .115, w - .12); g.font = FONT(900, .05); g.fillText('聯絡工程師', .06, .18); g.font = FONT(700, .029); g.fillText('Looking for a summer 2027 internship', .06, h - .055, w - .12);
@@ -61,15 +61,14 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   });
   show('▲ 天台 ROOF');
 
-  /* over the door you came up through, and on the machine room's own sign */
-  const signs = [['door', 0, 2.33, .92, .2, (g, w, h) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, w, h); g.fillStyle = '#eafff4'; g.font = FONT(900, .115); g.textAlign = 'center'; g.fillText('↓ YEAR 2 二年級', w / 2, .14, w - .08); g.textAlign = 'left'; }], [null, 3.02, 2.93, 1, .2125, (g, w, h) => { g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3261e'; g.font = FONT(900, .094); g.fillText('升降機機房', .044, .138, .46); g.fillStyle = '#16181b'; g.font = FONT(800, .053); g.fillText('LIFT MACHINE', .54, .097, .42); g.fillText('ROOM', .54, .158); }]];
-  for (const [id, x, y, w, h, draw] of signs) { const b = board(id || 'wall', x, y, w, h, 700, draw, { frame: 0, self: id ? .7 : .14 }); if (id) b.g.position.z = F - .02; }
-  // his number for the ball, taped to the wall by the court side: one more way to find him
-  board('panel', -1.2, 1.66, .5, .674, 1000, (g, w, h) => { g.fillStyle = '#e3b505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = FONT(900, .083); g.fillText('ONE SHORT', .03, .1, w - .06); g.font = FONT(900, .066); g.fillText('三缺一', .03, .175); g.font = FONT(650, .033); wrap(g, 'We need a fourth, every evening. All levels. Bring water.', .03, .24, w - .06, .041); g.fillRect(.03, .375, w - .06, .004); g.font = FONT(800, .031); (C.lines || []).forEach(([k, v], i) => g.fillText(v, .03, .425 + i * .045, w - .06)); g.font = FONT(600, .026); g.fillText('ask for Francis 搵 Francis', .03, h - .035, w - .06); }, { frame: 0, rough: .8 });
+  /* over the door you came up through */
+  board('door', 0, 2.33, .92, .2, 700, (g, w, h) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, w, h); g.fillStyle = '#eafff4'; g.font = FONT(900, .115); g.textAlign = 'center'; g.fillText('↓ YEAR 2 二年級', w / 2, .14, w - .08); g.textAlign = 'left'; }, { frame: 0, self: .7 }).g.position.z = F - .02;
+  // his number for the ball, taped to the wall by the piece of court: one more way to find him
+  board('panel', -4.35, 1.6, .5, .674, 1000, (g, w, h) => { g.fillStyle = '#e3b505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = FONT(900, .083); g.fillText('ONE SHORT', .03, .1, w - .06); g.font = FONT(900, .066); g.fillText('三缺一', .03, .175); g.font = FONT(650, .033); wrap(g, 'We need a fourth, every evening. All levels. Bring water.', .03, .24, w - .06, .041); g.fillRect(.03, .375, w - .06, .004); g.font = FONT(800, .031); (C.lines || []).forEach(([k, v], i) => g.fillText(v, .03, .425 + i * .045, w - .06)); g.font = FONT(600, .026); g.fillText('ask for Francis 搵 Francis', .03, h - .035, w - .06); }, { frame: 0, rough: .8 });
 
   const redraw = () => fresh.forEach(f => f());
   facts().then(d => { data = d; record.redraw(); plate.redraw(); }).catch(() => {});
-  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '維修記錄升降機房聯絡工程師二年級'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
+  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '維修記錄聯絡工程師二年級'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
   return {
     G, hits, tex, record, plate, panel, ways,
     /** where to stand to read it, for this shape of window */

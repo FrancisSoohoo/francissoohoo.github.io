@@ -1,0 +1,1 @@
+export function makeLane({ bay }) { const z = bay(2); return { info: { name: 'Lane', zh: '', how: '', go: 'Play', goZh: '' }, playing: false, view: () => ({ p: [3.4, 1.55, z], t: [6.5, 1.1, z] }), tick() {}, start() {}, stop() {} }; }

@@ -2,7 +2,7 @@
 // it slides out, lifts to the front and is the real page of the catalogue, with its working figures. Same move as Year 2.
 import * as THREE from 'three';
 import { thing, paint, write, dotsOn, print, ext, shape, FINE, HAIR, PAPER, INK, GREY, RULE, ZINC, OAK } from './look.js';
-import { quad } from './workshop.js';
+import { quad } from '../js/quad.js';
 import { easeInOut, reduced } from '../js/util.js';
 
 // id: what it is, where its text lives in index.html
