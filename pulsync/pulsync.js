@@ -27,7 +27,7 @@
     }, { once: true });
   }
   start.addEventListener('click', () => bootStudio());
-  let gl = null; try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+  const gl = window.__gl; // tried in the head of the page, and kept: trying again, or throwing it away, makes the page stand still
   // Arriving from the corridor: the black frame lifts once the studio says it is ready (or after 9 s regardless).
   const arrived = () => root.classList.add('arrived');
   if (embedded) {

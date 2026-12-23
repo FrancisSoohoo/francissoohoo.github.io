@@ -28,15 +28,17 @@ window.pulsyncTuner = function (apply) {
 /* Fewer, larger meshes. The set is built from over a thousand small ones; those that hold still against the same parent
    and look the same are joined, so the graphics card is asked for a few hundred things a frame instead.
    home(mesh) is the object it moves with (null: leave it alone), look(mesh) is what has to match, done(joined, parts). */
-window.pulsyncFuse = function (THREE, meshes, home, look, done) {
+window.pulsyncFuse = (...a) => { for (const _ of window.pulsyncFuseSteps(...a)); };
+window.pulsyncFuseSteps = function* (THREE, meshes, home, look, done) {
   const sets = new Map(), v = new THREE.Vector3();
   for (const m of meshes) {
     const h = m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && !m.children.length && m.visible && !Array.isArray(m.material) && m.geometry.attributes.normal && home(m); if (!h) continue;
     const kind = look(m); if (kind == null) continue; const id = h.uuid + kind + m.castShadow + m.receiveShadow + m.renderOrder + m.frustumCulled + Object.prototype.hasOwnProperty.call(m, 'raycast');
     let s = sets.get(id); if (!s) sets.set(id, s = { h, list: [] }); s.list.push(m);
   }
+  let made = 0;
   for (const { h, list } of sets.values()) {
-    if (list.length < 2) continue;
+    if (list.length < 2) continue; if ((made += list.length) > 40) { made = 0; yield; }
     const uv = list.every(m => m.geometry.attributes.uv); let nv = 0, ni = 0;
     for (const { geometry: g } of list) { nv += g.attributes.position.count; ni += (g.index || g.attributes.position).count; }
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = uv && new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
@@ -58,7 +60,28 @@ window.pulsyncFuse = function (THREE, meshes, home, look, done) {
     list.forEach(m => { m.parent.remove(m); m.geometry.dispose(); }); h.add(f); done?.(f, list);
   }
 };
-window.buildPulsyncRoom = function (THREE, opt = {}) {
+/* Work written in steps (a generator that yields where it can pause). done resolves with the result: the work goes into the
+   gaps between the frames of whatever is on the screen, and runs at full speed when nothing is; it rests while may() says no.
+   now() does what is left at once. */
+window.pulsyncIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 60 }) : setTimeout(() => f({ timeRemaining: () => 7 }), 6));
+window.pulsyncGently = function (steps, may = () => true) {
+  let r = { done: false }, over; const done = new Promise(y => { over = y; });
+  const run = until => { while (!r.done && performance.now() < until) r = steps.next(); if (r.done) over(r.value); };
+  const turn = d => { if (r.done) return; if (!may()) { setTimeout(() => window.pulsyncIdle(turn), 120); return; } run(performance.now() + Math.max(2, d.timeRemaining() - 1)); if (!r.done) window.pulsyncIdle(turn); };
+  window.pulsyncIdle(turn); return { done, now() { run(Infinity); return r.value; } };
+};
+/* The web fonts its pictures are written in are asked for first, or every picture would be drawn twice. Without them (no network,
+   or a slow one) it goes on after `most` ms all the same, and late() is called when they do come. */
+window.pulsyncFonts = function (most, late) {
+  const han = '之位你使入到吓唔唱啦啲嚟夜大實廣彈怕我拆掃搵東樂歌港燈片畫睇窗習聲訂試貓醜開隊香', load = ([f, t]) => document.fonts.load(f, t);
+  const has = /Archivo/.test([...document.fonts].map(f => f.family)), sheet = has ? null : new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = l.onerror = r; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap'; document.head.appendChild(l); });
+  const all = Promise.resolve(sheet).then(() => Promise.all([["600 40px 'Space Grotesk'"], ["700 40px 'Space Grotesk'"], ['500 40px Inter'], ['600 40px Inter'], ['900 40px Archivo'], ["400 40px 'JetBrains Mono'"], ["600 40px 'JetBrains Mono'"], ["700 40px 'Noto Sans TC'", han], ["900 40px 'Noto Sans TC'", han]].map(load))).catch(() => { });
+  let over = false; all.then(() => { if (over) late?.(); }); return Promise.race([all, new Promise(r => setTimeout(() => { over = true; r(); }, most))]);
+};
+window.buildPulsyncRoom = (THREE, opt) => window.pulsyncGently(window.pulsyncRoomSteps(THREE, opt)).now();
+// where you stand when you come in: the desk and the big screen, the glass of the recording room on the right
+window.buildPulsyncRoom.home = a => a < 1 ? { p: [-450, 1300, 3050], t: [0, 650, -300], fov: 58 } : { p: [-1050, 1230, 2900], t: [600, 590, -200], fov: 53 };
+window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here is a place to pause
   const COLS = opt.colors || ['#e5484d', '#f0a20b', '#8a5cf6', '#12a58a']; // kick, snare, bass, hi-hat
   const pattern = () => (opt.pattern ? opt.pattern() : null) || [[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]];
   const SHADOW = opt.shadows !== false;
@@ -128,8 +151,8 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const noise = (g, w, h, n, a, light = 0.5) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${rnd() < light ? '255,255,255' : '0,0,0'},${rnd() * a})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } };
 
   /* ---------- shell: oak floor, slats and felt panels, and the recording room behind the glass (room-shell.js) ---------- */
-  const sh = window.pulsyncShell(THREE, { group, M, basic, canvasTex, rnd, noise, glowTex, FLOOR, CEIL, WX, WZ, FZ, SHADOW, frontWall: !!opt.frontWall }), { bOak } = sh;
-  const band = window.pulsyncBand(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, noise, glowTex, sh, FLOOR, TOP, WX, WZ, FZ, SHADOW, COLS });
+  const sh = yield* window.pulsyncShell(THREE, { group, M, basic, canvasTex, rnd, noise, glowTex, FLOOR, CEIL, WX, WZ, FZ, SHADOW, frontWall: !!opt.frontWall }), { bOak } = sh;
+  yield; const band = window.pulsyncBand(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, noise, glowTex, sh, FLOOR, TOP, WX, WZ, FZ, SHADOW, COLS });
   // front wall with the entrance (the studio only: in the corridor the corridor's own wall stands here)
   let spill = null;
   if (opt.frontWall) {
@@ -151,11 +174,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     const onFloor = mesh(new THREE.PlaneGeometry(2900, 2600), spill, 0, FLOOR + 3, FZ + 1380); onFloor.rotation.set(-Math.PI / 2, 0, Math.PI); onFloor.receiveShadow = false;
     makeSwitch(-a - 170, 1100 + FLOOR, FZ - 40, Math.PI); // light switch by the door
   }
-  makeSwitch(-760, TOP + 400, WZ + 18, 0); // and one on the wall right in front of you at the desk
+  yield; makeSwitch(-760, TOP + 400, WZ + 18, 0); // and one on the wall right in front of you at the desk
   for (const x of [-1400, 1400]) { const s = node(x, FLOOR + 300, WZ + 38); rbox(140, 80, 12, 3, M(0xd8d2c4, { roughness: .4 }), 0, 0, 0, false, s); } // sockets above the skirting
 
   /* ---------- LED strip round the room (and under the desk) that bounces with the music ---------- */
-  const ledC = document.createElement('canvas'); ledC.width = 256; ledC.height = 4;
+  yield; const ledC = document.createElement('canvas'); ledC.width = 256; ledC.height = 4;
   const ledTex = srgb(new THREE.CanvasTexture(ledC)); ledTex.magFilter = THREE.LinearFilter;
   const ledMat = basic({ map: ledTex });
   const ledStrip = (len, x, y, z, ry, parent = group) => { const m = mesh(new THREE.PlaneGeometry(len, 26), ledMat, x, y, z, parent); m.rotation.y = ry; m.receiveShadow = false; return m; };
@@ -177,11 +200,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     }
     g.globalAlpha = 1; ledTex.needsUpdate = true;
   }
-  drawLeds([0.5, 0.3, 0.2, 0.1]);
+  yield; drawLeds([0.5, 0.3, 0.2, 0.1]);
 
   /* ---------- window on the left wall: the city at night through a wet pane. Three layers at real distances, worked out
      per pixel from where you stand, so near towers slide past far ones as you move. Blinds go up and down. ---------- */
-  const WIN = { z0: 800, z1: 2700, y0: 250, y1: 2350 };
+  yield; const WIN = { z0: 800, z1: 2700, y0: 250, y1: 2350 };
   const raw = t => { if ('colorSpace' in t) t.colorSpace = ''; t.wrapS = THREE.RepeatWrapping; return t; };
   const lamp = () => { const c = rnd(); return c < .62 ? [255, 208 + rnd() * 24, 140 + rnd() * 40] : c < .84 ? [255, 236, 205] : c < .95 ? [176, 212, 255] : [150, 235, 210]; };
   // one tower: floors of windows, most dark, some lit, a few with curtains; sg = window size in px
@@ -195,8 +218,8 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       if (sg > 9) { g.fillStyle = `rgba(${r * .5},${G * .4},${b * .3},.55)`; const c = rnd(); if (c < .3) g.fillRect(xx, y, sg * .3, sg * 1.15); else if (c < .5) g.fillRect(xx, y, sg, sg * .4); else if (c < .58) { g.fillStyle = 'rgba(20,14,12,.8)'; g.beginPath(); g.arc(xx + sg * .55, y + sg * .62, sg * .16, 0, 7); g.fill(); g.fillRect(xx + sg * .36, y + sg * .76, sg * .38, sg * .4); } g.fillStyle = 'rgba(8,8,12,.8)'; g.fillRect(xx + sg * .47, y, sg * .06, sg * 1.15); }
     }
   }
-  const bloomOver = (g, w, h, px, a) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.filter = `blur(${px}px)`; g.drawImage(g.canvas, 0, 0, g.canvas.width, g.canvas.height, 0, 0, w, h); g.restore(); };
-  const farT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const bloomOver = (g, w, h, px, a) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.filter = `blur(${px}px)`; g.drawImage(g.canvas, 0, 0, g.canvas.width, g.canvas.height, 0, 0, w, h); g.restore(); };
+  yield; const farT = raw(canvasTex(2048, 1024, (g, w, h) => {
     const H = h * .5, sky = g.createLinearGradient(0, 0, 0, H); [[0, '#05070f'], [.55, '#0d1226'], [.85, '#231d3c'], [1, '#4a3044']].forEach(([a, c]) => sky.addColorStop(a, c)); g.fillStyle = sky; g.fillRect(0, 0, w, H);
     for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 60 + rnd() * 330, r = 90 + rnd() * 190; for (const o of [-w, 0, w]) { const c = g.createRadialGradient(x + o, y, 0, x + o, y, r); c.addColorStop(0, `rgba(96,78,120,${.05 + y / 5200})`); c.addColorStop(1, 'rgba(96,78,120,0)'); g.fillStyle = c; g.save(); g.translate(0, y); g.scale(1, .32); g.translate(0, -y); g.fillRect(x + o - r, y - r, r * 2, r * 2); g.restore(); } }
     for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .4})`; g.fillRect(rnd() * w, rnd() * 240, 1.2, 1.2); }
@@ -211,13 +234,13 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     for (let i = 0; i < 9; i++) { const x = rnd() * w, y = H + 20 + rnd() * 120; g.fillStyle = 'rgba(255,220,160,.9)'; g.fillRect(x, y, 5, 1.6); g.fillStyle = 'rgba(255,220,160,.2)'; g.fillRect(x, y + 2, 5, 14); }
     bloomOver(g, w, h, 5, .55);
   }));
-  const midT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const midT = raw(canvasTex(2048, 1024, (g, w, h) => {
     for (let x = 6; x < w - 40;) { const bw = 74 + rnd() * 96, top = 400 + rnd() * 330 - (rnd() < .2 ? 150 : 0); if (x + bw > w - 6) break; tower(g, x, top, bw, h, ['#161a2b', '#0a0c16'], 5.6, .27, 'rgba(150,140,190,.10)'); g.fillStyle = '#0b0d17'; g.fillRect(x + bw * .3, top - 12, bw * .3, 12); g.fillRect(x + bw * .7, top - 26, 2, 26); if (rnd() < .5) { g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(x + bw * .7 + 1, top - 27, 2.4, 0, 7); g.fill(); }
       if (rnd() < .3) { g.fillStyle = ['#ff4f86', '#ffb03a', '#4fd6ff', '#8f6bff'][Math.floor(rnd() * 4)]; g.globalAlpha = .9; g.fillRect(x + 4, top + 26, 7, 70 + rnd() * 60); g.globalAlpha = 1; } x += bw + (rnd() < .4 ? 40 + rnd() * 90 : 6 + rnd() * 14); }
     bloomOver(g, w, h, 6, .4); // haze towards the street
     const hz = g.createLinearGradient(0, 560, 0, h); hz.addColorStop(0, 'rgba(255,150,90,0)'); hz.addColorStop(1, 'rgba(255,150,90,.13)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hz; g.fillRect(0, 0, w, h);
   }));
-  const nearT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const nearT = raw(canvasTex(2048, 1024, (g, w, h) => {
     // a block of flats across the street, and a lower roof with a tank, washing and a sign
     tower(g, 90, -20, 430, h, ['#1b1d2a', '#0c0d15'], 25, .3, 'rgba(255,190,130,.10)');
     for (let y = 20; y < h; y += 47.5) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(90, y + 34, 430, 3); } for (let i = 0; i < 26; i++) { const x = 108 + Math.floor(rnd() * 9) * 43.7, y = 38 + Math.floor(rnd() * 20) * 47.5; g.fillStyle = '#2c2e3b'; g.fillRect(x + 4, y + 16, 17, 11); g.fillStyle = '#15161e'; g.beginPath(); g.arc(x + 10, y + 21.5, 4, 0, 7); g.fill(); }
@@ -233,7 +256,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     const drop = (x, y, r, s) => { for (const ox of [-w, 0, w]) for (const oy of [-w, 0, w]) { const X = x + ox, Y = y + oy; if (X < -r * 3 || X > w + r * 3 || Y < -r * 3 || Y > w + r * 3) continue; g.save(); g.beginPath(); g.ellipse(X, Y, r, r * s, 0, 0, 7); g.clip(); g.fillStyle = '#000'; g.fillRect(X - r, Y - r * s, r * 2, r * 2 * s); g.globalCompositeOperation = 'lighter'; let l = g.createLinearGradient(X - r, 0, X + r, 0); l.addColorStop(0, 'rgb(0,0,0)'); l.addColorStop(1, 'rgb(255,0,0)'); g.fillStyle = l; g.fillRect(X - r, Y - r * s, r * 2, r * 2 * s); l = g.createLinearGradient(0, Y - r * s, 0, Y + r * s); l.addColorStop(0, 'rgb(0,0,255)'); l.addColorStop(1, 'rgb(0,255,255)'); g.fillStyle = l; g.fillRect(X - r, Y - r * s, r * 2, r * 2 * s); g.restore(); } };
     for (let i = 0; i < 260; i++) drop(rnd() * w, rnd() * w, .8 + rnd() * 1.6, 1); for (let i = 0; i < 46; i++) drop(rnd() * w, rnd() * w, 2.6 + rnd() * 3.4, 1 + rnd() * .35);
   })); dropT.wrapT = THREE.RepeatWrapping;
-  const paneMat = new THREE.ShaderMaterial({
+  yield; const paneMat = new THREE.ShaderMaterial({
     uniforms: { tFar: { value: farT }, tMid: { value: midT }, tNear: { value: nearT }, tDrop: { value: dropT }, t: { value: 0 }, gap: { value: 0 }, wet: { value: .5 } }, // gap: how far the right half is slid open, mm; wet: how hard it rains
     vertexShader: 'varying vec3 vP; varying vec3 vC; void main(){ vP = position; vC = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform sampler2D tFar, tMid, tNear, tDrop; uniform float t, gap, wet; varying vec3 vP; varying vec3 vC;
@@ -253,7 +276,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
         gl_FragColor = vec4(pow(c, vec3(2.2)) * 1.1, 1.0);
         #include <${parseInt(THREE.REVISION) > 151 ? 'colorspace_fragment' : 'encodings_fragment'}>
       }` });
-  const winPlane = mesh(new THREE.PlaneGeometry(WIN.z1 - WIN.z0, WIN.y1 - WIN.y0), paneMat, -WX + 6, (WIN.y0 + WIN.y1) / 2, (WIN.z0 + WIN.z1) / 2); winPlane.receiveShadow = false;
+  yield; const winPlane = mesh(new THREE.PlaneGeometry(WIN.z1 - WIN.z0, WIN.y1 - WIN.y0), paneMat, -WX + 6, (WIN.y0 + WIN.y1) / 2, (WIN.z0 + WIN.z1) / 2); winPlane.receiveShadow = false;
   winPlane.rotation.y = Math.PI / 2;
   for (const z of [WIN.z0, (WIN.z0 + WIN.z1) / 2, WIN.z1]) bOak.box('left', -WX, -WX + 74, WIN.y0 - 30, WIN.y1 + 30, z - 30, z + 30);
   for (const y of [WIN.y0, WIN.y1]) bOak.box('left', -WX, -WX + 72, y - 30, y + 30, WIN.z0 - 60, WIN.z1 + 60, { grain: 2 });
@@ -268,7 +291,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 2, WIN.z1 - WIN.z0 - 40), mSlat, SLATS); slats.frustumCulled = false; blinds.add(slats);
   const rail = box(30, 40, WIN.z1 - WIN.z0, mSlat, 0, 0, 0, true, blinds); box(40, 60, WIN.z1 - WIN.z0 + 60, mSlat, -5, 40, 0, false, blinds);
   for (const z of [-600, 600]) cyl(1.5, 1.5, 1, mSlat, 10, 0, z, false, blinds, 4).name = 'cord';
-  let blindK = .3; const slatO = new THREE.Object3D();
+  yield; let blindK = .3; const slatO = new THREE.Object3D();
   function setBlinds(k) { // 0 right up .. 1 right down
     blindK = k; const drop = 40 + k * (WIN.y1 - WIN.y0 - 190); let st = 0;
     for (let i = 0; i < SLATS; i++) { const y = i * 48; slatO.position.set(0, y < drop ? -y : -drop - st++ * 3.4, 0); slatO.rotation.z = y < drop ? .55 : .05; slatO.updateMatrix(); slats.setMatrixAt(i, slatO.matrix); }
@@ -279,8 +302,8 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   for (let i = 0; i < 16; i++) rbox(70, 520, 70, 20, M(0x3a3936, { roughness: .5, metalness: .4 }), -600 + i * 80, 0, 0, false, rad);
 
   /* ---------- the desk against the back wall ---------- */
-  const DESK = { x0: -1600, x1: 1600, z0: WZ + 10, z1: 520 };
-  const woodTex = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const y = rnd() * h; g.strokeStyle = `rgba(${rnd() > .5 ? '18,9,4' : '96,62,36'},${.15 + rnd() * .25})`; g.lineWidth = 1 + rnd() * 3; g.beginPath(); g.moveTo(0, y); for (let x = 0; x < w; x += 40) g.lineTo(x, y + Math.sin(x / 90 + i) * 6); g.stroke(); } });
+  yield; const DESK = { x0: -1600, x1: 1600, z0: WZ + 10, z1: 520 };
+  yield; const woodTex = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const y = rnd() * h; g.strokeStyle = `rgba(${rnd() > .5 ? '18,9,4' : '96,62,36'},${.15 + rnd() * .25})`; g.lineWidth = 1 + rnd() * 3; g.beginPath(); g.moveTo(0, y); for (let x = 0; x < w; x += 40) g.lineTo(x, y + Math.sin(x / 90 + i) * 6); g.stroke(); } });
   woodTex.repeat.set(2, 1); woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
   const mWood = M(0xffffff, { map: woodTex, roughness: 0.42 }), mLeg = M(0x16110c, { roughness: 0.5 });
   const dW = DESK.x1 - DESK.x0, dD = DESK.z1 - DESK.z0, dZ = (DESK.z0 + DESK.z1) / 2;
@@ -303,7 +326,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   }
 
   /* ---------- back wall: neon, the big screen, studio monitors on stands ---------- */
-  const neonTex = canvasTex(1600, 320, (g, w, h) => {
+  yield; const neonTex = canvasTex(1600, 320, (g, w, h) => {
     g.font = `700 230px ${SG}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const gr = g.createLinearGradient(200, 0, w - 200, 0); ['#e5484d', '#f0a20b', '#8a5cf6', '#12a58a'].forEach((c, i) => gr.addColorStop(i / 3, c));
     g.shadowColor = '#fff'; g.shadowBlur = 30; g.strokeStyle = gr; g.lineWidth = 14; g.strokeText('PULSYNC', w / 2, h / 2 + 10);
@@ -345,7 +368,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     stex.needsUpdate = true;
   }
-  drawScreen({ step: -1 });
+  yield; drawScreen({ step: -1 });
   const speakers = [];
   const mStand = M(0x16171a, { roughness: 0.4, metalness: 0.6 });
   const cone = (r, depth) => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(r * (0.25 + 0.75 * t), -depth * (1 - t) * (1 - t))); } return new THREE.LatheGeometry(pts, 32).rotateX(Math.PI / 2); };
@@ -371,7 +394,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   }
 
   /* ---------- posters: a wall of music, from Beethoven to Canto-pop ---------- */
-  const frameM = M(0x0c0c0d, { roughness: .4, metalness: .3 });
+  yield; const frameM = M(0x0c0c0d, { roughness: .4, metalness: .3 });
   function poster(w, h, x, y, z, ry, draw, framed = true) {
     const g = node(x, y, z, group, ry);
     const t = canvasTex(512, Math.round(512 * h / w), draw);
@@ -392,7 +415,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     rock: (g, w, h) => { g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(w * .55, h * .06); g.lineTo(w * .3, h * .38); g.lineTo(w * .5, h * .38); g.lineTo(w * .38, h * .6); g.lineTo(w * .72, h * .28); g.lineTo(w * .52, h * .28); g.closePath(); g.fill(); txt(g, 'AMPLI', w / 2, h * .74, "900 116px Archivo, Impact, sans-serif", '#f2f2ee'); txt(g, 'FIED', w / 2, h * .86, "900 116px Archivo, Impact, sans-serif", '#e5484d'); txt(g, 'ROCK · LOUD SINCE 1969', w / 2, h * .94, "700 22px Archivo, sans-serif", '#999'); },
     electronic: (g, w, h) => { g.fillStyle = '#0a0a0f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 18; i++) { g.strokeStyle = `hsl(${170 + i * 6},90%,${40 + i * 2}%)`; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * .12 + i * 18 + Math.sin(x / 40 + i * .6) * 20); g.stroke(); } txt(g, 'WARE', 40, h * .7, "800 120px 'Space Grotesk', sans-serif", '#12e5b0', 'left'); txt(g, 'HOUSE', 40, h * .82, "800 120px 'Space Grotesk', sans-serif", '#fff', 'left'); txt(g, '128 BPM · ALL NIGHT', 40, h * .92, "600 24px 'Space Grotesk', sans-serif", '#12e5b0', 'left'); },
   };
-  const PH = 840, PW = 600;
+  yield; const PH = 840, PW = 600;
   // on the felt between the slats, a hand's breadth off the wall; the whiteboard has the wall left of the door
   const HANG = 38;
   poster(PW, PH, -WX + HANG, 1650, -440, Math.PI / 2, POSTERS.classical);
@@ -403,7 +426,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   [[POSTERS.jazz, false], [POSTERS.rock, true], [POSTERS.pop, true]].forEach(([d, fr], i) => poster(560, 784, WX - HANG, 2130, -240 + i * 660, -Math.PI / 2, d, fr));
 
   /* ---------- blueprints of the machine, pinned up on the back wall (line art rendered from the Blender files) ---------- */
-  const bpImgs = {};
+  yield; const bpImgs = {};
   const bpImg = name => bpImgs[name] || (bpImgs[name] = (() => { const im = new Image(); im.src = bpBase + name + '.webp'; return im; })());
   function blueprint(w, h, x, y, z, ry, sheet) {
     const g = node(x, y, z, group, ry);
@@ -431,14 +454,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     for (const [px, py] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) mesh(new THREE.SphereGeometry(11, 10, 8), M(COLS[(px + 1 + py + 1) % 4], { roughness: .35 }), px * (w / 2 - 25), py * (h / 2 - 25), 10, g);
     return g;
   }
-  blueprint(1040, 735, -2730, 1560, WZ + HANG, 0, { title: 'LAUNCHER, RACK + PINION', no: '1 / 1',
+  yield; blueprint(1040, 735, -2730, 1560, WZ + HANG, 0, { title: 'LAUNCHER, RACK + PINION', no: '1 / 1',
     views: (W, H, tbY) => [['launcher-assembled', 60, 60, W * .45, tbY - 80], ['launcher-exploded', W * .5, 60, W * .46, H - 120]],
     notes: ['1  PLUNGER RACK m1', '2  PINION m1 22T, 4 TEETH CUT', '3  SPRING 8 x 50', '4  TT GEAR MOTOR + MOTOR BOX', '5  LIMIT SWITCH', 'STROKE 12.6 mm'] });
-  const art = window.pulsyncArt(THREE, { group, node, box, rbox, mesh, M, canvasTex, sh, COLS, WZ, base: opt.room || 'room/' }); // and the drawing on six sheets of acrylic (room-art.js)
+  yield; const art = window.pulsyncArt(THREE, { group, node, box, rbox, mesh, M, canvasTex, sh, COLS, WZ, base: opt.room || 'room/' }); // and the drawing on six sheets of acrylic (room-art.js)
 
   /* ---------- front wall, left of the door: whiteboard you can draw on ---------- */
-  const BOARD_BG = '#f1f1ec';
-  const sketch = canvasTex(1750, 1000, (g, w, h) => window.pulsyncSigns.sketch(g, w, h, { COLS, pattern, bg: BOARD_BG, launcher: bpImg('launcher-assembled') })); // (room-signs.js)
+  yield; const BOARD_BG = '#f1f1ec';
+  yield; const sketch = canvasTex(1750, 1000, (g, w, h) => window.pulsyncSigns.sketch(g, w, h, { COLS, pattern, bg: BOARD_BG, launcher: bpImg('launcher-assembled') })); // (room-signs.js)
   bpImg('launcher-assembled').addEventListener('load', () => { if (!sketch.userData.inked) sketch.userData.redraw(); });
   const wb = node(-1780, 1180, FZ - 66, group, Math.PI); wb.visible = !!opt.frontWall; // (from the corridor the wall it hangs on is the corridor's own)
   const mAluB = M(0xbfc2c8, { metalness: .6, roughness: .3 });
@@ -452,28 +475,28 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
   const eraser = node(-120, -640, 45, wb);
   rbox(130, 40, 55, 8, M(0x2a2c31, { roughness: .8 }), 0, 0, 0, false, eraser); box(126, 12, 50, M(0xd8d0bd, { roughness: 1 }), 0, -24, 0, false, eraser);
-  window.pulsyncSigns.build(THREE, { group, node, mesh, M, canvasTex, sh, FZ, WX, WZ, FLOOR, front: !!opt.frontWall }); if (opt.frontWall) band.picture(-1780, 2330, FZ - 40, Math.PI, 760, 1, 270);
+  yield; yield* window.pulsyncSigns.build(THREE, { group, node, mesh, M, canvasTex, sh, FZ, WX, WZ, FLOOR, front: !!opt.frontWall }); if (opt.frontWall) band.picture(-1780, 2330, FZ - 40, Math.PI, 760, 1, 270);
   const board = { sheet: boardSheet, tex: sketch, canvas: sketch.userData.canvas, ctx: sketch.userData.ctx, bg: BOARD_BG, markers, eraser, group: wb, w: 2240, h: 1280 };
 
   /* ---------- carpets, cables, plant ---------- */
-  band.carpets();
+  yield; yield* band.carpets(); yield;
   const mCable = M(0x0e0e10, { roughness: 0.6 });
   const cable = (pts, r = 9, parent = group) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 40, r, 8), mCable, 0, 0, 0, parent);
   cable([[300, TOP - 30, -500], [400, -300, -600], [600, FLOOR + 14, -700], [1900, FLOOR + 14, -700], [1900, FLOOR + 14, WZ + 450]]);
   cable([[-200, TOP - 30, -520], [-300, -400, -640], [-700, FLOOR + 14, -720], [-1900, FLOOR + 14, -700], [-1900, FLOOR + 14, WZ + 450]]);
   cable([[1400, FLOOR + 300, WZ + 10], [1300, FLOOR + 12, WZ + 120], [900, FLOOR + 12, -400], [700, TOP - 30, -400]], 6);
-  const plant = band.plant(2900, -420, [2100, WX - 60, WZ + 60, 700]); // in the corner between the slats and the window: every leaf stays inside the walls
+  yield; const plant = yield* band.plant(2900, -420, [2100, WX - 60, WZ + 60, 700]); // in the corner between the slats and the window: every leaf stays inside the walls
   const { group: chair, solid: chairSolid } = band.chair(720, 1050, 0.55); // pushed back from the desk
 
   /* ---------- instruments: every one of them plays ---------- */
-  const instruments = [];   // { obj, name, voice?, kind }
+  yield; const instruments = [];   // { obj, name, voice?, kind }
   const mChrome = M(0xd0d3d8, { metalness: .95, roughness: .18 });
   const mBrass = M(0xc9a24a, { metalness: .9, roughness: .28 });
   const mHead = M(0xf2f1ec, { roughness: .55 });
   const mSteel = M(0x2a2c31, { roughness: 0.45, metalness: 0.7 });
   // drum kit on the right, turned so that from the stool you look over the drums at the screen
   const kickHead = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#111215'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.font = `700 92px ${SG}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const gr = g.createLinearGradient(60, 0, 452, 0); COLS.forEach((c, i) => gr.addColorStop(i / 3, c)); g.fillStyle = gr; g.fillText('PULSYNC', 256, 256); g.strokeStyle = '#2a2b30'; g.lineWidth = 14; g.beginPath(); g.arc(256, 256, 240, 0, 7); g.stroke(); });
-  const drums = band.drums(1980, 880, -2.12, kickHead); instruments.push(...drums.list);
+  yield; const drums = yield* band.drums(1980, 880, -2.12, kickHead); instruments.push(...drums.list);
   // amp stack in the back-right corner
   const grille = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#16171a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 * 2; x < w; x += 4) { g.fillStyle = `rgba(255,255,255,${.05 + rnd() * .05})`; g.fillRect(x, y, 2, 2); } });
   const stack = node(-2730, FLOOR, WZ + 330, group, 0.3);
@@ -489,10 +512,10 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const gStand = node(2250, FLOOR, 2990, group, -2.8);
   for (let i = 0; i < 3; i++) { const a = i * 2.09; cyl(8, 8, 300, mSteel, Math.cos(a) * 120, 120, Math.sin(a) * 120, false, gStand, 6).rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
   cyl(10, 10, 900, mSteel, 0, 450, -60, false, gStand, 8).rotation.x = -0.18;
-  const gtr = node(0, 280, 30, gStand); gtr.rotation.x = -0.2;
+  yield; const gtr = node(0, 280, 30, gStand); gtr.rotation.x = -0.2;
   const body = new THREE.Shape(); body.moveTo(0, -250); body.bezierCurveTo(190, -255, 215, -80, 150, 0); body.bezierCurveTo(130, 30, 150, 90, 165, 140); body.bezierCurveTo(150, 250, 40, 250, 20, 210); body.lineTo(-40, 180); body.bezierCurveTo(-60, 250, -180, 240, -175, 120); body.bezierCurveTo(-170, 60, -120, 30, -160, -20); body.bezierCurveTo(-225, -110, -180, -255, 0, -250);
   const bodyG = new THREE.ExtrudeGeometry(body, { depth: 40, bevelEnabled: true, bevelThickness: 8, bevelSize: 8, bevelSegments: 3, curveSegments: 24 });
-  const burst = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); gr.addColorStop(0, '#f2b33d'); gr.addColorStop(0.55, '#c8641c'); gr.addColorStop(1, '#3a1206'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  yield; const burst = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); gr.addColorStop(0, '#f2b33d'); gr.addColorStop(0.55, '#c8641c'); gr.addColorStop(1, '#3a1206'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   burst.repeat.set(1 / 520, 1 / 520); burst.offset.set(0.5, 0.5);
   mesh(bodyG, M(0xffffff, { map: burst, roughness: .18, metalness: .1 }), 0, 0, -20, gtr, true);
   box(64, 820, 26, M(0x4a2c16, { roughness: .45 }), 0, 620, 30, true, gtr);
@@ -507,7 +530,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const guitarView = { p: new THREE.Vector3(1440, 820, 1640), t: new THREE.Vector3(2290, -100, 2930) }; // from the door's side: the drums stand between this corner and the desk
   const tweed = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b89a5e'; g.fillRect(0, 0, w, h); for (let i = -h; i < w; i += 6) { g.strokeStyle = `rgba(70,45,15,${.25 + rnd() * .2})`; g.lineWidth = 2; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); } noise(g, w, h, 2000, .08); }, [3, 3]);
   const combo = node(2890, FLOOR, 2890, group, -2.2);
-  rbox(620, 520, 280, 16, M(0xffffff, { map: tweed, roughness: .9 }), 0, 260, 0, true, combo);
+  yield; rbox(620, 520, 280, 16, M(0xffffff, { map: tweed, roughness: .9 }), 0, 260, 0, true, combo);
   mesh(new THREE.PlaneGeometry(540, 330), M(0x4a321c, { roughness: 1 }), 0, 220, 141, combo);
   box(560, 70, 6, M(0x4a321c, { roughness: .6 }), 0, 445, 141, false, combo);
   for (let i = 0; i < 6; i++) cyl(12, 12, 14, M(0xe8e4d8, { roughness: .4 }), -200 + i * 70, 445, 148, false, combo, 14).rotation.x = Math.PI / 2;
@@ -526,9 +549,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
   // keyboards on a two-tier stand against the left wall
   const keys = node(-2900, FLOOR, 340, group, Math.PI / 2);
-  for (const sx of [-1, 1]) { const leg = box(40, 1100, 40, mSteel, sx * 520, 520, 0, true, keys); leg.rotation.x = 0.12; box(40, 30, 520, mSteel, sx * 520, 15, 0, true, keys); }
+  yield; for (const sx of [-1, 1]) { const leg = box(40, 1100, 40, mSteel, sx * 520, 520, 0, true, keys); leg.rotation.x = 0.12; box(40, 30, 520, mSteel, sx * 520, 15, 0, true, keys); }
   box(1100, 30, 30, mSteel, 0, 700, 40, true, keys); box(1100, 30, 30, mSteel, 0, 1020, -80, true, keys);
-  const keyTex = (n) => canvasTex(1024, 160, (g, w, h) => { g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9a8a0'; g.lineWidth = 2; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w / n, 0); g.lineTo(i * w / n, h); g.stroke(); } g.fillStyle = '#111'; for (let i = 0; i < n; i++) { const k = i % 7; if (k === 2 || k === 6) continue; g.fillRect((i + 1) * w / n - w / n * 0.3, 0, w / n * 0.6, h * .6); } });
+  yield; const keyTex = (n) => canvasTex(1024, 160, (g, w, h) => { g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9a8a0'; g.lineWidth = 2; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w / n, 0); g.lineTo(i * w / n, h); g.stroke(); } g.fillStyle = '#111'; for (let i = 0; i < n; i++) { const k = i % 7; if (k === 2 || k === 6) continue; g.fillRect((i + 1) * w / n - w / n * 0.3, 0, w / n * 0.6, h * .6); } });
   const synth = node(0, 760, 40, keys); synth.rotation.x = -0.12;
   rbox(1000, 90, 360, 10, M(0x18191d, { roughness: .45 }), 0, 0, 0, true, synth);
   for (const sx of [-1, 1]) rbox(40, 130, 380, 10, M(0x6b3e1f, { roughness: .5 }), sx * 520, 10, 0, true, synth);
@@ -542,11 +565,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const keysView = { p: new THREE.Vector3(0, 1900, 900).applyMatrix4(keys.matrixWorld), t: new THREE.Vector3(0, 880, 0).applyMatrix4(keys.matrixWorld) };
   const keyboards = [{ mesh: pianoKeys, n: 52, base: 36, kind: 'piano' }, { mesh: synthKeys, n: 36, base: 48, kind: 'synth' }];
   // the recording room and what is in it (room-booth.js)
-  const booth = window.pulsyncBooth(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ });
-  instruments.push({ obj: booth.mic.obj, name: 'Mic', kind: 'mic' });
+  yield; const booth = yield* window.pulsyncBooth(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ });
+  yield; instruments.push({ obj: booth.mic.obj, name: 'Mic', kind: 'mic' });
 
   /* ---------- on the desk ---------- */
-  const on = (x, z, ry = 0) => node(x, TOP, z, group, ry);
+  yield; const on = (x, z, ry = 0) => node(x, TOP, z, group, ry);
   // laptop running the session (drawDaw)
   const lapCanvas = document.createElement('canvas'); lapCanvas.width = 640; lapCanvas.height = 400;
   const lapTex = srgb(new THREE.CanvasTexture(lapCanvas));
@@ -561,7 +584,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   // On an upright phone the page stands in the middle of a normal wide screen.
   const lapPage = { w: 310, h: 194, hw: 155, hh: 97 }; // the page on the screen: size in mm, and half sizes in the screen's own units
   let lapSize = [1280, 800];
-  function drawLap() {
+  yield; function drawLap() {
     const [cw, ch] = lapSize, S = 310 / (194 * lid.scale.y), W = 1280, H = Math.round(1280 / S);
     if (lapCanvas.width !== W || lapCanvas.height !== H) { lapCanvas.width = W; lapCanvas.height = H; lapTex.dispose(); }
     const g = lapCanvas.getContext('2d'), IN = "Inter, 'Segoe UI', sans-serif", clamp = (a, v, b) => Math.min(b, Math.max(a, v));
@@ -592,7 +615,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     if (two && y + 428 + h2 < ch) { g.fillStyle = '#ecebe6'; g.font = `700 ${h2}px ${SG}`; g.fillText('How to play', pad, y + 428 + h2 * 1.115); }
     g.restore(); lapTex.needsUpdate = true;
   }
-  function fitLaptop(cw, ch) {
+  yield; function fitLaptop(cw, ch) {
     const a = cw / Math.max(1, ch), S = a >= 1.4 ? Math.min(a, 2.4) : 1.6, h = 310 / S;
     lapSize = [cw, ch]; lid.scale.y = h / 194;
     lapPage.w = Math.min(310, h * a); lapPage.h = lapPage.w / a; lapPage.hw = lapPage.w / 2; lapPage.hh = lapPage.h / 2 / lid.scale.y;
@@ -607,7 +630,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const arm2 = new THREE.Group(); arm2.position.y = 300; arm2.rotation.z = -1.5; arm1.add(arm2); cyl(9, 9, 260, mSteel, 0, 130, 0, true, arm2, 10);
   const shade = new THREE.Group(); shade.position.y = 260; shade.rotation.z = 1.75; arm2.add(shade);
   mesh(new THREE.ConeGeometry(78, 120, 28, 1, true), M(0x1f6b5a, { side: THREE.DoubleSide, roughness: .4 }), 0, -60, 0, shade, true);
-  const bulbMat = basic({ color: 0xffe7c2 });
+  yield; const bulbMat = basic({ color: 0xffe7c2 });
   mesh(new THREE.SphereGeometry(26, 16, 12), bulbMat, 0, -40, 0, shade);
   // candles, books, a vase of dried flowers, a glass of water
   const candles = [];
@@ -622,7 +645,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   prop(vase, 'Dried flowers', ['can', 60, 250, [0, 125, 0]], 900, 'glass', { up: true, e: .1 });
   const glass = on(-880, -260); mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(36, 0), new THREE.Vector2(40, 120), new THREE.Vector2(37, 120), new THREE.Vector2(33, 4), new THREE.Vector2(0, 4)], 24), M(0xdfeef2, { roughness: .05, transparent: true, opacity: .25, depthWrite: false, side: THREE.DoubleSide }), 0, 0, 0, glass);
   cyl(33, 33, 80, M(0x9fc4d0, { roughness: .05, transparent: true, opacity: .2, depthWrite: false }), 0, 44, 0, false, glass, 20);
-  prop(glass, 'Glass of water', ['can', 40, 120, [0, 60, 0]], 420, 'glass', { up: true });
+  yield; prop(glass, 'Glass of water', ['can', 40, 120, [0, 60, 0]], 420, 'glass', { up: true });
   const mug = on(1250, 250); const mugG = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(38, 0), new THREE.Vector2(42, 95), new THREE.Vector2(38, 95), new THREE.Vector2(35, 8), new THREE.Vector2(0, 8)], 32);
   mesh(mugG, M(0xe5484d, { roughness: 0.35 }), 0, 0, 0, mug, true); cyl(36, 36, 3, M(0x2a170c, { roughness: .15 }), 0, 82, 0, false, mug);
   mesh(new THREE.TorusGeometry(24, 7, 8, 16, Math.PI), M(0xe5484d, { roughness: 0.35 }), 44, 50, 0, mug).rotation.z = -Math.PI / 2;
@@ -637,14 +660,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   };
   const tray = on(-560, -420, 0.1), mTray = M(0x1a1b1f, { roughness: .7 }); const trayParts = [rbox(260, 8, 110, 3, mTray, 0, 4, 0, true, tray)];
   for (const s of [-1, 1]) trayParts.push(box(260, 26, 6, mTray, 0, 13, s * 52, true, tray), box(6, 26, 98, mTray, s * 127, 13, 0, true, tray));
-  tray.updateMatrixWorld(true);
+  yield; tray.updateMatrixWorld(true);
   COLS.forEach((c, i) => { const b = node(0, 0, 0); b.position.copy(tray.localToWorld(new THREE.Vector3(-90 + i * 60, 28.2, 0))); mesh(new THREE.SphereGeometry(20, 24, 16), M(c, { roughness: .3 }), 0, 0, 0, b, true); prop(b, 'Spare ball', ['ball', 20], 34, 'plastic', { e: .55, roll: .5 }); });
   const iron = on(430, -520, -0.4); rbox(150, 40, 110, 8, M(0x30323a, { roughness: .5, metalness: .4 }), 0, 20, 0, true, iron);
   mesh(new THREE.TorusGeometry(26, 5, 6, 20), mSteel, 30, 70, 0, iron).rotation.y = Math.PI / 2;
   cyl(14, 10, 200, M(0x1b3a8a, { roughness: .5 }), 70, 120, 0, true, iron, 12).rotation.z = -0.9;
   box(60, 14, 60, M(0xf0c040, { roughness: 1 }), -40, 47, 0, false, iron);
   const mm = on(1300, 20, -0.2); rbox(90, 30, 170, 8, M(0xf0a20b, { roughness: .6 }), 0, 15, 0, true, mm);
-  const mmScreen = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#9fb59a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a2018'; g.font = 'bold 40px monospace'; g.fillText('3.30', 10, 48); });
+  yield; const mmScreen = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#9fb59a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a2018'; g.font = 'bold 40px monospace'; g.fillText('3.30', 10, 48); });
   mesh(new THREE.PlaneGeometry(64, 34), M(0xffffff, { map: mmScreen, roughness: .4 }), 0, 31, -45, mm).rotation.x = -Math.PI / 2;
   cyl(22, 22, 12, M(0x222222), 0, 36, 25, false, mm); box(3, 3, 18, M(0xf2f1ec), 0, 43, 18, false, mm);
   prop(mm, 'Multimeter', ['box', 90, 30, 170, [0, 15, 0]], 320, 'plastic');
@@ -666,7 +689,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     g.strokeStyle = 'rgba(229,72,77,.4)'; g.beginPath(); g.moveTo(110, 0); g.lineTo(110, h); g.stroke();
     g.fillStyle = '#5b5a55'; g.font = `400 40px ${HAND}`; g.fillText('scrap · pick up a pen', 140, 90);
   });
-  const scrap = on(-40, 400, 0.08);
+  yield; const scrap = on(-40, 400, 0.08);
   const scrapSheet = mesh(new THREE.PlaneGeometry(210, 210), M(0xffffff, { map: scrapTex, roughness: .95 }), 0, 1.5, 0, scrap); scrapSheet.rotation.x = -Math.PI / 2;
   surfs.push({ mesh: scrapSheet, tex: scrapTex, mm: 210 }); sheets.push({ grp: scrap, w: 210, h: 210, name: 'Scrap paper' });
   const scribble = { sheet: scrapSheet, tex: scrapTex, canvas: scrapTex.userData.canvas, ctx: scrapTex.userData.ctx, holder: scrap };
@@ -697,7 +720,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     pen.prop = prop(p, name, ['rod', kind === 'pencil' ? L + 34 : L + n, r, [kind === 'pencil' ? -8 : -n / 2, 0, 0]], m, kind === 'pencil' ? 'wood' : 'plastic', { pen, e: .32, mu: .4, roll: 1.1 });
     pens.push(pen); return pen;
   }
-  penObj(150, 410, 0.6, 0x0b3fd8, 0x0b3fd8, 'felt', 'Blue felt pen'); // the first one is what you get by clicking a sheet of paper
+  yield; penObj(150, 410, 0.6, 0x0b3fd8, 0x0b3fd8, 'felt', 'Blue felt pen'); // the first one is what you get by clicking a sheet of paper
   penObj(-140, 440, 0.35, 0xe0101c, 0xe0101c, 'marker', 'Red marker');
   penObj(430, 480, -0.3, 0x00933f, 0x00933f, 'felt', 'Green felt pen');
   penObj(-80, 470, 0.2, 0x7a1fd6, 0x7a1fd6, 'felt', 'Purple felt pen');
@@ -707,7 +730,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     .forEach(([body, ink, kind, name], i) => { const pn = penObj(0, 0, 0, body, ink, kind, name), s = slotAt(i, pn.tipLen); pn.slot = i; pn.obj.position.copy(s.p); pn.obj.quaternion.copy(s.q); });
 
   /* ---------- a small LED inside each ball: a soft core of light seen through the shell, brighter on a hit ---------- */
-  function ledBall(mat, colour) {
+  yield; function ledBall(mat, colour) {
     const m = mat.clone(), u = { ledC: { value: new THREE.Color(colour) }, ledK: { value: 0.2 } };
     if (!THREE.ColorManagement?.enabled) u.ledC.value.convertSRGBToLinear();
     m.onBeforeCompile = s => {
@@ -723,11 +746,11 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     return m;
   }
   /* ---------- balls for scenes that do not run the real model (the corridor) ---------- */
-  const balls = [];
+  yield; const balls = [];
   if (opt.product) [-120, -40, 40, 120].forEach((x, i) => balls.push(mesh(new THREE.SphereGeometry(20, 20, 14), ledBall(new THREE.MeshStandardMaterial({ color: 0xfbfbf8, roughness: .42 }), COLS[i]), x, 106.7, -67, group, true)));
 
   /* ---------- documents, one per section, spread on the desk ---------- */
-  const DOCS = [
+  yield; const DOCS = [
     { id: 'intro', title: 'Introduction', no: '01', c: COLS[0], x: -575, z: 235, r: 0.31 },
     { id: 'howto', title: 'How to play', no: '02', c: COLS[1], x: -1030, z: 70, r: -0.38 },
     { id: 'system', title: 'How it works', no: '03', c: COLS[3], x: 640, z: 225, r: -0.44 },
@@ -741,7 +764,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const hatch = (g, x, y, w, h, col) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col; g.lineWidth = 2.4; for (let i = -h; i < w; i += 7) { g.globalAlpha = 0.25 + rnd() * 0.3; g.beginPath(); g.moveTo(x + i + rnd() * 3, y + h); g.lineTo(x + i + h + rnd() * 3, y); g.stroke(); } g.restore(); };
   const head = (g, d, w, ink = '#121316', sub = '#6b6a64') => { pencilLine(g, [[10, 16], [w * .5, 20], [w - 10, 14]], d.c, 14, 4); g.fillStyle = sub; g.font = `400 26px ${HAND}`; g.fillText('PULSYNC · ' + d.no, 36, 76); g.fillStyle = ink; g.font = `700 ${d.title.length > 10 ? 54 : 66}px ${HAND}`; g.fillText(d.title, 32, 160); pencilLine(g, [[34, 178], [150, 182], [Math.min(w - 40, 60 + d.title.length * 34), 176]], d.c, 7, 3); };
   const paper = (g, w, h, col = '#f3efe4') => { g.fillStyle = col; g.fillRect(0, 0, w, h); noise(g, w, h, 1500, .025, 0); g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); };
-  const lines = (g, x, y, w, n, gap = 30, col = '#8f8a7c') => { for (let i = 0; i < n; i++) { const L = w * (i % 4 === 3 ? .55 : .92), pts = []; for (let k = 0; k <= L; k += 18) pts.push([x + k, y + i * gap + Math.sin(k * .21 + i) * 4]); pencilLine(g, pts, col, 3, 2); } };
+  yield; const lines = (g, x, y, w, n, gap = 30, col = '#8f8a7c') => { for (let i = 0; i < n; i++) { const L = w * (i % 4 === 3 ? .55 : .92), pts = []; for (let k = 0; k <= L; k += 18) pts.push([x + k, y + i * gap + Math.sin(k * .21 + i) * 4]); pencilLine(g, pts, col, 3, 2); } };
   const arrowKey = (g, x, y, s, rot, col, label) => { g.save(); g.translate(x, y); g.fillStyle = '#fafaf7'; g.strokeStyle = '#121316'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, 12) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke(); g.rotate(rot); g.fillStyle = col; g.beginPath(); g.moveTo(0, -s * .3); g.lineTo(s * .24, 0); g.lineTo(s * .09, 0); g.lineTo(s * .09, s * .28); g.lineTo(-s * .09, s * .28); g.lineTo(-s * .09, 0); g.lineTo(-s * .24, 0); g.fill(); g.restore(); g.fillStyle = col; g.font = `700 24px ${SG}`; g.textAlign = 'center'; g.fillText(label, x, y + s / 2 + 30); g.textAlign = 'left'; };
   const coffeeRing = (g, x, y, r) => { g.strokeStyle = 'rgba(120,70,30,.22)'; g.lineWidth = 7; g.beginPath(); g.arc(x, y, r, 0.3, 5.6); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(x + 3, y + 2, r - 8, 1, 6); g.stroke(); };
   const DRAW = {
@@ -771,7 +794,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       g.beginPath(); for (let x = 0; x <= 320; x += 4) { const y = 560 + Math.sin(x * .07) * 30 * Math.sin(x / 320 * Math.PI); x ? g.lineTo(90 + x, y) : g.moveTo(90, y); } g.stroke();
     },
   };
-  const plan = new Image(); // the wiring sheet's drawing
+  yield; const plan = new Image(); // the wiring sheet's drawing
   const mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
   DOCS.forEach((d, i) => {
     const grp = new THREE.Group(); grp.position.set(d.x, TOP + 1.2 + i * 0.5, d.z); grp.rotation.y = d.r; group.add(grp);
@@ -809,7 +832,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
 
   /* ---------- more paper: things that have nothing to do with anything, and drawings nobody finished ---------- */
-  function sheetOf(name, w, h, x, z, r, draw, o = {}) { // draw works in mm
+  yield; function sheetOf(name, w, h, x, z, r, draw, o = {}) { // draw works in mm
     const y = o.y ?? TOP, k = o.k || 3, grp = node(x, y, z, group, r), tex = canvasTex(w, h, draw, null, k);
     const m = mesh(new THREE.PlaneGeometry(w, h), M(0xffffff, { map: tex, roughness: .95, side: THREE.DoubleSide }), 0, 0, 0, grp); m.rotation.x = -Math.PI / 2;
     const s = { grp, sheet: m, w, h, name, base: y }; surfs.push({ mesh: m, tex, mm: w }); sheets.push(s); return s;
@@ -829,7 +852,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     hand(g, '?', x + 48, y + bh + 19, 11, '#fff'); hand(g, 'PAD HOUSING', 24, 34, 13, '#fff', 700); hand(g, 'draft, not finished', 24, 47, 9, '#a9c0f0'); hand(g, 'other half tomorrow', 262, 122, 11, '#ffd166'); g.strokeStyle = '#ffd166'; g.lineWidth = .8; dash(g, [[258, 126], [236, 138], [244, 131]], false); dash(g, [[236, 138], [246, 139]], false);
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .6; g.strokeRect(w - 126, h - 46, 114, 34); hand(g, 'SHEET  ? / ?', w - 120, h - 30, 9, '#cfdcf7'); hand(g, 'CHECKED BY', w - 120, h - 18, 7, '#a9c0f0');
   });
-  sheetOf('Half-finished blueprint', 297, 210, 1290, 45, 0.52, (g, w, h) => {
+  yield; sheetOf('Half-finished blueprint', 297, 210, 1290, 45, 0.52, (g, w, h) => {
     bpGrid(g, w, h); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .4; dash(g, [[60, 105], [200, 105]]); dash(g, [[130, 35], [130, 175]]);
     g.strokeStyle = '#eaf1ff'; g.lineWidth = 1; g.beginPath(); g.arc(130, 105, 48, -2.2, 1.3); g.stroke(); g.beginPath(); g.arc(130, 105, 20, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = .4; g.beginPath(); g.arc(130, 105, 48, 0, 7); g.stroke(); g.beginPath(); g.arc(130, 105, 34, 0, 7); g.stroke();
     hand(g, 'BALL CUP', 20, 28, 12, '#fff', 700); hand(g, 'side view here', 210, 100, 9, 'rgba(255,255,255,.45)'); g.strokeStyle = 'rgba(255,255,255,.25)'; g.setLineDash([3, 3]); g.strokeRect(204, 60, 78, 80); g.setLineDash([]); coffeeRing(g, 238, 176, 26);
@@ -848,7 +871,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     P([[92, 30], [120, 30], [120, 54], [92, 54], [92, 30]]); cir(100, 40, 3); cir(112, 40, 3); P([[98, 48], [114, 48]]); P([[106, 30], [106, 22]]); cir(106, 20, 2, '#b0282e'); P([[96, 54], [96, 64]]); P([[116, 54], [116, 64]]);
     const sp = []; for (let a = 0; a < 22; a += .3) sp.push([40 + Math.cos(a) * a, 110 + Math.sin(a) * a]); P(sp, '#1b3a8a', .9); const sr = []; for (let i = 0; i < 60; i++) sr.push([96 + Math.sin(i * .9) * 12, 84 + i * 1]); P(sr, '#6b6a64'); const st = []; for (let i = 0; i <= 5; i++) { const a = i * 2.513 - 1.57; st.push([40 + Math.cos(a) * 16, 168 + Math.sin(a) * 16]); } P(st, '#d99a00', 1.4); hand(g, 'zzz', 100, 180, 16, '#8a8880'); hand(g, 'zz', 122, 168, 11, '#a5a39a');
   });
-  sheetOf('To-do list', 100, 150, 462, 55, 0.27, (g, w, h) => { plain(g, w, h, '#fff6c9'); hand(g, 'To do', 10, 18, 12, '#222', 700); ['milk', 'solder', 'AA batteries', 'new strings', 'tidy the desk', 'sleep'].forEach((t, i) => { const y = 36 + i * 17; g.strokeStyle = '#444'; g.lineWidth = .6; g.strokeRect(10, y - 7, 7, 7); hand(g, t, 23, y, 10); if (i < 2) pencilLine(g, [[10, y - 5], [13, y], [21, y - 10]], '#12a58a', 1.4, 2); if (i === 4) pencilLine(g, [[22, y - 3], [80, y - 4]], '#b0282e', 1, 2); }); });
+  yield; sheetOf('To-do list', 100, 150, 462, 55, 0.27, (g, w, h) => { plain(g, w, h, '#fff6c9'); hand(g, 'To do', 10, 18, 12, '#222', 700); ['milk', 'solder', 'AA batteries', 'new strings', 'tidy the desk', 'sleep'].forEach((t, i) => { const y = 36 + i * 17; g.strokeStyle = '#444'; g.lineWidth = .6; g.strokeRect(10, y - 7, 7, 7); hand(g, t, 23, y, 10); if (i < 2) pencilLine(g, [[10, y - 5], [13, y], [21, y - 10]], '#12a58a', 1.4, 2); if (i === 4) pencilLine(g, [[22, y - 3], [80, y - 4]], '#b0282e', 1, 2); }); });
   sheetOf('Noughts and crosses', 120, 120, 842, 398, -0.31, (g, w, h) => { plain(g, w, h); const L = p => pencilLine(g, p, '#2b2b30', 1.2, 2); L([[46, 16], [45, 102]]); L([[76, 16], [77, 102]]); L([[16, 44], [104, 45]]); L([[16, 74], [104, 73]]); const X = (x, y) => { pencilLine(g, [[x - 8, y - 8], [x + 8, y + 8]], '#b0282e', 1.5, 2); pencilLine(g, [[x + 8, y - 8], [x - 8, y + 8]], '#b0282e', 1.5, 2); }, O = (x, y) => { const p = []; for (let a = 0; a < 6.5; a += .4) p.push([x + Math.cos(a) * 9, y + Math.sin(a) * 9]); pencilLine(g, p, '#1b3a8a', 1.5, 2); }; X(60, 59); O(30, 30); X(91, 30); O(30, 89); hand(g, 'your turn', 62, 114, 9, '#8a8880'); });
   sheetOf('Receipt', 58, 140, 1405, 175, 0.74, (g, w, h) => { plain(g, w, h, '#fbfbf8'); g.fillStyle = '#444'; g.textAlign = 'center'; g.font = '700 6px monospace'; g.fillText('TEA', w / 2, 12); g.font = '400 4.6px monospace'; ['- - - - - - - -', '1 x milk tea', 'less sugar', 'no ice', '1 x egg waffle', '- - - - - - - -', 'number 88', 'thank you'].forEach((t, i) => g.fillText(t, w / 2, 24 + i * 9)); for (let i = 0; i < 34; i++) if (rnd() > .4) g.fillRect(10 + i * 1.1, 104, .4 + rnd() * .6, 18); g.textAlign = 'left'; crease(g, w, h, 6); });
   sheetOf('Blank sheet', 210, 148, -905, -175, 0.32, (g, w, h) => plain(g, w, h));
@@ -859,7 +882,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
 
   /* ---------- small things with weight ---------- */
   // the Bela itself: a Gem on its PocketBeagle (drawn at the machine's scale)
-  const belaT = canvasTex(360, 560, (g, w, h) => {
+  yield; const belaT = canvasTex(360, 560, (g, w, h) => {
     g.fillStyle = '#15171c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,150,140,.25)'; g.lineWidth = 3; for (let i = 0; i < 26; i++) { const x = 70 + (i * 53) % 220, y = 40 + (i * 97) % 460; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30, y + 30); g.lineTo(x + 30, y + 80); g.stroke(); }
     g.fillStyle = '#c9a84a'; for (const x of [22, 318]) for (let i = 0; i < 18; i++) { g.beginPath(); g.arc(x, 60 + i * 26, 7, 0, 7); g.arc(x + (x < 99 ? 24 : -24) * .9, 60 + i * 26, 7, 0, 7); g.fill(); }
     g.fillStyle = '#f2f2ee'; g.font = `700 54px ${SG}`; g.fillText('Bela', 108, 96); g.font = `500 22px ${SG}`; g.fillText('GEM STEREO', 108, 126); g.font = '600 18px monospace'; g.fillText('3.3 V I/O', 116, 520);
@@ -874,9 +897,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const mBlk = M(0x17181b, { roughness: .45 }), mRub = M(0x101113, { roughness: .9 });
   // screwed-up paper, and a wire bin to throw it at
   const ballGeo = (() => { const g = new THREE.IcosahedronGeometry(31, 3), p = g.attributes.position, h = (x, y, z) => { const s = Math.sin(Math.round(x * 9) * 12.99 + Math.round(y * 9) * 78.2 + Math.round(z * 9) * 37.7) * 43758.5; return s - Math.floor(s); }; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .8 + .26 * h(x, y, z); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
-  const mPaper = M(0xe9e4d6, { roughness: 1, flatShading: true });
+  yield; const mPaper = M(0xe9e4d6, { roughness: 1, flatShading: true });
   const bin = node(-2040, FLOOR, 600), BIN = { x: -2040, z: 600, r: 130, h: 300 };
-  { const t = canvasTex(256, 256, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 5; for (let i = -w; i < w * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + w, w); g.moveTo(i + w, 0); g.lineTo(i, w); g.stroke(); } }, [6, 2]);
+  yield; { const t = canvasTex(256, 256, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 5; for (let i = -w; i < w * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + w, w); g.moveTo(i + w, 0); g.lineTo(i, w); g.stroke(); } }, [6, 2]);
     mesh(new THREE.CylinderGeometry(130, 105, 300, 28, 1, true), M(0x55585f, { alphaMap: t, alphaTest: .4, side: THREE.DoubleSide, roughness: .4, metalness: .8 }), 0, 150, 0, bin, true); cyl(105, 105, 6, mBlk, 0, 3, 0, false, bin); mesh(new THREE.TorusGeometry(130, 5, 8, 36), mBlk, 0, 300, 0, bin).rotation.x = Math.PI / 2; }
   const boxes = [{ c: [-200, FLOOR + 5, 1800], h: [1800, 5, 1300] }, { c: [BIN.x, FLOOR + 3, BIN.z], h: [90, 4, 90] }]; // rug, bin floor, then the bin's wall
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; boxes.push({ c: [BIN.x + Math.cos(a) * 124, FLOOR + 150, BIN.z + Math.sin(a) * 124], h: [33, 150, 6], ry: -(a + Math.PI / 2) }); }
@@ -903,7 +926,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     prop(h, 'Headphones', ['pts', pts, [0, 46, 0], [3200, 7600, 7000]], 290, 'plastic', { id: 'phones', up: true, e: .12, tip: ' · put them on' }); }
 
   /* ---------- more instruments, small and big ---------- */
-  const varnish = canvasTex(256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, h * .55); r.addColorStop(0, '#d9812e'); r.addColorStop(.6, '#a84d16'); r.addColorStop(1, '#4a1a08'); g.fillStyle = r; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(60,20,5,${rnd() * .16})`; g.lineWidth = 1 + rnd() * 2; const x = rnd() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 6, h * .3, x - 6, h * .6, x + rnd() * 8, h); g.stroke(); } });
+  yield; const varnish = canvasTex(256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, h * .55); r.addColorStop(0, '#d9812e'); r.addColorStop(.6, '#a84d16'); r.addColorStop(1, '#4a1a08'); g.fillStyle = r; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(60,20,5,${rnd() * .16})`; g.lineWidth = 1 + rnd() * 2; const x = rnd() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 6, h * .3, x - 6, h * .6, x + rnd() * 8, h); g.stroke(); } });
   varnish.repeat.set(1 / 220, 1 / 370); varnish.offset.set(.5, .5);
   const mVarn = M(0xffffff, { map: varnish, roughness: .16, metalness: .08 }), mEbony = M(0x0f0c0a, { roughness: .35 }), mMaple = M(0x8a4a1c, { roughness: .3 });
   // the violin family: one drawing, two sizes
@@ -920,7 +943,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     box(30, 4, 9, M(0xe9dfc6, { roughness: .5 }), 0, 322, F + 14, false, v);
     return v;
   }
-  function bowOf(parent, x, y, z, rz, s = 1) { const b = node(x, y, z, parent); b.rotation.z = rz; b.scale.setScalar(s); cyl(3, 4, 720, mMaple, 0, 0, 0, true, b, 8); box(3, 690, 1.6, M(0xefe9dc, { roughness: .8 }), 15, -4, 0, false, b); box(16, 34, 12, mEbony, 9, -330, 0, true, b); box(14, 10, 8, M(0xf0ead8), 7, 346, 0, false, b); return b; }
+  yield; function bowOf(parent, x, y, z, rz, s = 1) { const b = node(x, y, z, parent); b.rotation.z = rz; b.scale.setScalar(s); cyl(3, 4, 720, mMaple, 0, 0, 0, true, b, 8); box(3, 690, 1.6, M(0xefe9dc, { roughness: .8 }), 15, -4, 0, false, b); box(16, 34, 12, mEbony, 9, -330, 0, true, b); box(14, 10, 8, M(0xf0ead8), 7, 346, 0, false, b); return b; }
   const wallPlate = (x, y) => { const h = node(x, y, WZ + 2); rbox(70, 110, 18, 5, M(0x3a2417, { roughness: .5 }), 0, 0, 9, false, h); for (const s of [-1, 1]) { const c = cyl(5, 5, 60, mBlk, s * 22, 0, 45, false, h, 8); c.rotation.x = Math.PI / 2; } return h; };
   const violin = node(-1490, 1420, WZ + 26); wallPlate(-1490, 1420 + 1.35 * 315); const vio = fiddle(violin, 0, 0, 14, 1.35, 30), vioBow = bowOf(violin, 190, 60, 20, .05, 1.15); instruments.push({ obj: violin, name: 'Violin', kind: 'violin', tip: 'Violin · take it down and play', str: { node: vio, nut: 320, saddle: -14, end: 57, z: 58.4, open: [55, 62, 69, 76], names: 'GDAE', bow: vioBow, mid: 98, len: 590, out: true } });
   const cello = node(5560, FLOOR, 820, group, -.95); // in the recording room
@@ -935,12 +958,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const cajon = node(-1800, FLOOR, 1230, group, .55); rbox(300, 470, 300, 8, M(0x9b6a3a, { roughness: .45, map: woodTex }), 0, 247, 0, true, cajon); box(288, 456, 5, M(0xd2a469, { roughness: .4 }), 0, 247, 151, false, cajon); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]]) cyl(5, 5, 3, mChrome, x * 134, 247 + y * 214, 154.5, false, cajon, 8).rotation.x = Math.PI / 2; mesh(new THREE.CircleGeometry(55, 28), M(0x0c0806), 0, 247, -151, cajon).rotation.y = Math.PI; for (const x of [-1, 1]) for (const z of [-1, 1]) cyl(14, 14, 12, mRub, x * 120, 6, z * 120, false, cajon, 12);
   instruments.push({ obj: cajon, name: 'Cajón', kind: 'cajon', tip: 'Cajón · hit it: low in the middle, sharp at the top' });
   const glock = node(-1180, RUG, 1560, group, .42), glockBars = [];
-  for (const s of [-1, 1]) { const r = box(430, 26, 16, M(0x7a4a24, { roughness: .5 }), 0, 16, s * 48, true, glock); r.rotation.y = s * .07; } ['#e5484d', '#f0762b', '#f0a20b', '#7fbf3a', '#12a58a', '#3a8fd0', '#5a5cf0', '#b04fd0'].forEach((c, i) => { const L = 190 - i * 11, b = rbox(40, 9, L, 2.5, M(c, { roughness: .22, metalness: .75 }), -182 + i * 52, 36, 0, true, glock); for (const s of [-1, 1]) cyl(4, 4, 4, mChrome, b.position.x, 42, s * (L / 2 - 26), false, glock, 8); glockBars.push(b); });
+  yield; for (const s of [-1, 1]) { const r = box(430, 26, 16, M(0x7a4a24, { roughness: .5 }), 0, 16, s * 48, true, glock); r.rotation.y = s * .07; } ['#e5484d', '#f0762b', '#f0a20b', '#7fbf3a', '#12a58a', '#3a8fd0', '#5a5cf0', '#b04fd0'].forEach((c, i) => { const L = 190 - i * 11, b = rbox(40, 9, L, 2.5, M(c, { roughness: .22, metalness: .75 }), -182 + i * 52, 36, 0, true, glock); for (const s of [-1, 1]) cyl(4, 4, 4, mChrome, b.position.x, 42, s * (L / 2 - 26), false, glock, 8); glockBars.push(b); });
   instruments.push({ obj: glock, name: 'Glockenspiel', kind: 'glock', tip: 'Glockenspiel · play the bars', keys: glockBars });
   // what blows, rings and hums: each with a lamp of its own
-  const sax = band.sax(-1560, 480, .5), recorder = band.recorder(-1490, 900, WZ + 34), triangle = band.triangle(1470, 900, WZ + 34), handpan = band.handpan(-300, 1700, .35, RUG);
+  yield; const sax = band.sax(-1560, 480, .5);
+  yield; const recorder = band.recorder(-1490, 900, WZ + 34), triangle = band.triangle(1470, 900, WZ + 34);
+  yield; const handpan = band.handpan(-300, 1700, .35, RUG);
   instruments.push(Object.assign(sax, { tip: 'Saxophone · take it and play' }), Object.assign(recorder, { tip: 'Recorder · take it down and play' }), Object.assign(triangle, { tip: 'Triangle · hit it' }), Object.assign(handpan, { tip: 'Handpan · touch the dimples' }));
-  band.tripodLamp(-2230, -520, 1590, 1.7, 0); band.tripodLamp(980, FZ - 330, 1590, 1.5, 0); // two standing lamps that go on with the room lights
+  yield; band.tripodLamp(-2230, -520, 1590, 1.7, 0); band.tripodLamp(980, FZ - 330, 1590, 1.5, 0); // two standing lamps that go on with the room lights
   /* ---------- a little lamp on every instrument (the drums, winds and the handpan bring their own) ---------- */
   { const lampOn = (o, p, I) => sh.own(o, { p, I }), up = o => { o.updateWorldMatrix(true, true); return o; };
     lampOn(violin, band.picture(-1450, 2010, WZ + 34, 0, 250, .62, 165), .5); lampOn(uke, band.picture(1490, 1985, WZ + 34, 0, 230, .6, 165), .5);
@@ -960,13 +985,13 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
 
   // any loose sheet can be screwed up and binned: its ball waits here, hidden, until then
   const mBlueP = M(0x24488c, { roughness: 1, flatShading: true });
-  sheets.forEach((s, i) => { if (s.id) return; const b = node(BIN.x, FLOOR + 400, BIN.z, group, i); b.visible = false; mesh(ballGeo, /blueprint/.test(s.name) ? mBlueP : mPaper, 0, 0, 0, b, true); s.ball = prop(b, 'Screwed-up paper', ['ball', 27], 9, 'paper', { id: 'ball', of: s, e: .3, mu: .8, roll: 5, air: .9, tip: ' · throw it in the bin' }); });
+  yield; sheets.forEach((s, i) => { if (s.id) return; const b = node(BIN.x, FLOOR + 400, BIN.z, group, i); b.visible = false; mesh(ballGeo, /blueprint/.test(s.name) ? mBlueP : mPaper, 0, 0, 0, b, true); s.ball = prop(b, 'Screwed-up paper', ['ball', 27], 9, 'paper', { id: 'ball', of: s, e: .3, mu: .8, roll: 5, air: .9, tip: ' · throw it in the bin' }); });
   // furniture that things can land on or bounce off (boxes round these objects)
   const solids = [lap.children[0], lid, lampG.children[0], penPot, iron, ...trayParts, dr, rad, plant.group.children[plant.group.children.length - 1], ...chairSolid, ...candles.map(c => c.obj), drums.thronePad,
     ...speakers.flatMap(s => s.cab.parent.children), ...booth.solids, ...instruments.filter(i => !['Crash', 'Second crash', 'Ride', 'Hi-hat', 'Mic'].includes(i.name)).map(i => i.obj)];
 
   /* ---------- how the paper lies: each sheet just above whatever it overlaps ---------- */
-  const rectOf = s => { const c = Math.cos(s.grp.rotation.y), n = Math.sin(s.grp.rotation.y); return { x: s.grp.position.x, z: s.grp.position.z, u: [c, -n], v: [n, c], a: s.w / 2, b: s.h / 2 }; };
+  yield; const rectOf = s => { const c = Math.cos(s.grp.rotation.y), n = Math.sin(s.grp.rotation.y); return { x: s.grp.position.x, z: s.grp.position.z, u: [c, -n], v: [n, c], a: s.w / 2, b: s.h / 2 }; };
   const overlap = (p, q) => { for (const [ax, az] of [p.u, p.v, q.u, q.v]) { const r = o => o.a * Math.abs(o.u[0] * ax + o.u[1] * az) + o.b * Math.abs(o.v[0] * ax + o.v[1] * az); if (Math.abs((p.x - q.x) * ax + (p.z - q.z) * az) > r(p) + r(q)) return false; } return true; };
   function restack(top) { // top: the sheet that was moved last, so it lies above the others
     if (top) { sheets.splice(sheets.indexOf(top), 1); sheets.push(top); }
@@ -980,7 +1005,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     for (const [ax, az] of [p.u, p.v, FOOT.u, FOOT.v]) { const r = o => o.a * Math.abs(o.u[0] * ax + o.u[1] * az) + o.b * Math.abs(o.v[0] * ax + o.v[1] * az), d = (p.x - FOOT.x) * ax + (p.z - FOOT.z) * az, over = r(p) + r(FOOT) - Math.abs(d); if (over <= 0) return; if (over < best) { best = over; const g = d < 0 ? -1 : 1; bx = ax * g; bz = az * g; } }
     s.grp.position.x += bx * best; s.grp.position.z += bz * best;
   }
-  sheets.forEach(clearOf); restack(); sheets.forEach(s => { s.grp.rotation.order = 'YXZ'; s.grp.position.y = s.y0; });
+  yield; sheets.forEach(clearOf); restack(); sheets.forEach(s => { s.grp.rotation.order = 'YXZ'; s.grp.position.y = s.y0; });
   const sheetIds = sheets.slice();
   // the studio hands over where everything was left, so the corridor's copy of the room matches as you walk out
   function placeThings(t) {
@@ -993,7 +1018,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
 
   // Joins whatever in the set never moves on its own. Anything this function hands out below may be moved or recoloured
   // by the page, so those objects, and the blinds, keep their own mesh. same(mesh): parts are only joined if this matches.
-  function fuse(same = () => '', done) {
+  function* fuseSteps(same = () => '', done) {
     const loose = new Set(), seen = new Set(); let depth = 0;
     const visit = x => {
       if (!x || typeof x !== 'object' || seen.has(x) || depth > 7 || x === solids) return; seen.add(x); depth++;
@@ -1010,17 +1035,16 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
       const s = m.material; if (s.transparent && !s.userData.join || s.isShaderMaterial || Object.prototype.hasOwnProperty.call(s, 'onBeforeCompile') && !s.userData.own || s.visible === false) return null;
       return same(m) + '|' + (s.userData.own || '') + (loose.has(s) ? s.uuid : [s.type, hue(s.color), s.roughness, s.metalness, tex(s.map), hue(s.emissive), s.emissiveIntensity, tex(s.emissiveMap), tex(s.bumpMap), s.bumpScale, tex(s.normalMap), tex(s.roughnessMap), tex(s.alphaMap), s.side, s.flatShading, s.toneMapped, s.fog, s.envMapIntensity, s.alphaTest, s.polygonOffset, s.polygonOffsetFactor, s.polygonOffsetUnits, s.depthWrite, s.depthTest, s.opacity].join());
     };
-    window.pulsyncFuse(THREE, built.filter(m => m.isMesh), home, look, done);
+    yield* window.pulsyncFuseSteps(THREE, built.filter(m => m.isMesh), home, look, done);
     // and what never moves need not work out where it is every frame
     for (const o of built) if (o !== group && o.parent && !loose.has(o) && !inBlinds(o)) { o.updateMatrix(); o.matrixAutoUpdate = false; }
   }
-  sh.done(); // the light picture, and the walls
+  yield* sh.done(); // the light picture, and the walls
   const built = []; group.traverse(o => built.push(o));
 
   return {
-    // where you stand when you come in: the desk and the big screen, the glass of the recording room on the right
-    home: a => a < 1 ? { p: [-450, 1300, 3050], t: [0, 650, -300], fov: 58 } : { p: [-1050, 1230, 2900], t: [600, 590, -200], fov: 53 },
-    shell: sh, booth, fuse, group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
+    home: window.buildPulsyncRoom.home,
+    shell: sh, booth, fuseSteps, group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },
@@ -1028,6 +1052,6 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
     art, sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, at: [-WX, 1150, WMID] }, spill,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
-    redraw: () => redraws.forEach(f => f()),
+    redrawSteps: function* () { for (const f of redraws) { f(); yield; } },
   };
 };

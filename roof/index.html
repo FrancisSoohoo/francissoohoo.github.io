@@ -15,9 +15,9 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
 /* The roof in 3D unless WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
-(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by roof.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d'))d.classList.remove('has3d')},9000);
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','court.js','figures.js','content.js','../js/foley.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','court.js','figures.js','content.js','boards.js','../js/shaders.js','../js/foley.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
 /* coming up from the corridor: its last frame covers the page until the roof draws the same spot */
 try{var s=sessionStorage;if(s.getItem('roof-walk')){var snap=s.getItem('roof-snap');s.removeItem('roof-snap');d.classList.add('returning');if(snap)d.style.setProperty('--ret-img','url("'+snap+'")');if(!d.classList.contains('has3d')){s.removeItem('roof-walk');d.classList.add('returned')}}}catch(e){}
 })();

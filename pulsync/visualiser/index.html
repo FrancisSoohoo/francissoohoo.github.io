@@ -1504,6 +1504,7 @@ status(S.mode==='create'?'Playing over the team\'s backing track. Click <b>Sound
 if(restoreLive)environment(true);
 /* portfolio: ?room=1 puts the model in the PULSYNC studio (studio-room.js); these hooks are all it needs */
 if(new URLSearchParams(location.search).has('room')){
+ window.__pvBegun=false;window.__pvSkip=()=>true;/* no picture before the room stands and its shaders are there */
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},

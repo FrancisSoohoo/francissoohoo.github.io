@@ -22,6 +22,7 @@ import { buildLoose } from './loose.js';
 import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx } from '../js/sound.js';
+import { ready } from '../js/shaders.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, TAU = Math.PI * 2;
@@ -52,10 +53,11 @@ export const ROUTE = [
 export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean), STOP = Object.fromEntries(STOPS.map(x => [x.id, x.i]));
 
 export async function start() {
-  const host = $('workshop'), canvas = $('ws-canvas');
+  const host = $('workshop'), gl = window.__gl; let canvas = $('ws-canvas');
   await Promise.race([Promise.all(['900 40px "Archivo"', '700 40px "Archivo"', '400 40px "Archivo"', '600 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'Aa0')).concat(['900 40px "Noto Sans TC"', '700 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(f => document.fonts.load(f, '司徒兆浚工程師動力總成數據設計出口年級歡迎參觀')))).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  if (gl) { for (const { name, value } of canvas.attributes) gl.canvas.setAttribute(name, value); canvas.replaceWith(gl.canvas); canvas = gl.canvas; } // the WebGL that was tried in the head of the page: making another costs a tenth of a second
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl || undefined, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // colours are drawn exactly as written
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
@@ -302,7 +304,7 @@ export async function start() {
   function mark() { if (ws.reader.on) return; const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
-  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size); if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame);
+  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size); if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; ready(renderer, scene, camera, { target }).then(() => requestAnimationFrame(frame));
   expose('workshop', ws); window.__ws = ws;
   return ws;
 }

@@ -8,11 +8,12 @@ import { buildBoards } from './boards.js';
 import { makePiano } from './piano.js';
 import { makeCourt } from './court.js';
 import { foley } from '../js/foley.js';
+import { ready } from '../js/shaders.js';
 import { facts, piece, contactList } from './content.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { D.classList.remove('has3d'); throw e; }
+let renderer; try { const gl = window.__gl; renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', ...(gl && { canvas: gl.canvas, context: gl }) }); } catch (e) { D.classList.remove('has3d'); throw e; }
 const fullRes = Math.min(devicePixelRatio, 1.75); renderer.setPixelRatio(fullRes); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; host.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 400); scene.fog = new THREE.FogExp2(0x2a2036, .0045);
@@ -161,5 +162,5 @@ function frame() {
 // the browser's own back button brings this very page back: you stand inside the door again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = zoom = glide = null; mode = 'walk'; s = S = LEN; wayAt(S, cam); head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; resize(); if (started) ac.resume().catch(() => {}); });
 renderer.shadowMap.needsUpdate = true; setTimeout(() => A.open(), 1200);
-renderer.compile(scene, camera); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); requestAnimationFrame(frame);
+ready(renderer, scene, camera).then(() => { frame(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, court, door, WAY, at, get s() { return S; }, set s(v) { s = S = v; glide = null; }, cam, head, goTo, zoomTo, down, A, look(p, t) { mode = 'held'; const q = toPose(p, t); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'walk'; } };

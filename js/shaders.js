@@ -1,0 +1,35 @@
+/* The longest wait when a room opens for the first time is for its shaders. Drawn at once, the page stands still for each of
+   them in turn; asked for together, the graphics driver builds them side by side while the page stays alive.
+   ready(renderer, scene, camera, { composer or target }) resolves when what is in the scene, its shadows and the passes need is
+   there; the last one says what the frames are drawn into, if that is not the screen itself. */
+import * as THREE from 'three';
+// See-through things with two sides are drawn by three in two turns, each time with their shader looked up as if it were new. One will do.
+export const once = root => { root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; }); return root; };
+export async function ready(renderer, scene, camera, { composer = null, target = null, most = 5000 } = {}) {
+  once(scene); if (target) renderer.setRenderTarget(target);
+  renderer.debug.checkShaderErrors = false; // (asking for each one's messages is a wait of its own)
+  const was = target ? null : renderer.getRenderTarget(), quad = new THREE.PlaneGeometry(2, 2), none = new THREE.Scene(), jobs = [], ask = (o, s) => jobs.push(renderer.compileAsync(o, camera, s));
+  if (composer) { // the frames are drawn into the composer's picture first, and the shaders have to know that
+    const mats = new Set(), passes = new THREE.Group(), last = composer.passes[composer.passes.length - 1];
+    for (const p of composer.passes) if (p !== last) for (const v of Object.values(p)) for (const m of Array.isArray(v) ? v : [v]) if (m?.isMaterial) mats.add(m);
+    for (const m of mats) passes.add(new THREE.Mesh(quad, m));
+    if (last.material) { // the last pass finds out how to put colours on the screen when it is first drawn: here with nothing to draw on
+      const { outputColorSpace, toneMapping, toneMappingExposure } = renderer, nil = () => { }; last.render({ outputColorSpace, toneMapping, toneMappingExposure, setRenderTarget: nil, clear: nil, render: nil }, null, composer.readBuffer);
+      renderer.setRenderTarget(null); ask(new THREE.Mesh(quad, last.material), none);
+    }
+    renderer.setRenderTarget(composer.readBuffer); ask(passes, none);
+  }
+  ask(scene);
+  if (renderer.shadowMap.enabled) { // shadows are drawn by a plain material and without the fog: one for lamps, one for spots and the sun
+    let lamp = false, spot = false; scene.traverseVisible(o => { if (o.isLight && o.castShadow) o.isPointLight ? lamp = true : spot = true; });
+    const fog = scene.fog, kinds = new Set(); scene.fog = null;
+    scene.traverse(o => {
+      if (o.isMesh && o.castShadow) for (const { map, alphaMap, alphaTest, side: s, shadowSide } of [].concat(o.material)) {
+        const side = shadowSide ?? [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][s], id = [side, !!map, !!alphaMap, alphaTest > 0, !!o.isInstancedMesh].join(); if (kinds.has(id)) continue; kinds.add(id);
+        for (const material of [lamp && new THREE.MeshDistanceMaterial({ map, alphaMap, alphaTest, side }), spot && new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaMap, alphaTest, side })]) if (material) ask(Object.assign(Object.create(o), { material, children: [] }), scene);
+      }
+    }); scene.fog = fog;
+  }
+  renderer.setRenderTarget(was);
+  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, most))]).catch(() => {});
+}

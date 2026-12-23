@@ -6,6 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
+import { ready, once } from '../js/shaders.js';
 import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
 
@@ -15,7 +16,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Bail out to the plain page if there is no WebGL.
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+try { const gl = window.__gl; renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', ...(gl && { canvas: gl.canvas, context: gl }) }); } // (the one the head of the page has tried: making another, and throwing that one away, costs a fifth of a second)
 catch (e) { document.documentElement.classList.remove('has3d'); throw e; }
 const fullRes = Math.min(devicePixelRatio, 1.75);
 renderer.setPixelRatio(fullRes);
@@ -40,11 +41,10 @@ const DOOR_W = 1.0, DOOR_H = 2.2;
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8, metalness: 0 }, o));
 const add = (geo, m, x, y, z, parent = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; };
 const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const texts = [];
+const texts = []; // what is written and drawn in here: done just before the first picture, when the web fonts are in
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   texts.push(() => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; });
   return t;
 }
@@ -78,8 +78,9 @@ const boardFace = (() => {
   const t = canvasTex(1800, 1200, (g, w, h) => {
     let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     g.fillStyle = '#a9825a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = r() > 0.5 ? 'rgba(74,48,24,.28)' : 'rgba(232,200,160,.24)'; const s = 2 + r() * 7; g.fillRect(r() * w, r() * h, s, s * (0.4 + r())); } // cork
-    const fit = (txt, x, y, max, w9, size, it) => { let s = size; do { g.font = (it ? 'italic ' : '') + sans(w9, s); s -= 2; } while (g.measureText(txt).width > max && s > 12); g.fillText(txt, x, y); };
-    const lines = (list, x, y, max, w9, size, gap, it) => { const long = list.reduce((a, b) => (g.font = sans(w9, size), g.measureText(a).width > g.measureText(b).width ? a : b)); let s = size; do { g.font = (it ? 'italic ' : '') + sans(w9, s); s -= 1; } while (g.measureText(long).width > max && s > 12); list.forEach((t, i) => g.fillText(t, x, y + i * gap)); };
+    const sized = (txt, max, w9, size, it) => { const f = s => (it ? 'italic ' : '') + sans(w9, s); g.font = f(size); const wide = g.measureText(txt).width; if (wide > max) g.font = f(Math.max(12, Math.floor(size * max / wide))); }; // as large as fits
+    const fit = (txt, x, y, max, w9, size, it) => { sized(txt, max, w9, size, it); g.fillText(txt, x, y); };
+    const lines = (list, x, y, max, w9, size, gap, it) => { g.font = sans(w9, size); const wide = list.map(t => g.measureText(t).width); sized(list[wide.indexOf(Math.max(...wide))], max, w9, size, it); list.forEach((t, i) => g.fillText(t, x, y + i * gap)); };
     const paper = (x, y, pw, ph, a, col, draw, pins) => { // a sheet with its shadow, its pins and a corner that has come up
       g.save(); g.translate(x + pw / 2, y + ph / 2); g.rotate(a); g.translate(-pw / 2, -ph / 2); g.shadowColor = 'rgba(20,10,0,.55)'; g.shadowBlur = 22; g.shadowOffsetX = 8; g.shadowOffsetY = 12; g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.lineTo(pw, 0); g.lineTo(pw, ph - 34); g.quadraticCurveTo(pw - 6, ph - 6, pw - 40, ph); g.lineTo(0, ph); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; draw(pw, ph);
       for (const [px, py, pc] of pins) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(px + 5, py + 8, 13, 0, 7); g.fill(); g.fillStyle = pc; g.beginPath(); g.arc(px, py, 13, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(px - 4, py - 5, 4, 0, 7); g.fill(); } g.restore();
@@ -250,21 +251,32 @@ const AJAR = 0.8; // radians: half open, once you have come up to it. Until then
 /* ---------- the studio behind PULSYNC's door: the same set as the studio page ---------- */
 // room-kit.js works in mm with the entrance in its front wall (z = +3300) at x = 0. Here that wall is
 // the corridor's left wall, so the kit is turned a quarter, scaled to metres and slid behind the door.
-const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/', room: '../pulsync/visualiser/room/' });
-const room = kit.group;
-room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ);
-scene.add(room);
+// Half a second of work, and at first the door is shut: so the corridor appears without it, and the room is built a few
+// milliseconds at a time while you look round. Whoever needs it sooner asks haveRoom(), which does the rest at once.
+let kit = null, room = null, balls = [], topLeds = [];
 const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
 const TX = -5.0, TZ = PZ; // the table
-const balls = kit.balls; // kick, snare, bass, hi-hat
-const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); const topLeds = kit.productLeds(prodC); // the machine, larger than life as in the studio
-window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); window.pulsyncFuse(THREE, parts.map(p => p.mesh), m => m.parent, m => m.material.uuid); shade = true; }).catch(() => {});
-kit.fuse(); room.updateMatrixWorld(true); kit.shell.U.uMm.value = 1; // (the world is in metres here)
-{ // what the brass, chrome and copper in there reflect: the same few soft lights as in the studio
-  const env = new THREE.Scene(), bx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial(m)); o.position.set(x, y, z); env.add(o); };
-  bx(10, 6, 10, { color: 0x0e0e10, side: THREE.BackSide }); for (const [x, y, z, w, h, d, c] of [[0, 2.9, 1, 3, 0.1, 1, 0xffd9a8], [-4.9, 1.2, 1.5, 0.1, 2, 3, 0x5d6fc0], [0, 1.5, -4.9, 4, 2, 0.1, 0x6070d0], [3, 0.6, -2, 0.5, 0.5, 0.5, 0xff9a40]]) bx(w, h, d, { color: new THREE.Color().setHex(c, THREE.LinearSRGBColorSpace) }, z, y, -x); // (turned with the room; the studio takes these colours as they are)
-  const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.04).texture; pm.dispose(); room.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness > 0.3) { m.envMap = tex; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.4; } });
+function* furnish() {
+  const k = yield* window.pulsyncRoomSteps(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/', room: '../pulsync/visualiser/room/' });
+  room = k.group; room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ); yield;
+  const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = k.PROD_Z; room.add(prodC); k.balls.forEach(b => prodC.add(b)); const leds = k.productLeds(prodC); // the machine, larger than life as in the studio
+  window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); once(prodC); window.pulsyncFuse(THREE, parts.map(p => p.mesh), m => m.parent, m => m.material.uuid); shade = true; }).catch(() => {});
+  yield; yield* k.fuseSteps(); k.shell.U.uMm.value = 1; // (the world is in metres here)
+  { // what the brass, chrome and copper in there reflect: the same few soft lights as in the studio
+    const env = new THREE.Scene(), bx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial(m)); o.position.set(x, y, z); env.add(o); };
+    bx(10, 6, 10, { color: 0x0e0e10, side: THREE.BackSide }); for (const [x, y, z, w, h, d, c] of [[0, 2.9, 1, 3, 0.1, 1, 0xffd9a8], [-4.9, 1.2, 1.5, 0.1, 2, 3, 0x5d6fc0], [0, 1.5, -4.9, 4, 2, 0.1, 0x6070d0], [3, 0.6, -2, 0.5, 0.5, 0.5, 0xff9a40]]) bx(w, h, d, { color: new THREE.Color().setHex(c, THREE.LinearSRGBColorSpace) }, z, y, -x); // (turned with the room; the studio takes these colours as they are)
+    const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.04).texture; pm.dispose(); room.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness > 0.3) { m.envMap = tex; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.4; } });
+  }
+  yield; room.visible = false; scene.add(once(room)); room.updateMatrixWorld(true); k.lamp.head.getWorldPosition(lampR.position); balls = k.balls; topLeds = leds; kit = k; // (balls: kick, snare, bass, hi-hat)
+  k.laptop.fit(host.clientWidth, host.clientHeight); seqStep = -1; drawSeq(0); shade = true; warmAt = 6;
 }
+let furnishing = null, plain = false; const writeRoom = () => { furnishing?.done.then(() => window.pulsyncGently(kit.redrawSteps(), calm)); }, kitFonts = window.pulsyncFonts(1500, writeRoom);
+kitFonts.then(() => { if (plain) writeRoom(); plain = null; }); // plain: written before the web fonts were in, so once more with them
+const haveRoom = () => { if (kit) return; if (plain === false) plain = true; furnishing ||= window.pulsyncGently(furnish()); furnishing.now(); };
+// Work that can wait (this room, and the studio's own page, which asks for this through its window) is done while you stand still,
+// or while you are on your way in and need it.
+const quietly = (f, n = 30) => setTimeout(() => (n && (!calm() || performance.now() - moved < 400) ? quietly(f, n - 1) : f()), 250); // (and the mouse rests too)
+let goingIn = false, moved = 0; const calm = window.__calm = () => frozen || goingIn || !(fly || walk || glide || wkS !== wk);
 // lights for the room (physical units here)
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
@@ -275,17 +287,16 @@ pulse.position.set(-3.2, 2.4, PZ + 0.3); pulse.castShadow = true;
 pulse.shadow.mapSize.set(512, 512); pulse.shadow.bias = -0.002; pulse.shadow.normalBias = 0.03; pulse.shadow.camera.near = 0.1; pulse.shadow.camera.far = 12;
 scene.add(pulse);
 const lampR = new THREE.SpotLight(0xffd9a8, 0.6, 3, 0.75, 0.6, 2);
-kit.lamp.head.getWorldPosition(lampR.position); lampR.target.position.copy(S2C(kit.lamp.aim.x, kit.lamp.aim.y, kit.lamp.aim.z));
+lampR.position.copy(S2C(-900, 400, -300)); lampR.target.position.copy(S2C(-800, -9.6, -100)); // (moved to the lamp's own head when the room is there)
 scene.add(lampR, lampR.target); let lampOn = true; // switched off it only goes dark: taking a light away would make every material compile again
-const screenGlow = new THREE.PointLight(0x6d7cff, 5, 6, 2); screenGlow.position.copy(S2C(0, kit.SCREEN.y, kit.SCREEN.z + 700)); scene.add(screenGlow);
-const neonL = new THREE.PointLight(0xffffff, 3, 5, 2); neonL.position.copy(S2C(0, 2400, kit.WZ + 400)); scene.add(neonL);
-const moonL = new THREE.PointLight(0x6d7fc9, 5, 8, 2); moonL.position.copy(S2C(-kit.WX + 500, 1400, -1400)); scene.add(moonL);
+const screenGlow = new THREE.PointLight(0x6d7cff, 5, 6, 2); screenGlow.position.copy(S2C(0, 1450, -75)); scene.add(screenGlow);
+const neonL = new THREE.PointLight(0xffffff, 3, 5, 2); neonL.position.copy(S2C(0, 2400, -400)); scene.add(neonL);
+const moonL = new THREE.PointLight(0x6d7fc9, 5, 8, 2); moonL.position.copy(S2C(-2800, 1400, -1400)); scene.add(moonL);
 const key = new THREE.SpotLight(0xfff1d6, 14, 7, 0.42, 0.7, 2); key.position.copy(S2C(380, 2900, 900)); key.target.position.copy(S2C(0, 0, 0)); scene.add(key, key.target); // the track light on the desk
 const kitL = new THREE.PointLight(0xffc89a, 4, 4, 2); kitL.position.copy(S2C(1900, 900, -1100)); scene.add(kitL);
 const deskL = new THREE.PointLight(0xffb46a, 0, 2.6, 1.6); deskL.position.copy(S2C(-250, 520, 250)); scene.add(deskL); // lamp and candle light spread over the desk
 let seqStep = -1;
-function drawSeq(step) { if (step === seqStep) return; seqStep = step; kit.drawScreen({ step, playing: true }); }
-drawSeq(0);
+function drawSeq(step) { if (step === seqStep || !kit) return; seqStep = step; kit.drawScreen({ step, playing: true }); }
 // gap glow strip (feeds the bloom)
 const gapM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const gapStrip = add(new THREE.PlaneGeometry(0.035, DOOR_H - 0.05), gapM, -W / 2 - 0.16, DOOR_H / 2, PZ + DOOR_W / 2 - 0.05, scene, false);
@@ -310,8 +321,8 @@ const VIEWS = {
   roof: { p: new THREE.Vector3(0.08, 1.58, L1 + 2.55), t: new THREE.Vector3(0, 1.36, L1) },
 };
 // where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
-const insideFov = () => kit.home(camera.aspect).fov;
-function setInside() { const h = kit.home(camera.aspect); VIEWS.inside.p.copy(S2C(...h.p)); VIEWS.inside.t.copy(S2C(...h.t)); }
+const HOME = window.buildPulsyncRoom.home, insideFov = () => HOME(camera.aspect).fov;
+function setInside() { const h = HOME(camera.aspect); VIEWS.inside.p.copy(S2C(...h.p)); VIEWS.inside.t.copy(S2C(...h.t)); }
 setInside();
 const cam = { p: VIEWS.hall.p.clone(), t: VIEWS.hall.t.clone() };
 let fly = null, view = 'hall';
@@ -322,7 +333,7 @@ function flyTo(k, dur = 1.6, done) {
 }
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 const look = new THREE.Vector2(), lookS = new THREE.Vector2();
-addEventListener('pointermove', e => { look.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
+addEventListener('pointermove', e => { moved = performance.now(); look.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
 
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
 let vol = 0.55, muted = false;
@@ -461,7 +472,7 @@ document.getElementById('cor-roof').onclick = toRoof; document.getElementById('c
 // The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
 let met = false, stood = 0; // stood: how long you have been in front of it
 function meet() { // it swings half open, and the light and the rest of the music come with it
-  if (met) return; met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(...LEVEL.ajar, 0.8);
+  if (met) return; haveRoom(); met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(...LEVEL.ajar, 0.8);
 }
 function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.5); setTimeout(embed, 60); }
 function approach() {
@@ -562,7 +573,7 @@ function embed() {
 // Not on phones or with data saving on: there it waits until they walk up to the door.
 if (!matchMedia('(pointer: coarse), (max-width: 760px)').matches && !navigator.connection?.saveData) {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-  const soon = () => setTimeout(() => idle(() => embed(), { timeout: 3000 }), 1200);
+  const soon = () => setTimeout(() => idle(() => { if (kit && !warmAt && !toLoad.length && calm()) embed(); else soon(); }, { timeout: 3000 }), 500);
   document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true });
 }
 addEventListener('message', e => {
@@ -574,7 +585,7 @@ addEventListener('message', e => {
 });
 function showEmbed() {
   resetStudio();
-  frozen = true; embIn = true;
+  frozen = true; embIn = true; goingIn = false;
   setMuffle(0, 0.7, 0.12); setTimeout(() => { if (embIn) ac?.suspend().catch(() => {}); }, 900); // the studio takes the beat over
   emb.removeAttribute('aria-hidden'); emb.tabIndex = 0;
   emb.classList.add('on'); document.documentElement.classList.add('in-studio');
@@ -614,7 +625,7 @@ function goPage() {
   location.href = '../pulsync/';
 }
 function enter() {
-  if (entering || fly) return; entering = true; setInside(); roomLit = false; lampOn = true; resetStudio();
+  if (entering || fly) return; entering = goingIn = true; setInside(); roomLit = false; lampOn = true; resetStudio();
   embed();
   ui.dataset.view = 'entering';
   setMuffle(0.3, 0.75, 0.9);
@@ -643,7 +654,7 @@ const corridorFov = () => (camera.aspect < 0.8 ? 72 : 55);
 // The room stays as dark as you left it; the light behind the door comes up again once you are outside.
 function returnFromStudio(at) {
   view = 'inside'; entering = met = true; wk = wkS = 1; ui.dataset.view = 'entering'; setInside();
-  kit.placeThings(at?.things); shade = true; // anything moved about in the studio lies where it was left
+  haveRoom(); kit.placeThings(at?.things); shade = true; // anything moved about in the studio lies where it was left
   if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampOn = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
   camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
@@ -669,28 +680,48 @@ let openTarget = 0, dark = 0, roomLit = false; // dark 0..1: the room as seen fr
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
-  if (w && h) kit.laptop.fit(w, h);
+  if (w && h) kit?.laptop.fit(w, h);
   camera.aspect = w / h; if (!walk && !entering) camera.fov = corridorFov(); camera.updateProjectionMatrix();
   if (view === 'board') { setBoard(); if (!fly) { cam.p.copy(VIEWS.board.p); cam.t.copy(VIEWS.board.t); } }
 }
 new ResizeObserver(resize).observe(host); resize();
-// The room behind the door is made ready while the visitor is still in the hall: its materials are compiled in the background
-// and its pictures go to the graphics card one a frame, so nothing catches when the door first comes into view.
-const toLoad = []; let warmAt = 40;
-function warmRoom() {
-  const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
-  toLoad.push(y1.tex, ...roof.tex); const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
-  renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
-  setTimeout(audioReady, 300); setTimeout(() => y1.load(), 2500);
+// The room behind the door is made ready while the visitor is still in the hall, so nothing catches when the door first comes
+// into view: its shaders are built in the background, and its pictures and shapes go to the graphics card a few at a time.
+// `share` is how much of a frame each one takes; the next lot waits until the card has finished with the last.
+const toLoad = []; let warmAt = 0, busy = null;
+const later = (share, f, last) => toLoad[last ? 'unshift' : 'push'](Object.assign(f, { share }));
+function loadSome() {
+  const gl = renderer.getContext(); if (busy) { if (gl.getSyncParameter(busy, gl.SYNC_STATUS) !== gl.SIGNALED) return; gl.deleteSync(busy); busy = null; }
+  const until = performance.now() + 2; let used = 0;
+  while (toLoad.length && used < 1 && performance.now() < until) { const f = toLoad.pop(); if (f() === false) { toLoad.push(f); break; } used += f.share; } // (false: not yet, once more next frame)
+  if (used && gl.fenceSync) { busy = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
 }
-const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false;
+function warmRoom() {
+  const seen = new Set(), pic = t => { if (!seen.has(t)) { seen.add(t); later((t.image?.width || 1000) * (t.image?.height || 1000) / 1e6, () => { if (t.image?.complete !== false) renderer.initTexture(t); }, true); } };
+  room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
+    const id = m.uuid + !!o.isInstancedMesh; if (!seen.has(id)) { seen.add(id); later(.25, () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); renderer.compile(o, camera, scene); renderer.setRenderTarget(was); }); } // (compiled for where the frames are really drawn)
+    for (const t of Object.values(m)) if (t?.isTexture) pic(t);
+  } }); [y1.tex, ...roof.tex].forEach(pic);
+  // Last of all everything in there is drawn once, a handful at a time and out of sight: that is when the shapes go to the graphics card.
+  // The shaders have to be there by then: asked for too early, the page stands still until they are.
+  let since = 0; later(0, () => (since ||= performance.now()) + 4000 < performance.now() || renderer.info.programs.every(p => p.isReady()), true);
+  const all = [], eye = camera.clone(), tiny = new THREE.WebGLRenderTarget(8, 8); eye.layers.set(1); scene.traverse(o => { if (o.isLight) o.layers.enable(1); }); room.traverse(o => { if (o.isMesh) all.push([o, o.frustumCulled]); });
+  for (let i = 0; i < all.length; i += 24) later(1, () => {
+    const some = all.slice(i, i + 24), was = renderer.getRenderTarget(), seen = room.visible; some.forEach(([o]) => { o.layers.enable(1); o.frustumCulled = false; }); room.visible = true;
+    renderer.setRenderTarget(tiny); renderer.shadowMap.needsUpdate = shade = true; renderer.render(scene, eye); renderer.setRenderTarget(was); if (i + 24 >= all.length) tiny.dispose();
+    some.forEach(([o, c]) => { o.layers.disable(1); o.frustumCulled = c; }); room.visible = seen;
+  }, true);
+  quietly(audioReady); setTimeout(() => quietly(() => y1.load()), 1800);
+}
+const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false, drawn = 0;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
 const embLoading = () => !!emb && !embReady; // (the studio loading behind the door makes frames late whatever the resolution)
 function frame() {
   if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
   const took = clock.getDelta(), dt = Math.min(0.05, took), t = clock.elapsedTime;
   if (!embLoading()) tune(took);
-  if (warmAt && !--warmAt) warmRoom(); else if (toLoad.length) { const t = toLoad.pop(); if (t.image?.complete !== false) renderer.initTexture(t); }
+  if (++drawn === 20) kitFonts.then(() => { furnishing ||= window.pulsyncGently(furnish(), calm); });
+  if (warmAt && !--warmAt) warmRoom(); else if (toLoad.length && (calm() || openTarget)) loadSome();
   // beat
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
@@ -703,21 +734,23 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru); kit.group.visible = pul.open > 0.002;
-  kit.shell.set(roomLit ? D + dark : 0, D + dark, pulse.color, reduce ? 0.25 : 0.12 + 0.9 * env, renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru);
+  if (kit) { room.visible = pul.open > 0.002; kit.shell.set(roomLit ? D + dark : 0, D + dark, pulse.color, reduce ? 0.25 : 0.12 + 0.9 * env, renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
+  if (kit) {
   if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); if (ins.move) ins.move(ins.voice === kv ? env : 0, t); else ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
+  kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
+  }
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
   const seen = (view === 'board' || hover === board ? 0.8 : 0.5) * D0; boardFace.material.color.setScalar(boardFace.material.color.r + (seen - boardFace.material.color.r) * Math.min(1, dt * 6)); // it lights itself, so the light from the door never washes over the words
   if (roof.open !== roof.to) { roof.open += (roof.to - roof.open) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(roof.to - roof.open) < 0.001) roof.open = roof.to; } roof.pivot.rotation.y = roof.open * 1.7; roof.u.dim.value = 0.75 + 0.1 * roof.open + 0.15 * roof.thru; roof.glow.intensity = (hover === roof ? 2.6 : 1.7) * D0 * (1 + 3 * roof.open); roof.litM.color.setScalar((hover === roof ? 1.05 : 0.8) * D0);
-  kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : openTarget > pul.open ? 1.7 : 4));
   if (!reduce && met) pul.open += Math.sin(t * 0.9) * 0.0006; // draught
@@ -753,15 +786,17 @@ function frame() {
   requestAnimationFrame(frame);
 }
 const mDoorH = std(0x363946, { roughness: 0.55, emissive: 0x111318 });
-// Redraw the canvas textures once the web fonts are in (the first draw may have used a fallback).
-Promise.all([document.fonts.load("900 100px Archivo"), document.fonts.load("italic 600 40px Archivo"), document.fonts.load("700 60px 'Noto Sans TC'")]).catch(() => {}).then(() => texts.forEach(f => f()));
-document.fonts.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
+// The web fonts, with every Chinese character written in here; without them it goes on after a moment, and writes it all again when they do come.
+const HAN = '一二個台名吓天好完工師年彈得態排望海狀球程級良記', fontsIn = Promise.all([['900 100px Archivo'], ['italic 600 40px Archivo'], ["600 30px 'JetBrains Mono'"], ...[500, 700, 900].map(w => [`${w} 60px 'Noto Sans TC'`, HAN])].map(([f, t]) => document.fonts.load(f, t))).catch(() => {});
+const write = () => texts.forEach(f => f()); let late = false; fontsIn.then(() => { if (late) write(); });
+const written = Promise.race([fontsIn, new Promise(r => setTimeout(() => { late = true; r(); }, 600))]).then(write);
 let back3d = false; try { back3d = sessionStorage.getItem('pulsync-exit') === '1'; sessionStorage.removeItem('pulsync-exit'); } catch (e) {}
 if (back3d) { let at = null; try { at = JSON.parse(sessionStorage.getItem('pulsync-exit-at')); sessionStorage.removeItem('pulsync-exit-at'); } catch (e) {} returnFromStudio(at); }
 try { if (sessionStorage.getItem('roof-back')) { sessionStorage.removeItem('roof-back'); returnFromRoof(); } } catch (e) {}
 camera.position.copy(cam.p); camera.lookAt(cam.t);
-document.documentElement.classList.add('ready3d');
-// the studio's last frame covers the page until the corridor has drawn its first frame from the same spot
-requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('returned')));
-requestAnimationFrame(frame);
+Promise.all([ready(renderer, scene, camera, { composer }), written]).then(() => {
+  const root = document.documentElement; frame(); root.classList.add('ready3d');
+  // the studio's last frame covers the page until the corridor has drawn its first frame from the same spot
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('returned')));
+});
 

@@ -7,12 +7,17 @@
    Mouse: left click goes to things, left drag pans, middle drag turns, wheel zooms, right click goes
    back (and, from the start view, back out through the door). R clears the pattern.
    ?hold=1: load and wait at the door (the corridor preloads the studio this way); 'enter' walks in. */
-(() => {
-  const P = window.__pv; if (!P || !window.buildPulsyncRoom) return;
+(async () => {
+  const P = window.__pv; if (!P || !window.buildPulsyncRoom) { window.__pvBegun = true; window.__pvSkip = null; return; } // (the model on its own)
   const { THREE, scene, camera, controls, renderer, cv, stage, VOICES, S, reduce } = P;
   const $ = s => document.querySelector(s);
   const inFrame = window.parent !== window;
   const params = new URLSearchParams(location.search);
+  // Getting ready takes the better part of a second. Behind the corridor (?hold=1) somebody is walking about out there meanwhile,
+  // so it is cut into pieces that fit between the frames; on its own page it is done in one go.
+  const gently = params.has('hold'), may = () => { try { return top.__calm?.() ?? true; } catch (e) { return true; } }; // (the corridor's window knows whether they stand still)
+  const inSteps = steps => { const g = window.pulsyncGently(steps, may); return gently ? g.done : g.now(); };
+  const breathe = () => gently ? inSteps((function* () { })()) : null;
   const post = m => { if (inFrame) parent.postMessage(m, location.origin); };
 
   /* ---------- page chrome ---------- */
@@ -77,10 +82,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const PS = 1.6, prod = new THREE.Group(); prod.name = 'pulsync-product';
   scene.children.slice().forEach(o => { if (!o.isLight && !o.isCamera && o !== P.grid()) prod.add(o); });
   prod.scale.setScalar(PS); scene.add(prod);
-  const kit = window.buildPulsyncRoom(THREE, { pattern: () => S.pattern.map(r => r.map(Number)), colors: VOICES.map(v => v.col), media: '../media/', blueprints: 'model/blueprints/', frontWall: true });
+  let stands; const standing = new Promise(r => { stands = r; }); // (fonts that come late: everything is written once more, as soon as the room stands)
+  await window.pulsyncFonts(gently ? 1500 : 500, () => standing.then(() => window.pulsyncGently(kit.redrawSteps(), may)));
+  const kit = await inSteps(window.pulsyncRoomSteps(THREE, { pattern: () => S.pattern.map(r => r.map(Number)), colors: VOICES.map(v => v.col), media: '../media/', blueprints: 'model/blueprints/', frontWall: true })); stands();
   scene.add(kit.group); prod.position.z = kit.PROD_Z; P.setScale?.(PS, kit.PROD_Z);
   const { SCREEN: SC, booth: BO } = kit;
-  document.fonts?.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
   // Two screens show the control panel, the big one and the one in the recording room. In the room you are in, it is a window onto the
   // real panel behind the canvas; the other one shows a picture of it.
   const PICTURE = BO.screen.material, HOLE = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, fog: false, toneMapped: false });
@@ -128,6 +134,22 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; });
   }
 
+  /* ---------- shaders ---------- */
+  // They are built in the background, so the page never stops for them (on a first visit they take seconds). Three asks each new
+  // shader for its inputs at once, and that question is what makes the page wait: the ones that f asks for in order(f) give an
+  // empty answer until built() has seen them finished, and after again() a material asks once more when it is drawn. (r128 insides)
+  const gl = renderer.getContext(), par = gl.getExtension('KHR_parallel_shader_compile'), blank = { seq: [], map: {} }; renderer.debug.checkShaderErrors = false;
+  function order(f) {
+    const list = renderer.info.programs, made = []; if (!par) { f(); return made; }
+    list.push = p => { made.push([p, p.getUniforms]); p.getUniforms = () => blank; return Array.prototype.push.call(list, p); };
+    try { f(); } catch (e) { } finally { delete list.push; } return made;
+  }
+  async function built(made) {
+    const t0 = performance.now(); while (performance.now() - t0 < 20000 && !made.every(([p]) => gl.getProgramParameter(p.program, par.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 30));
+    for (const [p, ask] of made) p.getUniforms = ask;
+  }
+  const again = m => { const p = renderer.properties.get(m); p.currentProgram = undefined; p.__version = -1; };
+
   /* ---------- realism: colour-managed output, filmic tone mapping, soft reflections ---------- */
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
@@ -135,7 +157,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const env = new THREE.Scene();
     env.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 10), new THREE.MeshBasicMaterial({ color: 0x0e0e10, side: THREE.BackSide })));
     for (const [x, y, z, w, h, d, c] of [[0, 2.9, 1, 3, 0.1, 1, 0xffd9a8], [-4.9, 1.2, 1.5, 0.1, 2, 3, 0x5d6fc0], [0, 1.5, -4.9, 4, 2, 0.1, 0x6070d0], [3, 0.6, -2, 0.5, 0.5, 0.5, 0xff9a40]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); p.position.set(x, y, z); env.add(p); }
-    const pm = new THREE.PMREMGenerator(renderer);
+    let pm; await built(order(() => { pm = new THREE.PMREMGenerator(renderer); })); again(pm._blurMaterial);
     scene.environment = pm.fromScene(env, 0.04).texture; pm.dispose();
   } catch (e) { }
   const done = new WeakSet();
@@ -896,7 +918,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     });
   }
   // now that the furniture has been measured, join the parts that never move; what a click does must be the same for all of them
-  { const ids = new Map([[undefined, 0]]); kit.fuse(m => { const a = targets.get(m); if (!ids.has(a)) ids.set(a, ids.size); return ids.get(a); }, (m, old) => { const a = targets.get(old[0]); old.forEach(o => targets.delete(o)); if (a) targets.set(m, a); }); }
+  { const ids = new Map([[undefined, 0]]); await inSteps(kit.fuseSteps(m => { const a = targets.get(m); if (!ids.has(a)) ids.set(a, ids.size); return ids.get(a); }, (m, old) => { const a = targets.get(old[0]); old.forEach(o => targets.delete(o)); if (a) targets.set(m, a); })); }
   let letGoAt = -1e9, ptr = null, inkOn = false; // (ptr: the last pointer event)
   P.things = { PH, kit, under: e => pick(e)?.name || null, tidy: () => tidy(), hand: () => hand?.pr.name || null, mode: () => mode, screenOf: o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; } }; // for checks
   const PEN_HOLD = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.6, 0.85)), hv = V3(), hq = new THREE.Quaternion(), hq2 = new THREE.Quaternion(), hp2 = V3(), hn = V3();
@@ -1325,29 +1347,25 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (dozing) { dozing = false; if (mode !== 'held' && !gone) P.wake(); }
   });
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
-  let begun = window.__pvBegun = false; // no picture before the first shaders are there
+  let begun = false;
   window.__pvSkip = () => { if (!begun || reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
-  // Have the shaders built in the background, so the page never stops for them (on a first visit they take
-  // seconds). Three asks each new shader for its inputs at once, and that question is what makes the page wait: while they are
-  // being ordered it gets an empty answer, and every material asks again the next time it is drawn. (r128 insides)
-  function build() {
-    const gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return Promise.resolve();
-    const list = renderer.info.programs, made = [], none = { seq: [], map: {} }, check = renderer.debug.checkShaderErrors;
-    renderer.debug.checkShaderErrors = false;
-    list.push = p => { made.push([p, p.getUniforms]); p.getUniforms = () => none; return Array.prototype.push.call(list, p); };
-    try { renderer.compile(scene, camera); } catch (e) { }
-    delete list.push; renderer.debug.checkShaderErrors = check;
-    for (const [p, ask] of made) p.getUniforms = ask;
-    scene.traverse(o => { for (const m of [].concat(o.material || [])) { const p = renderer.properties.get(m); p.currentProgram = undefined; p.__version = -1; } });
-    return new Promise(done => {
-      const t0 = performance.now(), look = () => {
-        if (performance.now() - t0 < 20000 && !made.every(([p]) => gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) return setTimeout(look, 50);
-        done();
-      }; look();
-    });
+  async function build() {
+    if (!par) return; const seen = new Set(), list = [], made = [];
+    scene.traverse(o => { const ms = [].concat(o.material || []); if (ms.some(m => !seen.has(m))) { ms.forEach(m => seen.add(m)); list.push(o); } });
+    for (let i = 0; i < list.length; i += 6) { scene.traverse = f => list.slice(i, i + 6).forEach(f); made.push(...order(() => renderer.compile(scene, camera))); delete scene.traverse; await breathe(); }
+    await built(made); seen.forEach(again);
   }
   // One lighting for everything, so once these are there no switch ever makes the room stop; drawn once while nobody is looking
-  async function warm() { await build(); if (begun) return; try { renderer.render(scene, camera); } catch (e) { } await new Promise(r => setTimeout(r, 60)); }
+  async function warm() {
+    await build(); const seen = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const t of Object.values(m)) if (t?.isTexture && t.image && !t.isCubeTexture && !t.isVideoTexture) seen.add(t); });
+    for (const t of seen) if (!begun && t.image.complete !== false) { try { renderer.initTexture(t); } catch (e) { } await breathe(); }
+    // everything is drawn a handful at a time and out of sight (that is when the shapes go to the graphics card), then once as it is
+    const all = [], eye = camera.clone(), tiny = new THREE.WebGLRenderTarget(8, 8, { encoding: renderer.outputEncoding }); eye.layers.set(5); scene.traverse(o => { if (o.isLight) o.layers.enable(5); else if (o.isMesh) all.push([o, o.frustumCulled]); });
+    for (let i = 0; i < all.length && !begun; i += 40) {
+      const some = all.slice(i, i + 40); some.forEach(([o]) => { o.layers.enable(5); o.frustumCulled = false; }); renderer.setRenderTarget(tiny); try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, eye); } catch (e) { } renderer.setRenderTarget(null); some.forEach(([o, c]) => { o.layers.disable(5); o.frustumCulled = c; }); await breathe();
+    }
+    tiny.dispose(); renderer.shadowMap.needsUpdate = true; if (begun) return; try { renderer.render(scene, camera); } catch (e) { } await new Promise(r => setTimeout(r, 60));
+  }
 
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room

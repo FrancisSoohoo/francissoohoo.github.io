@@ -6,6 +6,7 @@
 <title>Year 2 · Siu Tsun Soo-Hoo (Francis) · Design Engineer</title>
 <meta name="description" content="Year 2 of MEng Design Engineering at Imperial College London: projects by Francis Soo-Hoo, starting with PULSYNC.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../pulsync/visualiser/vendor/fonts.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap">
@@ -14,11 +15,11 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
 /* 3D corridor unless WebGL is missing or the visitor asked for the plain page. If the module never starts, fall back. */
-(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by corridor.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d'))d.classList.remove('has3d')},9000);
 /* fetch the corridor's modules side by side instead of one after another */
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',p=n+'examples/jsm/postprocessing/',s=n+'examples/jsm/shaders/',v='../pulsync/visualiser/';
-[n+'build/three.module.min.js',p+'EffectComposer.js',p+'RenderPass.js',p+'UnrealBloomPass.js',p+'OutputPass.js',p+'ShaderPass.js',p+'MaskPass.js',p+'Pass.js',s+'CopyShader.js',s+'LuminosityHighPassShader.js',s+'OutputShader.js',v+'room-shell.js',v+'room-band.js',v+'room-booth.js',v+'room-art.js',v+'room-signs.js',v+'room-kit.js',v+'model/load.js','corridor.js'].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})}})();
+[n+'build/three.module.min.js',p+'EffectComposer.js',p+'RenderPass.js',p+'UnrealBloomPass.js',p+'OutputPass.js',p+'ShaderPass.js',p+'MaskPass.js',p+'Pass.js',s+'CopyShader.js',s+'LuminosityHighPassShader.js',s+'OutputShader.js',v+'room-shell.js',v+'room-band.js',v+'room-booth.js',v+'room-art.js',v+'room-signs.js',v+'room-kit.js',v+'model/load.js','../js/shaders.js','../js/foley.js','corridor.js'].forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l)})}})();
 </script>
 <script>/* walking back out of the PULSYNC studio: its last frame covers the page until the corridor draws the same spot */
 try{if(sessionStorage.getItem('year1-walk')){sessionStorage.removeItem('year1-walk');var h=document.documentElement,y1=sessionStorage.getItem('year1-snap');sessionStorage.removeItem('year1-snap');h.classList.add('returning');if(y1)h.style.setProperty('--ret-img','url("'+y1+'")');if(!h.classList.contains('has3d'))h.classList.add('returned');setTimeout(function(){h.classList.add('returned')},6000)}/* in from the workshop's exit: its last frame is this corridor, held until the real one is drawn */

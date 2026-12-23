@@ -31,14 +31,22 @@ try {
         $ext = [IO.Path]::GetExtension($path).ToLower()
         $res.ContentType = if ($mime.ContainsKey($ext)) { $mime[$ext] } else { 'application/octet-stream' }
         $res.Headers.Add('Cache-Control', 'no-store')
+        $res.Headers.Add('Accept-Ranges', 'bytes')
         $bytes = [IO.File]::ReadAllBytes($path)
+        # films and songs ask for a part of the file, so you can jump about in them
+        if ($ctx.Request.Headers['Range'] -match '^bytes=(\d+)-(\d*)$') {
+          $from = [long]$matches[1]; $last = $bytes.Length - 1; $to = if ($matches[2]) { [Math]::Min([long]$matches[2], $last) } else { $last }
+          if ($from -le $to) {
+            $part = New-Object byte[] ($to - $from + 1); [Array]::Copy($bytes, $from, $part, 0, $part.Length)
+            $res.StatusCode = 206; $res.Headers.Add('Content-Range', "bytes $from-$to/$($bytes.Length)"); $bytes = $part
+          }
+        }
       }
       $res.ContentLength64 = $bytes.Length
-      $res.OutputStream.Write($bytes, 0, $bytes.Length)
+      # sent in the background: a song that the browser takes in slowly must not hold up the rest of the page
+      if ($ctx.Request.HttpMethod -eq 'HEAD') { $res.Close() } else { $res.Close($bytes, $false) }
     } catch {
-      $res.StatusCode = 500
-    } finally {
-      $res.OutputStream.Close()
+      try { $res.StatusCode = 500; $res.Close() } catch { }
     }
   }
 } finally {
