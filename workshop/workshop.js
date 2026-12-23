@@ -25,28 +25,28 @@ import { liveCtx } from '../js/sound.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, TAU = Math.PI * 2;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), soft5 = k => k * k * k * (k * (k * 6 - 15) + 10);
 
-/* ---------- the route: where you stand and what you look at. `stop` is a place to pause, `see` what your eyes rest on between
-   this place and the next: [how far along, what]. People walk with their eyes on one real thing at a time and turn their head
-   to the next before their feet follow, so the view does the same: it holds on something, then moves over to the next. ---------- */
+/* ---------- the route: where you stand and what you look at. `stop` is a place to pause, `see` something worth a look between
+   this place and the next: [how far along, what]. Everything named here lies on the way from one view to the next, so the head
+   turns once, slowly, and never back and forth. ---------- */
 export const ROUTE = [
   { p: [-600, 1580, 4650], t: [-600, 1580, 0], stop: 'front' },
   { p: [1130, 1600, 1500], t: [2100, 1480, -5000] },
-  { p: [1180, 1600, -330], t: [760, 1430, -5000], stop: 'start', tall: [[1500, 1620, -200], [2500, 1380, -5000]], see: [[.44, [-250, 1420, -3300]], [.74, [2700, 1430, -5000]]] }, // the engine ahead, the board that says how to get around beside it
-  { p: [1560, 1610, -2080], t: [2560, 1330, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1250, -5600]], see: [[.4, [900, 1440, -7398]]] },
-  { p: [-420, 1610, -4650], t: [-4550, 1400, -6900], see: [[.35, [-5000, 1050, -3700]], [.7, [-4550, 1400, -6900]]] },
-  { p: [-1560, 1620, -6930], t: [-5300, 1290, -6980], stop: 'powertrain', tall: [[-900, 1640, -6930], [-5000, 1180, -6980]], see: [[.42, [-5480, 1480, -10150]]] },
-  { p: [-2950, 1640, -7800], t: [-2900, 1300, -12400], stop: 'bolts', of: 'powertrain', tall: [[-3560, 1660, -7100], [-3560, 1150, -12000]], see: [[.38, [-700, 1300, -12300]]] },
-  { p: [560, 1620, -10500], t: [4900, 1050, -10500], see: [[.5, [5000, 1150, -13900]]] },
+  { p: [1180, 1600, -330], t: [760, 1430, -5000], stop: 'start', tall: [[1500, 1620, -200], [2500, 1380, -5000]] }, // the engine ahead, the board that says how to get around beside it
+  { p: [1560, 1610, -2080], t: [2560, 1330, -7400], stop: 'engineer', tall: [[1700, 1640, -1500], [2350, 1250, -5600]] },
+  { p: [-420, 1610, -4650], t: [-4550, 1400, -7700] },
+  { p: [-1560, 1620, -6930], t: [-5300, 1290, -6980], stop: 'powertrain', tall: [[-900, 1640, -6930], [-5000, 1180, -6980]], see: [[.45, [-5480, 1480, -10150]]] },
+  { p: [-2950, 1640, -7800], t: [-2900, 1300, -12400], stop: 'bolts', of: 'powertrain', tall: [[-3560, 1660, -7100], [-3560, 1150, -12000]] },
+  { p: [560, 1620, -10500], t: [5000, 1150, -12700] }, // the lathe and the printer, on the way past
   { p: [2750, 1640, -13150], t: [2750, 1560, -17400], stop: 'data', tall: [[2430, 1640, -11850], [2430, 1180, -17400]] },
-  { p: [100, 1610, -14900], t: [-5480, 1600, -14100], see: [[.45, [-5480, 1560, -17450]]] },
-  { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]], see: [[.38, [-5480, 1480, -20250]]] },
-  { p: [600, 1680, -18900], t: [4700, 900, -21600], see: [[.5, [2100, 100, -22900]]] },
-  { p: [2750, 2250, -21700], t: [-1250, 330, -25000], stop: 'track', tall: [[3300, 2750, -20700], [100, 760, -24700]], see: [[.4, [-5480, 1690, -24450]], [.72, [1270, 930, -24700]]] },
-  { p: [3300, 1720, -24500], t: [5100, 1000, -27400] },
-  { p: [2450, 1650, -26500], t: [4300, 1240, -29300], stop: 'desk', of: 'exit', tall: [[2300, 1680, -25700], [4700, 1000, -28600]], see: [[.42, [1700, 1500, -31000]]] },
-  { p: [700, 1650, -28300], t: [-600, 1600, -31000] },
+  { p: [100, 1610, -14900], t: [-5480, 1520, -18900] }, // where you are walking to: the pin board, with the posters at the edge of your eye
+  { p: [-2750, 1610, -17150], t: [-2750, 1520, -21400], stop: 'design', tall: [[-2880, 1640, -14950], [-2880, 1230, -21400]] },
+  { p: [600, 1680, -18900], t: [4300, 900, -22600] },
+  { p: [2750, 2250, -21700], t: [-1250, 330, -25000], stop: 'track', tall: [[3300, 2750, -20700], [100, 760, -24700]] },
+  { p: [3300, 1720, -24500], t: [3500, 1150, -29300] },
+  { p: [2450, 1650, -26500], t: [4300, 1240, -29300], stop: 'desk', of: 'exit', tall: [[2300, 1680, -25700], [4700, 1000, -28600]] },
+  { p: [700, 1650, -28300], t: [-700, 1600, -31000] },
   { p: [-2700, 1660, -27700], t: [-3880, 1560, -31000], stop: 'exit', tall: [[-3700, 1720, -26900], [-4120, 1420, -31000]] },
 ];
 export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean), STOP = Object.fromEntries(STOPS.map(x => [x.id, x.i]));
@@ -69,14 +69,22 @@ export async function start() {
 
   /* ---------- the route as smooth curves ---------- */
   const posC = new THREE.CatmullRomCurve3(ROUTE.map(r => V(...r.p)), false, 'centripetal'), aim = ROUTE.map(r => V(...r.t));
-  const eyes = ROUTE.flatMap((r, i) => [{ s: i, t: aim[i], hold: r.stop ? .16 : .07 }, ...(r.see || []).map(([d, t]) => ({ s: i + d, t: V(...t), hold: .07 }))]), e0 = V(), e1 = V();
-  const yawPitch = (p, t, o) => { o.copy(t).sub(p); const L = o.length(); return o.set(Math.atan2(-o.x, -o.z), Math.asin(clamp(o.y / L, -1, 1)), L); };
-  // where the eyes are at s, standing at p: on one thing, or on the way from one to the next (the shorter way round)
-  function gaze(s, p, o) {
-    let i = 0; while (i < eyes.length - 1 && eyes[i + 1].s <= s) i++; const a = eyes[i], b = eyes[Math.min(i + 1, eyes.length - 1)], x0 = a.s + a.hold, x1 = b.s - b.hold, k = b === a ? 0 : clamp((s - x0) / Math.max(1e-3, x1 - x0), 0, 1), e = k * k * k * (k * (k * 6 - 15) + 10);
-    yawPitch(p, a.t, e0); if (e > 0) { yawPitch(p, b.t, e1); e0.x += Math.atan2(Math.sin(e1.x - e0.x), Math.cos(e1.x - e0.x)) * e; e0.y += (e1.y - e0.y) * e; e0.z += (e1.z - e0.z) * e; }
-    return o.set(-Math.sin(e0.x) * Math.cos(e0.y), Math.sin(e0.y), -Math.cos(e0.x) * Math.cos(e0.y)).multiplyScalar(e0.z).add(p);
+  const eyes = ROUTE.flatMap((r, i) => [{ s: i, t: aim[i], rest: !!r.stop }, ...(r.see || []).map(([d, t]) => ({ s: i + d, t: V(...t) }))]).map(e => ({ ...e, k: V(), m: V() })), e0 = V(), e1 = V();
+  const yawPitch = (p, t, o) => { o.copy(t).sub(p); const L = o.length(); return o.set(Math.atan2(-o.x, -o.z), Math.asin(clamp(o.y / L, -1, 1)), L); }, turnTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)), aimed = (e, o) => o.set(-Math.sin(e.x) * Math.cos(e.y), Math.sin(e.y), -Math.cos(e.x) * Math.cos(e.y));
+  // where the head points at s: one curve through all the views. It is still at every stop, and never swings past one thing to come back to it
+  function gaze(s, o) {
+    let i = 0; while (i < eyes.length - 2 && eyes[i + 1].s <= s) i++; const a = eyes[i], b = eyes[i + 1], h = b.s - a.s, k = clamp((s - a.s) / h, 0, 1), k2 = k * k, k3 = k2 * k;
+    return o.copy(a.k).multiplyScalar(2 * k3 - 3 * k2 + 1).addScaledVector(a.m, (k3 - 2 * k2 + k) * h).addScaledVector(b.k, 3 * k2 - 2 * k3).addScaledVector(b.m, (k3 - k2) * h);
   }
+  // how fast you may go at each point, in stations a second: a brisk walk, and slower where the head has far to turn
+  const PACE = 24, pace = new Float32Array((ROUTE.length - 1) * PACE + 1), stride = pace.slice(), WALK = 3300, TURN = 1.02; // stride: the same without the turning, for a long walk
+  function plan() {
+    const n = ROUTE.length - 1, p = V(), q = V(), ax = ['x', 'y', 'z']; eyes.forEach((e, i) => { at(posC, e.s / n, p); yawPitch(p, e.t, e.k); if (i) e.k.x = turnTo(eyes[i - 1].k.x, e.k.x); });
+    eyes.forEach((e, i) => { const a = eyes[i - 1], b = eyes[i + 1]; for (const c of ax) { if (e.rest || !a || !b) { e.m[c] = 0; continue; } const u = (e.k[c] - a.k[c]) / (e.s - a.s), v = (b.k[c] - e.k[c]) / (b.s - e.s); e.m[c] = u * v > 0 ? 2 * u * v / (u + v) : 0; } });
+    const raw = [...pace].map((_, i) => { const s = i / PACE, d = .5 / PACE; at(posC, clamp((s - d) / n, 0, 1), p); at(posC, clamp((s + d) / n, 0, 1), q); const go = p.distanceTo(q) * PACE; gaze(Math.max(0, s - d), e0); gaze(Math.min(n, s + d), e1); const a = Math.min(2.2, WALK / Math.max(go, 1)); return [Math.min(a, TURN / Math.max(Math.abs(e1.x - e0.x) * PACE, 1e-3)), a]; });
+    raw.forEach((_, i) => [pace, stride].forEach((o, n) => { let m = 0, w = 0; for (let j = -9; j <= 9; j++) { const x = raw[clamp(i + j, 0, raw.length - 1)][n], g = Math.exp(-j * j / 30); m += g / x; w += g; } o[i] = w / m; }));
+  }
+  const paceAt = (s, o = pace) => { const x = clamp(s * PACE, 0, o.length - 1.001), i = x | 0; return lerp(o[i], o[i + 1], x - i); };
   const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [1100, 0, -2400], [-300, 0, -4900], [-1500, 0, -6600], [-1750, 0, -8300], [-900, 0, -9900], [700, 0, -11000], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [2800, 0, -24400], [2500, 0, -26600], [900, 0, -28200], [-1700, 0, -28300], [-3500, 0, -28900], [-3900, 0, -31200]].map(p => V(...p)));
   const shell = buildShell(scene, floor);
   $('ws-enter').addEventListener('click', () => go('start'));
@@ -90,7 +98,7 @@ export async function start() {
     target.setSize(Math.round(W * dpr), Math.round(Hh * dpr)); post.u.uPx.value.set(1 / (W * dpr), 1 / (Hh * dpr)); post.u.uDpr.value = dpr;
     const a = W / Hh; camera.aspect = a; camera.fov = fov0 = lensFor(a); camera.updateProjectionMatrix(); sizeInk(W, Hh, dpr);
     { const k = clamp((1.15 - a) / .5, 0, 1); ROUTE.forEach((r, i) => { if (!r.tall) return; posC.points[i].set(...r.p).lerp(V(...r.tall[0]), k); aim[i].set(...r.t).lerp(V(...r.tall[1]), k); }); } // an upright screen stands further back, so whole exhibits fit across it
-    layoutFront(a); dirty = true;
+    layoutFront(a); plan(); dirty = true;
   }
 
   // the street view is composed for the shape of the screen: lettering beside the door, or above it on a phone
@@ -118,10 +126,13 @@ export async function start() {
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
     try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); if (root.classList.contains('returning')) { s = goal = ROUTE.length - 1; off.yaw = offGoal.yaw = -3.06; if (!reduced) coming = 1; } } catch { } } // Back from Year 2 brings you to the exit, not the street
-  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.reader.close(); ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); if (Math.abs(st.i - goal) > 2.5) jolt(.5); goal = st.i; if (quick || reduced) s = goal; dirty = true; }
+  // a critically damped step towards a goal, with a top speed: no jerk at the start, no overshoot at the end
+  const going = { v: 0 }, hall = { v: 0, k: 0 }; let rush = false;
+  function settle(x, to, o, time, max, dt) { const w = 2 / time, a = w * dt, k = 1 / (1 + a + .48 * a * a + .235 * a * a * a), d = clamp(x - to, -max * time, max * time), t = (o.v + w * d) * dt; o.v = (o.v - w * t) * k; let r = x - d + (d + t) * k; if ((to > x) === (r > to)) { r = to; o.v = 0; } return r; }
+  function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.reader.close(); ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); goal = st.i; rush = Math.abs(goal - s) > 3; if (quick || reduced) s = goal; dirty = true; }
   const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
   // closer looks: the view glides from wherever it is to the thing, and back again
-  const tw = { p: V(), t: V(), k: 1 }; function tween() { tw.p.copy(P); tw.t.copy(T); tw.k = reduced ? 1 : 0; }
+  const tw = { p: V(), e: V(), k: 1, len: .85, fresh: false }; function tween() { tw.p.copy(P); yawPitch(P, T, tw.e); tw.k = reduced ? 1 : 0; tw.fresh = true; }
   function look(p, t) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; }
   function sit(p, t, quick) { if (Math.abs(s - STOP.desk) > 1.5) { ws.track.drive(false); ws.race.drive(false); s = goal = STOP.desk; quick = true; } tween(); if (quick) tw.k = 1; clearOff(); focus = { p, t }; dirty = true; return focus; } // at the computer: it moves the view itself
   // riding along behind something you drive: the view eases over to it, and eases back to the route after
@@ -137,7 +148,7 @@ export async function start() {
   const block = (c, h, q) => { const m = new THREE.Mesh(new THREE.BoxGeometry(h[0] * 2, h[1] * 2, h[2] * 2), wallM); m.position.set(...c); if (q) m.quaternion.copy(q); m.visible = false; m.updateMatrixWorld(); m.matrixAutoUpdate = false; blockers.push(m); return m; };
   const ws = {
     station, stations, enter, sit, rise() { tween(); focus = null; clearOff(); dirty = true; }, get eased() { return tw.k; }, marks() { tabAt = -1; mark(); }, THREE, scene, camera, renderer, canvas, shell, phys, still: new Build(7000), exhibits: [], ticks: [], look, jolt, go, chase, follow, clear, off, offGoal, blockers, hots,
-    get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, held: () => coming > 0 && !lifted, jump(v) { s = goal = v; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
+    get s() { return s; }, get goal() { return goal; }, get focus() { return focus; }, held: () => coming > 0 && !lifted, jump(v) { s = goal = v; going.v = hall.v = hall.k = 0; rush = false; focus = null; tw.k = 1; dirty = true; }, wake() { dirty = true; }, shadows() { renderer.shadowMap.needsUpdate = true; dirty = true; },
     near: (id, r = 1.6) => Math.abs(s - STOP[id]) < r, stop: () => stopNear(s).id, night(v) { nightGoal = v ?? 1 - nightGoal; dirty = true; }, get isNight() { return nightGoal > .5; },
     solid(c, h, o = {}) { const q = o.r ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r)) : null; block(c, h, q); return phys.solid(V(...c), V(...h), q, o); },
     // several solids in one thing's own coordinates: [x, y, z, w, h, d, rx, ry, rz]
@@ -187,7 +198,8 @@ export async function start() {
   }, { passive: false });
   function walk(d) { // d: how far the wheel or the finger moved, in pixels
     if (goal > ROUTE.length - 1.02 && s > ROUTE.length - 1.3 && d > 0 && Math.abs(offGoal.yaw) < .8) { push = Math.min(1.05, push + d / 620); say('Keep scrolling to go through to Year 2'); if (push > 1) leave(); return; }
-    goal = clamp(goal + d * .0017, 0, ROUTE.length - 1); { offGoal.yaw = Math.atan2(Math.sin(offGoal.yaw), Math.cos(offGoal.yaw)); off.yaw += Math.round((offGoal.yaw - off.yaw) / TAU) * TAU; const k = Math.exp(-Math.abs(d) * .0022); for (const n in offGoal) offGoal[n] *= k; } // wherever you were looking, your head comes back to the front bit by bit as you walk on
+    rush = false; goal = clamp(clamp(goal + d * .0017, s - 1.5, s + 1.5), 0, ROUTE.length - 1); { // (you stop soon after your hand does)
+       offGoal.yaw = Math.atan2(Math.sin(offGoal.yaw), Math.cos(offGoal.yaw)); off.yaw += Math.round((offGoal.yaw - off.yaw) / TAU) * TAU; const k = Math.exp(-Math.abs(d) * .0022); for (const n in offGoal) offGoal[n] *= k; } // wherever you were looking, your head comes back to the front bit by bit as you walk on
   }
   canvas.addEventListener('pointerdown', e => {
     canvas.focus({ preventScroll: true }); if (ws.race.driving && e.button === 0) return; if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { letGo(); pinch = 0; down = null; return; } }
@@ -244,9 +256,11 @@ export async function start() {
   let closeUp = false, last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
   function frame(now) {
     requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt; if (ws.reader.full) return; // the page covers the room: nothing to draw
-    if (Math.abs(goal - s) > .0004) { const d = goal - s, max = 2.1 * dt * (1 + Math.max(0, Math.abs(d) - 3) * .5); s += clamp(d * (1 - Math.exp(-dt * 3.2)), -max, max); dirty = true; } else if (s !== goal) { s = goal; dirty = true; }
+    { const d = Math.abs(goal - s), k = rush ? clamp((d - .9) / 1.6, 0, 1) : 0, w = k * k * (3 - 2 * k); // on a long walk past everything you look down the hall, not left and right
+      if (d > .0004 || Math.abs(going.v) > .002) { s = clamp(settle(s, goal, going, .5, lerp(paceAt(s) * (1 + Math.max(0, d - .7) * .5), paceAt(s, stride) * clamp(1 + (d - 1.6) * .9, 1, 4), w), dt), 0, ROUTE.length - 1); dirty = true; } else { if (s !== goal) { s = goal; dirty = true; } going.v = 0; rush = false; }
+      if (hall.k !== w) { hall.k = settle(hall.k, w, hall, .4, 3, dt); if (Math.abs(hall.k - w) < .001) { hall.k = w; hall.v = 0; } dirty = true; } }
     if (!!focus !== closeUp) { closeUp = !!focus; root.classList.toggle('close-up', closeUp); }
-    let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * 11)); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
+    let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * (down || touches.size || k === 'z' ? 13 : 4.2))); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
     if (Math.abs(nightGoal - night) > .001) { night += (nightGoal - night) * (1 - Math.exp(-dt * 9)); if (Math.abs(nightGoal - night) < .004) night = nightGoal; setNight(night); scene.background.copy(dayBg).lerp(nightBg, night); scene.fog.color.copy(scene.background); sun.intensity = lerp(2.5, .5, night); skyL.intensity = lerp(2, .6, night); dirty = true; }
     const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { const D = [DOOR.x, 1100, -120], was = shell.door.open; if (dk > was && was < .02) { ws.snd.door('open', .5, D); ws.snd.door('creak', .16, D, { rate: 1.15, wait: .25 }); } else if (dk < was && dk < .02) ws.snd.door('open', .4, D, { len: .5 }); shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
     // the exhibits you are near run themselves
@@ -254,17 +268,18 @@ export async function start() {
     moved = ws.fx.step(dt) || moved;
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
-    if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / .85); moved = true; }
+    if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / tw.len); moved = true; }
     // the two heavy things at the far end are made ready while the visitor stands still, never during a walk
     if (early < 2 && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !down && !out && !coming ? calm + 1 : 0; if (calm > 50) { calm = 0; if (early++) shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); else ws.race.ready(); } }
     if (moved) { dirty = true; shell.outside(dt); } // the cranes outside only move while something else is being drawn
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one
     if (shown > 90 && res0 >= 0 && res > .55) { slow += now - was; if (++n60 >= 50) { const ms = slow / n60; slow = n60 = 0; if (tuned && ms > tuned * .94) { res = res0; tuned = 0; res0 = -1; size(); } else if (ms > 25 && res0 >= 0) { tuned = ms; res0 = res; res = Math.max(.55, res * .84); size(); } } }
-    const u = s / (ROUTE.length - 1); at(posC, u, P); gaze(s, P, T);
-    if (focus) { P.copy(focus.p); T.copy(focus.t); } if (tw.k < 1) { const e = easeInOut(tw.k); P.lerpVectors(tw.p, P, e); T.lerpVectors(tw.t, T, e); }
+    at(posC, s / (ROUTE.length - 1), P); gaze(s, e0); if (hall.k) { e0.x = lerp(e0.x, 0, hall.k); e0.y = lerp(e0.y, -.045, hall.k); } aimed(e0, T).multiplyScalar(e0.z).add(P);
+    if (focus) { P.copy(focus.p); T.copy(focus.t); }
+    if (tw.k < 1) { yawPitch(P, T, e1); e1.x = turnTo(tw.e.x, e1.x); if (tw.fresh) { tw.fresh = false; tw.len = clamp(Math.max(tw.p.distanceTo(P) / 2400, Math.hypot(e1.x - tw.e.x, e1.y - tw.e.y) / 1.15), .75, 1.7); } const e = soft5(tw.k); P.lerpVectors(tw.p, P, e); e1.lerpVectors(tw.e, e1, e); aimed(e1, T).multiplyScalar(e1.z).add(P); }
     if (chaser || ck > 0) { ck = clamp(ck + (chaser ? frameDt : -frameDt) / (reduced ? .01 : .9), 0, 1); if (chaser) { const [a, b] = chaser(frameDt), k = chaser.lens ? 1 : 1 - Math.exp(-frameDt * 9); cp.lerp(a, k); ct.lerp(b, k); } const e = easeInOut(ck); P.lerp(cp, e); T.lerp(ct, e); dirty = true; if (lens) { lensAt = e; camera.near = lerp(60, lens.near, e ** .35); camera.fov = lerp(fov0, Math.max(fov0, lens.fov), e); camera.updateProjectionMatrix(); } } else if (lensAt) { lensAt = 0; camera.near = 60; camera.fov = fov0; camera.updateProjectionMatrix(); } // down among small things the camera sees closer and wider
-    if (out) { const q = clamp((out - .08) / .92, 0, 1), e = q * q * (3 - 2 * q), v = Math.min(1, out * 1.6), a = v * v * (3 - 2 * v); P.lerp(shell.exit.eye, e); T.lerp(shell.exit.look, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan((camera.aspect < .8 ? 72 : 55) * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }
+    if (out) { const q = clamp((out - .08) / .92, 0, 1), e = q * q * (3 - 2 * q), v = Math.min(1, out * 1.6), a = v * v * (3 - 2 * v); { const a = (1 - e) * (1 - e), b = 2 * e * (1 - e), c = e * e, E = shell.exit.eye; P.set(P.x * a + (EXIT.x - 260) * b + E.x * c, P.y * a + 1650 * b + E.y * c, P.z * a + (HALL.back + 1250) * b + E.z * c); } T.lerp(shell.exit.look, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan((camera.aspect < .8 ? 72 : 55) * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }
     dir.copy(T).sub(P); baseT.copy(T); right.crossVectors(dir, up).normalize(); if (off.yaw || off.pitch) { const lean = Math.asin(clamp(dir.y / dir.length(), -1, 1)); dir.applyAxisAngle(right, clamp(-off.pitch, -1.45 - lean, 1.45 - lean)).applyAxisAngle(up, -off.yaw); }
     P.addScaledVector(right, off.x).addScaledVector(dir, off.z / dir.length()); P.y = Math.max(lensAt ? 60 : 250, P.y + off.y);
     if (coming) { const e = easeInOut(Math.min(1, coming * 1.08)), a = e; P.lerp(inP, e); dir.normalize().lerp(inD, e); camera.fov = 2 * Math.atan(lerp(from[2], Math.tan(fov0 * Math.PI / 360), e)) * 180 / Math.PI; camera.setViewOffset(W, Hh, from[0] * (1 - a), from[1] * (1 - a), W, Hh); }

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E5%8F%B8%E5%BE%92%E5%85%86%E6%B5%9A%E9%A6%99%E6%B8%AF%E8%A3%BD%E9%80%A0%E6%A0%A1%E9%A9%97&display=block">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="workshop/workshop.css">
+<script src="js/contact.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","matter-js":"https://cdn.jsdelivr.net/npm/matter-js@0.19.0/+esm"}}
 </script>
@@ -125,9 +126,10 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   </div>
   <div class="ws-bar" id="bar-lathe" role="group" aria-label="The lathe">
     <button class="btn btn--zinc run" type="button" aria-pressed="false"><b>Run</b> <span lang="zh-Hant">開機</span></button>
+    <button class="btn copy" type="button" aria-pressed="false"><b>Let it copy</b> <span lang="zh-Hant">自動車</span></button>
     <button class="btn off" type="button" disabled>Take it off <span lang="zh-Hant">攞落嚟</span></button>
     <button class="btn new" type="button">New bar <span lang="zh-Hant">換料</span></button>
-    <label class="ws-range">Drawing <select><option value="pawn">Pawn</option><option value="top">Spinning top</option><option value="candle">Candlestick</option><option value="">My own</option></select></label>
+    <label class="ws-range">Pattern <span lang="zh-Hant">款式</span> <select></select></label>
     <label class="ws-range">Along <input type="range" min="0" max="100" value="86" data-k="x"></label>
     <label class="ws-range">In <input type="range" min="0" max="100" value="0" data-k="r"></label>
     <span class="msg" role="status"></span>
