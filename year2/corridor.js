@@ -401,16 +401,7 @@ function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 f
 }
 // footsteps, and the door: recordings, shared with the workshop
 const feet = foley(() => ac && soundOn && ac.state === 'running' && vol ? { c: ac, to: stepOut } : null);
-function rattle() {
-  if (!ac) return; const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
-  for (let i = 0; i < 3; i++) {
-    const n = ac.createBufferSource(), buf = ac.createBuffer(1, 2205, 44100), d = buf.getChannelData(0);
-    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
-    n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + i * 300; f.Q.value = 3;
-    n.connect(f).connect(g); n.start(t + i * 0.07);
-  }
-  g.gain.value = vol * 0.7;
-}
+const rattle = () => { feet.play('open', 0.5, { len: 0.2 }); feet.play('open', 0.36, { len: 0.18, wait: 0.24 }); }; // a locked door: the handle, twice
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -456,9 +447,9 @@ function closeBoard() { if (!fly && view === 'board') backToHall(1.4, 'cor-board
 { const row = document.getElementById('cor-contact'); for (const [k, v, copy] of window.CONTACT?.lines || []) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: v, title: `Copy: ${k}` }); b.onclick = () => navigator.clipboard?.writeText(copy).then(() => say(`${k} copied`), () => say(v)); row.prepend(b); } }
 document.getElementById('cor-board').onclick = openBoard; document.getElementById('cor-board-back').onclick = closeBoard;
 // the far end: down the corridor to the fire door, and out onto the roof
-let leftForRoof = false;
+let leftForRoof = false; const roofFiles = ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'court.js', 'figures.js', 'content.js', 'notes.json'].map(h => '../roof/' + h); // asked for once, on the way to its door
 function toRoof() {
-  if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'court.js', 'figures.js', 'content.js', 'notes.json'].map(h => '../roof/' + h)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
+  if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of roofFiles.splice(0)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
   setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; prepare('../roof/'); document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
 }
 function leaveRoof() { if (fly || walk || view !== 'roof') return; if (met) setMuffle(...LEVEL.hall, 1.5); backToHall(3, 'cor-roof'); }

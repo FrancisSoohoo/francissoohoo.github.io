@@ -37,10 +37,6 @@
     <p class="studio-best"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M7 26v-4a17 17 0 0 1 34 0v4"/><rect x="3.500" y="23" width="9" height="14" rx="3.500" class="f"/><rect x="35.500" y="23" width="9" height="14" rx="3.500" class="f"/></svg><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="10" y="5" width="36" height="24" rx="2.500"/><path d="M4 34.500h48" class="b"/></svg><span>Best with headphones, on a laptop <span lang="zh-Hant">戴耳機、用電腦睇最正</span></span></p>
     <p class="studio-note">Loads the 3D model and the team's music, about 6&nbsp;MB.</p>
   </div>
-  <nav class="studio-docs" aria-label="Documents on the table">
-    <button type="button" data-doc="intro">Introduction</button><button type="button" data-doc="howto">How to play</button><button type="button" data-doc="system">How it works</button><button type="button" data-doc="wiring">Wiring</button><button type="button" data-doc="bela">Bela</button><button type="button" data-doc="build">Build</button><button type="button" data-doc="team">Team</button>
-    <button type="button" class="studio-full" id="viz-full" disabled>Full screen</button>
-  </nav>
 </section>
 
 <section class="intro modes" id="intro" aria-labelledby="intro-title">
@@ -70,7 +66,7 @@
 <section class="howto" id="howto" aria-labelledby="howto-title">
   <div class="sec-head">
     <h2 id="howto-title">How to play</h2>
-    <p>In the studio, click anything to go to it: the machine, the big screen, a paper, the drums (sit down and play them), the whiteboard or the scrap paper (draw on them), the desk lamp (switch it). Right-click goes back, and from the start view walks you back out of the door. Arrow keys are the joystick.</p>
+    <p>In the studio, click anything to go to it: the machine, the big screen, a paper, the whiteboard or the scrap paper (draw on them), the drums and the instruments on the walls (play them), the window (open it, it is raining outside). Behind the glass is a recording room: click the microphone and two bars of your own sound join the loop. They stay on your computer. Right-click goes back, and from the start view walks you back out of the door. Arrow keys are the joystick.</p>
   </div>
   <ul class="keys" aria-label="Controls">
       <li><kbd>&larr;</kbd><span class="c-k">Kick</span></li>
@@ -79,7 +75,9 @@
       <li><kbd>&rarr;</kbd><span class="c-h">Hi-hat</span></li>
       <li><kbd>Space</kbd>play / pause</li>
       <li><kbd>F</kbd>palm on pad</li>
-      <li><kbd>R</kbd>clear the pattern (Feel: start again)</li>
+      <li><kbd>R</kbd>clear the pattern (Feel: start again; at the microphone: record)</li>
+      <li><kbd>L</kbd>lights on / off</li>
+      <li><kbd>T</kbd>tidy the room</li>
       <li>Click to go in · right-click to go back</li>
       <li>Drag to pan · middle-drag to turn · scroll to zoom</li>
     </ul>
@@ -113,7 +111,7 @@
 <section class="wiring-sec" id="wiring-sec" aria-labelledby="wiring-title">
   <div class="sec-head">
     <h2 id="wiring-title">Wiring</h2>
-    <p>Every circuit on the board, from Francis's own schematic and breadboard drawings.</p>
+    <p>Every circuit on the board, from Francis's own drawings.</p>
   </div>
   <div class="wiring" id="wiring">
     <div class="wiring-head">
@@ -141,11 +139,10 @@
           <button type="button" id="wv-out" aria-label="Zoom out">&minus;</button>
           <button type="button" id="wv-fit" aria-label="Fit whole drawing">&#x2922;</button>
         </div>
-        <p class="wv-hint">Drag to pan · <span class="ctrl">Ctrl + </span>scroll or +/− to zoom · pick a circuit</p>
       </div>
       <aside class="wcard" id="wcard" aria-live="polite"></aside>
     </div>
-    <p class="note">Drawn by Francis from the final build (17 Dec 2026). Bela I/O is 3.3&nbsp;V: nothing at 5&nbsp;V ever reaches a Bela pin.</p>
+    <p class="note"><span class="wv-hint">Drag to pan · <span class="ctrl">Ctrl + </span>scroll or +/− to zoom · pick a circuit.</span> Drawn by Francis from the final build (17 Dec 2026). Bela I/O is 3.3&nbsp;V: nothing at 5&nbsp;V ever reaches a Bela pin.</p>
   </div>
 </section>
 
@@ -284,6 +281,7 @@
 <footer class="foot">
   <a class="btn btn--ghost" href="../year2/">&larr; Back to Year 2</a>
   <a class="btn btn--ghost" href="../">Year 1 catalogue</a>
+  <a class="btn btn--ghost" href="../roof/">Up to the roof</a>
 </footer>
 
 <script src="../js/contact.js"></script>

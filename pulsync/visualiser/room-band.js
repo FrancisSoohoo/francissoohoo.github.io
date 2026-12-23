@@ -147,7 +147,7 @@ window.pulsyncBand = function (THREE, K) {
       const g = node(0, 0, 0, parent), hd = mesh(new THREE.CylinderGeometry(r - 1, r - 1, 2.5, 48), mHead, 0, d / 2 + 5, 0, g); mesh(new THREE.CylinderGeometry(r, r, d, 56, 1, true), mat, 0, 0, 0, g, true); const ins = mesh(new THREE.CylinderGeometry(r - 4, r - 4, d - 4, 40, 1, true), inside, 0, 0, 0, g); ins.receiveShadow = false; mesh(new THREE.CircleGeometry(r - 1, 48).rotateX(Math.PI / 2), M(0xd9d8d2, { roughness: .4, transparent: true, opacity: .72 }), 0, -d / 2 - 4, 0, g);
       hoop(r, d / 2 + 2, mChrome, g, 1); hoop(r, -d / 2 - 2, mChrome, g, -1); const lug = Math.min(d * .42, 74);
       for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, c = Math.cos(a), s = Math.sin(a); cyl(6.5, 6.5, lug, mChrome, c * (r + 9), 0, s * (r + 9), false, g, 10); for (const k of [-1, 1]) { const q = mesh(new THREE.SphereGeometry(8, 10, 8), mChrome, c * (r + 7), k * lug * .42, s * (r + 7), g); q.castShadow = false; } cyl(2.7, 2.7, d + 22, mChrome, c * (r + 9), 0, s * (r + 9), false, g, 6); for (const k of [-1, 1]) cyl(5, 5, 9, mChrome, c * (r + 9), k * (d / 2 + 15), s * (r + 9), false, g, 6); }
-      const v = cyl(7, 7, 6, mChrome, r + 2, d * .1, 0, false, g, 12); v.rotation.z = Math.PI / 2; const bd = box(1, 26, 38, mBrass, 0, d * .1, r + 1.2, false, g); bd.rotation.y = 0; bd.visible = d > 100; return { g, head: hd };
+      const v = cyl(7, 7, 6, mChrome, r + 2, d * .1, 0, false, g, 12); v.rotation.z = Math.PI / 2; const bd = box(1, 26, 38, mBrass, 0, d * .1, r + 1.2, false, g); bd.visible = d > 100; return { g, head: hd };
     }
     const lean = (g, yaw, a) => { g.rotation.order = 'YXZ'; g.rotation.y = yaw; g.rotation.x = a; }; // tips the top towards the way yaw points
     const SEAT = [-10, -690], yawTo = (px, pz) => Math.atan2(SEAT[0] - px, SEAT[1] - pz);
@@ -171,7 +171,7 @@ window.pulsyncBand = function (THREE, K) {
     list.push({ obj: at(196, 612, -372, disc(192, 176), yawTo(196, -372), .1), name: 'Snare', voice: 1, kind: 'drum', move: f => { four[1].emissiveIntensity = .7 * f; } });
 
     yield; // two rack toms on arms from the bass drum
-    const toms = [[148, 805, 118, 127, 186, 'High tom', 'tomhi'], [-168, 798, 118, 152, 206, 'Middle tom', 'tommid']].map(([tx, ty, tz, r, d, name, sound]) => { const g = node(tx, ty, tz, kit); lean(g, yawTo(tx, tz) * .55 + Math.PI * (tx > 0 ? -.45 : .45) * 0, .36); drum(g, r, d, walnut, 6); feel(g, disc(r + 14, d + 26)); return { obj: g, name, kind: 'drum', sound }; });
+    const toms = [[148, 805, 118, 127, 186, 'High tom', 'tomhi'], [-168, 798, 118, 152, 206, 'Middle tom', 'tommid']].map(([tx, ty, tz, r, d, name, sound]) => { const g = node(tx, ty, tz, kit); lean(g, yawTo(tx, tz) * .55, .36); drum(g, r, d, walnut, 6); feel(g, disc(r + 14, d + 26)); return { obj: g, name, kind: 'drum', sound }; });
     { const p = node(0, 0, 0, kit); rbox(70, 26, 70, 8, mChrome, -8, 574, 60, true, p); cyl(17, 17, 150, mChrome, -8, 650, 60, true, p, 18); cyl(24, 24, 34, mChrome, -8, 712, 60, true, p, 20); for (const [k, tx] of [[1, 34], [-1, -46]]) { rodTo(V(-8, 712, 60), V(tx, 764, 74), 7, mChrome, p); mesh(new THREE.SphereGeometry(15, 14, 10), mChrome, tx, 764, 74, p, true); } }
     list.push(...toms);
 

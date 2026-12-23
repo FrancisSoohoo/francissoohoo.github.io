@@ -65,7 +65,7 @@ window.pulsyncSigns = (() => {
   }
 
   /* ---------- strips of white tape, written on with a marker: all on one picture ---------- */
-  const TAPE = ['PLAY ME · 彈我', 'OPEN ME, IT IS RAINING · 開窗', 'SING IN HERE · 入嚟唱', 'TURN ME UP · 開大啲', 'STRUM ME · 掃我'], TH = 84, TW = 700;
+  const TAPE = ['PLAY ME · 彈我', 'OPEN ME, IT IS RAINING · 開窗', 'SING IN HERE · 入嚟唱', 'STRUM ME · 掃我'], TH = 84, TW = 700;
   function tapes(g, w, h) { const r = seeded(5); g.clearRect(0, 0, w, h); TAPE.forEach((t, i) => { g.save(); g.translate(0, i * TH); g.fillStyle = '#e9e5d8'; g.beginPath(); g.moveTo(8, 8); for (let x = 8; x <= w - 8; x += 40) g.lineTo(x, 7 + r() * 2.5); for (let y = 8; y < TH - 8; y += 9) g.lineTo(w - 8 + (y / 9 % 2 < 1 ? 4 : 0), y); for (let x = w - 8; x >= 8; x -= 40) g.lineTo(x, TH - 9 + r() * 2.5); for (let y = TH - 8; y > 8; y -= 9) g.lineTo(8 - (y / 9 % 2 < 1 ? 4 : 0), y); g.fill(); g.fillStyle = 'rgba(120,110,80,.12)'; for (let x = 14; x < w - 14; x += 13) g.fillRect(x, 10, 1.5, TH - 20); g.fillStyle = '#1d2027'; g.textAlign = 'center'; let s = 44; do { g.font = `800 ${s}px ${SG}, ${HAN}`; s -= 2; } while (g.measureText(t).width > w - 60); g.fillText(t, w / 2, TH / 2 + s * .36 + 2); g.restore(); }); }
 
   function* build(THREE, { group, node, mesh, M, canvasTex, sh, FZ, WX, WZ, FLOOR, front }) { // (each `yield` is a place to pause)
@@ -73,7 +73,7 @@ window.pulsyncSigns = (() => {
     hang(760, 218, cut(canvasTex(1100, 316, card(11, ['GIVE IT A GO', 104], '試吓啦', 'drum it, strum it, blow it: everything in here works'))), 700, 590, WZ + 44, 0, 'back', -.018);
     yield; const T = canvasTex(TW, TH * TAPE.length, tapes), mT = cut(T), tape = (i, len, x, y, z, ry, wall, tilt) => { const o = hang(len, len * TH / TW, mT, x, y, z, ry, wall, tilt), u = o.geometry.attributes.uv; for (let n = 0; n < 4; n++) u.setY(n, 1 - (i + 1 - u.getY(n)) / TAPE.length); return o; };
     tape(0, 330, -WX + 42, 705, 330, Math.PI / 2, 'left', .02); tape(1, 430, -WX + 42, 96, 1640, Math.PI / 2, 'left', -.015); tape(2, 380, WX - 42, 1690, 2080, -Math.PI / 2, 'right', .02);
-    if (front) { yield; hang(960, 276, cut(canvasTex(1100, 316, card(23, ['COME DRAW!', 132], '嚟畫啦'))), -1780, 2064, FZ - 62, Math.PI, 'front', .014); yield; const f = canvasTex(620, 900, flyer); hang(310, 450, cut(f), 1850, 800, FZ - 42, Math.PI, 'front', -.03); }
+    if (front) { tape(3, 330, 2740, 262, FZ - 42, Math.PI, 'front', -.03); yield; hang(960, 276, cut(canvasTex(1100, 316, card(23, ['COME DRAW!', 132], '嚟畫啦'))), -1780, 2064, FZ - 62, Math.PI, 'front', .014); yield; const f = canvasTex(620, 900, flyer); hang(310, 450, cut(f), 1850, 800, FZ - 42, Math.PI, 'front', -.03); }
   }
   return { sketch, build };
 })();

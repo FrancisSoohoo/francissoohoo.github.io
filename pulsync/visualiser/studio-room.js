@@ -1278,7 +1278,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   sr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const k = b.dataset.go, need = k === 'cello' || k === 'record' ? true : ['screen', 'lights', 'tidy', 'back', 'booth'].includes(k) ? inside : false;
-    if (need !== inside && k !== 'record') { if (mode === 'room') pass(need, need ? null : DOORWAY, 'room', () => goThere(k)); } else goThere(k);
+    const now = () => { if (need !== inside && k !== 'record') pass(need, need ? null : DOORWAY, 'room', () => goThere(k)); else goThere(k); };
+    const once = (n = 0) => { if (mode === 'room' && !walk) return now(); if (!walk && mode !== 'flying') back(); if (n < 60) setTimeout(once, 90, n + 1); }; // from a close-up: step back first
+    if ({ art: 'art', window: 'window', record: 'mic' }[k] === mode || need === inside && ['lamp', 'lights', 'blinds', 'tidy', 'back'].includes(k)) goThere(k); else once();
   });
   function goThere(k) {
     ({ booth: () => { if (mode === 'room') pass(!inside); }, record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, art: () => { if (mode === 'art') pullArt(); else if (mode === 'room' && !walk) toArt(); }, window: () => { if (mode === 'window') slideWindow(); else if (mode === 'room' && !walk) toWindow(); }, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
@@ -1367,7 +1369,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
 
   /* ---------- per frame ---------- */
-  let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
+  let ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
   const beatC = new THREE.Color(), LO = at3([[[-3000, -700, -600], [3500, -700, -700]]])[0], HI = at3([[[3000, 2600, 3100], [6100, 1900, 2500]]])[0], d0 = new THREE.Vector3(); // how far you can pan, in each of the two rooms
   // Turning or backing away never takes you through a wall or into the furniture: the view comes closer instead, and goes back
   // out by itself once there is room again. (rad: how far away you asked to be; held: how far away you were put last frame)
@@ -1390,7 +1392,6 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const g = P.grid(); if (g) g.visible = false;
     applyShell(); shade(now); tune(now - tickAt); tickAt = now;
     const st = P.state();
-    if (now - dawAt > 1 / 15) { dawAt = now; kit.drawDaw({ pattern: S.pattern.map(r => r.map(Number)), step: st.step, playing: st.playing, flash: st.flash, t: now, bpm: S.bpm }); }
     const maxF = Math.max(...st.flash); st.flash.forEach((f, i) => { if (f > 0.35 && f >= st.flash[top] - 0.02) top = i; });
     topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + 1.2 * st.flash[i] ** 1.3));
     leds.forEach((set, i) => set(0.22 + (reduce ? 0.2 : 1.25) * st.flash[i] ** 1.5));

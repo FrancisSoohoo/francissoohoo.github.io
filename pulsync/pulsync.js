@@ -1,8 +1,8 @@
-// PULSYNC page: the 3D studio up top, papers that open sections as documents, full screen, scroll reveals.
+// PULSYNC page: the 3D studio up top, papers that open sections as documents, scroll reveals.
 (() => {
   const $ = s => document.querySelector(s);
   const root = document.documentElement;
-  const frame = $('#viz-frame'), boot = $('#viz-boot'), full = $('#viz-full'), studio = $('#studio'), start = $('#viz-start');
+  const frame = $('#viz-frame'), boot = $('#viz-boot'), studio = $('#studio'), start = $('#viz-start');
 
   // The studio fetches ~6 MB (model, music), so it loads when asked, or straight away
   // when the visitor walked in through the Year 2 corridor door.
@@ -16,7 +16,6 @@
     start.disabled = true; start.textContent = 'Opening the studio…';
     frame.src = 'visualiser/?theme=dark&room=1' + (embedded ? '&hold=1' : root.classList.contains('walked') ? '&arrive=1' : '');
     frame.hidden = false;
-    full.disabled = false;
     frame.addEventListener('load', () => {
       setTimeout(() => {
         studio.classList.add('live');
@@ -67,12 +66,7 @@
 
   addEventListener('pageshow', e => { if (e.persisted) { root.classList.remove('leaving'); leaving = false; } });
 
-  full.addEventListener('click', () => {
-    (studio.requestFullscreen || studio.webkitRequestFullscreen || (() => {})).call(studio);
-    try { frame.contentWindow.focus(); } catch (e) {}
-  });
-
-  // Documents: a paper in the studio (or a button in the bar) lifts that section into a dialog.
+  // Documents: a paper in the studio lifts that section into a dialog.
   // The section itself moves in and back out, so its scripts (the wiring viewer) keep working.
   const DOC = { intro: '#intro', howto: '#howto', system: '#system', wiring: '#wiring-sec', bela: '#bela', build: '#build', team: '#team' };
   const DOC_C = { intro: 'var(--kick)', howto: 'var(--snare)', system: 'var(--hihat)', wiring: 'var(--bass)', bela: '#0f8a73', build: '#9aa3b2', team: '#8b867a' };
@@ -230,7 +224,6 @@
   $('#reader-x').addEventListener('click', () => hide(rdr));
   rdr.querySelectorAll('.reader-nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = rbody.querySelector(a.getAttribute('href')); if (t) rbody.scrollTo({ top: t.offsetTop - 8, behavior: calm.matches ? 'auto' : 'smooth' }); }));
   $('#read-btn')?.addEventListener('click', () => openReader());
-  document.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.doc)));
   // in the studio the page does not scroll: the header's section links open the write-up at that section
   document.querySelectorAll('.top-nav a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     if (!root.classList.contains('room')) return;

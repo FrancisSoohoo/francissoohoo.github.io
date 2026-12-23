@@ -43,7 +43,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
       p: V(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), v: V(), w: V(),
       e: d.e ?? 0.25, mu: d.mu ?? 0.45, roll: d.roll ?? 1.5, air: d.air ?? 0.15, mat: d.mat || 'wood', data: d.data || null,
       asleep: true, still: 0, drive: null, ghost: false, off: false, pin: false, // pin: it hangs on a hook, and nothing knocks it off
-       touch: 0, hitAt: 0, R: 0,
+      touch: 0, hitAt: 0, R: 0,
     };
     b.R = Math.max(...b.pts.map(p => p.o.length() + p.r), b.box ? b.box.h.length() + b.box.c.length() : 0);
     fromObj(b); b.rest = { p: b.p.clone(), q: b.q.clone() };

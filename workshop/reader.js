@@ -11,7 +11,7 @@ const SW = 980, SH = 570, smooth = (a, b, x) => { const u = clamp((x - a) / (b -
 // what the monitor shows from across the room: the cover of the page
 export function screen() {
   const t = paint(1176, 684, draw), im = new Image(), full = (g, W, H) => { draw(g, W, H); if (im.width) g.drawImage(im, W - 576, 591 - 540 * im.height / im.width, 540, 540 * im.height / im.width); };
-  im.onload = () => t.userData.redraw(full); im.src = 'assets/workshop/parts.webp'; t.userData.blank = on => t.userData.redraw(on ? (g, W, H) => { g.fillStyle = '#161616'; g.fillRect(0, 0, W, H); } : full); return t;
+  im.onload = () => t.userData.redraw(full); im.src = 'workshop/img/parts-small.webp'; t.userData.blank = on => t.userData.redraw(on ? (g, W, H) => { g.fillStyle = '#161616'; g.fillRect(0, 0, W, H); } : full); return t;
   function draw(g, W, H) {
     g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.fillRect(36, 58, W - 72, 3); write(g, 'CATALOGUE 目錄', 36, 42, 20, { w: 800, track: 2 }); write(g, 'HONG KONG · CARDIFF · LONDON', W - 36, 42, 20, { w: 800, track: 2, align: 'right' });
     write(g, 'SOO-', 32, 250, 210, { w: 900, wide: 'extra-condensed' }); write(g, 'HOO', 32, 430, 210, { w: 900, wide: 'extra-condensed' }); write(g, 'SIU TSUN SOO-HOO   司徒兆浚', 36, 486, 30, { w: 800 }); g.fillRect(36, 590, W - 72, 3);

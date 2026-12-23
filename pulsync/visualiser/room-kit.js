@@ -578,7 +578,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
 
   /* ---------- on the desk ---------- */
   yield; const on = (x, z, ry = 0) => node(x, TOP, z, group, ry);
-  // laptop running the session (drawDaw)
+  // the laptop
   const lapCanvas = document.createElement('canvas'); lapCanvas.width = 640; lapCanvas.height = 400;
   const lapTex = srgb(new THREE.CanvasTexture(lapCanvas));
   const lap = on(1080, -380, -0.35); const mAlu = M(0x9da1a8, { roughness: 0.3, metalness: 0.85 });
@@ -601,7 +601,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     g.save(); g.beginPath(); g.rect((W - pw) / 2, (H - ph) / 2, pw, ph); g.clip(); g.translate((W - pw) / 2, (H - ph) / 2); g.scale(z, z);
     g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, cw, ch);
     // section links
-    g.font = `500 13px ${IN}`; const names = ['Introduction', 'How to play', 'How it works', 'Wiring', 'Build', 'Team'], pos = []; let x = 12, y = 8;
+    g.font = `500 13px ${IN}`; const names = ['Introduction', 'How to play', 'How it works', 'Wiring', 'Bela', 'Build', 'Team'], pos = []; let x = 12, y = 8;
     for (const n of names) { const w = g.measureText(n).width + 20; if (x + w > cw - 12) { x = 12; y += 30; } pos.push([n, x + 10, y + 18]); x += w + 4; }
     const bar = y + 35; g.fillStyle = '#101116'; g.fillRect(0, 0, cw, bar); g.fillStyle = '#1d1f25'; g.fillRect(0, bar - 1, cw, 1);
     g.fillStyle = '#a9adb6'; pos.forEach(([n, a, b]) => g.fillText(n, a, b));
@@ -629,7 +629,6 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     lapPage.w = Math.min(310, h * a); lapPage.h = lapPage.w / a; lapPage.hw = lapPage.w / 2; lapPage.hh = lapPage.h / 2 / lid.scale.y;
     drawLap();
   }
-  const drawDaw = () => {};
   fitLaptop(1280, 800); redraws.push(drawLap); // (again once the web fonts are in)
   // desk lamp (click to switch)
   const lampG = on(-1380, -560, 0.3); const mLampC = M(0x1f6b5a, { roughness: 0.4, metalness: 0.25 });
@@ -984,7 +983,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     lampOn(up(cajon), band.floorSpot(-1400, 1130, [-1790, FLOOR + 250, 1240], .42, RUG), .4); lampOn(up(glock), band.floorSpot(-1420, 1840, [-1180, RUG + 30, 1560], .34, RUG), .3);
     lampOn(up(cello), band.floorSpot(5250, 1090, [5560, FLOOR + 620, 820], .5), .8); }
   // small ones you can pick up
-  { const h = on(452, 428, .45); rbox(104, 9, 26, 2, M(0x2a1a10, { roughness: .5 }), 0, 11, 0, true, h); for (const s of [-1, 1]) { const c = rbox(100, 7, 24, 3, mChrome, 0, 11 + s * 6.6, s < 0 ? -.6 : -.6, true, h); c.scale.z = .98; } for (let i = 0; i < 10; i++) box(6, 5, 1, mBlk, -40.5 + i * 9, 11, 13.2, false, h); prop(h, 'Harmonica', ['box', 104, 22, 27, [0, 12.6, 0]], 110, 'metal', { id: 'harmonica', tip: ' · click to play' }); }
+  { const h = on(452, 428, .45); rbox(104, 9, 26, 2, M(0x2a1a10, { roughness: .5 }), 0, 11, 0, true, h); for (const s of [-1, 1]) { const c = rbox(100, 7, 24, 3, mChrome, 0, 11 + s * 6.6, -.6, true, h); c.scale.z = .98; } for (let i = 0; i < 10; i++) box(6, 5, 1, mBlk, -40.5 + i * 9, 11, 13.2, false, h); prop(h, 'Harmonica', ['box', 104, 22, 27, [0, 12.6, 0]], 110, 'metal', { id: 'harmonica', tip: ' · click to play' }); }
   { const k = on(-1135, -165, .33); rbox(120, 28, 150, 9, M(0x9a5f2c, { roughness: .4 }), 0, 15.5, 0, true, k); mesh(new THREE.CircleGeometry(17, 26), M(0x120b07), 0, 30.2, 34, k).rotation.x = -Math.PI / 2; box(104, 5, 6, mChrome, 0, 33, -40, false, k); box(104, 6, 5, mMaple, 0, 32, -52, false, k); for (let i = 0; i < 9; i++) { const L = 96 - Math.abs(i - 4) * 9, t = box(7, 1.6, L, mChrome, -44 + i * 11, 37, -58 + L / 2, true, k); t.rotation.x = -.05; } prop(k, 'Kalimba', ['box', 120, 28, 150, [0, 15.5, 0]], 330, 'wood', { id: 'kalimba', tip: ' · click to play' }); }
   for (const [x, z, r, c] of [[-1410, -40, .7, 0xc23b22], [-1352, 30, 1.15, 0x12a58a]]) { const m = node(x, TOP + 28.4, z, group, r); m.rotation.z = -.19; const hd = mesh(new THREE.SphereGeometry(37, 24, 16), M(c, { roughness: .3 }), -58, 0, 0, m, true); hd.scale.x = 1.15; mesh(new THREE.TorusGeometry(35.5, 1.6, 6, 30), M(0xf0e2bd, { roughness: .5 }), -58, 0, 0, m).rotation.y = Math.PI / 2; const hn = mesh(new THREE.CylinderGeometry(9, 7, 128, 14), M(0xd9b27a, { roughness: .5 }), 40, 0, 0, m, true); hn.rotation.z = Math.PI / 2; mesh(new THREE.SphereGeometry(9.5, 12, 8), M(0xd9b27a, { roughness: .5 }), 104, 0, 0, m);
     prop(m, 'Maraca', ['pts', [[-58, 0, 0, 37], [-20, 0, 0, 9], [20, 0, 0, 8.5], [60, 0, 0, 8], [104, 0, 0, 9.5]], [-40, 0, 0], [560, 2700, 2700]], 95, 'wood', { id: 'maraca', shake: 'maraca', e: .3, tip: ' · pick it up and shake it' }); }
@@ -1052,7 +1051,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
 
   return {
     home: window.buildPulsyncRoom.home,
-    shell: sh, booth, fuseSteps, group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
+    shell: sh, booth, fuseSteps, group, screen, SCREEN, drawScreen, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },

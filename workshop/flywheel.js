@@ -1,8 +1,8 @@
 // Section 02-01, on the left wall: the flywheel, floating. The stress colours come from the same model as the page's figure
-// (js/flywheel.js). Three versions to spin; take too much metal out and it bursts, and the pieces are real loose things.
+// (js/flywheel-model.js). Three versions to spin; take too much metal out and it bursts, and the pieces are real loose things.
 import * as THREE from 'three';
 import { thing, print, paint, write, ext, FINE, DASH, PAPER, INK, GREY, ZINC, MONO } from './look.js';
-import { geometry, massProps, vmAt, peak, w2Of, FLY, STOCK } from '../js/flywheel.js';
+import { geometry, massProps, vmAt, peak, w2Of, FLY, STOCK } from '../js/flywheel-model.js';
 import { clamp, lerp, reduced } from '../js/util.js';
 import { EngineSound, burstSound } from '../js/sound.js';
 import { panel, button } from './panel.js';

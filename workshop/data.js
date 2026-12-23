@@ -1,9 +1,9 @@
-// Section 03: the classifier as a marble run. The tree is trained here and now by the page's own code (js/tree.js); every
+// Section 03: the classifier as a marble run. The tree is trained here and now by the page's own code (js/tree-model.js); every
 // bead is one of its 303 synthetic patients and rolls through the splits it really takes. Ink beads have the disease,
 // white ones do not. A yellow bin says "at risk". So a bead of the wrong kind in a bin is a mistake you can see.
 import * as THREE from 'three';
 import { thing, paint, write, print, ext, shape, raw, LINE, FINE, PAPER, INK, GREY, ZINC } from './look.js';
-import { FEATURES, makeData, fit, weights, score, stratSplit, leaves, depthOf } from '../js/tree.js';
+import { FEATURES, makeData, fit, weights, score, stratSplit, leaves, depthOf } from '../js/tree-model.js';
 import { clamp, reduced } from '../js/util.js';
 import { panel, button } from './panel.js';
 

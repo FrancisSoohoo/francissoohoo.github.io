@@ -148,12 +148,13 @@
     const target = id ? fit(union(rs)) : fit(DRAW[mode].vb, 0);
     instant ? setVB(target) : tween(target);
   }
+  const get = m => cache[m] ||= fetch(DRAW[m].src).then(r => r.ok ? r.text() : Promise.reject()).catch(() => { cache[m] = null; return ''; });
   async function load(m) {
     mode = m;
     Object.entries(tabs).forEach(([k, t]) => { t.setAttribute('aria-selected', String(k === m)); t.tabIndex = k === m ? 0 : -1; });
     wv.classList.toggle('bb', m === 'bb');
-    if (!cache[m]) cache[m] = await fetch(DRAW[m].src).then(r => r.text());
-    host.innerHTML = cache[m];
+    const text = await get(m); if (mode !== m || !text) return; // (the other drawing was asked for in the meantime, or there is none)
+    host.innerHTML = text;
     svg = host.querySelector('svg');
     svg.removeAttribute('width'); svg.removeAttribute('height');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -196,8 +197,10 @@
   // the same drawing in a larger frame (the page's own, the laptop's, the sheet on the desk): fit it again
   new ResizeObserver(() => { if (svg) show(cur, true); }).observe(wv);
 
-  // Load the schematic when the section comes near.
-  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load('sch'); } }, { rootMargin: '400px' });
+  // The schematic is put in when the section comes near, or in the first quiet moment: the sheet on the studio's desk must not open empty.
+  const first = () => { if (io) { io.disconnect(); io = null; if (mode === 'sch') load('sch'); } };
+  let io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) first(); }, { rootMargin: '400px' });
   io.observe(wv);
+  addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 900)))(() => { first(); get('bb'); }, { timeout: 4000 }));
   renderCard(''); box.classList.add('is-whole');
 })();
