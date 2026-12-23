@@ -54,7 +54,7 @@ const door = (() => {
   const pivot = new THREE.Group(); pivot.position.set(.496, .004, -.16); scene.add(pivot); const lw = .992, lh = 2.094, part = (a, b, c, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(-x, y, z); o.userData.go = 'door'; pivot.add(o); hits.push(o); o.castShadow = true; return o; }, g0 = 1.2, g1 = 1.86, P = set.M.green;
   part(.2, lh, .05, P, .1, lh / 2, 0); part(lw - .72, lh, .05, P, lw / 2, lh / 2, 0); part(.2, lh, .05, P, lw - .1, lh / 2, 0); for (const c of [.28, lw - .28]) { part(.16, g0, .05, P, c, g0 / 2, 0); part(.16, lh - g1, .05, P, c, (lh + g1) / 2, 0); part(.16, g1 - g0, .006, new THREE.MeshStandardMaterial({ color: 0x9fb0b0, roughness: .1, metalness: .2, transparent: true, opacity: .32 }), c, (g0 + g1) / 2, 0); }
   part(lw - .08, .2, .004, set.M.steel, lw / 2, .14, -.028); part(.05, .16, .05, set.M.steel, lw - .1, 1.02, -.05); part(.13, .028, .03, set.M.steel, lw - .15, 1.05, -.075);
-  return { pivot, u, open: 0, to: 0, load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/corridor.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }, undefined, () => { u.map.value = null; }); }, E, T };
+  return { pivot, u, open: 0, to: 0, load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/corridor.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); for (const h of ['', 'year2.css', 'corridor.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '../year2/' + h })); }, E, T };
 })();
 
 /* ---------- walking: one way round, in the order you meet things ---------- */
@@ -128,7 +128,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { piano.key(e, false); court.key(e, false); });
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { const k = b.dataset.go; if (['record', 'plate', 'panel'].includes(k)) zoomTo(k); else goTo(k); };
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => stepBack();
-$('to-record').onclick = () => zoomTo('record'); $('to-contact').onclick = () => zoomTo('panel'); $('door-go').onclick = down;
+$('court-go').onclick = () => { A.start(); court.start(); }; $('to-record').onclick = () => zoomTo('record'); $('to-contact').onclick = () => zoomTo('panel'); $('door-go').onclick = down;
 $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); if (busy()) return; down(); };
 
 /* ---------- every frame ---------- */
@@ -156,8 +156,10 @@ function frame() {
 {
   let from = false; try { from = !!sessionStorage.getItem('roof-walk'); sessionStorage.removeItem('roof-walk'); } catch (e) {}
   const E = [0, 1.62, -.1], T = [.6, 1.5, -9]; door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7;
-  if (!reduce) { mode = 'arrive'; const p = toPose(E, T); for (let k = 0; k < 5; k++) cam[k] = p[k]; setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint('Scroll to look round · drag to turn your head'); setTimeout(() => hint(''), 5200); }); door.to = 0; if (from) feet.play('creak', .1, { wait: .8 }); }, from ? 260 : 350); }
+  if (!reduce) { mode = 'arrive'; const p = toPose(E, T); for (let k = 0; k < 5; k++) cam[k] = p[k]; setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); setTimeout(() => hint(''), 5200); }); door.to = 0; if (from) feet.play('creak', .1, { wait: .8 }); }, from ? 260 : 350); }
 }
+// the browser's own back button brings this very page back: you stand inside the door again
+addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = zoom = glide = null; mode = 'walk'; s = S = LEN; wayAt(S, cam); head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; resize(); if (started) ac.resume().catch(() => {}); });
 renderer.shadowMap.needsUpdate = true; setTimeout(() => A.open(), 1200);
 renderer.compile(scene, camera); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); requestAnimationFrame(frame);
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, court, door, WAY, at, get s() { return S; }, set s(v) { s = S = v; glide = null; }, cam, head, goTo, zoomTo, down, A, look(p, t) { mode = 'held'; const q = toPose(p, t); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'walk'; } };

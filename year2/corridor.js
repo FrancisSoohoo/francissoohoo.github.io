@@ -35,7 +35,6 @@ const BEAT = 60 / 90;
 const VOICE = [0xe5484d, 0xf0a20b, 0x12a58a, 0x8a5cf6]; // kick, snare, hi-hat, bass: the cut-scene order
 const W = 3.2, H = 3, L0 = 3, L1 = -13; // corridor width, height, z extent
 const DOOR_W = 1.0, DOOR_H = 2.2;
-const ROOF = false; // the page behind the fire door is there
 
 /* ---------- helpers ---------- */
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8, metalness: 0 }, o));
@@ -129,7 +128,7 @@ const roof = (() => {
   const box = add(boxG(0.94, 0.29, 0.07), mFrame, 0, H - 0.27, -8.2, scene, false), litM = new THREE.MeshBasicMaterial({ map: lit }); const face = add(new THREE.PlaneGeometry(0.9, 0.2637), litM, 0, 0, 0.037, box, false); face.userData.door = 'roof'; for (const k of [-1, 1]) add(boxG(0.012, 0.14, 0.012), mFrame, k * 0.36, 0.2, 0, box, false);
   const glow = new THREE.PointLight(0xffb27a, 2, 6.5, 1.6); glow.position.set(0, 1.9, z + 1.15); scene.add(glow);
   return { id: 'roof', hits: [...pivot.children, way, face], pivot, u, eye: E, look: T, glow, litM, tex: [tex, lit], open: 0, to: 0, thru: 0,
-    load() { if (u.map.value || !ROOF) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
 const endTex = canvasTex(1200, 250, (g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#d9d9d2'; g.font = "900 190px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('YEAR 2 二年級', w / 2, 190, w - 40); });
 add(new THREE.PlaneGeometry(2.1, 0.4375), new THREE.MeshStandardMaterial({ map: endTex, transparent: true, roughness: 0.9 }), 0, 2.47, L1 + 0.01, scene, false);
@@ -443,12 +442,12 @@ document.getElementById('cor-board').onclick = openBoard; document.getElementByI
 // the far end: down the corridor to the fire door, and out onto the roof
 let leftForRoof = false;
 function toRoof() {
-  if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; if (ROOF) for (const h of ['../roof/', '../roof/roof.css', '../roof/roof.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
+  if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'court.js', 'figures.js', 'content.js', 'notes.json'].map(h => '../roof/' + h)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
   setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
 }
 function leaveRoof() { if (fly || walk || view !== 'roof') return; if (met) setMuffle(...LEVEL.hall, 1.5); backToHall(3, 'cor-roof'); }
 function goUp() {
-  if (fly || walk || entering || view !== 'roof') return; if (!ROOF) { rattle(); say('<b>Roof</b> · the paint is still wet. Back soon.'); return; } entering = true; if (reduce) { gone('roof'); return; }
+  if (fly || walk || entering || view !== 'roof') return; entering = true; if (reduce) { gone('roof'); return; }
   roof.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.55); feet.play('creak', 0.16, { wait: 0.2 });
   const a = camera.aspect, k = Math.tan(25 * Math.PI / 180), lens = Math.min(74, Math.max(50, 2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI)); // the roof's own
   walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.02, 1.62, L1 + 1), roof.eye.clone()]), even: true, ft: cam.t.clone(), tt: roof.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.5, each: k => { roof.thru = k; }, done: () => gone('roof') };
@@ -456,7 +455,7 @@ function goUp() {
 // back down from it: along the corridor, to where the door to Year 1 is in front of you and PULSYNC's beside you
 function returnFromRoof() {
   view = 'hall'; wk = wkS = -1; pose(); const p = cam.p.clone(), t = cam.t.clone(); y1.load(); roof.open = 1; roof.to = 0; if (reduce) return;
-  cam.p.set(0, 1.62, L1 + 0.35); cam.t.set(0.05, 1.4, L1 + 8); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.4 };
+  cam.p.set(0, 1.62, L1 - 0.02); cam.t.set(0.05, 1.4, L1 + 7.9); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.4 };
 }
 document.getElementById('cor-roof').onclick = toRoof; document.getElementById('cor-roof-go').onclick = goUp; document.getElementById('cor-roof-back').onclick = leaveRoof;
 // The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.

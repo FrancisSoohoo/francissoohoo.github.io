@@ -41,5 +41,5 @@
 :is(.roof-part,#sheet-in) .skill-line{display:block;margin:0 0 .5em}
 :is(.roof-part,#sheet-in) .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .has3d main.plain{display:none}
-@media (max-width:700px){#roof .cor-top{gap:14px;padding:12px 14px}.roof-row{bottom:12px;gap:8px}.roof-row .cor-btn{font-size:.92rem;padding:.7em .85em}.roof-hint{font-size:.95rem;bottom:calc(12px + 116px)}#roof .cor-top a[href="?plain"]{display:none}.roof-credit{left:14px;right:14px;bottom:auto;top:56px;text-align:center}
+@media (max-width:700px){#roof .cor-top{gap:14px;padding:12px 14px}.roof-row{bottom:12px;gap:8px}.roof-row .cor-btn{font-size:.92rem;padding:.7em .85em}.roof-hint{font-size:.95rem;bottom:calc(12px + 116px)}#roof .cor-top a[href="?plain"] span{display:none}.cor-ui[data-view=play] .roof-hint{top:100px}.roof-credit{left:14px;right:14px;bottom:auto;top:56px;text-align:center}
   :is(.roof-part,#sheet-in) .bom :is(thead){display:none}:is(.roof-part,#sheet-in) .bom tr{display:block;border-top:1px solid #8886;padding:.5em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail{border-top:0;padding:0}:is(.roof-part,#sheet-in) .bom :is(td,th){display:inline-block;border:0;padding:0 .7em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail td:first-child{display:none}:is(.roof-part,#sheet-in) .bom .bom-detail td{display:block}}
