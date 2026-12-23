@@ -10,7 +10,7 @@ const SW = 980, SH = 570, smooth = (a, b, x) => { const u = clamp((x - a) / (b -
 
 // what the monitor shows from across the room: the cover of the page
 export function screen() {
-  const t = paint(1176, 684, draw), im = new Image(), full = (g, W, H) => { draw(g, W, H); if (im.width) g.drawImage(im, W - 556, H - 366, 520, 520 * im.height / im.width); };
+  const t = paint(1176, 684, draw), im = new Image(), full = (g, W, H) => { draw(g, W, H); if (im.width) g.drawImage(im, W - 576, 591 - 540 * im.height / im.width, 540, 540 * im.height / im.width); };
   im.onload = () => t.userData.redraw(full); im.src = 'assets/workshop/parts.webp'; t.userData.blank = on => t.userData.redraw(on ? (g, W, H) => { g.fillStyle = '#161616'; g.fillRect(0, 0, W, H); } : full); return t;
   function draw(g, W, H) {
     g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.fillRect(36, 58, W - 72, 3); write(g, 'CATALOGUE 目錄', 36, 42, 20, { w: 800, track: 2 }); write(g, 'HONG KONG · CARDIFF · LONDON', W - 36, 42, 20, { w: 800, track: 2, align: 'right' });
@@ -32,7 +32,7 @@ export function buildReader(ws, { c, n, r, glass }) {
   function open(id) {
     const sec = id && document.getElementById(id); if (phase && phase !== 'out') { if (sec) { sec.style.transform = ''; sec.scrollIntoView(); } return; }
     ws.paper.close(); if (!main.parentNode.isSameNode(body)) { main.before(mark); body.append(main); } el.hidden = false; el.style.opacity = 0; root.classList.add('reading'); phase = 'in'; up = 0; k = s = sec || reduced ? 1 : 0; focus = ws.sit(P, c, !!sec); fit(); stand(); if (W < H * 1.3) glass.userData.blank(true); // an upright page does not fill the monitor: nothing beside it
-    body.scrollTop = 0; if (sec) { sec.style.transform = ''; sec.scrollIntoView({ behavior: 'instant' }); if (!reduced) el.animate([{ opacity: 0 }, { opacity: 1 }], 320); } dispatchEvent(new Event('reading')); body.focus({ preventScroll: true }); const tip = coarse ? 'Swipe up to read' : 'Scroll to read · right click to step back'; ws.say(tip); setTimeout(() => { if (ws.said === tip) ws.say(''); }, 2600);
+    main.querySelectorAll('img[loading]').forEach(i => { i.loading = 'eager'; }); body.scrollTop = 0; if (sec) { sec.style.transform = ''; sec.scrollIntoView({ behavior: 'instant' }); if (!reduced) el.animate([{ opacity: 0 }, { opacity: 1 }], 320); } dispatchEvent(new Event('reading')); body.focus({ preventScroll: true }); const tip = coarse ? 'Swipe up to read' : 'Scroll to read · right click to step back'; ws.say(tip); setTimeout(() => { if (ws.said === tip) ws.say(''); }, 2600);
   }
   function close() { if (!phase) return false; if (phase === 'out') return true; phase = 'out'; full = false; ws.say(''); body.querySelectorAll('video').forEach(v => v.pause()); if (ws.focus === focus) ws.rise(); ws.canvas.focus({ preventScroll: true }); return true; }
   function done() { phase = ''; focus = null; mark.replaceWith(main); el.hidden = true; el.style.transform = ''; root.classList.remove('reading'); if (W < H * 1.3) glass.userData.blank(false); dispatchEvent(new Event('reading')); ws.marks(); }
@@ -56,7 +56,7 @@ export function buildReader(ws, { c, n, r, glass }) {
     if (t.own) { if (e.cancelable) e.preventDefault(); scroll(dy); t.v = .7 * dy / Math.max(1, e.timeStamp - t.at) + .3 * t.v; } t.x = p.clientX; t.y = p.clientY; t.at = e.timeStamp;
   }, { passive: false });
   host.addEventListener('touchend', () => { if (!t?.own) { t = null; return; } let v = t.v, t0 = performance.now(); t = null; const run = now => { const dt = Math.min(40, now - t0); t0 = now; scroll(v * dt); v *= Math.pow(.996, dt); if (phase === 'on' && Math.abs(v) > .03) glide = requestAnimationFrame(run); }; glide = requestAnimationFrame(run); });
-  el.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea,canvas,.piano,[role="tablist"]') || (e.key === ' ' && e.target.closest('button,summary,a'))) return; const f = { ArrowDown: .14, PageDown: .5, ' ': e.shiftKey ? -.5 : .5, End: 1, ArrowUp: -.14, PageUp: -.5, Home: -1 }[e.key]; if (f && owns(f)) { e.preventDefault(); scroll(f * span()); } });
+  el.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea,video,.dw-scroll') || (e.key === ' ' && e.target.closest('button,summary,a'))) return; const f = { ArrowDown: .14, PageDown: .5, ' ': e.shiftKey ? -.5 : .5, End: 1, ArrowUp: -.14, PageUp: -.5, Home: -1 }[e.key]; if (f && owns(f)) { e.preventDefault(); scroll(f * span()); } });
   host.addEventListener('click', e => { if (phase && k < .97 && (e.target === host || el.contains(e.target))) { e.preventDefault(); e.stopPropagation(); nudge(1); } }, true); // while it is still on the monitor, a click brings it all the way up
   host.addEventListener('contextmenu', e => { if (!phase || e.target.closest('canvas,input,video,a')) return; e.preventDefault(); close(); });
 
@@ -64,7 +64,7 @@ export function buildReader(ws, { c, n, r, glass }) {
     open, close, get on() { return !!phase && phase !== 'out'; }, get full() { return full; },
     place() { // once a frame, after the camera has its place
       if (!phase || full) return; const cam = ws.camera, e = ws.eased; el.style.opacity = phase === 'in' ? smooth(.45, .95, e) : phase === 'out' ? 1 - smooth(.2, .7, e) : 1;
-      if (phase === 'on' && s === 1 && k === 1) { full = true; el.style.transform = 'none'; return; } cam.updateMatrixWorld();
+      if (phase === 'on' && s === 1 && k === 1) { full = true; el.style.transform = 'none'; el.classList.add('is-full'); return; } el.classList.remove('is-full'); cam.updateMatrixWorld();
       const pts = []; for (const o of q) { at.copy(c).addScaledVector(r, o.x * hw); at.y += o.y * hh; at.project(cam); if (at.z > 1) { el.style.opacity = 0; return; } pts.push([(at.x + 1) / 2 * W, (1 - at.y) / 2 * H]); } el.style.transform = quad(W, H, pts);
     },
   };

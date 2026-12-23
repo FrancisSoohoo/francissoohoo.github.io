@@ -1,5 +1,4 @@
-import { initRoll, roll, onceNear, toast, reduced } from './util.js';
-import { initCover } from './cover.js';
+import { initRoll, roll, toast, reduced } from './util.js';
 import { initPageTurn } from './pageturn.js';
 import { getVolume, isMuted, setVolume, onVolume } from './sound.js';
 document.documentElement.classList.add('js');
@@ -39,53 +38,13 @@ if (!location.hash) {
   toTop();
   window.addEventListener('load', () => { toTop(); setTimeout(toTop, 60); }, { once: true });
 }
-// The front page is the 3D workshop; the parts bin on the cover only runs in the list view.
-let listOn = false;
-function bootList() { if (listOn) return; listOn = true; initCover(); }
-if (document.documentElement.classList.contains('has3d')) window.addEventListener('list-view', bootList, { once: true });
-else bootList();
-
 /* ---------- page turns for links inside the catalogue ---------- */
-/* ---------- folders: hanging-file tabs that switch panels ---------- */
-function initFolders(root) {
-  const tabs = [...root.querySelector('.folder-tabs').querySelectorAll('[role="tab"]')];
-  const select = (tab, focus = false) => {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      const panel = document.getElementById(t.getAttribute('aria-controls'));
-      if (panel) panel.hidden = !on;
-    });
-    if (focus) tab.focus();
-    root.dispatchEvent(new CustomEvent('folderchange', { detail: tab }));
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
-    t.addEventListener('keydown', (ev) => {
-      const d = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: tabs.length - 1 - i }[ev.key];
-      if (d === undefined) return;
-      ev.preventDefault();
-      select(tabs[(i + d + tabs.length) % tabs.length], true);
-    });
-  });
-}
-document.querySelectorAll('[data-folders]').forEach(initFolders);
-// a closed folder stops whatever video was playing in it
-document.addEventListener('folderchange', () => document.querySelectorAll('[role="tabpanel"][hidden] video').forEach((v) => v.pause()), true);
-/** If a target sits in a closed folder, open that folder first. */
-function revealInFolder(el) {
-  const panel = el.closest('[role="tabpanel"]');
-  if (panel?.hidden) document.querySelector(`[role="tab"][aria-controls="${panel.id}"]`)?.click();
-}
-if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) { revealInFolder(t); requestAnimationFrame(() => t.scrollIntoView()); } }
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 
 const turn = initPageTurn();
 function goTo(target, hash, viaKeyboard = false) {
-  revealInFolder(target);
   if (turn) turn(target, hash).then(() => { if (viaKeyboard) focusTarget(target); });
   else {
-    const page = target.closest('section[data-page]'); if (page) page.style.transform = '';
     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     if (hash) history.pushState(null, '', hash);
     if (viaKeyboard) focusTarget(target);
@@ -141,34 +100,6 @@ window.addEventListener('reading', () => { current = null; pickSection(); });
 window.addEventListener('resize', pickSection);
 window.addEventListener('hashchange', pickSection);
 
-/* ---------- section lift: like the cover, each page tilts back and greys as the next one slides over ---------- */
-if (!reduced) {
-  const pages = sections.filter((s) => s.classList.contains('page'));
-  let queued = false;
-  const lift = () => {
-    queued = false;
-    const vh = window.innerHeight;
-    pages.forEach((s, i) => {
-      const next = pages[i + 1];
-      if (!next) return;
-      const p = Math.min(1, Math.max(0, 1 - s.getBoundingClientRect().bottom / vh));
-      if (p <= 0.002) {
-        if (s._lift) { s.style.transform = ''; s.style.removeProperty('--lift'); next.style.boxShadow = ''; s._lift = 0; }
-        return;
-      }
-      s._lift = p;
-      // hinge on the seam with the next page: the top tilts away from you (safe for very tall sections)
-      s.style.transformOrigin = '50% 100%';
-      s.style.transform = `perspective(1500px) rotateX(${(p * 22).toFixed(2)}deg) scale(${(1 - p * 0.05).toFixed(4)})`;
-      s.style.setProperty('--lift', p.toFixed(3));
-      next.style.boxShadow = `0 ${-Math.round(30 * p)}px ${Math.round(50 * p)}px -30px rgba(17,17,17,${(0.5 * p).toFixed(2)})`;
-    });
-  };
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(lift); } };
-  window.addEventListener('scroll', queue, { passive: true, capture: true });
-  window.addEventListener('resize', queue);
-  lift();
-}
 pickSection();
 
 /* ---------- stamps (route card, disposition) ---------- */
@@ -189,19 +120,19 @@ const INDEX = [
   { pn: '02-02', title: 'Cylinder-head stud, custom', sub: 'Ninja 400, ARP, supplier sourcing', id: 'part-studs', k: 'stud bolt head gasket arp clamp torque fastener formula student ifr engine sourcing supplier powertrain kawasaki' },
   { pn: '03-01', title: 'Heart-disease risk classifier', sub: 'Python, scikit-learn decision tree', id: 'part-tree', k: 'machine learning ml python scikit-learn sklearn decision tree classifier data science uci heart cross-validation ai' },
   { pn: '04-01', title: 'The Canvas, human-centred design', sub: 'Y1 HCD: research, co-design, prototypes', id: 'part-hcd', k: 'hcd human centred design ux user research interviews co-design prototype canvas pixel queens lawn stress campus esp32 fusion 360' },
-  { pn: '05-01', title: 'RC car “Grand Prix”', sub: 'Electronics 1. Drive it', id: 'track', k: 'rc car electronics mechatronics sensors circuits drive game race track' },
+  { pn: '05-01', title: 'RC car “Grand Prix”', sub: 'Electronics 1: built, wired, driven', id: 'track', k: 'rc car electronics mechatronics sensors circuits race track circuits' },
   { pn: '05-02', title: 'Lap-time forecaster', sub: 'Time series in R', id: 'track', k: 'r time series forecast forecasting lap time machine learning ml holt statistics' },
   { pn: '06-01', title: 'MEng Design Engineering', sub: 'Imperial College London, 2025–2029', id: 'rec-imperial', k: 'education degree imperial dyson modules solid mechanics thermofluids electronics accredited imeche iet ied grades' },
   { pn: '06-02', title: 'ML summer schools', sub: 'Imperial, Jun–Jul 2026', id: 'rec-ml', k: 'machine learning summer school time series course' },
   { pn: '06-04', title: 'A Levels', sub: 'St John’s College, Cardiff', id: 'rec-alevel', k: 'a level grades maths further maths physics design technology school cardiff' },
   { pn: '06-05', title: 'Anker Innovations', sub: 'Warehouse operative, part-time', id: 'rec-anker', k: 'anker warehouse logistics work job experience' },
   { pn: '06-06', title: 'Panasonic engineering trainee', sub: 'Cohort lead, environment monitor', id: 'rec-panasonic', k: 'panasonic trainee lead leadership weather monitor cad prototype pitch work experience' },
-  { pn: '07-01', title: 'Piano, ARSM diploma', sub: 'Play it, or hear Liebestraum No. 3', id: 'offspec', k: 'piano music abrsm arsm church musician instrument liszt liebestraum demo' },
-  { pn: '07-02', title: 'Volleyball', sub: 'Bean volleyball: play a rally', id: 'offspec', k: 'volleyball sport sports basketball football hobby game bean' },
+  { pn: '07-01', title: 'Piano, ARSM diploma', sub: 'ABRSM diploma, church musician', id: 'offspec', k: 'piano music abrsm arsm church musician instrument liszt liebestraum' },
+  { pn: '07-02', title: 'Volleyball', sub: 'Plus basketball and football', id: 'offspec', k: 'volleyball sport sports basketball football hobby' },
   { pn: '07-03', title: 'Community', sub: 'Youth leader, 60-person summer camp', id: 'offspec', k: 'church youth leader camp community volunteering leadership' },
   { pn: '2-01', title: 'PULSYNC rhythm instrument', sub: 'Year 2 Physical Computing. Play it in 3D', href: 'year2/', k: 'pulsync year 2 physical computing bela rhythm instrument music haptic launcher joystick fsr solenoid c++ real-time 3d visualiser three.js chine chinemerem' },
   { pn: 'Vol.2', title: 'Year 2 projects', sub: 'The next volume', href: 'year2/', k: 'year 2 second year 2026 2027 projects physical computing' },
-  { pn: '08', title: 'Contact', sub: 'Email and LinkedIn', id: 'contact', k: 'contact email linkedin hire internship summer 2027 placement quote' },
+  { pn: '08', title: 'Contact', sub: 'Email, LinkedIn, Instagram', id: 'contact', k: 'contact email linkedin instagram phone hire internship summer 2027 placement quote' },
 ];
 
 const search = document.querySelector('.search');
@@ -266,7 +197,6 @@ function go(e) {
   if (e.href) { location.href = e.href; return; }
   const target = document.getElementById(e.id);
   if (!target) return;
-  if (target.tagName === 'DETAILS') target.open = true;
   closeResults();
   input.value = '';
   input.blur();
@@ -294,10 +224,28 @@ searchBtn?.addEventListener('click', () => {
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const t = ev.target;
-  if (t.closest('input, textarea, [contenteditable], canvas, .piano')) return;
+  if (t.closest('input, textarea, [contenteditable], canvas')) return;
   ev.preventDefault();
   if (searchBtn && getComputedStyle(searchBtn).display !== 'none') searchBtn.click();
   else input.focus();
+});
+
+/* ---------- the phone number comes from js/contact.js: no number there, no line here ---------- */
+{
+  const row = document.querySelector('[data-phone]'), n = window.CONTACT?.phone;
+  if (row && n) { const a = row.querySelector('a'); a.textContent = n; a.href = `tel:${n.replace(/[^+\d]/g, '')}`; row.hidden = false; }
+}
+
+/* ---------- the one film: a still picture until you ask for it ---------- */
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('.film');
+  if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  ev.preventDefault();
+  const v = Object.assign(document.createElement('video'), { src: a.href, poster: a.querySelector('img').src, controls: true, muted: true, playsInline: true, width: 720, height: 1280 });
+  v.setAttribute('aria-label', a.querySelector('img').alt);
+  a.replaceWith(v);
+  v.focus();
+  v.play().catch(() => {});
 });
 
 /* ---------- copy email ---------- */
@@ -310,6 +258,3 @@ document.getElementById('copy-email')?.addEventListener('click', async (ev) => {
     toast(v);
   }
 });
-
-/* ---------- the piano and the volleyball, loaded as they come near (the Year 1 machines live in the workshop) ---------- */
-onceNear(document.getElementById('offspec'), () => import('./offspec.js').then((m) => m.initOffspec()));
