@@ -46,7 +46,7 @@ const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const texts = []; // what is written and drawn in here: done just before the first picture, when the web fonts are in
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = pen(c), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const g = pen(c, true), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   texts.push(() => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; });
   return t;
 }

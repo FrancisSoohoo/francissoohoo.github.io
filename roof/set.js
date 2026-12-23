@@ -10,7 +10,7 @@ export const COURT = { x0: -10, x1: -2, z0: -15, z1: -3, net: -9, top: 2.43 };
 export const WALL = { x0: 1.9, x1: 8.5, h: 3.35 };
 
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c), w, h); return c; };
+export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c, true), w, h); return c; };
 export function picture(renderer, w, h, draw, o = {}) { const t = new THREE.CanvasTexture(canvas(w, h, draw)); if (!o.data) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
 /** Collects boxes and tubes, and joins them by material at the end. */
