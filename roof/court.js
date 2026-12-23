@@ -35,7 +35,7 @@ export function makeCourt({ renderer, scene, camera, A, say, hint, reduce, M, ui
   /* sounds */
   let buf = null, asked = false, ear = 1, last = -1;
   const sounds = () => { if (asked || !A.c) return; asked = true; fetch('audio/ball.mp3').then(r => r.arrayBuffer()).then(b => A.c.decodeAudioData(b)).then(b => { buf = b; }).catch(() => { asked = false; }); };
-  function play(kind, v, rate = 1) { v *= ear; if (!A.on || !buf || v < .006) return; const l = CUTS[kind]; let i; do i = Math.random() * l.length | 0; while (l.length > 1 && i === last); last = i; const s = A.c.createBufferSource(), g = A.c.createGain(), p = A.c.createStereoPanner(); s.buffer = buf; s.playbackRate.value = rate * rnd(.95, 1.05); g.gain.value = v; p.pan.value = clamp((ball.position.x - camera.position.x) / 9, -.7, .7); s.connect(g).connect(p).connect(A.to); s.start(0, ...l[i]); }
+  function play(kind, v, rate = 1) { v *= ear; if (!A.on || !buf || v < .006) return; const l = CUTS[kind]; let i; do i = Math.random() * l.length | 0; while (l.length > 1 && i === last); last = i; const s = A.c.createBufferSource(), g = A.c.createGain(), p = A.c.createStereoPanner(); s.buffer = buf; s.playbackRate.value = rate * rnd(.95, 1.05); g.gain.value = v * 1.4; p.pan.value = clamp((ball.position.x - camera.position.x) / 9, -.7, .7); s.connect(g).connect(p).connect(A.to); s.start(0, ...l[i]); }
 
   /* ---------- the four, and how they stand ---------- */
   const P = [0, 1, 2, 3].map(i => ({ i, side: i < 2 ? 0 : 1, x: 0, z: 0, gx: 0, gz: 0, spd: 3.2, yaw: i < 2 ? 0 : Math.PI, lift: 0, crouch: .3, lean: 0, twist: 0, up: 0, ph: Math.random() * 6, v: 0, hands: [V(-.22, .95, .3), V(.22, .95, .3)], feet: [V(-.16, 0, 0), V(.16, 0, 0)], act: null, cheer: 0, wait: 0 }));
