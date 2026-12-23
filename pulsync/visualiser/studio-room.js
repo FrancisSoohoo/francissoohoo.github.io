@@ -501,7 +501,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (play && play.to && mode === 'strings' && m !== 'strings') putBack(m === 'leaving' || m === 'held');
     if (solo.at() && m !== 'solo' && m !== 'flying') solo.close(m === 'leaving' || m === 'held');
     if (mode === 'art' && m !== 'art' && artTo) { artTo = 0; artT = 0; }
-    if (m === 'window') duck(.5); else if (mode === 'window') duck(worn ? 1.5 : 1); // the music steps back while you listen to the rain
+    if (m === 'window') duck(.5); else if (mode === 'window') duck(1); // the music steps back while you listen to the rain
     mode = m;
     document.body.classList.toggle('drawing', m === 'board' || m === 'pen'); document.body.classList.toggle('atmic', m === 'mic'); if (m !== 'mic' && m !== 'flying' && tk?.busy()) tk.cancel('');
     syncCtl();
@@ -583,7 +583,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // It is the same page all the way, so there is no change-over: scroll on and you are reading, scroll back up
   // at the top and it shrinks into the laptop again.
   let lap = null, lapA = 0; // lap: { c, n, d0, d1, k: where the scroll wants it, s: where it is (0 on the desk .. 1 the whole window), phase }
-  const duck = k => { try { P.duck?.(k); } catch (e) { } };
+  const duck = (k, tc) => { try { P.duck?.(k * (worn ? 1.5 : 1), tc); } catch (e) { } }; // (with the headphones on everything is louder)
   const page = () => { try { return parent.pulsyncLap; } catch (e) { return null; } };
   const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const lapPts = () => { const { hw, hh } = kit.laptop.page; return [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]].map(([x, y]) => new THREE.Vector3(x, y, 0)); };
@@ -726,7 +726,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     sfx('tick'); fly(c.clone().addScaledVector(n, d), c, 1.1, 'strings', null, fov);
   }
   function putBack(now) { // hang it up again
-    if (!play) return; if (bowing) { bowing.v.off(); bowing = null; } plucking = null; play.to = 0; finger.visible = false; dots.forEach(m => { m.visible = false; }); wob.forEach(w => { w.k = 0; w.hold = false; w.m.visible = false; });
+    if (!play) return; if (bowing) { bowing.v.off(); bowing = null; } plucking = null; strQuiet(); play.to = 0; finger.visible = false; dots.forEach(m => { m.visible = false; }); wob.forEach(w => { w.k = 0; w.hold = false; w.m.visible = false; });
     lightBack();
     if (now || reduce) { play.k = 0; playTick(0); }
   }
@@ -762,7 +762,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function strUp() { if (bowing) { wob[bowing.i].hold = false; bowing.v.off(); bowing = null; } plucking = null; }
   cv.addEventListener('pointerdown', e => { if (mode === 'strings' && e.button === 0) strDown(e); }, true);
   cv.addEventListener('pointermove', e => { if (mode === 'strings') { if (bowing || plucking) strMove(e); else if (!e.buttons || e.pointerType === 'touch') { const h = stringAt(e); showFinger(h); say(h, e); cv.style.cursor = h ? 'pointer' : ''; } } });
-  addEventListener('pointerup', strUp); addEventListener('pointercancel', strUp); addEventListener('blur', strUp);
+  addEventListener('pointerup', strUp); addEventListener('pointercancel', strUp); addEventListener('blur', () => { strUp(); strQuiet(); });
   /* ---------- saxophone, recorder, triangle, handpan, and the sticks at the drums (studio-solo.js) ---------- */
   const TYPE = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 }; // typing plays: A S D F G H J K are the white keys, W E T Y U the black
   const solo = window.PulsyncSolo(THREE, {
@@ -780,7 +780,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function setChord(n) { play.chord = play.chord === n ? null : n; const c = play.chord && CHORD[n][1]; dots.forEach((m, i) => { m.visible = !!c && c[i] > 0; if (m.visible) m.position.set(stringX(i), (fretY(play.S, c[i]) + fretY(play.S, c[i] - 1)) / 2, play.S.z + 1.2); }); toast(c ? CHORD[n][0] + ' · strum near the sound hole' : 'Open strings', 1400); }
   function strumAll() { const a = audio(); if (!a) return; for (let i = 0; i < 4; i++) { const f = play.chord ? CHORD[play.chord][1][i] : 0; a.pluckU(i, play.S.open[i] + f, .5, i * .02); sound({ i, f }, false); } }
   // from the keyboard: the same letters as the pianos; on the ukulele 1 to 4 hold a chord and Enter strums it
-  const strKeys = new Map();
+  const strKeys = new Map(), strQuiet = () => { strKeys.forEach(q => { if (q) { q.v.off(); wob[q.i].hold = false; } }); strKeys.clear(); };
   addEventListener('keydown', e => {
     if (mode !== 'strings' || !play || e.ctrlKey || e.metaKey || e.altKey) return; const S = play.S, k = e.key.toLowerCase();
     if (!S.bow && (CHORD[k] || k === '0')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) setChord(k === '0' ? play.chord : +k); return; }
@@ -991,7 +991,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function useProp(pr) {
     audio(); const b = pr.body;
     if (pr.id === 'harmonica') return AU?.harp(); if (pr.id === 'kalimba') return AU?.kalimba();
-    if (pr.id === 'phones') { worn = !worn; duck(worn ? 1.5 : 1); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
+    if (pr.id === 'phones') { worn = !worn; duck(1); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
     if (pr.shake) AU?.shake(pr.shake, .8);
     if (pr.id === 'die') return rollDice();
     if (pr.id === 'bela') { belaFlash = 1; toast('Bela reads every sensor and plays every sound. Its handbook is beside it', 3000); }
@@ -1456,7 +1456,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   };
 
   /* ---------- your own sound (studio-take.js) ---------- */
-  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); } fitDock(true); hover = null; } });
+  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); } fitDock(true); hover = null; } });
   addEventListener('keydown', e => { // L: the room lights, from anywhere but the control screen
     if (e.key.toLowerCase() !== 'l' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select') || !['room', 'mic', 'window', 'art', 'drums', 'guitar', 'board'].includes(mode)) return; e.preventDefault(); setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900);
   });

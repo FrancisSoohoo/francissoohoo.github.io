@@ -2,7 +2,7 @@
    with the music; from then on they play along as a fifth part beside the four drums.
    The microphone is opened only when you ask and closed as soon as the two bars are in. The sound stays in this page: it is not
    sent anywhere, not stored, and not part of the project file.
-   window.PulsyncTake(R), R: { P, audio, toast, touch, reduce, onState(state), onLevel(k) } */
+   window.PulsyncTake(R), R: { P, audio, duck(k, seconds), toast, touch, onState(state), onLevel(k) } */
 window.PulsyncTake = R => {
   const { P, touch } = R, Q = P.seq, STEPS = 32, TAIL = .3, EDGE = .16, COL = '#f4ead2', $ = s => document.querySelector(s);
   let state = 'idle', take = null, rec = null, out = null, src = null, last = -9, muteMusic = false; // state: idle, ask, count, rec, take
@@ -52,7 +52,7 @@ window.PulsyncTake = R => {
     Q.create(); const sd = Q.stepDur(), { n, t } = Q.next(); let n0 = Math.ceil(n / 16) * 16, t0 = t + (n0 - n) * sd; while (t0 < ac.currentTime + .22) { n0 += 16; t0 += 16 * sd; }
     Object.assign(me, { ac, sd, bpm: Q.bpm(), t0, r0: t0 + 16 * sd, len: STEPS * sd, late: (ac.outputLatency || ac.baseLatency || .01) + lat + .015 }); // the way out to your ears, the way in, and what the browser itself adds
     for (let i = 0; i < 4; i++) click(ac, t0 + i * 4 * sd, i === 0);
-    if (muteMusic) me.duck = setTimeout(() => P.duck(0, .02), Math.max(0, (me.r0 - .09 - ac.currentTime) * 1000));
+    if (muteMusic) me.duck = setTimeout(() => R.duck(0, .02), Math.max(0, (me.r0 - .09 - ac.currentTime) * 1000));
     say('count', '');
   }
   function click(ac, t, first) { const o = ac.createOscillator(), g = ac.createGain(), { master } = P.audio(); o.type = 'triangle'; o.frequency.setValueAtTime(first ? 1760 : 1320, t); o.frequency.exponentialRampToValueAtTime(first ? 1500 : 1120, t + .03); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.55, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .06); o.connect(g); g.connect(master); o.start(t); o.stop(t + .08); (rec.clicks ||= []).push(o); }
@@ -62,7 +62,7 @@ window.PulsyncTake = R => {
     me.bits.push([t, x]); if (u >= 0 && u < 1) { const i = u * 256 | 0; me.peaks[i] = Math.max(me.peaks[i], p); }
     if (t > from + me.len + TAIL + EDGE) finish(me);
   }
-  function release(me) { me.close?.(); clearTimeout(me.duck); P.duck(1, .1); for (const o of me.clicks || []) try { o.stop(); } catch (e) { } rec = null; R.onLevel(0); }
+  function release(me) { me.close?.(); clearTimeout(me.duck); R.duck(1, .1); for (const o of me.clicks || []) try { o.stop(); } catch (e) { } rec = null; R.onLevel(0); }
   function cancel(msg) { if (rec) release(rec); say(take ? 'take' : 'idle', msg); }
   function finish(me) {
     release(me); const sr = me.ac.sampleRate, from = me.r0 + me.late - EDGE, x = new Float32Array(Math.ceil((me.len + TAIL + EDGE * 2) * sr));
