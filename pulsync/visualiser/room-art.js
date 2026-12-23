@@ -6,7 +6,7 @@ window.pulsyncArt = (THREE, { group, node, box, rbox, mesh, M, canvasTex, sh, CO
   const g = node(X, Y, Z), dark = M(0x15120f, { roughness: .5 }), pic = n => { const t = new THREE.TextureLoader().load(base + 'sheets' + n + '.webp'); if ('colorSpace' in t) t.colorSpace = ''; t.anisotropy = 8; return t; }, T = [pic(1), pic(2)];
   box(W + 50, H + 50, 8, M(0x07080b, { roughness: .9 }), 0, 0, 4, false, g);
   for (const s of [-1, 1]) { rbox(26, H + 76, 132, 4, dark, s * (W / 2 + 25), 0, 66, true, g); rbox(W + 76, 26, 132, 4, dark, 0, s * (H / 2 + 25), 66, true, g); }
-  const plate = canvasTex(600, 72, (c, w, h) => { c.fillStyle = '#a98a4e'; c.fillRect(0, 0, w, h); c.fillStyle = '#241c0e'; c.font = "700 30px 'JetBrains Mono', monospace"; c.textAlign = 'center'; c.fillText('PULSYNC, TAKEN APART · 拆開睇吓', w / 2, 47); });
+  const plate = canvasTex(600, 72, (c, w, h) => { c.fillStyle = '#a98a4e'; c.fillRect(0, 0, w, h); c.fillStyle = '#241c0e'; c.font = "700 30px 'JetBrains Mono', monospace"; c.textAlign = 'center'; c.fillText('PULSYNC, TAKEN APART', w / 2, 47); });
   sh.wear(mesh(new THREE.PlaneGeometry(330, 40), M(0xffffff, { map: plate, roughness: .4, metalness: .5 }), 0, -H / 2 - 66, 6, g), 'back');
   // front to back: the case, kick, snare, lid with the palm pad, bass, hi-hat (as they stand when you look from the left)
   const inv = c => { const o = new THREE.Color(c); if (THREE.ColorManagement?.enabled) o.convertLinearToSRGB(); return [o.r, o.g, o.b]; };

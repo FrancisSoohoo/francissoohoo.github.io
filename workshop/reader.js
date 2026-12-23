@@ -13,9 +13,9 @@ export function screen() {
   const t = paint(1176, 684, draw), im = new Image(), full = (g, W, H) => { draw(g, W, H); if (im.width) g.drawImage(im, W - 576, 591 - 540 * im.height / im.width, 540, 540 * im.height / im.width); };
   im.onload = () => t.userData.redraw(full); im.src = 'workshop/img/parts-small.webp'; t.userData.blank = on => t.userData.redraw(on ? (g, W, H) => { g.fillStyle = '#161616'; g.fillRect(0, 0, W, H); } : full); return t;
   function draw(g, W, H) {
-    g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.fillRect(36, 58, W - 72, 3); write(g, 'CATALOGUE 目錄', 36, 42, 20, { w: 800, track: 2 }); write(g, 'HONG KONG · CARDIFF · LONDON', W - 36, 42, 20, { w: 800, track: 2, align: 'right' });
+    g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.fillRect(36, 58, W - 72, 3); write(g, 'CATALOGUE', 36, 42, 20, { w: 800, track: 2 }); write(g, 'HONG KONG · CARDIFF · LONDON', W - 36, 42, 20, { w: 800, track: 2, align: 'right' });
     write(g, 'SOO-', 32, 250, 210, { w: 900, wide: 'extra-condensed' }); write(g, 'HOO', 32, 430, 210, { w: 900, wide: 'extra-condensed' }); write(g, 'SIU TSUN SOO-HOO   司徒兆浚', 36, 486, 30, { w: 800 }); g.fillRect(36, 590, W - 72, 3);
-    write(g, 'The whole page: scroll to read', 36, 640, 30, { w: 700 }); write(g, '成本目錄，碌落去睇', W - 36, 640, 28, { w: 700, align: 'right' });
+    write(g, 'The whole page: scroll to read', 36, 640, 30, { w: 700 }); 
   }
 }
 
@@ -58,7 +58,7 @@ export function buildReader(ws, { c, n, r, glass }) {
   host.addEventListener('touchend', () => { if (!t?.own) { t = null; return; } let v = t.v, t0 = performance.now(); t = null; const run = now => { const dt = Math.min(40, now - t0); t0 = now; scroll(v * dt); v *= Math.pow(.996, dt); if (phase === 'on' && Math.abs(v) > .03) glide = requestAnimationFrame(run); }; glide = requestAnimationFrame(run); });
   el.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea,video,.dw-scroll') || (e.key === ' ' && e.target.closest('button,summary,a'))) return; const f = { ArrowDown: .14, PageDown: .5, ' ': e.shiftKey ? -.5 : .5, End: 1, ArrowUp: -.14, PageUp: -.5, Home: -1 }[e.key]; if (f && owns(f)) { e.preventDefault(); scroll(f * span()); } });
   host.addEventListener('click', e => { if (phase && k < .97 && (e.target === host || el.contains(e.target))) { e.preventDefault(); e.stopPropagation(); nudge(1); } }, true); // while it is still on the monitor, a click brings it all the way up
-  host.addEventListener('contextmenu', e => { if (!phase || e.target.closest('canvas,input,video,a')) return; e.preventDefault(); close(); });
+  host.addEventListener('contextmenu', e => { if (!phase || e.target.closest('canvas:not(.cover-bin),input,video,a')) return; e.preventDefault(); close(); });
 
   return ws.reader = {
     // the page is long: it is drawn once, part by part and too faint to see, while you stand still somewhere, so that nothing waits for its letters when it opens

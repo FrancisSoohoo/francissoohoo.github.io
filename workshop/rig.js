@@ -11,7 +11,7 @@ import { buildPipe, bandAt } from './pipe.js';
 
 export const AT = new THREE.Vector3(-3560, 0, -11560), RY = .1; // on the same wall as its papers
 const BH = 480, YC = BH + 200, THROW = 130, ROD = 310, TOP = BH + 700, HEAD = 254, UX = 430, MAX = 11600, FX = 185, FZ = 150, TIMES = 10;
-const FEET = [[-FX, FZ], [FX, FZ], [-FX, -FZ], [FX, -FZ]], SIDES = [{ kind: 'bolt', x: -UX, en: 'STOCK BOLTS', zh: '原廠螺絲' }, { kind: 'stud', x: UX, en: 'HEAD STUDS', zh: '缸蓋螺柱' }];
+const FEET = [[-FX, FZ], [FX, FZ], [-FX, -FZ], [FX, -FZ]], SIDES = [{ kind: 'bolt', x: -UX, en: 'STOCK BOLTS' }, { kind: 'stud', x: UX, en: 'HEAD STUDS' }];
 
 export function buildRig(ws) {
   const G = new THREE.Group(); G.position.copy(AT); G.rotation.y = RY; ws.scene.add(G); G.updateMatrixWorld(true);
@@ -41,11 +41,11 @@ export function buildRig(ws) {
     u.head.position.set(s.x, TOP + 6, 0); G.add(u.head); thing(b => b.geo(sector(222, 172, 6, 0.01), [s.x, TOP + 3, 0], INK, { line: 0 }), G);
     for (const [x, z] of FEET) { const m = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 1, 18).translate(0, .5, 0), u.mat); m.position.set(s.x + x, BH + 400, z); m.scale.y = 312; m.raycast = () => { }; m.castShadow = true; G.add(m); u.shanks.push(m);
       const n = thing(b => { b.cyl(52, 52, 8, 0, 4, 0, PAPER, { n: 26, line: FINE }); if (s.kind === 'stud') { b.geo(hexN(44, 44), [0, 30, 0], ZINC, gold); b.cyl(22, 22, 40, 0, 70, 0, ZINC, { n: 16, ...gold, line: FINE }); for (let k = 0; k < 4; k++) b.ring(22.6, 0, 58 + k * 9, 0, FINE, 16, 'y'); } else { b.cyl(50, 50, 10, 0, 12, 0, GREY, { n: 26, line: FINE }); b.geo(hexN(42, 34), [0, 34, 0], GREY); } }, u.head); n.position.set(x, HEAD, z); u.nuts.push(n); }
-    u.pipe = buildPipe(ws, { x: W(s.x * 2.36, -60).x, z: W(s.x * 2.36, -60).z, ry: RY, h: 1440, max: 1300, limit: u.j.f.breaks, step: 200, lim: s.kind === 'bolt' ? 'BREAKS' : 'LIMIT', name: [s.kind === 'bolt' ? 'BOLT STRESS' : 'STUD STRESS', '應力'], warn: s.kind === 'bolt' });
+    u.pipe = buildPipe(ws, { x: W(s.x * 2.36, -60).x, z: W(s.x * 2.36, -60).z, ry: RY, h: 1440, max: 1300, limit: u.j.f.breaks, step: 200, lim: s.kind === 'bolt' ? 'BREAKS' : 'LIMIT', name: s.kind === 'bolt' ? 'BOLT STRESS' : 'STUD STRESS', warn: s.kind === 'bolt' });
     u.board = paint(1000, 340, () => { }); u.board.userData.live = true; S.at([AT.x, 0, AT.z], [0, RY, 0], b => { b.box(850, 296, 16, s.x, 212, 336, INK); b.sign(u.board, 830, 282, s.x, 212, 345, { m: { amb: .85, glow: 1 } }); });
     return u;
   });
-  const [B, T] = U, pq = W(0, -250), press = buildPipe(ws, { x: pq.x, z: pq.z, y: BH, foot: 110, ry: RY, h: 1010, max: 200, limit: 200, step: 50, lim: '', name: ['PRESSURE', '氣缸壓力'], unit: 'bar' });
+  const [B, T] = U, pq = W(0, -250), press = buildPipe(ws, { x: pq.x, z: pq.z, y: BH, foot: 110, ry: RY, h: 1010, max: 200, limit: 200, step: 50, lim: '', name: 'PRESSURE', unit: 'bar' });
   // ten lamps along the edge of the bench: one for each hard rev
   const dark = new THREE.MeshBasicMaterial({ color: raw(0x3a3a34) }), lit = new THREE.MeshBasicMaterial({ color: raw(ZINC) }), red = new THREE.MeshBasicMaterial({ color: raw(0xE11919) }), lamps = Array.from({ length: TIMES }, (_, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 10, 20).rotateX(Math.PI / 2), dark); m.position.set(-810 + i * 180, BH - 30, 384); m.raycast = () => { }; G.add(m); return m; });
   { const t = paint(2060, 60, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 2060, 60); for (let i = 0; i < TIMES; i++) write(g, String(i + 1), 1030 - 810 + i * 180 + 36, 45, 42, { w: 800, font: MONO, color: '#F2F2EE' }); }); S.at([AT.x, 0, AT.z], [0, RY, 0], b => b.sign(t, 2060, 60, 0, BH - 30, 381, { m: { amb: 1, glow: 1 } })); }
@@ -55,15 +55,15 @@ export function buildRig(ws) {
 
   /* ---------- the desk ---------- */
   const d = W(-840, 1010), P = panel(ws, { x: d.x, z: d.z, ry: RY + .16, w: 620, id: 'rev desk', name: 'The controls: go closer', p: W(-330, 2460, 1640).toArray(), t: W(-60, 0, 900).toArray(), print(q) {
-    const c = { color: '#47473F' }; q.line(96); q.t('REV IT', -290, -118, 34, { w: 900 }); q.t('轟油', -176, -119, 27, { w: 900 }); q.t('Hold it, let go,', -146, -30, 24, { w: 800, max: 230 }); q.t('hold it again', -146, 0, 24, { w: 800, max: 230 }); q.t('㩒住，放手，再㩒', -146, 32, 20, c); q.t('Same engine, same pressure.', -146, 72, 19, { w: 700, max: 232 }); q.t('Only the fasteners differ.', -146, 96, 19, { w: 700, max: 232 }); q.t('ILLUSTRATIVE 示意', -146, 126, 20, { w: 900, max: 232 }); q.t('Pressure turned up on purpose', -146, 147, 16, { ...c, max: 232 });
-    q.t('NEW BOLTS', 200, -118, 30, { w: 900, align: 'center', max: 180 }); q.t('換過啲螺絲', 200, -86, 22, { w: 900, align: 'center' }); q.t('Start again', 200, 128, 20, { align: 'center' });
+    const c = { color: '#47473F' }; q.line(96); q.t('REV IT', -290, -118, 34, { w: 900 }); q.t('Hold it, let go,', -146, -30, 24, { w: 800, max: 230 }); q.t('hold it again', -146, 0, 24, { w: 800, max: 230 }); q.t('Same engine, same pressure.', -146, 72, 19, { w: 700, max: 232 }); q.t('Only the fasteners differ.', -146, 96, 19, { w: 700, max: 232 }); q.t('ILLUSTRATIVE', -146, 126, 20, { w: 900, max: 232 }); q.t('Pressure turned up on purpose', -146, 147, 16, { ...c, max: 232 });
+    q.t('NEW BOLTS', 200, -118, 30, { w: 900, align: 'center', max: 180 }); q.t('Start again', 200, 128, 20, { align: 'center' });
   } }), cap = button(P, -222, 40, ZINC, 52), fresh = button(P, 200, 24, INK, 40);
 
   /* ---------- running it ---------- */
   const spot = ws.snd.spot(W(0, 0, 900)), snd = new EngineSound('twin', { gain: .62, pitch: .78, hard: .5, to: c => spot.node(c) }); let rpm = 0, thr = 0, held = false, on = false, idle = 0, theta = 0, warm = 0, lim = 0, count = 0, armed = true, top = 0, back = 0, clock = 0, shown = '', presd = 0, crank = 0, openT = 0, peak = 0, puffAt = 0;
   const bar = document.getElementById('bar-bolts'), $ = s => bar?.querySelector(s), v = new THREE.Vector3(), q0 = new THREE.Quaternion();
-  const state = u => u.gone ? ['LET GO', '甩咗！'] : u.kind === 'stud' ? count >= TIMES || B.gone ? ['Still clamped', '仲係實淨'] : ['Stretches, springs back', '拉長咗會縮返'] : u.wear < .05 ? ['Tight', '好實'] : u.wear < 4 ? ['Past yield: staying longer', '拉長咗，縮唔返'] : u.wear < 8 ? ['Clamp is going', '開始鬆'] : ['Gasket is leaking!', '漏氣喇！'];
-  const label = () => { if (!bar) return; const g = $('.go'); g.querySelector('b').textContent = 'Hold to rev'; $('.count').textContent = `${Math.min(count, TIMES)} of ${TIMES}`; $('.fit').disabled = !count; $('.msg').textContent = B.gone ? 'Bolts gone. Studs hold.' : count ? state(B)[0] : 'Bolts left, studs right'; };
+  const state = u => u.gone ? 'LET GO' : u.kind === 'stud' ? count >= TIMES || B.gone ? 'Still clamped' : 'Stretches, springs back' : u.wear < .05 ? 'Tight' : u.wear < 4 ? 'Past yield: staying longer' : u.wear < 8 ? 'Clamp is going' : 'Gasket is leaking!';
+  const label = () => { if (!bar) return; const g = $('.go'); g.querySelector('b').textContent = 'Hold to rev'; $('.count').textContent = `${Math.min(count, TIMES)} of ${TIMES}`; $('.fit').disabled = !count; $('.msg').textContent = B.gone ? 'Bolts gone. Studs hold.' : count ? state(B) : 'Bolts left, studs right'; };
   const A = {
     press() { if (held || back) return; held = true; if (!on) { on = true; crank = .55; snd.build(); } idle = 0; ws.wake(); label(); }, release() { held = false; }, stop() { on = held = false; thr = 0; snd.stopNow(); ws.wake(); label(); },
     fresh() { if (back) return; A.stop(); if (B.gone) { back = 1; for (const p of B.bits) { p.b.off = true; p.p0 = p.o.position.clone(); p.q0 = p.o.quaternion.clone(); } } else whole(); ws.wake(); },
@@ -76,10 +76,10 @@ export function buildRig(ws) {
     const h = new THREE.Group(); B.head.getWorldPosition(h.position); B.head.getWorldQuaternion(h.quaternion); const c = v.set(0, HEAD / 2, 0).applyQuaternion(h.quaternion); h.position.add(c); ws.scene.add(h); h.attach(B.head); B.holder = h; const pts = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) pts.push([x * 205, y * (HEAD / 2 - 30), z * 172, 30]);
     const f = new THREE.Vector3(-.75, 0, .45).transformDirection(G.matrixWorld); add(h, 900, pts, [21000, 32000, 26000], f.multiplyScalar(900).setY(2900), [3.4, 1.2, 2.6], 'The head that let go', 210); B.shanks.forEach((s, i) => { s.scale.y = 150 + i * 18; }); for (let i = 0; i < 6; i++) puff(); label(); shown = '';
   }
-  function board(u) { const r = u.r || u.j.at(0, 0), [en, zh] = state(u), max = 30, sp = u.gone ? 0 : r.spare, bad = u.gone || u.kind === 'bolt' && u.wear > 6; u.board.userData.redraw((g, w, h) => {
-    g.fillStyle = '#F2F2EE'; g.fillRect(0, 0, w, h); write(g, u.en, 26, 72, 66, { w: 900, wide: 'extra-condensed' }); write(g, u.zh, w - 26, 66, 44, { w: 900, align: 'right' }); g.fillStyle = '#111'; g.fillRect(26, 92, w - 52, 5);
-    write(g, 'Clamp to spare when it fires', 26, 140, 34, { w: 700 }); write(g, '炸氣嗰下仲剩幾多夾緊力', 26, 178, 26, { w: 700, color: '#47473F' }); write(g, `${sp.toFixed(1)} kN`, w - 26, 168, 70, { w: 700, font: MONO, align: 'right' }); g.strokeStyle = '#111'; g.lineWidth = 5; g.strokeRect(26, 196, w - 52, 36); g.fillStyle = sp < 5 ? '#E11919' : sp < 9 ? '#F88A0C' : '#28C850'; g.fillRect(29, 199, (w - 58) * clamp(sp / max, 0, 1), 30);
-    g.fillStyle = bad ? '#E11919' : '#111'; g.fillRect(26, 250, w - 52, 64); write(g, en, 44, 296, 42, { w: 850, color: '#F2F2EE', max: 560 }); write(g, zh, w - 44, 295, 38, { w: 900, color: '#F2F2EE', align: 'right', max: 320 });
+  function board(u) { const r = u.r || u.j.at(0, 0), en = state(u), max = 30, sp = u.gone ? 0 : r.spare, bad = u.gone || u.kind === 'bolt' && u.wear > 6; u.board.userData.redraw((g, w, h) => {
+    g.fillStyle = '#F2F2EE'; g.fillRect(0, 0, w, h); write(g, u.en, 26, 72, 66, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#111'; g.fillRect(26, 92, w - 52, 5);
+    write(g, 'Clamp to spare when it fires', 26, 140, 34, { w: 700 }); write(g, `${sp.toFixed(1)} kN`, w - 26, 168, 70, { w: 700, font: MONO, align: 'right' }); g.strokeStyle = '#111'; g.lineWidth = 5; g.strokeRect(26, 196, w - 52, 36); g.fillStyle = sp < 5 ? '#E11919' : sp < 9 ? '#F88A0C' : '#28C850'; g.fillRect(29, 199, (w - 58) * clamp(sp / max, 0, 1), 30);
+    g.fillStyle = bad ? '#E11919' : '#111'; g.fillRect(26, 250, w - 52, 64); write(g, en, 44, 296, 42, { w: 850, color: '#F2F2EE', max: w - 88 });
   }); }
   function pose(u) { // crank, rod, piston; and the head, which lifts a little further than it would, so you can see it
     if (u.gone && !back) return; const a = theta, px = -Math.sin(a) * THROW, py = Math.cos(a) * THROW, pin = py + Math.sqrt(ROD * ROD - px * px); u.crank.rotation.z = a; u.rod.position.set(u.x + px, YC + py, 62); u.rod.rotation.z = Math.atan2(px, pin - py); u.piston.position.set(u.x, YC + pin, 0);

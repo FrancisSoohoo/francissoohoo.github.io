@@ -14,7 +14,7 @@ export function turnsOf(L, names = []) {
   if (t) all.push(t); const out = []; for (const q of all) { const p = out.at(-1); if (p && p.way === q.way && q.from - p.to < 9) { p.to = q.to; p.turn += q.turn; p.top = Math.max(p.top, q.top); } else out.push(q); } // hardly any straight between them: one bend
   const list = out.filter(q => q.turn > .32); for (const q of list) { q.from = (q.from + s) % n; q.to = (q.to + s) % n; q.mid = (q.from + ((q.to - q.from + n) % n >> 1)) % n; }
   for (const [c, name] of names) { const i = L.at(c), d = q => L.cyc(q.mid, i), q = list.filter(q => !q.name).sort((a, b) => d(a) - d(b))[0]; if (q && d(q) < 60) q.name = name; }
-  for (const q of list) { const r = 1 / (q.top * U), l = q.way < 0; q.kind = q.turn > 2.2 && r < 34 ? ['Hairpin', '髮夾彎'] : r < 26 ? ['Tight', '急彎'] : r > 62 ? ['Fast', '快彎'] : ['', '彎']; q.text = `${q.kind[0] ? q.kind[0] + (l ? ' left' : ' right') : l ? 'Left' : 'Right'}`; q.zh = (l ? '左' : '右') + q.kind[1]; }
+  for (const q of list) { const r = 1 / (q.top * U), l = q.way < 0; q.kind = q.turn > 2.2 && r < 34 ? 'Hairpin' : r < 26 ? 'Tight' : r > 62 ? 'Fast' : ''; q.text = `${q.kind ? q.kind + (l ? ' left' : ' right') : l ? 'Left' : 'Right'}`; }
   return list;
 }
 
@@ -37,7 +37,7 @@ export function roadAhead(c) {
     g.save(); g.translate(cx, cy); g.rotate(me.a - o.a); g.beginPath(); g.moveTo(0, -23); g.lineTo(15, 16); g.lineTo(0, 8); g.lineTo(-15, 16); g.closePath(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); g.fillStyle = ZINC; g.fill(); g.restore();
     // the next bend, in words
     let t = null, d = 1e9; for (const q of L.turns) { const a = (q.from - me.i + n) % n, inside = (me.i - q.from + n) % n < (q.mid - q.from + n) % n; if (inside) { t = q; d = 0; break; } if (a < d) { d = a; t = q; } }
-    g.fillStyle = INK; g.fillRect(0, 0, W, TOP); if (!t) return; const m = d * L.ds / U; if (m > 420) { write(g, 'Straight on 直路', W / 2, 74, 42, { w: 800, align: 'center', color: PAPER }); return; }
-    arrow(t.way > 0 ? 44 : 76, 66, t.way, t.turn); write(g, m < 6 ? 'NOW' : `${Math.round(m / 10) * 10} m`, 128, 56, 54, { w: 700, font: MONO, color: PAPER }); write(g, `${t.text} ${t.zh}`, 128, 96, 31, { w: 800, color: ZINC, max: W - 142 });
+    g.fillStyle = INK; g.fillRect(0, 0, W, TOP); if (!t) return; const m = d * L.ds / U; if (m > 420) { write(g, 'Straight on', W / 2, 74, 42, { w: 800, align: 'center', color: PAPER }); return; }
+    arrow(t.way > 0 ? 44 : 76, 66, t.way, t.turn); write(g, m < 6 ? 'NOW' : `${Math.round(m / 10) * 10} m`, 128, 56, 54, { w: 700, font: MONO, color: PAPER }); write(g, t.text, 128, 96, 31, { w: 800, color: ZINC, max: W - 142 });
   };
 }

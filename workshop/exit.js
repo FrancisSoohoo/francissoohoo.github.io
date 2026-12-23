@@ -22,16 +22,16 @@ export function buildExit(S, scene, out, EXIT, HALL) {
   // what it says, painted beside the door as large as the wall allows
   const name = sheet(900, 2500, 1.4, g => {
     write(g, 'YEAR', 450, 420, 470, { w: 900, wide: 'extra-condensed', align: 'center', max: 860, color: '#F2F2EE' }); write(g, '2', 450, 1500, 1400, { w: 900, wide: 'condensed', align: 'center', max: 860, color: '#E3B505' });
-    write(g, '二年級', 450, 1880, 262, { w: 900, align: 'center', max: 840, color: '#F2F2EE' }); g.fillStyle = '#F2F2EE';
+    g.fillStyle = '#F2F2EE';
     if (left) { g.translate(900, 0); g.scale(-1, 1); } // the arrow points at the door
     g.beginPath(); g.moveTo(40, 2170); g.lineTo(290, 2020); g.lineTo(290, 2110); g.lineTo(860, 2110); g.lineTo(860, 2230); g.lineTo(290, 2230); g.lineTo(290, 2320); g.closePath(); g.fill();
   });
   S.sign(name, 880, 2444, left ? (x0 + x - w / 2 - 80) / 2 + 4 : (x + w / 2 + 80 + x1) / 2 + 6, 1760, z + 8, lit);
-  const ex = sheet(1000, 300, 1.6, g => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, 1000, 300); g.fillStyle = '#111'; write(g, 'EXIT', 50, 236, 252, { w: 900, wide: 'condensed' }); write(g, '出口', 560, 228, 196, { w: 900, track: 6 }); });
+  const ex = sheet(1000, 300, 1.6, g => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, 1000, 300); g.fillStyle = '#111'; write(g, 'EXIT', 44, 236, 252, { w: 900, wide: 'condensed' }); g.lineWidth = 34; g.strokeStyle = '#111'; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(812, 60); g.lineTo(812, 226); g.moveTo(724, 140); g.lineTo(812, 232); g.lineTo(900, 140); g.stroke(); });
   S.box(1040, 330, 120, x, h + 420, z + 62, INK, { line: 0 }); S.sign(ex, 1000, 300, x, h + 420, z + 123, lit); for (const k of [-1, 1]) S.rod(9, 500, x + k * 380, h + 830, z + 62, INK, { line: 0 });
   // the leaf
   const pivot = new THREE.Group(); pivot.position.set(x - w / 2, 0, z - 40); scene.add(pivot); const W = w - 8, H = h - 6, st = 150, g0 = 1130, g1 = H - 170, m = { m: { amb: .85, glow: 1 } };
-  const plate = sheet(600, 330, 2, g => { const c = g.createLinearGradient(0, 0, 600, 330); c.addColorStop(0, '#F1CB3A'); c.addColorStop(.5, '#E3B505'); c.addColorStop(1, '#B88F00'); g.fillStyle = c; g.fillRect(0, 0, 600, 330); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(16, 16, 568, 298); g.fillStyle = '#111'; for (const [a, b] of [[34, 34], [566, 34], [34, 296], [566, 296]]) { g.beginPath(); g.arc(a, b, 7, 0, 7); g.fill(); } write(g, 'YEAR 2', 300, 192, 176, { w: 900, wide: 'condensed', align: 'center', max: 500 }); write(g, '二年級', 300, 280, 78, { w: 900, align: 'center', track: 14 }); });
+  const plate = sheet(600, 330, 2, g => { const c = g.createLinearGradient(0, 0, 600, 330); c.addColorStop(0, '#F1CB3A'); c.addColorStop(.5, '#E3B505'); c.addColorStop(1, '#B88F00'); g.fillStyle = c; g.fillRect(0, 0, 600, 330); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(16, 16, 568, 298); g.fillStyle = '#111'; for (const [a, b] of [[34, 34], [566, 34], [34, 296], [566, 296]]) { g.beginPath(); g.arc(a, b, 7, 0, 7); g.fill(); } write(g, 'YEAR 2', 300, 226, 176, { w: 900, wide: 'condensed', align: 'center', max: 500 }); });
   const leaf = thing(b => { b.line = PALEINK; b.cast = false;
     b.box(st, H, 50, st / 2, H / 2, 0, DARK, { ...m, line: 0 }); b.box(st, H, 50, W - st / 2, H / 2, 0, DARK, { ...m, line: 0 }); b.box(W - st * 2, g0, 50, W / 2, g0 / 2, 0, DARK, { ...m, line: 0 }); b.box(W - st * 2, H - g1, 50, W / 2, (H + g1) / 2, 0, DARK, { ...m, line: 0 });
     for (const s of [-1, 1]) { const q = s * 26, f = (a, b1, c, d) => b.stroke([a, b1, q + s, c, b1, q + s, c, d, q + s, a, d, q + s, a, b1, q + s], PALEINK); f(3, 3, W - 3, H - 3); f(st, g0, W - st, g1); f(st - 16, g0 - 16, W - st + 16, g1 + 16); b.box(W - st * 2 + 20, 560, 8, W / 2, 690, q, DEEP, { ...m, line: 0 }); f(st - 10, 410, W - st + 10, 970);

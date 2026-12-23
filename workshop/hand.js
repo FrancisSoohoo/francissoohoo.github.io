@@ -38,7 +38,7 @@ export function buildHand(ws) {
       if (hit && hit.distance < 6500) { at.copy(hit.point); if (u?.at) at.copy(u.at(hit)); else if (u?.aim) u.aim(ws.rayAt(e), at); n.copy(u?.n || hit.face.normal); if (!u?.n) n.transformDirection(hit.object.matrixWorld); } else { ws.point(e, 1500, at); n.copy(ws.camera.position).sub(at).normalize(); }
       ws.wake(); return p;
     },
-    hint(p) { if (p?.st) return p.st.name; if (!on && A.other(p)) return typeof p.h.hint === 'function' ? p.h.hint() : p.h.hint; if (on) return typeof on.u.hint === 'function' ? on.u.hint(it) : on.u.hint; return near() ? 'Click: hang it back up 掛返' : it.grip.say; },
+    hint(p) { if (p?.st) return p.st.name; if (!on && A.other(p)) return typeof p.h.hint === 'function' ? p.h.hint() : p.h.hint; if (on) return typeof on.u.hint === 'function' ? on.u.hint(it) : on.u.hint; return near() ? 'Click: hang it back up' : it.grip.say; },
     other: p => !!(it && p?.h?.click && !p.st && !p.h.uses?.[it.kind] && !p.h.body), // a drawer or a switch still works with a tool in your hand
     click(e) { // returns true when the tool did something
       if (!it || work) return true; const p = A.aim(e); if (p?.st) return false; if (on) { const u = on.u, hit = on.hit; if (u.down) return true; work = { u, hit, t: 0, k: 0, turn: 0, hits: 0, d: it.kind === 'hammer' ? .34 : .9 }; ws.wake(); return true; }

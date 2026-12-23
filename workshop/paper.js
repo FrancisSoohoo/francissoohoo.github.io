@@ -7,21 +7,21 @@ import { easeInOut, reduced } from '../js/util.js';
 
 // id: what it is, where its text lives in index.html
 export const DOCS = {
-  spec: { no: '01', en: 'Specification', zh: '規格', from: '.spec--hero' },
-  flywheel: { no: '02-01', en: 'Flywheel', zh: '飛輪減重', from: '#part-flywheel' },
-  studs: { no: '02-02', en: 'Head studs', zh: '定製螺柱', from: '#part-studs' },
-  tree: { no: '03-01', en: 'Risk classifier', zh: '風險預測', from: '#part-tree', pad: true },
-  hcd: { no: '04-01', en: 'The Canvas', zh: '像素畫牆', from: '#part-hcd', pad: true },
-  res: { no: '04', en: 'Research', zh: '研究', from: '#hp-res' }, ideas: { no: '04', en: 'Early ideas', zh: '草圖', from: '#hp-ideas' }, con: { no: '04', en: 'Concepts', zh: '概念', from: '#hp-con' }, proto: { no: '04', en: 'Prototypes', zh: '原型', from: '#hp-proto' }, eval: { no: '04', en: 'Evaluation', zh: '評估', from: '#hp-eval' },
-  rc: { no: '05-01', en: 'RC car', zh: '遙控車', from: '.rc-story', pad: true },
-  laps: { no: '05-02', en: 'Lap forecaster', zh: '圈速預測', from: '.laps', pad: true },
-  final: { no: '05', en: 'Final build', zh: '成品', from: '#rp-final' }, fpv: { no: '05', en: 'FPV camera', zh: '第一視角', from: '#rp-fpv' }, ctl: { no: '05', en: 'Controls', zh: '遙控', from: '#rp-ctl' }, rproto: { no: '05', en: 'Prototypes', zh: '原型', from: '#rp-proto' }, elec: { no: '05', en: 'Electronics', zh: '電路', from: '#rp-elec' },
+  spec: { no: '01', en: 'Specification', from: '.spec--hero' },
+  flywheel: { no: '02-01', en: 'Flywheel', from: '#part-flywheel' },
+  studs: { no: '02-02', en: 'Head studs', from: '#part-studs' },
+  tree: { no: '03-01', en: 'Risk classifier', from: '#part-tree', pad: true },
+  hcd: { no: '04-01', en: 'The Canvas', from: '#part-hcd', pad: true },
+  res: { no: '04', en: 'Research', from: '#hp-res' }, ideas: { no: '04', en: 'Early ideas', from: '#hp-ideas' }, con: { no: '04', en: 'Concepts', from: '#hp-con' }, proto: { no: '04', en: 'Prototypes', from: '#hp-proto' }, eval: { no: '04', en: 'Evaluation', from: '#hp-eval' },
+  rc: { no: '05-01', en: 'RC car', from: '.rc-story', pad: true },
+  laps: { no: '05-02', en: 'Lap forecaster', from: '.laps', pad: true },
+  final: { no: '05', en: 'Final build', from: '#rp-final' }, fpv: { no: '05', en: 'FPV camera', from: '#rp-fpv' }, ctl: { no: '05', en: 'Controls', from: '#rp-ctl' }, rproto: { no: '05', en: 'Prototypes', from: '#rp-proto' }, elec: { no: '05', en: 'Electronics', from: '#rp-elec' },
 };
 const BIG = 1.24;
 const $ = s => document.querySelector(s);
 
 export function buildPapers(ws) {
-  const el = $('#paper'), body = el.querySelector('.paper-body'), title = el.querySelector('.paper-title'), zh = el.querySelector('.paper-zh'), num = el.querySelector('.paper-no'), root = document.documentElement;
+  const el = $('#paper'), body = el.querySelector('.paper-body'), title = el.querySelector('.paper-title'), num = el.querySelector('.paper-no'), root = document.documentElement;
   let open = null, seq = 0; const sheets = {};
   const strip = n => { n.removeAttribute?.('id'); n.querySelectorAll?.('[id]').forEach(e => e.removeAttribute('id')); n.querySelectorAll?.('video').forEach(v => v.removeAttribute('autoplay')); return n; };
   const corners = s => { s.mesh.updateWorldMatrix(true, false); const { width: w, height: h } = s.mesh.geometry.parameters, R = ws.canvas.getBoundingClientRect(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { const v = new THREE.Vector3(x * w / 2, y * h / 2, 0).applyMatrix4(s.mesh.matrixWorld).project(ws.camera); return [(v.x + 1) / 2 * R.width, (1 - v.y) / 2 * R.height, v.z]; }); };
@@ -29,7 +29,7 @@ export function buildPapers(ws) {
   function fly(from, to, ms, done) { const id = ++seq, t0 = performance.now(), w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft, y0 = el.offsetTop; let fin = false; const end = () => { if (!fin && id === seq) { fin = true; done(); } }; setTimeout(end, ms + 300); const go = now => { if (fin || id !== seq) return; const k = Math.min(1, (now - t0) / ms), e = easeInOut(k), lift = Math.sin(k * Math.PI) * h * .02; el.style.transform = quad(w, h, from.map((p, i) => [p[0] + (to[i][0] - p[0]) * e - x0, p[1] + (to[i][1] - p[1]) * e - y0 - lift])); if (k < 1) requestAnimationFrame(go); else end(); }; go(t0); }
   function show(id, from) {
     const d = DOCS[id], src = d && $(d.from); if (!src || open?.id === id) return; if (open) put(true); const s = sheets[id], hid = src.hidden, mark = document.createComment(id); open = { id, src, hid, mark, s, from: from || document.activeElement };
-    title.textContent = d.en; zh.textContent = d.zh; num.textContent = d.no; el.classList.toggle('is-wide', !!d.wide); body.classList.toggle('pad', !!d.pad); src.hidden = false; const ghost = strip(src.cloneNode(true)); src.hidden = hid; body.replaceChildren(ghost); el.hidden = false; root.classList.add('paper-open'); body.scrollTop = 0; ws.say('');
+    title.textContent = d.en; num.textContent = d.no; el.classList.toggle('is-wide', !!d.wide); body.classList.toggle('pad', !!d.pad); src.hidden = false; const ghost = strip(src.cloneNode(true)); src.hidden = hid; body.replaceChildren(ghost); el.hidden = false; root.classList.add('paper-open'); body.scrollTop = 0; ws.say('');
     const land = () => { if (open?.src !== src) return; el.style.transform = ''; el.classList.remove('is-flying'); src.before(mark); src.hidden = false; body.replaceChildren(src); body.scrollTop = 0; el.focus({ preventScroll: true }); }; open.land = land;
     let q = s && !reduced && corners(s); if (q && (q.some(c => c[2] > 1) || Math.abs(q[1][0] - q[0][0]) < 6)) q = null; if (s) { s.out = 1; ws.wake(); } if (!q) return land();
     el.classList.add('is-flying'); el.style.transform = quad(el.offsetWidth, el.offsetHeight, q.map(p => [p[0] - el.offsetLeft, p[1] - el.offsetTop])); el.style.visibility = 'hidden';
@@ -47,7 +47,7 @@ export function buildPapers(ws) {
   /* ---------- sheets ---------- */
   function sheet(id, w = 700, h = 990) { // a small printing of the real page: its number, title, first lines and a figure
     const d = DOCS[id], src = $(d.from), words = e => { const t = document.createElement('template'); t.innerHTML = e.innerHTML.replace(/<br\s*\/?>|<\/span>(?=<span)/g, ' · '); return t.content.textContent.replace(/\s+/g, ' ').trim(); }, text = [...src.querySelectorAll('p,td,li,figcaption')].map(words).filter(t => t.length > 24).slice(0, 9);
-    return paint(w, h, g => { write(g, d.no, 46, 124, 104, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#E3B505'; g.fillRect(46, 146, w - 92, 14); write(g, d.en, 46, 244, 84, { w: 850, wide: 'extra-condensed', max: w - 92 }); write(g, d.zh, 46, 304, 44, { w: 800, track: 6 });
+    return paint(w, h, g => { write(g, d.no, 46, 124, 104, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#E3B505'; g.fillRect(46, 146, w - 92, 14); write(g, d.en, 46, 244, 84, { w: 850, wide: 'extra-condensed', max: w - 92 });
       g.lineWidth = 4; g.strokeRect(46, 336, w - 92, 250); dotsOn(g, 50, 340, w - 100, 242, (y, x) => .5 * Math.max(0, 1 - Math.hypot(x - .5, (y - .5) * .6) * 2.1), 13); let y = 636; g.fillStyle = '#111';
       for (const t of text) { const words = t.split(' '); let line = '', n = 0; g.font = '500 25px "Archivo"'; for (const q of words) { if (g.measureText(line + q).width > w - 96) { g.fillText(line, 46, y); y += 33; line = ''; if (++n > 4 || y > h - 60) break; } line += q + ' '; } if (y > h - 60) break; if (n <= 4) { g.fillText(line, 46, y); y += 33; } y += 12; g.fillRect(46, y - 34, w - 92, 1.5); if (y > h - 70) break; } });
   }
@@ -86,7 +86,7 @@ export function buildPapers(ws) {
     const stn = ws.station({ id: 'rack ' + ids[0], at: [x, y - 20, z + 80], half: [W / 2 * 1.12 + 40, (N * S / 2 + 60) * 1.12, 150], name: 'The files: go closer', p: [x, y - 10, z + 1820], t: [x, y - 10, z] });
     ids.forEach((id, i) => { const d = DOCS[id], yy = (N / 2 - i - .5) * S - 30, col = tone[i % 5], dark = col === INK || col === GREY, f = new THREE.Group(); f.position.set(0, yy + 58, 54); f.rotation.x = .12; g.add(f);
       thing(b => { b.box(W - 34, 210, 10, 0, 0, 0, col, { m: { amb: .5 } }); b.box(150, 34, 4, -W / 2 + 104 + (i % 3) * 82, 120, 0, col, { m: { amb: .5 } }); b.box(W - 60, 204, 6, 4, 8, -7, PAPER, { line: FINE }); }, f);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 70), print(0xffffff, { map: paint(732, 140, q => { write(q, d.en, 24, 92, 74, { w: 850, wide: 'condensed', color: dark ? '#F2F2EE' : '#111', max: 420 }); write(q, d.zh, 708, 88, 52, { w: 800, align: 'right', color: dark ? '#F2F2EE' : '#111' }); }, { bg: '#' + col.toString(16).padStart(6, '0') }), amb: .6, glow: 1 })); m.position.set(0, 66, 5.6); m.castShadow = false; f.add(m);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 70), print(0xffffff, { map: paint(732, 140, q => { write(q, d.en, 24, 92, 74, { w: 850, wide: 'condensed', color: dark ? '#F2F2EE' : '#111', max: 684 }); }, { bg: '#' + col.toString(16).padStart(6, '0') }), amb: .6, glow: 1 })); m.position.set(0, 66, 5.6); m.castShadow = false; f.add(m);
       const p = new THREE.Mesh(new THREE.PlaneGeometry(W - 34, 230)); p.visible = false; p.position.set(0, 10, 7); f.add(p); place(id, p, f, { slide: 120, y: f.position.y, h: W - 10, ph: S - 20, st: stn, g: f, at: [0, 0, 40], hint: `Take the file: ${d.en}`, folder: true });
     });
   }

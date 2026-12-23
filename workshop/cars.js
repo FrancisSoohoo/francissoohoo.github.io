@@ -6,9 +6,9 @@ const PI = Math.PI, RED = 0xE11919;
 export const SIZE = .07, U = 6; // U: how many millimetres on the model count as one metre
 /* grip and pull in m/s², how much the air presses it down (smaller is more), gears by their top speed in m/s, how quickly the nose comes round */
 export const CARS = [
-  { id: 'gp', name: 'Grand Prix car', zh: '方程式賽車', note: 'open wheels, wings, all grip', grip: 33, down: 3600, pull: 17, power: 640, drag: .00098, turn: 14, tail: .7, red: 12000, idle: 3600, gears: [20, 30, 40, 50, 60, 70, 80, 91], gain: .42 },
-  { id: 'six', name: 'Flat-six', zh: '水平對臥六缸', note: 'engine at the back, turns in fast', grip: 25, down: 9000, pull: 13, power: 300, drag: .00072, turn: 12, tail: .82, red: 7600, idle: 1050, gears: [16, 25, 35, 45, 55, 65, 76], gain: .4 },
-  { id: 'v8', name: 'V8', zh: 'V8 引擎', note: 'more pull, wants to slide', grip: 23.5, down: 9000, pull: 14.5, power: 335, drag: .00076, turn: 9, tail: .66, red: 6500, idle: 800, gears: [17, 27, 37, 48, 59, 70, 80], gain: .46 },
+  { id: 'gp', name: 'Grand Prix car', note: 'open wheels, wings, all grip', grip: 33, down: 3600, pull: 17, power: 640, drag: .00098, turn: 14, tail: .7, red: 12000, idle: 3600, gears: [20, 30, 40, 50, 60, 70, 80, 91], gain: .42 },
+  { id: 'six', name: 'Flat-six', note: 'engine at the back, turns in fast', grip: 25, down: 9000, pull: 13, power: 300, drag: .00072, turn: 12, tail: .82, red: 7600, idle: 1050, gears: [16, 25, 35, 45, 55, 65, 76], gain: .4 },
+  { id: 'v8', name: 'V8', zh: 'V8', note: 'more pull, wants to slide', grip: 23.5, down: 9000, pull: 14.5, power: 335, drag: .00076, turn: 9, tail: .66, red: 6500, idle: 800, gears: [17, 27, 37, 48, 59, 70, 80], gain: .46 },
 ];
 /* three rivals, and each drives like somebody: how fast, how often they get a corner wrong, how hard they defend */
 export const RIVALS = [
@@ -21,9 +21,9 @@ export const RIVALS = [
    to the road when you let go of the wheel, on a straight and in a tight bend. calm: how far the wheel is kept to what the road needs.
    brake: how fast it lets you into a bend (1 is the quickest there is, 0 is up to you) */
 export const LEVELS = [
-  { id: 'easy', name: 'Easy', zh: '易', pace: .6, wait: .3, push: .22, span: 700, slips: 1.8, bold: 0, hold: [.85, .5], calm: 1, brake: .8, note: 'They wait for you, and your car brakes for the bends by itself.', say: '佢哋會等你，架車識自己剎車' },
-  { id: 'medium', name: 'Medium', zh: '中', pace: .785, wait: .2, push: .07, span: 1300, slips: 1, bold: .4, hold: [.75, .2], calm: .85, brake: 1.08, note: 'A fair race. The car keeps to the road on the straights, the bends are yours.', say: '公平一戰，直路易揸，彎位靠你' },
-  { id: 'hard', name: 'Hard', zh: '難', pace: .955, wait: .05, push: .03, span: 1500, slips: .3, bold: 1, hold: [.35, 0], calm: .5, brake: 0, note: 'They are quick, they defend, and nobody helps you.', say: '佢哋又快又會守，冇人幫你' },
+  { id: 'easy', name: 'Easy', pace: .6, wait: .3, push: .22, span: 700, slips: 1.8, bold: 0, hold: [.85, .5], calm: 1, brake: .8, note: 'They wait for you, and the car helps you steer and brake.' },
+  { id: 'medium', name: 'Medium', pace: .785, wait: .2, push: .07, span: 1300, slips: 1, bold: .4, hold: [0, 0], calm: .6, brake: 0, note: 'A fair race. Nobody steers but you.' },
+  { id: 'hard', name: 'Hard', pace: .955, wait: .05, push: .03, span: 1500, slips: .3, bold: 1, hold: [0, 0], calm: .4, brake: 0, note: 'They are quick and they defend.' },
 ];
 export const YOU = { body: ZINC, wing: INK, no: '1' };
 
@@ -75,6 +75,6 @@ export function ghostShape(kind, parent) {
   c.g.traverse(m => { if (m.isLineSegments2 || m.isLineSegments || m.isLine2) m.material = line; else if (m.isMesh) m.material === shade ? m.visible = false : m.material = fill; }); return c;
 }
 // a name that floats over a car and always faces you
-export function tag(text, zh, parent, bg = '#111', fg = '#F2F2EE') {
-  const map = paint(320, 64, g => { g.font = '900 44px "Archivo"'; g.fillStyle = bg; g.fillRect(0, 0, 320, 64); const w = write(g, text, 14, 48, 46, { w: 900, wide: 'condensed', color: fg, max: 200 }); write(g, zh, 28 + w, 46, 36, { w: 900, color: fg, max: 280 - w }); }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(26, 5.2, 1); s.center.set(.5, 0); parent.add(s); return s;
+export function tag(text, parent, bg = '#111', fg = '#F2F2EE') {
+  const map = paint(320, 64, g => { g.font = '900 44px "Archivo"'; g.fillStyle = bg; g.fillRect(0, 0, 320, 64); write(g, text, 160, 48, 46, { w: 900, wide: 'condensed', align: 'center', color: fg, max: 292 }); }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(26, 5.2, 1); s.center.set(.5, 0); parent.add(s); return s;
 }

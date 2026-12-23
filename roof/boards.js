@@ -22,9 +22,9 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
 
   /* the record: what was done, for whom, when, newest first */
   const record = board('record', 2.75, 1.6, 3.3, 1.9, 780, (g, w, h) => {
-    g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#27433a'; g.fillRect(0, 0, w, .235); g.fillStyle = '#f3f0e6'; g.textBaseline = 'alphabetic'; g.font = FONT(900, .13); g.fillText('SERVICE RECORD', .07, .165); const tw = g.measureText('SERVICE RECORD').width; g.font = FONT(900, .115); g.fillText('維修記錄', .07 + tw + .07, .163);
-    g.textAlign = 'right'; g.font = FONT(700, .042); g.fillText('LIFT No. FSH-MENG-29', w - .07, .105); g.font = FONT(600, .036); g.fillText('newest first · 最新在上', w - .07, .165); g.textAlign = 'left';
-    const X = [.07, .2, 2.33, 2.66], rows = data?.rows || []; let y = .3; g.fillStyle = '#6b6a60'; g.font = FONT(700, .032); for (const [i, t] of ['No.', 'Work 工作', 'Place 地點', 'Date 日期'].entries()) g.fillText(t, X[i], y); y += .022;
+    g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#27433a'; g.fillRect(0, 0, w, .235); g.fillStyle = '#f3f0e6'; g.textBaseline = 'alphabetic'; g.font = FONT(900, .13); g.fillText('SERVICE RECORD', .07, .165);
+    g.textAlign = 'right'; g.font = FONT(700, .042); g.fillText('LIFT No. FSH-MENG-29', w - .07, .105); g.font = FONT(600, .036); g.fillText('newest first', w - .07, .165); g.textAlign = 'left';
+    const X = [.07, .2, 2.33, 2.66], rows = data?.rows || []; let y = .3; g.fillStyle = '#6b6a60'; g.font = FONT(700, .032); for (const [i, t] of ['No.', 'Work', 'Place', 'Date'].entries()) g.fillText(t, X[i], y); y += .022;
     const total = rows.reduce((s, r) => { g.font = FONT(500, .0435); return s + .088 + wrap(g, r.text, 0, 0, w - X[1] - .09, .054, false) * .054 + .03; }, 0), gap = Math.max(0, (h - .085 - y - total) / Math.max(1, rows.length));
     rows.forEach((r, i) => { g.fillStyle = '#27433a'; g.fillRect(.07, y, w - .14, i ? .003 : .006); y += .066 + gap * .4; g.fillStyle = '#050506'; g.font = FONT(700, .042, "'JetBrains Mono', monospace"); g.fillText(r.no, X[0], y); g.font = FONT(850, .061); g.fillText(r.role, X[1], y); const rw = g.measureText(r.role).width; g.fillStyle = '#7a2d1e'; g.font = FONT(700, .046); g.fillText(r.org, X[1] + rw + .04, y, X[2] - X[1] - rw - .07); g.fillStyle = '#050506'; g.font = FONT(600, .04); g.fillText(r.place, X[2], y); g.font = FONT(700, .038, "'JetBrains Mono', monospace"); g.fillText(r.when, X[3], y, w - X[3] - .07);
       g.fillStyle = '#33352f'; g.font = FONT(500, .0435); y += .056; y += wrap(g, r.text, X[1], y, w - X[1] - .09, .054) * .054 - .054 + .024 + gap * .6; });
@@ -37,17 +37,17 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
     const s = g.createLinearGradient(0, 0, w, h); s.addColorStop(0, '#c9ccd0'); s.addColorStop(.35, '#e6e8ea'); s.addColorStop(.6, '#bfc3c8'); s.addColorStop(1, '#d8dadd'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalAlpha = .08; g.strokeStyle = '#000'; g.lineWidth = .0012; for (let i = 0; i < 260; i++) { const y = i / 260 * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#0a0b0d'; g.lineWidth = .005; g.strokeRect(.03, .03, w - .06, h - .06); for (const [x, y] of [[.055, .055], [w - .055, .055], [.055, h - .055], [w - .055, h - .055]]) { g.fillStyle = '#7e848b'; g.beginPath(); g.arc(x, y, .013, 0, 7); g.fill(); g.lineWidth = .003; g.beginPath(); g.moveTo(x - .008, y - .006); g.lineTo(x + .008, y + .006); g.stroke(); }
     g.fillStyle = '#0a0b0d'; g.font = FONT(900, .1); g.fillText('SIU TSUN SOO-HOO', .085, .165, w - .17); g.font = FONT(900, .062); g.fillText('司徒兆浚', .085, .245); g.font = FONT(700, .042); g.fillText('Call me Francis. Design engineer.', .38, .24, w - .46); let y = .29; const X = .34;
-    for (const r of data?.spec || []) { g.fillStyle = '#0a0b0d'; g.fillRect(.085, y, w - .17, .003); y += .047; g.font = FONT(800, .031); g.fillText(r.name, .085, y); g.font = FONT(700, .026); g.fillText(r.zh, .085, y + .034); let yy = y; for (const [b, t] of r.lines) { if (b) { g.font = FONT(800, .0305); g.fillText(b, X, yy); yy += .036; } g.font = FONT(500, .0305); yy += wrap(g, t, X, yy, w - X - .085, .036) * .036; } y = Math.max(yy - .022, y + .034 + .012); }
+    for (const r of data?.spec || []) { g.fillStyle = '#0a0b0d'; g.fillRect(.085, y, w - .17, .003); y += .047; g.font = FONT(800, .031); g.fillText(r.name, .085, y); let yy = y; for (const [b, t] of r.lines) { if (b) { g.font = FONT(800, .0305); g.fillText(b, X, yy); yy += .036; } g.font = FONT(500, .0305); yy += wrap(g, t, X, yy, w - X - .085, .036) * .036; } y = Math.max(yy - .022, y + .034 + .012); }
   }, { frame: 0, metal: .25, rough: .4, self: .2 });
 
   /* the call panel: one round button for every way to reach him */
-  const C = window.CONTACT || {}, ways = [['Email', '電郵', C.email, () => copy('Email', C.email)], ['LinkedIn', '領英', (C.linkedin || '').replace(/^https:\/\/www\./, ''), () => open(C.linkedin, '_blank', 'noopener')], ['Instagram', 'IG', '@' + C.instagram, () => open(`https://www.instagram.com/${C.instagram}/`, '_blank', 'noopener')]]; if (C.phone) ways.push(['Phone', '電話', C.phone, () => copy('Phone', C.phone)]);
-  function copy(k, v) { (navigator.clipboard?.writeText(v) || Promise.reject()).then(() => { say(`${k} copied: ${v}`); show(`${v}  已複製`, 3); }, () => say(v)); }
+  const C = window.CONTACT || {}, ways = [['Email', C.email, () => copy('Email', C.email)], ['LinkedIn', (C.linkedin || '').replace(/^https:\/\/www\./, ''), () => open(C.linkedin, '_blank', 'noopener')], ['Instagram', '@' + C.instagram, () => open(`https://www.instagram.com/${C.instagram}/`, '_blank', 'noopener')]]; if (C.phone) ways.push(['Phone', C.phone, () => copy('Phone', C.phone)]);
+  function copy(k, v) { (navigator.clipboard?.writeText(v) || Promise.reject()).then(() => { say(`${k} copied: ${v}`); show('COPIED', 3); }, () => say(v)); }
   const PW = .8, PH = 1.36, by = i => .56 + i * (ways.length > 3 ? .19 : .235), px = -2.82, py = 1.57; let on = -1, text = '', until = 0, shown = '';
   const panel = board('panel', px, py, PW, PH, 1000, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, 0); s.addColorStop(0, '#aeb3b9'); s.addColorStop(.3, '#dfe2e5'); s.addColorStop(.55, '#b9bec4'); s.addColorStop(1, '#d2d5d9'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalAlpha = .07; g.strokeStyle = '#000'; g.lineWidth = .001; for (let i = 0; i < 300; i++) { const x = i / 300 * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.globalAlpha = 1;
-    g.fillStyle = '#0a0b0d'; g.font = FONT(900, .064); g.fillText('CALL THE ENGINEER', .06, .115, w - .12); g.font = FONT(900, .05); g.fillText('聯絡工程師', .06, .18); g.font = FONT(700, .029); g.fillText('Looking for a summer 2027 internship', .06, h - .055, w - .12);
-    ways.forEach(([k, zh, v], i) => { const y = by(i); g.font = FONT(850, .056); g.fillText(k, .235, y + .004); g.font = FONT(650, .0325); g.fillStyle = '#33363b'; g.fillText(v, .235, y + .05, w - .28); g.fillStyle = '#0a0b0d'; });
+    g.fillStyle = '#0a0b0d'; g.font = FONT(900, .064); g.fillText('CALL THE ENGINEER', .06, .115, w - .12); g.font = FONT(700, .029); g.fillText('Looking for a summer 2027 internship', .06, h - .055, w - .12);
+    ways.forEach(([k, v], i) => { const y = by(i); g.font = FONT(850, .056); g.fillText(k, .235, y + .004); g.font = FONT(650, .0325); g.fillStyle = '#33363b'; g.fillText(v, .235, y + .05, w - .28); g.fillStyle = '#0a0b0d'; });
   }, { frame: 0, metal: .3, rough: .35, self: .2 });
   // the little display above the buttons, as in every lift: which floor you are on, or what the button would dial
   const dc = document.createElement('canvas'); dc.width = 700; dc.height = 120; const dt = new THREE.CanvasTexture(dc); dt.colorSpace = THREE.SRGBColorSpace; dt.anisotropy = 8; const disp = new THREE.Mesh(new THREE.PlaneGeometry(.68, .1166), new THREE.MeshBasicMaterial({ map: dt, toneMapped: false })); disp.position.set(0, PH / 2 - .275 - .02, .016); panel.g.add(disp);
@@ -59,22 +59,22 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(PW - .08, .19), new THREE.MeshBasicMaterial({ visible: false })); pad.position.set(PW / 2 - .135 - .04 + .04, 0, .03); pad.userData = { go: 'panel', way: i }; g.add(pad); hits.push(pad);
     return { cap, icon, ringM, press: 0 };
   });
-  show('▲ 天台 ROOF');
+  show('▲ 天台');
 
   /* over the door you came up through */
-  board('door', 0, 2.33, .92, .2, 700, (g, w, h) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, w, h); g.fillStyle = '#eafff4'; g.font = FONT(900, .115); g.textAlign = 'center'; g.fillText('↓ YEAR 2 二年級', w / 2, .14, w - .08); g.textAlign = 'left'; }, { frame: 0, self: .7 }).g.position.z = F - .02;
+  board('door', 0, 2.33, .92, .2, 700, (g, w, h) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, w, h); g.fillStyle = '#eafff4'; g.font = FONT(900, .115); g.textAlign = 'center'; g.fillText('↓ YEAR 2', w / 2, .14, w - .08); g.textAlign = 'left'; }, { frame: 0, self: .7 }).g.position.z = F - .02;
   // his number for the ball, taped to the wall by the piece of court: one more way to find him
-  board('panel', -4.35, 1.6, .5, .674, 1000, (g, w, h) => { g.fillStyle = '#e3b505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = FONT(900, .083); g.fillText('ONE SHORT', .03, .1, w - .06); g.font = FONT(900, .066); g.fillText('三缺一', .03, .175); g.font = FONT(650, .033); wrap(g, 'We need a fourth, every evening. All levels. Bring water.', .03, .24, w - .06, .041); g.fillRect(.03, .375, w - .06, .004); g.font = FONT(800, .031); (C.lines || []).forEach(([k, v], i) => g.fillText(v, .03, .425 + i * .045, w - .06)); g.font = FONT(600, .026); g.fillText('ask for Francis 搵 Francis', .03, h - .035, w - .06); }, { frame: 0, rough: .8 });
+  board('panel', -4.35, 1.6, .5, .674, 1000, (g, w, h) => { g.fillStyle = '#e3b505'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = FONT(900, .083); g.fillText('ONE SHORT', .03, .1, w - .06); g.font = FONT(900, .066); g.fillText('三缺一', .03, .175); g.font = FONT(650, .033); wrap(g, 'We need a fourth, every evening. All levels. Bring water.', .03, .24, w - .06, .041); g.fillRect(.03, .375, w - .06, .004); g.font = FONT(800, .031); (C.lines || []).forEach(([k, v], i) => g.fillText(v, .03, .425 + i * .045, w - .06)); g.font = FONT(600, .026); g.fillText('ask for Francis', .03, h - .035, w - .06); }, { frame: 0, rough: .8 });
 
   const redraw = () => fresh.forEach(f => f());
   facts().then(d => { data = d; record.redraw(); plate.redraw(); }).catch(() => {});
-  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '維修記錄聯絡工程師二年級'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
+  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '三缺一司徒兆浚天台'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
   return {
     G, hits, tex, record, plate, panel, ways,
     /** where to stand to read it, for this shape of window */
     view(id, aspect, fov) { const b = { record, plate, panel }[id], th = Math.tan(fov * Math.PI / 360), d = Math.max(b.h / 2 / th * 1.24, b.w / 2 / (th * aspect) * 1.05, .75), y = b.y - d * th * .085; return { p: [b.x, y, F - d], t: [b.x, y, 0] }; }, // (a little low in the picture stays free for the buttons)
-    over(i) { if (i === on) return; on = i; if (i >= 0) show(ways[i][2]); else if (!until) show('▲ 天台 ROOF'); },
-    press(i) { rings[i].press = 1; sound('ding'); ways[i][3](); },
-    tick(dt) { if (until && performance.now() > until) { until = 0; if (on < 0) show('▲ 天台 ROOF'); else show(ways[on][2]); } rings.forEach((r, i) => { r.press = Math.max(0, r.press - dt * 2.4); const k = Math.min(1, r.press * 2); r.cap.position.z = .015 - .008 * k; r.icon.position.z = .0256 - .008 * k; const to = r.press > 0 ? 3 : i === on ? 1.7 : .35; r.ringM.emissiveIntensity += (to - r.ringM.emissiveIntensity) * Math.min(1, dt * 12); }); },
+    over(i) { if (i === on) return; on = i; if (i >= 0) show(ways[i][1]); else if (!until) show('▲ 天台'); },
+    press(i) { rings[i].press = 1; sound('ding'); ways[i][2](); },
+    tick(dt) { if (until && performance.now() > until) { until = 0; if (on < 0) show('▲ 天台'); else show(ways[on][1]); } rings.forEach((r, i) => { r.press = Math.max(0, r.press - dt * 2.4); const k = Math.min(1, r.press * 2); r.cap.position.z = .015 - .008 * k; r.icon.position.z = .0256 - .008 * k; const to = r.press > 0 ? 3 : i === on ? 1.7 : .35; r.ringM.emissiveIntensity += (to - r.ringM.emissiveIntensity) * Math.min(1, dt * 12); }); },
   };
 }

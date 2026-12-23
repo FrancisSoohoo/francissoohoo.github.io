@@ -2,7 +2,8 @@
 // Rigid-body physics (Matter.js) keeps stacks calm: resting parts go to sleep instead of jittering.
 // The bin sits beside the lettering, never on top of it.
 // Click empty space to drop a part, click a part to flick it, grab one to throw it, hold to
-// magnetise, double-click to blast. The sheet lifts away like a cover opening as you scroll.
+// magnetise, double-click to scatter. It starts when the cover is first seen, with a pile that has
+// already settled: until then (and without scripts) a picture of such a pile stands in for it.
 import { reduced, clamp, coarse, INK, PAPER, expose } from './util.js';
 import { audioCtx, out, liveCtx } from './sound.js';
 
@@ -188,27 +189,19 @@ function drawPart(ctx, b, u) {
   function poly2(x, y, rr) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i / 6) * Math.PI * 2; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = C.steel; ctx.fill(); ctx.stroke(); }
 }
 
-export function initCover() {
+function initCover() {
   const cover = document.getElementById('cover');
   const sheet = document.getElementById('cover-sheet');
   const canvas = document.getElementById('cover-bin');
   const label = document.getElementById('bin-label');
   if (!cover || !sheet || !canvas) return;
 
-  /* ---------- cover lift on scroll (works with or without physics) ---------- */
-  let scrollP = 0;
-  function applyLift() {
-    if (reduced) return;
-    const p = scrollP;
-    sheet.style.transform = p > 0.001 ? `rotateX(${(-p * 24).toFixed(2)}deg) translateY(${(-p * 4).toFixed(2)}%) scale(${(1 - p * 0.05).toFixed(4)})` : '';
-    sheet.style.boxShadow = p > 0.01 ? `0 ${Math.round(40 * p)}px ${Math.round(70 * p)}px -30px rgba(17,17,17,${(0.55 * p).toFixed(2)})` : 'none';
-  }
-  window.addEventListener('scroll', () => { scrollP = clamp(window.scrollY / Math.max(1, cover.offsetHeight), 0, 1); applyLift(); }, { passive: true });
-
-  import('matter-js').then((mod) => startBin(mod.default || mod)).catch((err) => {
-    console.warn('Parts bin physics unavailable:', err);
-    label.textContent = 'Parts bin';
+  // the page may still be getting its letters ready, far too small to measure (workshop/reader.js): wait until it is really shown
+  const main = document.getElementById('main'), near = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting) || main?.classList.contains('faint') || !sheet.offsetWidth) return;
+    near.disconnect(); import('matter-js').then((mod) => startBin(mod.default || mod)).catch(() => {});
   });
+  near.observe(cover); addEventListener('reading', () => { if (!sheet.classList.contains('live')) { near.unobserve(cover); near.observe(cover); } });
 
   function startBin(M) {
     const { Engine, Bodies, Body, Composite, Constraint, Query, Sleeping } = M;
@@ -217,33 +210,29 @@ export function initCover() {
     engine.gravity.y = 1.35;
     const world = engine.world;
 
-    let W = 1, H = 1, dpr = 1, unit = 20, bin = { x0: 0, x1: 1, y0: 0, y1: 1 }, statics = [], labelBox = null, isWide = true;
+    let W = 1, H = 1, ox = 0, oy = 0, cw = 1, ch = 1, ready = false, dpr = 1, unit = 20, bin = { x0: 0, x1: 1, y0: 0, y1: 1 }, statics = [], labelBox = null, isWide = true;
     let visible = true, raf = 0, last = performance.now(), acc = 0;
     const ptr = { x: -999, y: -999, vx: 0, vy: 0, t: 0, inside: false };
-    let hover = null, magnet = false, magnetT = 0, holdTimer = 0, lastTap = { x: -999, y: -999, t: 0 }, blast = null, grab = null, downAt = null;
+    let hover = null, magnet = false, magnetT = 0, holdTimer = 0, lastTap = { x: -999, y: -999, t: 0 }, grab = null, downAt = null;
     const say = (t) => { label.textContent = t; };
     const HINT = coarse
-      ? 'Parts bin · tap to drop · hold to magnetise · double-tap to blast'
-      : 'Parts bin · click to drop · hold to magnetise · double-click to blast';
+      ? 'Tap: drop a part · hold: magnet · double-tap: scatter'
+      : 'Click: drop a part · hold: magnet · double-click: scatter';
     const parts = () => Composite.allBodies(world).filter((b) => !b.isStatic);
 
     /* ----- layout: the bin is the art column on wide screens, the band under the text on phones ----- */
     function measure() {
-      const r = sheet.getBoundingClientRect();
-      W = sheet.offsetWidth; H = sheet.offsetHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      const sx = W / r.width || 1, sy = H / r.height || 1;
-      const rel = (b) => ({ x0: (b.left - r.left) * sx, y0: (b.top - r.top) * sy, x1: (b.right - r.left) * sx, y1: (b.bottom - r.top) * sy });
-      const art = rel(sheet.querySelector('.cover-art').getBoundingClientRect());
-      const foot = rel(sheet.querySelector('.cover-foot').getBoundingClientRect());
-      const top = rel(sheet.querySelector('.cover-top').getBoundingClientRect());
-      const tools = rel(sheet.querySelector('.cover-bintools').getBoundingClientRect());
+      W = sheet.offsetWidth; H = sheet.offsetHeight; // (offsets, not rectangles: the page may be lying on the monitor in the workshop, in perspective)
+      const rel = (q) => { const e = sheet.querySelector(q); let x = 0, y = 0; for (let n = e; n && n !== sheet; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x0: x, y0: y, x1: x + e.offsetWidth, y1: y + e.offsetHeight }; };
+      const art = rel('.cover-art'), foot = rel('.cover-foot'), top = rel('.cover-top'), tools = rel('.cover-bintools');
       const wide = (isWide = art.x0 > W * 0.25);
       bin = wide
         ? { x0: art.x0 - 8, x1: W - 6, y0: top.y1 + 6, y1: foot.y0 }
         : { x0: 6, x1: W - 6, y0: art.y0, y1: foot.y0 };
       unit = clamp(Math.min(bin.x1 - bin.x0, (bin.y1 - bin.y0) * 1.3) / 24, 9, 24);
+      // only the bin is a canvas: the lettering beside it stays text you can select
+      dpr = Math.min(window.devicePixelRatio || 1, 2); ox = Math.max(0, bin.x0 - (wide ? 40 : 6)); oy = Math.max(0, bin.y0 - 4); cw = W - ox; ch = bin.y1 + 3 - oy;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); Object.assign(canvas.style, { left: `${ox}px`, top: `${oy}px`, width: `${cw}px`, height: `${ch}px` });
       statics.forEach((s) => Composite.remove(world, s));
       const T = 400, opt = { isStatic: true, friction: 0.6, restitution: 0.1 };
       // the label and its button sit on the floor as one solid block, so nothing can wedge underneath
@@ -433,16 +422,15 @@ export function initCover() {
         Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.6);
         n++;
       }
-      blast = { x, y, t: 0 };
       clink(1.4, 14); clink(2.6, 12);
-      say(n ? `Blast: ${n} part${n === 1 ? '' : 's'} sent flying` : 'Blast. Nothing nearby');
+      say(n ? `${n} part${n === 1 ? '' : 's'} sent flying` : 'Nothing there to scatter');
     }
     function shake() {
       audioCtx();
       for (const b of parts()) { wake(b); Body.setVelocity(b, { x: (Math.random() - 0.5) * 16, y: -10 - Math.random() * 12 }); Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.5); }
       clink(2, 10);
       if (!reduced) sheet.animate([{ translate: '0 0' }, { translate: '-6px 3px' }, { translate: '7px -2px' }, { translate: '-4px 1px' }, { translate: '0 0' }], { duration: 320, easing: 'ease-out' });
-      say(`Shaken: ${parts().length} parts in the air`);
+      say(HINT);
       kick();
     }
 
@@ -464,7 +452,7 @@ export function initCover() {
       const rad = Math.max(b.bounds.max.x - b.bounds.min.x, b.bounds.max.y - b.bounds.min.y) / 2;
       const dir = b.position.x + rad + tw + 40 > W ? -1 : 1;
       const ax = b.position.x + rad * 0.7 * dir, ay = b.position.y - rad * 0.7;
-      const bx = ax + 26 * dir, by = Math.max(th / 2 + 4, ay - 22), x0 = dir > 0 ? bx : bx - tw;
+      const bx = ax + 26 * dir, by = Math.max(oy + th / 2 + 4, ay - 22), x0 = Math.max(ox + 2, dir > 0 ? bx : bx - tw);
       ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(ax, ay, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
@@ -484,16 +472,10 @@ export function initCover() {
       ctx.restore();
     }
     function draw() {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+      ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+      ctx.clearRect(ox, oy, cw, ch);
       drawBin();
       for (const b of parts()) drawPart(ctx, b, unit);
-      if (blast) {
-        const k = blast.t / 0.35;
-        ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 2 * (1 - k);
-        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r0 = unit * (1 + k * 6), r1 = r0 + unit * 2.2 * (1 - k); ctx.beginPath(); ctx.moveTo(blast.x + Math.cos(a) * r0, blast.y + Math.sin(a) * r0); ctx.lineTo(blast.x + Math.cos(a) * r1, blast.y + Math.sin(a) * r1); ctx.stroke(); }
-        ctx.restore();
-      }
       if (magnet) drawMagnet();
       else if (hover && !grab && !coarse && parts().includes(hover)) drawHover(hover);
     }
@@ -509,13 +491,12 @@ export function initCover() {
       if (n) rescue();
       const dt = n * STEP / 1000;
       if (magnet) magnetT += dt;
-      if (blast) { blast.t += dt; if (blast.t > 0.35) blast = null; }
       ptr.vx *= 0.8; ptr.vy *= 0.8;
       draw();
-      const busy = magnet || grab || blast || parts().some((b) => !b.isSleeping);
+      const busy = magnet || grab || parts().some((b) => !b.isSleeping);
       if (visible && busy) kick();
     }
-    const kick = () => { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+    const kick = () => { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
     /* ----- pointer ----- */
     const local = (ev) => { const r = sheet.getBoundingClientRect(); return [(ev.clientX - r.left) * (W / r.width), (ev.clientY - r.top) * (H / r.height)]; };
@@ -605,42 +586,29 @@ export function initCover() {
     });
     document.getElementById('cover-shake')?.addEventListener('click', shake);
 
-    /* ----- start ----- */
-    measure();
-    // A full bin from the first second: a loose layer is already in it, the rest rain in.
-    // (They used to be stacked far above the bin, and on wide screens most landed on its lid, out of sight.)
-    const n0 = W < 600 ? 22 : 42, first = W < 600 ? 10 : 18;
-    const spanX = bin.x1 - bin.x0 - unit * 4, cols = Math.max(3, Math.floor(spanX / (unit * 4.2)));
-    for (let i = 0; i < first; i++) {
-      const x = bin.x0 + unit * 2 + ((i % cols) + 0.5 + (Math.random() - 0.5) * 0.4) * (spanX / cols);
-      const y = bin.y1 - unit * 2.4 - Math.floor(i / cols) * unit * 4.4 - Math.random() * unit;
-      spawn(x, Math.max(y, bin.y0 + unit * 2));
-    }
-    let toRain = n0 - first;
-    const rainY = () => (isWide ? bin.y0 + unit * 1.8 : bin.y0 - unit * 2);
-    if (reduced) {
-      for (let i = 0; i < toRain; i++) spawn(bin.x0 + unit * 2 + Math.random() * spanX, Math.max(bin.y0 + unit * 2, bin.y1 - unit * 3 - (i % 6) * unit * 2.6));
-      toRain = 0;
-    }
-    const rain = () => {
-      if (toRain-- <= 0) return;
-      spawn(bin.x0 + unit * 2 + Math.random() * (bin.x1 - bin.x0 - unit * 4), rainY());
-      kick();
-      setTimeout(rain, 55 + Math.random() * 50);
+    /* ----- start: the pile is let fall and settle out of sight, a few milliseconds at a time, and then takes the picture's place ----- */
+    say(HINT); label.style.minWidth = `${label.offsetWidth || 0}px`; measure();
+    const spanX = bin.x1 - bin.x0 - unit * 4, count = W < 600 ? 24 : 46; let made = 0, steps = 0;
+    const settle = () => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6) {
+        if (made < count && steps % 5 === 0) { made++; spawn(bin.x0 + unit * 2 + Math.random() * spanX, bin.y0 + unit * 1.8); }
+        Engine.update(engine, STEP); steps++; if (steps % 4 === 0) rescue();
+        if (made === count && (steps > 900 || steps > count * 5 + 60 && !parts().some((b) => !b.isSleeping && b.speed > 0.12))) { begin(); return; }
+      }
+      requestAnimationFrame(settle);
     };
-    setTimeout(rain, 200);
-    // test harness (?debug): step the physics directly, without waiting on animation frames
-    expose('cover', {
-      M, engine, parts, ptr, spawn, draw, listen,
-      get bin() { return bin; }, get labelBox() { return labelBox; }, get unit() { return unit; }, get voices() { return voiceEnds.length; },
-      step(k = 1) { for (let i = 0; i < k; i++) { stepForces(); Engine.update(engine, STEP); listen(); rescue(); ptr.vx *= 0.8; ptr.vy *= 0.8; } },
-    });
-    if (reduced) for (let k = 0; k < 400; k++) Engine.update(engine, STEP);
-    new ResizeObserver(() => { measure(); draw(); kick(); }).observe(sheet);
+    const begin = () => {
+      ready = true; draw(); sheet.classList.add('live'); kick();
+      if (!reduced) for (let i = 0; i < 4; i++) setTimeout(() => { if (visible) { spawn(bin.x0 + unit * 3 + Math.random() * (spanX - unit * 2), isWide ? bin.y0 + unit * 1.8 : bin.y0 - unit * 2); kick(); } }, 700 + i * 260); // a few more drop in: it is alive
+    };
+    let sized = `${sheet.offsetWidth} ${sheet.offsetHeight}`;
+    new ResizeObserver(() => { const n = `${sheet.offsetWidth} ${sheet.offsetHeight}`; if (n === sized || !sheet.offsetWidth) return; sized = n; measure(); if (ready) { draw(); kick(); } }).observe(sheet);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }).observe(cover);
     document.fonts?.ready.then(() => { measure(); kick(); });
-    say(HINT);
-    draw();
-    kick();
+    settle();
+    // test harness (?debug): step the physics directly, without waiting on animation frames
+    expose('cover', { M, engine, parts, ptr, spawn, draw, shake, get bin() { return bin; }, get unit() { return unit; }, get ready() { return ready; }, get canvas() { return canvas; } });
   }
 }
+initCover();

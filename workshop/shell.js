@@ -11,10 +11,10 @@ export const DOOR = { x: 1200, w: 960, h: 2100 };
 export const EXIT = { x: -3900, w: 1000, h: 2100 };
 // partitions: x from-to and the z of the face you see as you come
 export const WALLS = [
-  { no: '01', en: 'Engineer', zh: '工程師', x0: 300, x1: 5500, z: -7400 },
-  { no: '02', en: 'Powertrain', zh: '動力總成', x0: -5500, x1: 0, z: -12400, tx: -3050 },
-  { no: '03', en: 'Data', zh: '數據', x0: 0, x1: 5500, z: -17400 },
-  { no: '04', en: 'Design', zh: '設計', x0: -5500, x1: 0, z: -21400 },
+  { no: '01', en: 'Engineer', zh: '識整', x0: 300, x1: 5500, z: -7400 },
+  { no: '02', en: 'Powertrain', zh: '夠力', x0: -5500, x1: 0, z: -12400, tx: -3050 },
+  { no: '03', en: 'Data', zh: '有數計', x0: 0, x1: 5500, z: -17400 },
+  { no: '04', en: 'Design', zh: '度橋', x0: -5500, x1: 0, z: -21400 },
 ];
 export const WALL_H = 2950;
 const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6, 7].map(i => -3450 - 3500 * i) };
@@ -115,10 +115,10 @@ function street(S, sx0, sx1, sh, out) {
   S.box(sx1 - sx0, 360, 20, (sx0 + sx1) / 2, 180, -200, INK, { line: 0 });
   // door frame, plaque, letterbox, lamp, bell
   const { x, w, h } = DOOR; for (const s of [-1, 1]) S.box(80, h + 80, 200, x + s * (w / 2 + 40), (h + 80) / 2, -70, INK, { line: 0 }); S.box(w + 160, 80, 200, x, h + 40, -70, INK, { line: 0 }); S.box(w + 300, 34, 330, x, 17, 130, PALE);
-  S.sign(paint(512, 300, g => { g.lineWidth = 14; g.strokeRect(12, 12, 488, 276); write(g, 'YEAR 1', 256, 158, 150, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '一年級', 256, 252, 74, { w: 900, align: 'center', track: 12 }); }, { bg: '#E3B505' }), 380, 223, x + 860, 1760, 16, { m: { amb: .8, glow: 1 } }); S.box(396, 238, 14, x + 860, 1760, 7, INK);
+  S.sign(paint(512, 300, g => { g.lineWidth = 14; g.strokeRect(12, 12, 488, 276); write(g, 'YEAR 1', 256, 204, 156, { w: 900, wide: 'extra-condensed', align: 'center' }); }, { bg: '#E3B505' }), 380, 223, x + 860, 1760, 16, { m: { amb: .8, glow: 1 } }); S.box(396, 238, 14, x + 860, 1760, 7, INK);
   S.box(300, 210, 80, x + 860, 1180, 40, INK); S.box(210, 22, 6, x + 860, 1230, 83, PAPER, { line: FINE }); S.box(70, 100, 26, x + 640, 1330, 13, PALE); S.sign(paint(140, 40, g => write(g, '門鐘', 70, 31, 32, { w: 900, align: 'center' }), { bg: 'none' }), 56, 16, x + 640, 1301, 26.6, { m: { transparent: true, amb: .8 } }); { const bell = thing(b => b.cyl(17, 17, 14, 0, 0, 0, ZINC, { r: [Math.PI / 2, 0, 0], m: { amb: .6, glow: 1 } }), out.scene); bell.position.set(x + 640, 1345, 30); out.bell = bell.position; }
   // every wall in Hong Kong carries the stencilled number of someone who clears drains. This one does not clear drains
-  if (window.CONTACT) { const C = window.CONTACT, RED = '#C9302A'; S.sign(paint(1000, 420, g => { g.globalAlpha = .92; const k = { w: 900, wide: 'condensed', color: RED, max: 940 }; write(g, '通渠？唔做。設計就得！', 30, 100, 92, k); write(g, 'DRAINS? NO. DESIGN? YES.', 30, 192, 78, k); write(g, '@' + C.instagram, 30, 316, 118, { ...k, wide: 'normal' }); write(g, C.phone || C.email, 30, 388, 56, { ...k, wide: 'normal', w: 800 }); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; for (const x of [118, 262, 398, 540, 676, 812]) g.fillRect(x, 0, 7, 420); for (let i = 0; i < 900; i++) { const s = rnd2() * 5; g.fillRect(rnd2() * 1000, rnd2() * 420, s, s); } }, { bg: 'none' }), 720, 302, x + 1110, 905, 2.5, { r: [0, 0, .022], m: { transparent: true, amb: .85, glow: 1 } }); out.stencil = [x + 1110, 905, 0]; }
+  if (window.CONTACT) { const C = window.CONTACT, RED = '#C9302A'; S.sign(paint(1000, 420, g => { g.globalAlpha = .92; const k = { w: 900, wide: 'condensed', color: RED, max: 940 }; write(g, '通渠？唔做。設計就得！', 30, 100, 92, k);  write(g, '@' + C.instagram, 30, 316, 118, { ...k, wide: 'normal' }); write(g, C.phone || C.email, 30, 388, 56, { ...k, wide: 'normal', w: 800 }); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; for (const x of [118, 262, 398, 540, 676, 812]) g.fillRect(x, 0, 7, 420); for (let i = 0; i < 900; i++) { const s = rnd2() * 5; g.fillRect(rnd2() * 1000, rnd2() * 420, s, s); } }, { bg: 'none' }), 720, 302, x + 1110, 905, 2.5, { r: [0, 0, .022], m: { transparent: true, amb: .85, glow: 1 } }); out.stencil = [x + 1110, 905, 0]; }
   // hanging street sign on a bracket, Hong Kong fashion
   S.box(40, 40, 900, 2700, 2560, 450, GREY, { line: FINE }); const vs = paint(300, 900, g => { g.lineWidth = 16; g.strokeRect(14, 14, 272, 872); write(g, '司', 150, 300, 220, { w: 900, align: 'center', font: SEAL }); write(g, '徒', 150, 560, 220, { w: 900, align: 'center', font: SEAL }); g.fillRect(40, 640, 220, 6); write(g, '工', 150, 790, 120, { w: 900, align: 'center', font: SEAL }); }, { bg: '#E3B505' });
   S.box(90, 1180, 400, 2700, 1930, 600, INK); for (const s of [-1, 1]) S.sign(vs, 372, 1116, 2700 + s * 46.5, 1930, 600, { r: [0, s * Math.PI / 2, 0], m: { amb: .85, glow: 1 } });
@@ -159,7 +159,7 @@ function doorLeaf(w, h, face, glassY) { // built from the hinge at x = 0
 function frontDoor(scene, S) {
   const { x, w, h } = DOOR, pivot = new THREE.Group(); pivot.position.set(x - w / 2, 0, -60); const leafG = doorLeaf(w - 8, h - 6, ZINC, 1060); leafG.position.set(4, 4, 0); pivot.add(leafG); scene.add(pivot);
   // "open" card on a string, on the inside of the glass
-  const card = thing(b => { b.box(270, 160, 5, 0, -120, 0, PAPER); const t = paint(540, 320, g => { g.lineWidth = 10; g.strokeRect(14, 14, 512, 292); write(g, 'OPEN', 270, 170, 170, { w: 900, wide: 'extra-condensed', align: 'center' }); write(g, '歡迎入嚟睇', 270, 270, 76, { w: 900, align: 'center', track: 10 }); }); for (const s of [1, -1]) b.sign(t, 264, 154, 0, -120, s * 3.4, { r: [0, s > 0 ? 0 : Math.PI, 0], m: { amb: .8 } }); b.stroke([-110, -40, 0, 0, 0, 0, 110, -40, 0], FINE); }, leafG);
+  const card = thing(b => { b.box(270, 160, 5, 0, -120, 0, PAPER); const t = paint(540, 320, g => { g.lineWidth = 10; g.strokeRect(14, 14, 512, 292); write(g, 'OPEN', 270, 170, 170, { w: 900, wide: 'extra-condensed', align: 'center' }); }); for (const s of [1, -1]) b.sign(t, 264, 154, 0, -120, s * 3.4, { r: [0, s > 0 ? 0 : Math.PI, 0], m: { amb: .8 } }); b.stroke([-110, -40, 0, 0, 0, 0, 110, -40, 0], FINE); }, leafG);
   card.position.set(w / 2 - 130, 1330, 14); card.scale.setScalar(.8);
   const pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, 80), flat(INK)); pick.visible = false; pick.position.set(w / 2, h / 2, 0); pivot.add(pick);
   return { pivot, card, pick, open: 0, set(k) { this.open = k; pivot.rotation.y = k * 1.72; } };
