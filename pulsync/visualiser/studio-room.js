@@ -64,7 +64,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'booth:Go into the recording room', 'record:Record your own sound onto the track', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'booth:Go into the recording room', 'record:Record your own sound onto the track', 'window:Go to the window and hear the rain', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
@@ -236,6 +236,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const KIT = { crumple: [[.05, 1.05], [1.16, .85], [2.07, .78], [2.91, .92], [3.89, .8]], crash: [[4.75, 3.6]], crash2: [[8.41, 4]], ride: [[12.47, 3.4]], tomhi: [[15.93, 1.1]], tommid: [[17.09, 1.3]] };
   const tape = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), recFile = tape('audio/room.mp3'), kitFile = tape('audio/kit.mp3');
   let AU = null;
+  const RAIN = 3.2; // how loud the recording is played at the open window
   function audio() {
     if (AU) return AU;
     const a = P.audio?.(); if (!a) return null;
@@ -416,7 +417,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const { blow, pan, triangle: tri, ready, PAN } = window.PulsyncVoices({ ac, out: kOut, noiseBuf, hz });
     const keyClick = () => { grain(ac.currentTime + .002, .012, 1500 + Math.random() * 500, 2.5, .16); }, tap = () => { grain(ac.currentTime + .002, .02, 900, 1.2, .4); ring(210, [[1, .08, .09]], 1); };
     update();
-    return (AU = window.__au = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, cut, bowOn, pluckU, harp, kalimba, glock, cajon, shake, drum, blow, pan, tri, ready, PAN, keyClick, tap });
+    // the rain outside the window: a recording that runs round without a seam; level 0 lets it stop
+    let wet = null; function rain(level, cut) {
+      if (!wet) { if (!level) return; const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = .3; g.gain.value = 0; lp.connect(g); g.connect(master); wet = { lp, g, src: null, buf: null }; fetch('audio/rain.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { wet.buf = b; }).catch(() => { }); }
+      const t = ac.currentTime; if (level && !wet.src && wet.buf) { const s = wet.src = ac.createBufferSource(); s.buffer = wet.buf; s.loop = true; s.loopStart = .25; s.loopEnd = 28.25; s.connect(wet.lp); s.start(t, .25 + Math.random() * 26); }
+      wet.g.gain.setTargetAtTime(level * RAIN, t, level ? .45 : .7); wet.lp.frequency.setTargetAtTime(cut, t, .3);
+      if (level) wet.off = 0; else if (wet.src) { wet.off ||= t; if (t - wet.off > 6) { wet.src.stop(); wet.src = null; } }
+    }
+    return (AU = window.__au = { rain, ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, cut, bowOn, pluckU, harp, kalimba, glock, cajon, shake, drum, blow, pan, tri, ready, PAN, keyClick, tap });
   }
 
   const sfx = k => { try { audio()?.sfx(k); } catch (e) { } };
@@ -434,6 +442,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   kit.candles.forEach((c, i) => { c.lit = true; tag(c.obj, { kind: 'candle', name: 'Candle · blow it out or light it', c, i }); });
   kit.drawers.forEach(d => tag(d.obj, { kind: 'drawer', name: 'Drawer · open or close', d }));
   tag(kit.blinds.obj, { kind: 'blinds', name: 'Blinds · raise or lower' });
+  const WINDOW = { kind: 'window', get name() { return mode === 'window' ? winTo ? 'Shut the window' : 'Open the window' : 'Window · it is raining, come and listen'; } }; tag(kit.sash.obj, WINDOW); targets.set(kit.sash.pane, WINDOW);
   tag(kit.chair, { kind: 'chair', name: 'Chair · give it a spin' });
   tag(kit.bin.obj, { kind: 'bin', name: 'Bin · throw the paper balls in' });
   SCRS.forEach(s => targets.set(s.mesh, { kind: 'screen', name: 'Control screen · step up to use it', s }));
@@ -469,6 +478,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function setMode(m) {
     if (play && play.to && mode === 'strings' && m !== 'strings') putBack(m === 'leaving' || m === 'held');
     if (solo.at() && m !== 'solo' && m !== 'flying') solo.close(m === 'leaving' || m === 'held');
+    if (m === 'window') duck(.5); else if (mode === 'window') duck(worn ? 1.5 : 1); // the music steps back while you listen to the rain
     mode = m;
     document.body.classList.toggle('drawing', m === 'board' || m === 'pen'); document.body.classList.toggle('atmic', m === 'mic'); if (m !== 'mic' && m !== 'flying' && tk?.busy()) tk.cancel('');
     syncCtl();
@@ -482,6 +492,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
           : m === 'board' ? 'Drag to draw · ' + ck.toLowerCase() + ' a marker to change colour, the eraser to rub out · ' + bk + ' to step back'
             : m === 'pen' ? (hand ? 'Drag on paper to draw · ' + ck.toLowerCase() + ' off the paper' + (touch ? '' : ' or right-click') + ' to let go · let go while moving to throw it' : ck + ' a pen to draw · drag anything to move or throw it' + (touch ? '' : ' · <kbd>T</kbd> to tidy up') + ' · ' + bk + ' to step back')
               : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
+              : m === 'window' ? ck + ' the window to ' + (winTo ? 'shut it' : 'open it') + ' · left open, you hear the rain in the whole room · ' + bk + ' to step back'
               : m === 'mic' ? ck + ' the microphone' + (touch ? '' : ' or press <kbd>R</kbd>') + ' to record two bars · it stays in this page · ' + bk + ' to step back'
               : inside ? HINT_BOOTH : HINT_ROOM);
   }
@@ -620,6 +631,17 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (t.kind === 'blinds') toggleBlinds();
     else if (t.kind === 'chair') { spin += (Math.random() < .5 ? -1 : 1) * (5 + Math.random() * 3); AU?.hit('plastic', .3); }
     else if (t.kind === 'bin') toast('Throw a paper ball in', 1400);
+  }
+  /* the window: go and stand at it and you hear the rain through the glass; slide it open and it comes in */
+  let winTo = 0, raining = false, rainAt = 0, dryAt = -99;
+  function toWindow() { audio(); raining = true; const v = kit.views.window; fly(v.p, v.t, 1.5, 'window'); }
+  function slideWindow() { winTo = winTo ? 0 : 1; AU?.hit('metal', .25); feet?.play('open', .1, { len: .4, lp: 1500, rate: 1.3 }); if (mode === 'window') setMode('window'); }
+  function winTick(dt, now) {
+    const k = kit.sash.k; if (k !== winTo) { const n = reduce ? winTo : k + (winTo - k) * (1 - Math.exp(-dt * 3.4)); kit.sash.set(Math.abs(winTo - n) < .002 ? winTo : n); }
+    if (now - rainAt < .12 || !raining && now - dryAt > 9) return; rainAt = now;
+    const [x, y, z] = kit.sash.at, d = Math.hypot(camera.position.x - x, camera.position.y - y, camera.position.z - z) / 1000, near = 1 / (1 + (Math.max(0, d - 1.7) / .9) ** 2), o = kit.sash.k;
+    const at = !raining || inside || mode === 'leaving' || mode === 'held' ? 0 : .5 * near * (1 - o) + (.26 + .74 * near * near) * o; AU?.rain(at, 700 * Math.pow(19, o * (.55 + .45 * near)));
+    kit.sash.wet.value += ((reduce ? .4 : .6 + .4 * o) - kit.sash.wet.value) * .1; if (raining && !o && !winTo && mode !== 'window' && mode !== 'flying') { raining = false; dryAt = now; } // shut it and step back: quiet again
   }
   function toggleBlinds() { blindTo = kit.blinds.k > .5 ? .08 : kit.blinds.k > .2 ? .02 : .95; if (Math.abs(blindTo - kit.blinds.k) < .02) blindTo = .95; AU?.hit('plastic', .4); }
   function thingsTick(dt) {
@@ -1110,6 +1132,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'drums') { if (t?.ins?.kind === 'drum') solo.drum(t.ins, hitAt.clone()); return true; }
     if (mode === 'board') { if (t?.kind === 'marker') chooseMarker(t.mk); else if (t?.kind === 'eraser') chooseMarker(null); return true; }
     if (mode === 'guitar') { if (t && INSTR[t.kind]) playIns(t.ins); return true; }
+    if (mode === 'window') { if (t?.kind === 'window') slideWindow(); else if (t?.kind === 'blinds') roomThing(t); return true; }
     if (mode === 'mic') { if (t?.kind === 'mic') tk.record(); else if (t?.kind === 'screen' && !tk.busy()) toScreen(); return true; }
     if (!t) return false;
     if (t === DOOR) { pass(!inside); return true; }
@@ -1138,6 +1161,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (PLAYS[t.kind]) playIns(t.ins, t.n);
     else if (t.kind === 'switch') { setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900); }
     else if (t.kind === 'laptop') openReader();
+    else if (t.kind === 'window') toWindow();
     else roomThing(t);
   }
   cv.addEventListener('pointermove', e => { if (!e.buttons) { hoverEv = e; const r = stage.getBoundingClientRect(); hoverXY = [e.clientX - r.left, e.clientY - r.top]; } });
@@ -1220,7 +1244,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (need !== inside && k !== 'record') { if (mode === 'room') pass(need, need ? null : DOORWAY, 'room', () => goThere(k)); } else goThere(k);
   });
   function goThere(k) {
-    ({ booth: () => { if (mode === 'room') pass(!inside); }, record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
+    ({ booth: () => { if (mode === 'room') pass(!inside); }, record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, window: () => { if (mode === 'window') slideWindow(); else if (mode === 'room' && !walk) toWindow(); }, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
   }
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -1260,7 +1284,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const r = v => v.toArray().map(x => +x.toFixed(1));
     if (mode === 'held') return null;
     const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
-    letGo(); o.things = { blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y, q.gone ? 1 : 0].map(x => +x.toFixed(4))) };
+    letGo(); o.things = { win: kit.sash.k, blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y, q.gone ? 1 : 0].map(x => +x.toFixed(4))) };
     standStill(); P.sleep(1.25); gone = true; return o; // (it dies away while you walk out)
   };
   // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
@@ -1340,7 +1364,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); }
     glow.intensity = 0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = reduce ? 0.35 : 0.2 + 0.95 * maxF;
     const want = lightsOn ? 1 : 0; if (roomK !== want) { const k = roomK + (want - roomK) * (1 - Math.exp(-dt * 4.5)); roomTo(Math.abs(want - k) < .004 ? want : k); }
-    sh.set(roomK, 1, beatL.color, reduce ? .25 : .12 + .9 * maxF);
+    sh.set(roomK, 1, beatL.color, reduce ? .25 : .12 + .9 * maxF); { const b = beatL.color, q = reduce ? .05 : .03 + .14 * maxF; kit.spill.color.setRGB(.1 + .3 * roomK + b.r * q, .075 + .21 * roomK + b.g * q, .055 + .12 * roomK + b.b * q); }
     kit.neonMat.opacity = reduce ? 0.9 : 0.72 + 0.28 * maxF + (st.playing ? 0 : 0.1 * Math.sin(now * 2.2));
     neonLight.intensity = 0.35 + 0.5 * maxF;
     kit.pane.value = reduce ? 0 : now % 3600; const lit = [kit.candles[0].lit || kit.candles[1].lit, kit.candles[2].lit, kit.candles[3].lit];
@@ -1370,11 +1394,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'room' && !walk) { const z = inside ? 1 : 0; d0.copy(controls.target).clamp(LO[z], HI[z]).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
     keepIn(dt);
     document.body.classList.toggle('nearprod', mode === 'room' && !walk && productNear());
-    const tipMode = mode === 'room' || mode === 'mic' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; const onKeys = mode === 'strings' || mode === 'solo'; if (!tipMode && !onKeys) hover = null;
+    const tipMode = mode === 'room' || mode === 'mic' || mode === 'window' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; const onKeys = mode === 'strings' || mode === 'solo'; if (!tipMode && !onKeys) hover = null;
     if (onKeys) hoverEv = null;
     if (hoverEv && tipMode && !walk) {
       const t = pick(hoverEv); hoverEv = null;
-      const show = mode === 'room' ? t : mode === 'mic' ? (t?.kind === 'mic' ? { name: tk.busy() ? 'Stop' : tk.get() ? 'Record again' : 'Record two bars' } : t?.kind === 'screen' && !tk.busy() ? t : null) : mode === 'drums' ? (t?.ins?.kind === 'drum' ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
+      const show = mode === 'room' ? t : mode === 'window' ? (t?.kind === 'window' || t?.kind === 'blinds' ? t : null) : mode === 'mic' ? (t?.kind === 'mic' ? { name: tk.busy() ? 'Stop' : tk.get() ? 'Record again' : 'Record two bars' } : t?.kind === 'screen' && !tk.busy() ? t : null) : mode === 'drums' ? (t?.ins?.kind === 'drum' ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
       if (show?.name !== hover?.name) { hover = show; cv.style.cursor = show ? 'pointer' : ''; }
     }
     if (mode === 'keys') cv.style.cursor = 'pointer';
@@ -1391,7 +1415,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       else if (R.x || R.z) { const k = Math.exp(-dt * 12); R.x *= k; R.z *= k; if (Math.abs(R.x) + Math.abs(R.z) < 1e-3) R.x = R.z = 0; }
       if (d.id) d.sheet.material.emissiveIntensity = lift ? 0.25 : 0.05;
     }
-    handTick(dt, now); tk.tick(); doorTick(dt);
+    handTick(dt, now); tk.tick(); doorTick(dt); winTick(dt, now);
     if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); }
     { const n = mode === 'screen' && inside ? Math.max(NEAR, camera.position.z - scr.z - 820) : NEAR; if (Math.abs(camera.near - n) > .5) { camera.near = n; camera.updateProjectionMatrix(); } } // from far off (a narrow window) the microphone would stand before the screen
     if (now - fitAt > 1) { fitAt = now; fitDock(); }

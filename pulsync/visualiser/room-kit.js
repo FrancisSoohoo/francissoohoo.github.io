@@ -131,11 +131,24 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   const sh = window.pulsyncShell(THREE, { group, M, basic, canvasTex, rnd, noise, glowTex, FLOOR, CEIL, WX, WZ, FZ, SHADOW, frontWall: !!opt.frontWall }), { bOak } = sh;
   const band = window.pulsyncBand(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, noise, glowTex, sh, FLOOR, TOP, WX, WZ, FZ, SHADOW, COLS });
   // front wall with the entrance (the studio only: in the corridor the corridor's own wall stands here)
+  let spill = null;
   if (opt.frontWall) {
-    const a = DOOR_W / 2, y = FLOOR + DOOR_H; bOak.box('front', -a - 70, -a, FLOOR, y, FZ - 46, FZ + 80).box('front', a, a + 70, FLOOR, y, FZ - 46, FZ + 80).box('front', -a - 70, a + 70, y, y + 70, FZ - 46, FZ + 80, { grain: 0 });
-    const leaf = node(a, FLOOR, FZ - 10, group, -(Math.PI - 0.35)); // swung open, nearly flat to the wall
-    box(DOOR_W - 10, DOOR_H - 10, 50, M(0x2c2e36, { roughness: 0.6 }), -DOOR_W / 2, DOOR_H / 2, 0, false, leaf);
-    mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), basic({ color: 0x0d0e12 }), 0, FLOOR + DOOR_H / 2, FZ + 90).rotation.y = Math.PI;
+    const a = DOOR_W / 2, y = FLOOR + DOOR_H; bOak.box('front', -a - 70, -a, FLOOR, y, FZ - 46, FZ + 100).box('front', a, a + 70, FLOOR, y, FZ - 46, FZ + 100).box('front', -a - 70, a + 70, y, y + 70, FZ - 46, FZ + 100, { grain: 0 });
+    // the leaf is the corridor's own door, swung open, nearly flat to the wall
+    const leaf = node(a, FLOOR, FZ - 10, group, -(Math.PI - 0.35)), mLeaf = M(0x474b57, { roughness: .55 }), mPan = M(0x2d3039, { roughness: .5 }), mPull = M(0xa9afb9, { metalness: .85, roughness: .32 });
+    sh.wear(box(DOOR_W - 10, DOOR_H - 10, 50, mLeaf, -DOOR_W / 2, DOOR_H / 2, 0, false, leaf), 'front'); for (const [py, ph] of [[1550, 900], [500, 750]]) sh.wear(box(DOOR_W - 260, ph, 12, mPan, -DOOR_W / 2, py, 31, false, leaf), 'front');
+    cyl(35, 35, 30, mPull, 100 - DOOR_W, 1020, 40, false, leaf, 20).rotation.x = Math.PI / 2; box(140, 22, 22, mPull, 155 - DOOR_W, 1020, 65, false, leaf);
+    // and outside it the corridor: a box of its real size, papered with pictures of the real one (made from year2/)
+    const X0 = -5600, X1 = 10400, Y1 = FLOOR + 3000, Z0 = FZ + 100, Z1 = FZ + 3300, P = [], U = [], TW = 1600, TH = 2520;
+    const quad = (A, B, C, D, x, y, w, h) => { const [u0, u1, v0, v1] = [(x + 1) / TW, (x + w - 1) / TW, 1 - (y + 1) / TH, 1 - (y + h - 1) / TH]; P.push(...A, ...C, ...B, ...B, ...C, ...D); U.push(u0, v0, u0, v1, u1, v0, u1, v0, u0, v1, u1, v1); }; // corners as on the picture: top left, top right, bottom left, bottom right
+    quad([X1, Y1, Z1], [X0, Y1, Z1], [X1, FLOOR, Z1], [X0, FLOOR, Z1], 0, 1200, 1600, 300); quad([2000, Y1, Z1 - 4], [-2000, Y1, Z1 - 4], [2000, FLOOR, Z1 - 4], [-2000, FLOOR, Z1 - 4], 0, 0, 1600, 1200); // the wall across, sharp where you look at it
+    quad([X1, FLOOR, Z1], [X0, FLOOR, Z1], [X1, FLOOR, Z0], [X0, FLOOR, Z0], 0, 1500, 1600, 320); quad([X0, Y1, Z1], [X1, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], 0, 1820, 1600, 320);
+    quad([X1, Y1, Z0], [X1, Y1, Z1], [X1, FLOOR, Z0], [X1, FLOOR, Z1], 0, 2140, 400, 375); quad([X0, Y1, Z1], [X0, Y1, Z0], [X0, FLOOR, Z1], [X0, FLOOR, Z0], 400, 2140, 400, 375);
+    const gHall = new THREE.BufferGeometry(); gHall.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gHall.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); gHall.computeVertexNormals();
+    const tHall = srgb(new THREE.TextureLoader().load(opt.hall || 'room/hall.webp')); tHall.anisotropy = 8; mesh(gHall, basic({ map: tHall, side: THREE.DoubleSide }), 0, 0, 0).receiveShadow = false;
+    box(DOOR_W, 10, 110, M(0x8b8f98, { metalness: .8, roughness: .42 }), 0, FLOOR + 4, FZ + 45); // the sill between the two floors
+    spill = basic({ map: canvasTex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.filter = 'blur(5px)'; const r = g.createLinearGradient(0, w, 0, 0); r.addColorStop(0, '#fff'); r.addColorStop(.55, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * .33, w + 6); g.lineTo(w * .67, w + 6); g.lineTo(w * .9, 6); g.lineTo(w * .1, 6); g.fill(); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); // light from the room on the corridor's floor
+    const onFloor = mesh(new THREE.PlaneGeometry(2900, 2600), spill, 0, FLOOR + 3, FZ + 1380); onFloor.rotation.set(-Math.PI / 2, 0, Math.PI); onFloor.receiveShadow = false;
     makeSwitch(-a - 170, 1100 + FLOOR, FZ - 40, Math.PI); // light switch by the door
   }
   makeSwitch(-760, TOP + 400, WZ + 18, 0); // and one on the wall right in front of you at the desk
@@ -221,20 +234,22 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     for (let i = 0; i < 260; i++) drop(rnd() * w, rnd() * w, .8 + rnd() * 1.6, 1); for (let i = 0; i < 46; i++) drop(rnd() * w, rnd() * w, 2.6 + rnd() * 3.4, 1 + rnd() * .35);
   })); dropT.wrapT = THREE.RepeatWrapping;
   const paneMat = new THREE.ShaderMaterial({
-    uniforms: { tFar: { value: farT }, tMid: { value: midT }, tNear: { value: nearT }, tDrop: { value: dropT }, t: { value: 0 } },
+    uniforms: { tFar: { value: farT }, tMid: { value: midT }, tNear: { value: nearT }, tDrop: { value: dropT }, t: { value: 0 }, gap: { value: 0 }, wet: { value: .5 } }, // gap: how far the right half is slid open, mm; wet: how hard it rains
     vertexShader: 'varying vec3 vP; varying vec3 vC; void main(){ vP = position; vC = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tFar, tMid, tNear, tDrop; uniform float t; varying vec3 vP; varying vec3 vC;
+    fragmentShader: `uniform sampler2D tFar, tMid, tNear, tDrop; uniform float t, gap, wet; varying vec3 vP; varying vec3 vC;
+      float fall(vec2 a, float s, float v) { vec2 q = vec2(a.x * 70.0 + a.y * 2.6, a.y * 4.2) * s; float c = floor(q.x), r = fract(sin(c * 127.1) * 43758.5); q.y += t * v * (0.85 + 0.3 * r) + r * 17.0; float k = fract(sin(floor(q.y) * 311.7 + c * 74.7) * 43758.5); vec2 w = fract(q); return step(0.7, k) * smoothstep(0.3, 0.02, abs(w.x - 0.5)) * smoothstep(0.0, 0.5, w.y) * smoothstep(1.0, 0.75, w.y); }
       vec2 at(vec3 d, float D, float H) { vec2 p = vP.xy + d.xy * (D / -d.z); return vec2(p.x / (H * 2.0), clamp(p.y / H + 0.5, 0.002, 0.998)); }
       void main() {
-        vec3 d = vP - vC; d.z = min(d.z, -1.0); float f = pow(1.0 - abs(normalize(d).z), 3.0);
+        vec3 d = vP - vC; d.z = min(d.z, -1.0); vec2 w0 = d.xy / -d.z; float glass = 1.0 - step(920.0 - gap, vP.x) * step(1.0, gap), f = pow(1.0 - abs(normalize(d).z), 3.0) * glass;
         vec2 g = vP.xy / 640.0; vec4 a = texture2D(tDrop, g), b = texture2D(tDrop, g * vec2(1.6, 0.55) + vec2(0.31, t * 0.012 + 0.02 * sin(t * 0.7 + floor(g.x * 9.0))));
-        vec2 n = (a.rg - 0.5) * a.b + (b.rg - 0.5) * b.b * 0.8; d.xy += n * d.z * 0.34;
+        vec2 n = (a.rg - 0.5) * a.b + (b.rg - 0.5) * b.b * 0.8; n *= glass; d.xy += n * d.z * 0.34;
         vec2 uf = at(d, 60000.0, 66000.0); vec3 c = texture2D(tFar, uf).rgb;
         vec2 pl = vec2(fract(t * 0.004) * 1.4 - 0.7, 0.80 + 0.05 * fract(t * 0.004)); float pd = length((uf - pl) * vec2(2.0, 1.0)); c += (vec3(1.0, 0.9, 0.8) * 0.8 + vec3(1.0, 0.1, 0.1) * step(0.86, fract(t * 0.8))) * smoothstep(0.0035, 0.0, pd);
         vec4 m = texture2D(tMid, at(d, 19000.0, 21000.0) + vec2(0.18, 0.0)); c = mix(c, m.rgb, m.a);
         vec4 q = texture2D(tNear, at(d, 6500.0, 9000.0) + vec2(0.62, 0.0)); c = mix(c, q.rgb, q.a);
         c += length(n) * 0.17 * vec3(0.75, 0.8, 1.0);                      // drops catch the light
-        c = c * (0.94 - 0.35 * f) + vec3(0.075, 0.05, 0.045) * f + 0.008; // and the pane gives back a little of the room
+        c += vec3(0.62, 0.7, 0.95) * wet * (1.0 - 0.45 * glass) * (0.16 * fall(w0, 1.0, 5.2) + 0.11 * fall(w0 + 3.1, 1.9, 7.0) + 0.07 * fall(w0 + 7.7, 3.3, 9.0)); // rain, near and further off
+        c = c * (0.94 - 0.35 * f) + (vec3(0.075, 0.05, 0.045) * f + 0.008) * glass; // and the pane gives back a little of the room
         gl_FragColor = vec4(pow(c, vec3(2.2)) * 1.1, 1.0);
         #include <${parseInt(THREE.REVISION) > 151 ? 'colorspace_fragment' : 'encodings_fragment'}>
       }` });
@@ -243,6 +258,12 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   for (const z of [WIN.z0, (WIN.z0 + WIN.z1) / 2, WIN.z1]) bOak.box('left', -WX, -WX + 74, WIN.y0 - 30, WIN.y1 + 30, z - 30, z + 30);
   for (const y of [WIN.y0, WIN.y1]) bOak.box('left', -WX, -WX + 72, y - 30, y + 30, WIN.z0 - 60, WIN.z1 + 60, { grain: 2 });
   bOak.box('left', -WX, -WX + 210, WIN.y0 - 62, WIN.y0 - 28, WIN.z0 - 90, WIN.z1 + 90, { grain: 2, side: .8 }); // the sill
+  // the right half (from inside) runs on a rail in front of the other one
+  const WMID = (WIN.z0 + WIN.z1) / 2, SW = (WIN.z1 - WIN.z0) / 2 - 24, SH2 = WIN.y1 - WIN.y0 - 64, mSash = M(0x1d1f24, { roughness: .42, metalness: .55 }), sashObj = node(-WX + 80, (WIN.y0 + WIN.y1) / 2, WIN.z0 + 28 + SW / 2);
+  for (const s of [-1, 1]) { box(11, SH2, 34, mSash, 0, 0, s * (SW / 2 - 17), false, sashObj); box(11, 34, SW - 68, mSash, 0, s * (SH2 / 2 - 17), 0, false, sashObj); }
+  box(22, 150, 12, M(0xb9bec8, { metalness: .85, roughness: .3 }), 14, -150, -SW / 2 + 17, false, sashObj);
+  for (const y of [WIN.y0 + 32, WIN.y1 - 32]) box(16, 9, WIN.z1 - WIN.z0 - 40, mSash, -WX + 80, y, WMID);
+  let winK = 0; const winRest = sashObj.position.z, setWindow = k => { winK = k; sashObj.position.z = winRest + k * 790; paneMat.uniforms.gap.value = k * 790; };
   const mSlat = M(0x2a2622, { roughness: 0.55, side: THREE.DoubleSide }), blinds = node(-WX + 95, WIN.y1 - 30, (WIN.z0 + WIN.z1) / 2), SLATS = 42;
   const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 2, WIN.z1 - WIN.z0 - 40), mSlat, SLATS); slats.frustumCulled = false; blinds.add(slats);
   const rail = box(30, 40, WIN.z1 - WIN.z0, mSlat, 0, 0, 0, true, blinds); box(40, 60, WIN.z1 - WIN.z0 + 60, mSlat, -5, 40, 0, false, blinds);
@@ -985,7 +1006,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   // the studio hands over where everything was left, so the corridor's copy of the room matches as you walk out
   function placeThings(t) {
     if (!t) return;
-    if (t.blinds != null) setBlinds(t.blinds); t.drawers?.forEach((v, i) => { drawers[i].obj.position.z = v * 300; }); t.candles?.forEach((v, i) => { candles[i].flame.visible = !!v; }); if (t.chair != null) chair.rotation.y = t.chair;
+    if (t.blinds != null) setBlinds(t.blinds); if (t.win != null) setWindow(t.win); t.drawers?.forEach((v, i) => { drawers[i].obj.position.z = v * 300; }); t.candles?.forEach((v, i) => { candles[i].flame.visible = !!v; }); if (t.chair != null) chair.rotation.y = t.chair;
     t.props?.forEach((v, i) => { const p = props[i]; if (p) { p.obj.position.fromArray(v); p.obj.quaternion.fromArray(v, 3); } });
     t.sheets?.forEach(([i, , , , , gone]) => { const s = sheetIds[i]; if (s && s.ball) { s.grp.visible = !gone; s.ball.obj.visible = !!gone; } });
     t.sheets?.forEach(([i, x, y, z, r]) => { const s = sheetIds[i]; if (s) { s.grp.position.set(x, y, z); s.grp.rotation.y = r; } });
@@ -1024,8 +1045,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },
-    views: { guitar: guitarView, keys: keysView },
+    views: { guitar: guitarView, keys: keysView, window: { p: new THREE.Vector3(-1640, 930, WMID + 130), t: new THREE.Vector3(-WX, 1080, WMID - 40) } },
     board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
+    sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, at: [-WX, 1150, WMID] }, spill,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
     redraw: () => redraws.forEach(f => f()),
   };
