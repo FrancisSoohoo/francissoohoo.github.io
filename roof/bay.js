@@ -31,7 +31,7 @@ export function makeBay(stage, i, { name, zh, colour }) {
     /** builds the place in small steps while you stand and look round (never while you walk), then rolls the shutter up */
     async open(steps, camera) { for (const _ of steps) { await later(14); while (!stage.calm()) await later(80); } G.updateMatrixWorld(true); await ready(renderer, scene, camera); bay.ready = true; bay.rise = 0; return bay; },
     rise: -1, tick(dt) { if (bay.rise < 0 || bay.rise >= 1) return; bay.rise = Math.min(1, bay.rise + dt / 1.1); const k = bay.rise; shutter.scale.y = 1 - k * k * (3 - 2 * k); if (k === 1) { shutter.visible = false; hits.splice(hits.indexOf(shutter), 1); } },
-    shut() { bay.ready = false; bay.rise = -1; shutter.visible = true; shutter.scale.y = 1; }, // (for the picture of the terrace seen through the corridor's door)
+    unroll() { bay.rise = 1; shutter.visible = false; }, shut() { bay.ready = false; bay.rise = -1; shutter.visible = true; shutter.scale.y = 1; }, // (for the picture of the terrace seen through the corridor's door)
   };
   return bay;
 }
