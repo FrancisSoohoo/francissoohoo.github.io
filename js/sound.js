@@ -10,7 +10,8 @@ const listeners = new Set();
 // perceptual curve: the slider's middle sounds like the middle
 const gainFor = () => (muted ? 0 : Math.pow(volume / 100, 2));
 
-export function audioCtx() {
+/** Make the audio engine without starting it. The first one on a page takes the browser a quarter of a second, so call this while nothing moves. */
+export function warmAudio() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
@@ -22,7 +23,10 @@ export function audioCtx() {
     master = ctx.createGain(); master.gain.value = gainFor();
     busIn.connect(lim).connect(master).connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+export function audioCtx() {
+  if (warmAudio()?.state === 'suspended') ctx.resume();
   return ctx;
 }
 /** Where every module connects its sound (instead of ctx.destination). */
@@ -83,7 +87,7 @@ const TURN = { twin: (r) => 2250 * Math.pow(Math.max(r, 60) / 1350, 0.7), six: (
 let tape = null; // fetched once, the first time anything is started
 const getTape = (c) => tape || (tape = fetch(new URL('../workshop/audio/engines.mp3', import.meta.url)).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).catch(() => (tape = null)));
 /** Get the recordings ready, so the first start is heard from its first turn. */
-export const readyEngines = () => { const c = audioCtx(); if (c) getTape(c); };
+export const readyEngines = () => { const c = warmAudio(); if (c) getTape(c); };
 const warm = new Float32Array(1025).map((_, i) => Math.tanh((i / 512 - 1) * 1.7) / Math.tanh(1.7)); // rounds the peaks, like a loud exhaust in a room
 const rasp = new Float32Array(1025).map((_, i) => (Math.tanh((i / 512 - 1) * 3.6 + 0.32) - Math.tanh(0.32)) / 1.3); // harder and lopsided: an open pipe, close by
 const between = (a, b, k) => a + (b - a) * k;

@@ -1,6 +1,6 @@
 // The small sounds of the workshop. Paper and soft knocks are recordings (Francis's own picks from freesound, credited on
 // the sign by the door); only metal and the ratchet are worked out here, because there was no recording for those.
-import { audioCtx, out, liveCtx, readyEngines } from '../js/sound.js';
+import { warmAudio, out, liveCtx, readyEngines } from '../js/sound.js';
 import { foley } from '../js/foley.js';
 import { HALL } from './shell.js';
 import { clamp } from '../js/util.js';
@@ -9,8 +9,10 @@ const PAGES = { turn: [[.05, .92], [1.06, .91], [2.06, 1], [3.15, 1.15], [4.39, 
 const METAL = { bolt: [[2950, 1], [4720, .7], [7310, .5], [9870, .3]], tool: [[1240, 1], [2870, .8], [4460, .5], [6900, .35]], plate: [[620, 1], [1390, .8], [2460, .6], [3980, .35]] }, DECAY = { bolt: .09, tool: .22, plate: .34 };
 const STREET = -120, WALLS_Z = [-7475, -12475, -17475, -21475], step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function buildSound(ws) {
-  let pages = null, bumps = null, noise = null; const get = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), files = [get('pulsync/visualiser/audio/room.mp3'), get('workshop/audio/bumps.mp3')], last = {};
-  addEventListener('pointerdown', () => { const c = audioCtx(); if (c) files.forEach((f, i) => f.then(b => b && c.decodeAudioData(b)).then(b => { if (i) bumps = b; else pages = b; }).catch(() => { })); }, { once: true, capture: true }); addEventListener('pointerdown', () => setTimeout(() => { feet.warm(); readyEngines(); }, 60), { once: true, capture: true });
+  let pages = null, bumps = null, noise = null; const get = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), last = {}; let asked = false;
+  // every recording is fetched and unpacked while you stand still at the front door, or else on the first click
+  function ready() { if (asked) return; const c = warmAudio(); if (!c) return; asked = true; [get('pulsync/visualiser/audio/room.mp3'), get('workshop/audio/bumps.mp3')].forEach((f, i) => f.then(b => b && c.decodeAudioData(b)).then(b => { if (i) bumps = b; else pages = b; }).catch(() => { })); feet.warm(c); readyEngines(); }
+  addEventListener('pointerdown', () => setTimeout(ready, 60), { once: true, capture: true });
   // how loud something at p is from where you stand, and how muffled (cut-off in Hz)
   function ear(p) {
     const c = ws.camera.position, d = p.distanceTo(c), lo = Math.min(p.z, c.z), hi = Math.max(p.z, c.z), yours = z => step(0, 1000, Math.abs(c.z - z)); let g = 1.5 / (1 + (d / 3300) ** 2), lp = 20000 / (1 + (d / 8000) ** 2);
@@ -28,7 +30,7 @@ export function buildSound(ws) {
   function hiss() { const c = liveCtx(); if (noise || !c) return noise; noise = c.createBuffer(1, c.sampleRate * .2, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noise; }
   const feet = foley(() => { const c = liveCtx(); return c && { c, to: out() }; });
   const S = {
-    ear, spot, feet, step(dt) { const c = liveCtx(); if (!c) return; for (const s of spots) if (s.g) { const e = ear(s.p); s.g.gain.setTargetAtTime(e.g, c.currentTime, .05); s.f.frequency.setTargetAtTime(e.lp, c.currentTime, .05); } },
+    ear, spot, feet, ready, step(dt) { const c = liveCtx(); if (!c) return; for (const s of spots) if (s.g) { const e = ear(s.p); s.g.gain.setTargetAtTime(e.g, c.currentTime, .05); s.f.frequency.setTargetAtTime(e.lp, c.currentTime, .05); } },
     door(kind, vol, p, o = {}) { const e = here(p); feet.play(kind, vol * e.g, { ...o, lp: Math.min(o.lp || 9e4, e.lp || 9e4) }); },
         paper(k = 'turn', vol = .5) { const l = PAGES[k]; play(pages, ...l[any(k, l.length)], vol); }, bump,
     tick(vol = .4, f = 0) { const c = liveCtx(); if (!c) return; const t = c.currentTime, g = c.createGain(); g.connect(out()); if (f) { const o = c.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.045 * vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + .08); o.connect(g); o.start(t); o.stop(t + .09); return; } const n = c.createBufferSource(), b = c.createBiquadFilter(); n.buffer = hiss(); b.type = 'bandpass'; b.frequency.value = 2300 + Math.random() * 900; b.Q.value = 1.6; g.gain.setValueAtTime(.34 * vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + .012 + vol * .03); n.connect(b).connect(g); n.start(t, Math.random() * .1, .06); },

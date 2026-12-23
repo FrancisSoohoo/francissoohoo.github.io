@@ -12,11 +12,20 @@ export const CARS = [
 ];
 /* three rivals, and each drives like somebody: how fast, how often they get a corner wrong, how hard they defend */
 export const RIVALS = [
-  { name: 'Steady', zh: '穩陣', pace: .955, slips: .04, bold: .3, body: PAPER, wing: INK, no: '2' },
-  { name: 'Brave', zh: '夠膽', pace: .985, slips: .2, bold: 1, body: RED, wing: PAPER, no: '3' },
-  { name: 'Nervous', zh: '驚青', pace: .925, slips: .3, bold: 0, body: 0x2A2A27, wing: ZINC, no: '4' },
+  { pace: .955, slips: .04, bold: .3, body: PAPER, wing: INK, no: '2' },
+  { pace: .985, slips: .2, bold: 1, body: RED, wing: PAPER, no: '3' },
+  { pace: .925, slips: .3, bold: 0, body: 0x2A2A27, wing: ZINC, no: '4' },
 ];
-export const YOU = { name: 'You', zh: '你', body: ZINC, wing: INK, no: '1' };
+/* how good they are, and how much your own car helps. pace: share of the quickest lap there is. wait: how much they ease off when they
+   are ahead, push: how much harder they try when you are, both in full at `span` metres times that share. hold: how firmly the car keeps
+   to the road when you let go of the wheel, on a straight and in a tight bend. calm: how far the wheel is kept to what the road needs.
+   brake: how fast it lets you into a bend (1 is the quickest there is, 0 is up to you) */
+export const LEVELS = [
+  { id: 'easy', name: 'Easy', zh: '易', pace: .6, wait: .3, push: .22, span: 700, slips: 1.8, bold: 0, hold: [.85, .5], calm: 1, brake: .8, note: 'They wait for you, and your car brakes for the bends by itself.', say: '佢哋會等你，架車識自己剎車' },
+  { id: 'medium', name: 'Medium', zh: '中', pace: .785, wait: .2, push: .07, span: 1300, slips: 1, bold: .4, hold: [.75, .2], calm: .85, brake: 1.08, note: 'A fair race. The car keeps to the road on the straights, the bends are yours.', say: '公平一戰，直路易揸，彎位靠你' },
+  { id: 'hard', name: 'Hard', zh: '難', pace: .955, wait: .05, push: .03, span: 1500, slips: .3, bold: 1, hold: [.35, 0], calm: .5, brake: 0, note: 'They are quick, they defend, and nobody helps you.', say: '佢哋又快又會守，冇人幫你' },
+];
+export const YOU = { body: ZINC, wing: INK, no: '1' };
 
 const o = { cast: false }, lie = r => ({ ...o, r: [PI / 2, 0, 0], ...r }), shade = new THREE.MeshBasicMaterial({ color: raw(INK), transparent: true, opacity: .3, depthWrite: false });
 const number = (no, dark) => paint(64, 64, g => { g.fillStyle = dark ? '#111' : '#F2F2EE'; g.fillRect(0, 0, 64, 64); write(g, no, 32, 55, 62, { w: 900, wide: 'condensed', align: 'center', color: dark ? '#F2F2EE' : '#111' }); });

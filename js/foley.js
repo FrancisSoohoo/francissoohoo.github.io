@@ -12,7 +12,7 @@ const load = (c) => { if (!decoded.has(c)) { decoded.set(c, null); (file ||= fet
 export function foley(bus) {
   let last = -1, lx = NaN, lz = 0, speed = 0, phase = 0.5, n = 0, dip = 0;
   const F = {
-    warm() { const b = bus(); if (b) load(b.c); },
+    warm(c = bus()?.c) { if (c) load(c); }, // (with a context of your own: before sound is allowed)
     /** o: at (seconds into the cut), len, rate, lp (muffled: cut-off in Hz), wait (seconds from now) */
     play(kind, vol, o = {}) {
       const b = bus(); if (!b || vol < 0.004) return; const buf = load(b.c); if (!buf) return;
