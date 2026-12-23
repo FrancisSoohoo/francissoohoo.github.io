@@ -31,7 +31,7 @@ export function buildReader(ws, { c, n, r, glass }) {
   const stand = () => focus.p.copy(c).addScaledVector(n, 1 / (1 / d0 + (1 / d1 - 1 / d0) * s)); // the page grows by the same amount for the same scroll
   function open(id) {
     const sec = id && document.getElementById(id); if (phase && phase !== 'out') { if (sec) { sec.style.transform = ''; sec.scrollIntoView(); } return; }
-    ws.paper.close(); if (!main.parentNode.isSameNode(body)) { main.before(mark); body.append(main); } el.hidden = false; el.style.opacity = 0; root.classList.add('reading'); phase = 'in'; up = 0; k = s = sec || reduced ? 1 : 0; focus = ws.sit(P, c, !!sec); fit(); stand(); if (W < H * 1.3) glass.userData.blank(true); // an upright page does not fill the monitor: nothing beside it
+    ws.paper.close(); main.classList.remove('faint'); if (!main.parentNode.isSameNode(body)) { main.before(mark); body.append(main); } el.hidden = false; el.style.opacity = 0; root.classList.add('reading'); phase = 'in'; up = 0; k = s = sec || reduced ? 1 : 0; focus = ws.sit(P, c, !!sec); fit(); stand(); if (W < H * 1.3) glass.userData.blank(true); // an upright page does not fill the monitor: nothing beside it
     main.querySelectorAll('img[loading]').forEach(i => { i.loading = 'eager'; }); body.scrollTop = 0; if (sec) { sec.style.transform = ''; sec.scrollIntoView({ behavior: 'instant' }); if (!reduced) el.animate([{ opacity: 0 }, { opacity: 1 }], 320); } dispatchEvent(new Event('reading')); body.focus({ preventScroll: true }); const tip = coarse ? 'Swipe up to read' : 'Scroll to read · right click to step back'; ws.say(tip); setTimeout(() => { if (ws.said === tip) ws.say(''); }, 2600);
   }
   function close() { if (!phase) return false; if (phase === 'out') return true; phase = 'out'; full = false; ws.say(''); body.querySelectorAll('video').forEach(v => v.pause()); if (ws.focus === focus) ws.rise(); ws.canvas.focus({ preventScroll: true }); return true; }
@@ -61,6 +61,8 @@ export function buildReader(ws, { c, n, r, glass }) {
   host.addEventListener('contextmenu', e => { if (!phase || e.target.closest('canvas,input,video,a')) return; e.preventDefault(); close(); });
 
   return ws.reader = {
+    // the page is long: it is drawn once, part by part and too faint to see, while you stand still somewhere, so that nothing waits for its letters when it opens
+    parts: [...main.children].map(p => () => { if (phase) return; main.classList.add('faint'); p.classList.add('now'); setTimeout(() => { p.classList.remove('now'); if (!main.querySelector(':scope > .now')) main.classList.remove('faint'); }, 90); }),
     open, close, get on() { return !!phase && phase !== 'out'; }, get full() { return full; },
     place() { // once a frame, after the camera has its place
       if (!phase || full) return; const cam = ws.camera, e = ws.eased; el.style.opacity = phase === 'in' ? smooth(.45, .95, e) : phase === 'out' ? 1 - smooth(.2, .7, e) : 1;
