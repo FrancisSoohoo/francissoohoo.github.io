@@ -20,7 +20,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05
 /* ---------- the evening ---------- */
 const city = makeCity(renderer); { // what shiny things reflect: the evening, the lit wall behind you and the lamps on their strings (seen from the piano)
   const s = new THREE.Scene(), glow = (g, r, gr, b, x, y, z) => { const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gr, b), side: THREE.DoubleSide })); o.position.set(x, y, z); s.add(o); }; s.add(city.mesh);
-  glow(new THREE.PlaneGeometry(9, 1.7), .5, .36, .22, .6, 1.7, 7.8); glow(new THREE.PlaneGeometry(9, 1.2), .03, .1, .07, .6, .2, 7.8); for (let i = 0; i < 3; i++) glow(new THREE.PlaneGeometry(.9, .5), 7, 4.4, 2.2, -1.6 + i * 2.2, 2.1, 7.7); const bulb = new THREE.SphereGeometry(.13, 8, 6); for (let i = 0; i < 26; i++) glow(bulb, 26, 15, 7, -9 + i * .72, 2.6 + .5 * Math.cos(i * .75), (i % 2 ? 3.4 : -2.6) - .1 * i); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; pm.dispose(); } scene.add(city.mesh);
+  glow(new THREE.PlaneGeometry(9, 1.7), .5, .36, .22, .6, 1.7, 7.8); glow(new THREE.PlaneGeometry(9, 1.2), .03, .1, .07, .6, .2, 7.8); for (let i = 0; i < 3; i++) glow(new THREE.PlaneGeometry(.9, .5), 7, 4.4, 2.2, -1.6 + i * 2.2, 2.1, 7.7); const bulb = new THREE.SphereGeometry(.11, 8, 6); for (let i = 0; i < 26; i++) glow(bulb, 9, 5.2, 2.6, -9 + i * .72, 2.6 + .5 * Math.cos(i * .75), (i % 2 ? 3.4 : -2.6) - .1 * i); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; pm.dispose(); } scene.add(city.mesh);
 const sky = new THREE.HemisphereLight(0x8f9ae0, 0x54465a, 1.3); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffab78, 2.3); sun.position.set(17, 7.2, -30); sun.target.position.set(-1, 0, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 70 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
 
@@ -135,12 +135,13 @@ $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.but
 function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (!leaving) camera.fov = lens(); camera.updateProjectionMatrix(); if (zoom && !fly) { const v = boards.view(zoom, camera.aspect, camera.fov), q = toPose(v.p, v.t); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } }
 new ResizeObserver(resize).observe(host); resize();
 const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), soft = k => k * k * (3 - 2 * k), clock = new THREE.Clock(), dir = new V3();
-let dip = 0, first = true;
+let dip = 0, playK = 0;
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), now = clock.elapsedTime;
   if (glide) { glide.t = Math.min(1, glide.t + dt / glide.dur); s = S = glide.a + (glide.b - glide.a) * soft(glide.t); if (glide.t >= 1) { const g = glide; glide = null; g.done?.(); } } else if (S !== s) { S += (s - S) * (1 - Math.exp(-dt * 4.6)); if (Math.abs(s - S) < .001) S = s; const w = Math.exp(-dt * 1.6); if (!drag?.on) { head.ty *= w; head.tp *= w; } } // (walking on brings your head round to the way again)
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; head.yaw = fly.h0 * (1 - k); head.pitch = fly.h1 * (1 - k); if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
   else if (!zoom && mode === 'walk' && !leaving) wayAt(S, cam);
+  if ((playK += ((court.playing ? 1 : 0) - playK) * (1 - Math.exp(-dt * 2.6))) > .001 && !zoom && !leaving && !fly) { const p = camera.aspect < .8 ? 1.7 : 1; cam[1] += .5 * p * playK; cam[2] += 1.75 * p * playK; cam[4] -= .035 * p * playK; } // playing: a step back and up, to see the whole court
   if (!fly) { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; }
   dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'hard', zoom || fly?.even ? .12 : .22);
   const yaw = cam[3] + head.yaw, pitch = clamp(cam[4] + head.pitch, -1.45, 1.45); camera.position.set(cam[0], cam[1] - (reduce ? 0 : dip * .016), cam[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
@@ -149,7 +150,6 @@ function frame() {
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; sun.intensity = 2.3 * (.18 + .82 * Math.min(1, u.sun.value)); sky.intensity = 1.05 + .25 * u.sun.value + .12 * u.moon.value; }
   piano.tick(dt, now, cam); court.tick(dt, now, cam); boards.tick(dt); city.tick(dt, now); const flick = .92 + .08 * Math.sin(now * 1.7); set.glow.material.opacity = .8 * flick;
   renderer.render(scene, camera);
-  if (first) { first = false; }
 }
 
 /* ---------- coming up through the door ---------- */

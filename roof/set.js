@@ -23,10 +23,10 @@ export class Kit {
 
 /* ---------- surfaces drawn where they are looked at, so they stay sharp however close you stand ---------- */
 const NOISE = 'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); } float fbm(vec2 p) { return vn(p) * .5 + vn(p * 2.1 + 3.7) * .27 + vn(p * 4.3 + 9.1) * .15 + vn(p * 9.1) * .08; } float line(float d, float w) { float a = fwidth(d) + 1e-5; return 1. - smoothstep(w - a, w + a, abs(d)); } float inside(float d) { float a = fwidth(d) + 1e-5; return smoothstep(-a, a, d); }';
-function drawn(mat, code, key) { // code sets: vec3 col, float rough, from vec3 wp (where in the room) and vec3 wn
+function drawn(mat, code, key, shine = 1) { // code sets: vec3 col, float rough, from vec3 wp (where in the room) and vec3 wn. shine: how much of a lamp shows as a glare on it
   mat.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position, 1.)).xyz; vWn = mat3(modelMatrix) * normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 col = diffuseColor.rgb; float rough = roughness; { vec3 wp = vWp, wn = vWn;\n' + code + '\n} diffuseColor.rgb = col;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 col = diffuseColor.rgb; float rough = roughness; { vec3 wp = vWp, wn = vWn;\n' + code + '\n} diffuseColor.rgb = col;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= ' + shine.toFixed(2) + ';');
   }; mat.customProgramCacheKey = () => key; return mat;
 }
 const srgb = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
@@ -49,7 +49,7 @@ export function buildSet({ renderer, scene, words }) {
     float ln = max(line(dIn - .025, .025) , inside(dIn) * line(abs(q.y) - 2., .025)); ln = max(ln, inside(dIn) * line(q.y, .025)); paint = mix(paint, vec3(.86, .85, .8), ln);
     paint *= .84 + .26 * fine; paint = mix(paint, tile * .9, .34 * smoothstep(.58, .78, wear)); col = mix(col, paint, coat); rough = mix(rough, .62, coat);
     // what the last rain left
-    float wet = smoothstep(.605, .63, fbm(p * .55 + vec2(9.7, 5.3)) + (fine - .5) * .02); col *= 1. - .5 * wet; rough = mix(rough, .19, wet); col *= .92 + .16 * wear;`, 'roof-floor');
+    float wet = smoothstep(.605, .63, fbm(p * .55 + vec2(9.7, 5.3)) + (fine - .5) * .02); col *= 1. - .5 * wet; rough = mix(rough, .19, wet); col *= .92 + .16 * wear;`, 'roof-floor', .07);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOF.x1 - ROOF.x0, ROOF.z1 - ROOF.z0).rotateX(-Math.PI / 2), floorM); floor.position.set((ROOF.x0 + ROOF.x1) / 2, 0, (ROOF.z0 + ROOF.z1) / 2); floor.receiveShadow = true; G.add(floor);
 
   /* walls in small mosaic tiles, green below and cream above */
