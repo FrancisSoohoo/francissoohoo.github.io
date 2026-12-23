@@ -22,8 +22,8 @@ export const RIVALS = [
    brake: how fast it lets you into a bend (1 is the quickest there is, 0 is up to you) */
 export const LEVELS = [
   { id: 'easy', name: 'Easy', pace: .6, wait: .3, push: .22, span: 700, slips: 1.8, bold: 0, hold: [.85, .5], calm: 1, brake: .8, note: 'They wait for you, and the car helps you steer and brake.' },
-  { id: 'medium', name: 'Medium', pace: .785, wait: .2, push: .07, span: 1300, slips: 1, bold: .4, hold: [0, 0], calm: .6, brake: 0, note: 'A fair race. Nobody steers but you.' },
-  { id: 'hard', name: 'Hard', pace: .955, wait: .05, push: .03, span: 1500, slips: .3, bold: 1, hold: [0, 0], calm: .4, brake: 0, note: 'They are quick and they defend.' },
+  { id: 'medium', name: 'Medium', pace: .785, wait: .2, push: .07, span: 1300, slips: 1, bold: .4, hold: [0, 0], calm: .92, brake: 0, note: 'A fair race. Nobody steers but you.' },
+  { id: 'hard', name: 'Hard', pace: .955, wait: .05, push: .03, span: 1500, slips: .3, bold: 1, hold: [0, 0], calm: .75, brake: 0, note: 'They are quick and they defend.' },
 ];
 export const YOU = { body: ZINC, wing: INK, no: '1' };
 
