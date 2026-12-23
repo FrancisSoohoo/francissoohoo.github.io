@@ -3,7 +3,7 @@
 // yourself: the same way in and out as the other laptops. The ball on the floor can be kept in the air.
 import * as THREE from 'three';
 import { Kit, picture, MAT } from './set.js';
-import { makePlayer, movePlayer, drawPlayer } from './players.js';
+import { makePlayer, movePlayer, drawPlayer, poseAt } from './players.js';
 import { matchPage, ballSounds, harbour } from './matchpage.js';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
@@ -24,8 +24,8 @@ export function makeCorner(stage) {
   /* the wall: one attack in four moments, painted straight on the concrete */
   const wall = picture(renderer, 2048, 1300, (g, w, h) => {
     g.clearRect(0, 0, w, h); const u = w / 3.5, k = u / 82 * .52, y0 = h - .25 * u, X = [.42, 1.1, 1.95, 2.86].map(v => v * u); g.fillStyle = '#1c6f70'; g.fillRect(.1 * u, y0 + 3, 3.3 * u, .035 * u); g.fillStyle = '#efece2'; g.fillRect(.1 * u, y0 + 3, .5 * u, .035 * u);
-    const pose = (act, o, n, pre) => { const p = makePlayer(-1, 0, 'gold', o.look, 7); p.w = 0; if (pre) { Object.assign(p, { ground: false, vy: -60, act: 'up', y: o.y }); for (let i = 0; i < 18; i++) movePlayer(p, 1 / 60, 0); } Object.assign(p, { act, actT: 0, ground: o.ground ?? true, vx: o.vx || 0, vy: o.vy || 0, y: o.y || 0 }); for (let i = 0; i < n; i++) movePlayer(p, 1 / 60, i / 60); return p; };
-    const men = [pose('run', { vx: 330, look: 0 }, 7), pose('plant', { look: 0 }, 30), pose('up', { ground: false, vy: -60, y: 92, look: 0 }, 18), pose('swing', { ground: false, vy: 20, y: 100, look: 0 }, 4, true)];
+    const look = () => makePlayer(-1, 0, 'gold', 0, 7), stride = look(); Object.assign(stride, { vx: 385, pace: 385, was: 385 }); for (let i = 0; i < 30; i++) movePlayer(stride, 1 / 60, 0); stride.step = .84; movePlayer(stride, 0, 0);
+    const men = [stride, poseAt(look(), 'charge', 0, { charge: 1 }), poseAt(look(), 'up', .17, { y: 84 }), poseAt(look(), 'swing', .066, { y: 100 })];
     // where the ball was, all the way to the hand and down over the net
     const ball = (x, y, r, a) => { g.globalAlpha = a; g.fillStyle = '#efece2'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; }; const P = [X[3] + 26 * k, y0 - 296 * k]; for (let i = 14; i > 0; i--) { const t = i * .062; ball(P[0] - i * .098 * u, P[1] - (720 * t - 625 * t * t) * k * .62, 8.4 * k * (.5 + .5 * (1 - i / 15)), .2 + .5 * (1 - i / 15)); } ball(P[0], P[1], 13 * k, 1);
     men.forEach((p, i) => { g.globalAlpha = .5 + i * .16 + .02; const c = document.createElement('canvas'); c.width = w; c.height = h; drawPlayer(c.getContext('2d', { willReadFrequently: true }), p, X[i], y0, k); g.drawImage(c, 0, 0); g.globalAlpha = 1; if (p.y) { g.fillStyle = 'rgba(28,111,112,.55)'; g.beginPath(); g.ellipse(X[i], y0 + .02 * u, .15 * u, .018 * u, 0, 0, 7); g.fill(); } });
