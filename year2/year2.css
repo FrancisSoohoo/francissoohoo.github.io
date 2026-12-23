@@ -89,6 +89,7 @@ a{color:inherit}
 .cor-ui a,.cor-ui button{pointer-events:auto}
 .cor-top{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:20px;padding:16px var(--gut)}
 .cor-mark{margin:0 auto;font-weight:900;font-variation-settings:'wdth' 66;text-transform:uppercase;letter-spacing:.14em;font-size:.95rem;color:var(--mute)}
+.cor-mark{transition:opacity .4s}.cor-ui:is([data-view=roof],[data-view=board]) .cor-mark{opacity:0}
 .cor-link{text-decoration:none;font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.82rem;color:var(--mute)}
 .cor-link:hover{color:var(--ink)}
 .cor-hall,.cor-door{position:absolute;transition:opacity .6s,transform .6s}
@@ -96,29 +97,23 @@ a{color:inherit}
 .cor-hall .cor-btn:not(:focus-visible){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 .cor-top button.cor-link{padding:10px 0;border:0;background:none;font-family:inherit;cursor:pointer;transition:opacity .3s}
 .cor-ui:not([data-view=hall]):not([data-view=help]) #cor-controls{opacity:0;visibility:hidden}
-/* the sign on the wall carries the words; the same list is here for screen readers, and is shown on small or touch screens */
-.cor-out{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .4s}
-.cor-out .cor-btn{backdrop-filter:none}.cor-out .cor-btn--ghost{background:rgba(10,10,12,.86)}/* (blurring what is behind them cost a frame as they came up) */
-.cor-ui:not([data-view=exit]) .cor-out{opacity:0;visibility:hidden;pointer-events:none}
-.cor-help{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);text-align:center;transition:opacity .4s}
-.cor-ui:not([data-view=help]) .cor-help{opacity:0;visibility:hidden;pointer-events:none}
-.cor-help-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.cor-help .cor-btn{background:rgba(10,10,12,.8)}
-.cor-touch{display:none}
-@media (hover:none){.cor-help dl:is(.cor-mouse,.cor-keys){display:none!important}.cor-help dl.cor-touch{display:grid!important}}
-@media (max-width:700px){.cor-top{gap:16px}.cor-mark{visibility:hidden;width:0;overflow:hidden;white-space:nowrap}.cor-top .cor-link{white-space:nowrap}}
-@media (hover:none),(max-width:700px){
- .cor-help{width:min(460px,calc(100vw - 24px));padding:20px;background:rgba(8,8,10,.92);border:1px solid #2c2c29;text-align:left}
- .cor-help-text{position:static;width:auto;height:auto;clip-path:none}
- .cor-help h2{margin:0 0 12px;font-weight:900;font-variation-settings:'wdth' 66;font-size:1.6rem;text-transform:uppercase}
- .cor-help dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;font-size:.95rem;line-height:1.3}
- .cor-help dl.cor-touch{display:none}
- .cor-help dt{font-weight:800}.cor-help dd{margin:0;color:#c9c8c2}
-}
+.cor-out,.cor-roof,.cor-board{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .4s}
+:is(.cor-out,.cor-roof,.cor-board) .cor-btn{backdrop-filter:none}:is(.cor-out,.cor-roof,.cor-board) .cor-btn--ghost{background:rgba(10,10,12,.86)}/* (blurring what is behind them cost a frame as they came up) */
+.cor-ui:not([data-view=exit]) .cor-out,.cor-ui:not([data-view=roof]) .cor-roof,.cor-ui:not([data-view=board]) .cor-board,.cor-ui:not([data-view=help]) .cor-help{opacity:0;visibility:hidden;pointer-events:none}
+.cor-board .cor-btn:not(#cor-board-back){text-transform:none;font-variation-settings:'wdth' 86;font-weight:750}
+/* how to get around: a card over the picture, only when asked for */
+.cor-help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(800px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow:auto;padding:26px 30px;background:rgba(8,8,10,.95);border:1px solid #2c2c29;transition:opacity .3s}
+.cor-help-text{display:grid;grid-template-columns:1.5fr 1fr;gap:0 44px}
+.cor-help h2{grid-column:1/-1;margin:0 0 16px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.6rem,2.6vw,2.2rem);line-height:1;text-transform:uppercase}
+.cor-help dl{display:grid;grid-template-columns:auto 1fr;align-content:start;gap:8px 16px;margin:0 0 20px;font-size:.98rem;line-height:1.35}
+.cor-help dt{font-weight:800}.cor-help dd{margin:0;color:#c9c8c2}
+.cor-help dl.cor-touch{display:none}
+@media (hover:none){.cor-help dl:is(.cor-mouse,.cor-keys){display:none}.cor-help dl.cor-touch{display:grid}}
+@media (max-width:700px){.cor-help{padding:20px}.cor-help-text{grid-template-columns:1fr}.cor-top{gap:16px}.cor-mark{visibility:hidden;width:0;overflow:hidden;white-space:nowrap}.cor-top .cor-link{white-space:nowrap}}
 .cor-btn{font:900 clamp(1rem,1.6vw,1.2rem) Archivo,sans-serif;font-variation-settings:'wdth' 78;text-transform:uppercase;padding:.75em 1.3em;border:2px solid var(--ink);background:rgba(10,10,12,.6);color:var(--ink);cursor:pointer;backdrop-filter:blur(6px)}
 .cor-btn:hover{background:var(--ink);color:#08080a}
 .cor-btn--go{background:var(--ink);color:#08080a}
-.cor-btn--y1{background:#e3b505;border-color:#e3b505;color:#111}.cor-btn--y1 span{font-size:.8em}
+.cor-btn--y1{background:#e3b505;border-color:#e3b505;color:#111}.cor-btn--roof{background:#f3b27a;border-color:#f3b27a;color:#1b1420}:is(.cor-btn--y1,.cor-btn--roof) span{font-size:.8em}
 .cor-btn--go:hover{background:linear-gradient(90deg,var(--kick),var(--snare),var(--hihat),var(--bass));border-color:transparent}
 .cor-btn--ghost{border-color:var(--rule)}
 .cor-door{left:clamp(16px,5vw,80px);top:50%;transform:translate(-24px,-50%);max-width:min(420px,calc(100vw - 32px));padding:28px;background:rgba(8,8,10,.62);border:1px solid #2c2c29;backdrop-filter:blur(8px)}
@@ -127,7 +122,7 @@ a{color:inherit}
 .cor-sub{margin:10px 0 0;font-style:italic;color:#d6d5cf}
 .cor-ask{margin:22px 0 14px;font-weight:900;font-variation-settings:'wdth' 70;font-size:1.35rem;line-height:1.05;text-transform:uppercase}
 .cor-row{display:flex;gap:10px;flex-wrap:wrap}
-.cor-ui[data-view=hall] .cor-door,.cor-ui[data-view=exit] .cor-door,.cor-ui[data-view=moving] .cor-door,.cor-ui[data-view=entering] .cor-door{opacity:0;pointer-events:none;visibility:hidden}
+.cor-ui:not([data-view=pulsync]) .cor-door{opacity:0;pointer-events:none;visibility:hidden}
 .cor-ui[data-view=pulsync] .cor-door{transform:translate(0,-50%)}
 .cor-ui:not([data-view=hall]) .cor-hall{opacity:0;transform:translate(-50%,12px);pointer-events:none;visibility:hidden}
 .cor-ui[data-view=entering] .cor-top{opacity:0;transition:opacity .4s}

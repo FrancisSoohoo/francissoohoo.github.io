@@ -35,6 +35,7 @@ const BEAT = 60 / 90;
 const VOICE = [0xe5484d, 0xf0a20b, 0x12a58a, 0x8a5cf6]; // kick, snare, hi-hat, bass: the cut-scene order
 const W = 3.2, H = 3, L0 = 3, L1 = -13; // corridor width, height, z extent
 const DOOR_W = 1.0, DOOR_H = 2.2;
+const ROOF = false; // the page behind the fire door is there
 
 /* ---------- helpers ---------- */
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8, metalness: 0 }, o));
@@ -71,60 +72,67 @@ const lx = -W / 2 - 0.1;
 add(boxG(0.2, H + 0.4, L0 - (PZ + DOOR_W / 2)), mWall, lx, H / 2, (L0 + PZ + DOOR_W / 2) / 2);
 add(boxG(0.2, H + 0.4, (PZ - DOOR_W / 2) - L1), mWall, lx, H / 2, (PZ - DOOR_W / 2 + L1) / 2);
 add(boxG(0.2, H - DOOR_H, DOOR_W), mWall, lx, DOOR_H + (H - DOOR_H) / 2, PZ);
-// painted on the floor before the open door: this way in
-const floorArrow = (() => {
-  const t = canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#e8e6de'; g.beginPath(); g.moveTo(40, 256); g.lineTo(400, 40); g.lineTo(400, 168); g.lineTo(984, 168); g.lineTo(984, 344); g.lineTo(400, 344); g.lineTo(400, 472); g.closePath(); g.fill();
-    g.globalCompositeOperation = 'destination-out'; // worn paint
-    for (let i = 0; i < 1100; i++) { g.globalAlpha = Math.random() * 0.45; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 2 + Math.random() * 3); }
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+// on the right-hand wall, where a corridor has its noticeboard: a few flyers, one of them mine
+const BOARD = { x: W / 2 - 0.02, y: 1.52, z: -1.95, w: 1.56, h: 1.04 };
+const boardFace = (() => {
+  const C = window.CONTACT, sans = (w, s) => `${w} ${s}px Archivo, 'Noto Sans TC', Arial, sans-serif`, mono = s => `600 ${s}px 'JetBrains Mono', monospace`;
+  const t = canvasTex(1800, 1200, (g, w, h) => {
+    let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#a9825a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = r() > 0.5 ? 'rgba(74,48,24,.28)' : 'rgba(232,200,160,.24)'; const s = 2 + r() * 7; g.fillRect(r() * w, r() * h, s, s * (0.4 + r())); } // cork
+    const fit = (txt, x, y, max, w9, size, it) => { let s = size; do { g.font = (it ? 'italic ' : '') + sans(w9, s); s -= 2; } while (g.measureText(txt).width > max && s > 12); g.fillText(txt, x, y); };
+    const lines = (list, x, y, max, w9, size, gap, it) => { const long = list.reduce((a, b) => (g.font = sans(w9, size), g.measureText(a).width > g.measureText(b).width ? a : b)); let s = size; do { g.font = (it ? 'italic ' : '') + sans(w9, s); s -= 1; } while (g.measureText(long).width > max && s > 12); list.forEach((t, i) => g.fillText(t, x, y + i * gap)); };
+    const paper = (x, y, pw, ph, a, col, draw, pins) => { // a sheet with its shadow, its pins and a corner that has come up
+      g.save(); g.translate(x + pw / 2, y + ph / 2); g.rotate(a); g.translate(-pw / 2, -ph / 2); g.shadowColor = 'rgba(20,10,0,.55)'; g.shadowBlur = 22; g.shadowOffsetX = 8; g.shadowOffsetY = 12; g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.lineTo(pw, 0); g.lineTo(pw, ph - 34); g.quadraticCurveTo(pw - 6, ph - 6, pw - 40, ph); g.lineTo(0, ph); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; draw(pw, ph);
+      for (const [px, py, pc] of pins) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(px + 5, py + 8, 13, 0, 7); g.fill(); g.fillStyle = pc; g.beginPath(); g.arc(px, py, 13, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(px - 4, py - 5, 4, 0, 7); g.fill(); } g.restore();
+    };
+    // mine: strips to tear off, two of them gone
+    paper(70, 60, 690, 1060, -0.022, '#f4f2ea', (pw, ph) => {
+      g.fillStyle = '#e3b505'; g.fillRect(0, 0, pw, 26); g.fillStyle = '#111'; fit('DESIGN ENGINEER', 48, 178, pw - 96, 900, 150); fit('工程師一名，狀態良好', 48, 250, pw - 96, 900, 58);
+      lines(['Good condition, one careful owner.', 'Fixes what it breaks, and breaks', 'things to find out why.'], 48, 340, pw - 96, 600, 40, 54); g.fillStyle = '#111'; g.fillRect(48, 488, pw - 96, 5); fit('SUMMER 2027 INTERNSHIP WANTED', 48, 574, pw - 96, 900, 92);
+      g.font = sans(700, 38); let y = 656; for (const [k, v] of C.lines) { g.fillStyle = '#6b675c'; g.font = sans(700, 26); g.fillText(k, 48, y); g.fillStyle = '#111'; fit(v, 200, y + 2, pw - 248, 800, 40); y += 56; }
+      const n = 9, s0 = ph - 250, sw = pw / n; g.setLineDash([12, 9]); g.lineWidth = 3; g.strokeStyle = '#8a8678'; g.beginPath(); g.moveTo(0, s0); g.lineTo(pw, s0); for (let i = 1; i < n; i++) { g.moveTo(i * sw, s0); g.lineTo(i * sw, ph); } g.stroke(); g.setLineDash([]);
+      for (let i = 0; i < n; i++) { if (i === 3 || i === 6) { g.fillStyle = '#9c7650'; g.beginPath(); g.moveTo(i * sw + 2, s0 + 3); g.lineTo(i * sw + sw * 0.5, s0 + 14); g.lineTo((i + 1) * sw - 2, s0 + 4); g.lineTo((i + 1) * sw - 2, ph + 2); g.lineTo(i * sw + 2, ph + 2); g.fill(); continue; } g.save(); g.translate(i * sw + sw / 2 + 12, ph - 18); g.rotate(-Math.PI / 2); g.fillStyle = '#111'; g.font = sans(850, 34); g.fillText('@' + C.instagram, 0, 0); g.restore(); }
+    }, [[345, 44, '#c8102e']]);
+    paper(820, 70, 430, 560, 0.03, '#e3b505', (pw, ph) => { g.fillStyle = '#111'; fit('VOLLEYBALL', 34, 130, pw - 68, 900, 110); fit('排球', 34, 236, 200, 900, 92); g.lineWidth = 7; g.strokeStyle = '#111'; const cx = pw - 92, cy = 214, R = 66; g.beginPath(); g.arc(cx, cy, R, 0, 7); for (let k = 0; k < 3; k++) for (const o of [0, 0.42, 0.84]) { const a = k * 2.094 - 1.57 + o * 0.9, b = a + 0.75; g.moveTo(cx + Math.cos(a + o * 0.5) * R * o * 0.62, cy + Math.sin(a + o * 0.5) * R * o * 0.62); g.quadraticCurveTo(cx + Math.cos(a + 0.2) * R * 0.66, cy + Math.sin(a + 0.2) * R * 0.66, cx + Math.cos(b) * R, cy + Math.sin(b) * R); } g.lineWidth = 5; g.stroke(); lines(['On the roof, every evening.', 'Mixed, all levels. Bring', 'water and a good serve.'], 34, 344, pw - 68, 800, 42, 50); g.fillRect(34, 470, pw - 68, 5); fit('↑ 天台 ROOF, end of the corridor', 34, 524, pw - 68, 850, 40); }, [[215, 38, '#1c4fb8']]);
+    paper(1310, 110, 420, 470, -0.035, '#efe8da', (pw, ph) => { g.fillStyle = '#26221c'; g.fillRect(34, 40, pw - 68, 92); for (let i = 0; i < 15; i++) { g.fillStyle = '#f6f4ee'; g.fillRect(40 + i * 23, 44, 20, 84); } g.fillStyle = '#26221c'; for (let i = 0; i < 14; i++) if (![2, 6, 9, 13].includes(i)) g.fillRect(54 + i * 23, 44, 13, 50); fit('PIANO UPSTAIRS', 34, 214, pw - 68, 900, 80); lines(['It is in tune. Play it', 'and look at the city.', '彈完記得望吓個海'], 34, 276, pw - 68, 700, 38, 50); g.fillStyle = '#7a4b12'; fit('Liszt · Debussy', 34, 418, pw - 68, 700, 30); fit('Beethoven · Rachmaninoff', 34, 452, pw - 68, 700, 30); }, [[210, 30, '#12a58a']]);
+    paper(840, 690, 500, 420, -0.028, '#121318', (pw, ph) => { const gr = g.createLinearGradient(34, 0, pw - 34, 0); ['#e5484d', '#f0a20b', '#12a58a', '#8a5cf6'].forEach((c, i) => gr.addColorStop(i / 3, c)); g.fillStyle = '#9a9ea8'; g.font = mono(26); g.fillText('OPEN STUDIO · 90 BPM', 36, 74); g.fillStyle = gr; fit('PULSYNC', 32, 196, pw - 68, 900, 150); g.fillStyle = '#ecebe6'; lines(['Four launchers, one joystick,', 'a drum kit and no neighbours.'], 36, 262, pw - 72, 700, 38, 50); g.fillStyle = '#f0a20b'; fit('← first door on the left', 36, 374, pw - 68, 850, 44); }, [[40, 32, '#e5484d'], [460, 32, '#e5484d']]);
+    paper(1390, 650, 350, 440, 0.045, '#fdf6c8', (pw, ph) => { g.fillStyle = '#1c2a6b'; fit('LOST:', 34, 96, 200, 700, 58, true); lines(['one afternoon.', 'Last seen with a', 'soldering iron.', 'If found, keep it.'], 34, 160, pw - 64, 700, 42, 54, true); fit('– F.', 34, 392, 100, 700, 38, true); }, [[175, 28, '#f0a20b']]);
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshStandardMaterial({ map: t, color: 0x6a6a6a /* mostly its own light: the door's beat on white paint would set off the bloom and flash */, transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(-0.72, 0.004, PZ - 0.05); m.userData.door = 'pulsync'; scene.add(m); return m;
+  const root = new THREE.Group(); root.position.set(BOARD.x, BOARD.y, BOARD.z); root.rotation.y = -Math.PI / 2; scene.add(root); const wood = std(0x6b4a2c, { roughness: 0.6 });
+  for (const [w, h, x, y] of [[BOARD.w + 0.1, 0.05, 0, BOARD.h / 2 + 0.025], [BOARD.w + 0.1, 0.05, 0, -BOARD.h / 2 - 0.025], [0.05, BOARD.h, -BOARD.w / 2 - 0.025, 0], [0.05, BOARD.h, BOARD.w / 2 + 0.025, 0]]) add(boxG(w, h, 0.045), wood, x, y, 0, root, false);
+  const f = add(new THREE.PlaneGeometry(BOARD.w, BOARD.h), new THREE.MeshBasicMaterial({ map: t }), 0, 0, 0.004, root, false); f.userData.door = 'board'; return f;
 })();
-// on the right-hand wall: how to get around. Click it to read it close up.
-const HELP = { x: W / 2 - 0.02, y: 1.5, z: -1.95, w: 1.5, h: 1.05 };
-const helpFace = (() => {
-  const mouse = (g, x, y, which) => { // which part is lit: -1 left, 0 wheel, 1 right
-    const lit = '#f0a20b', ink = '#d6d5cf'; g.save(); g.lineWidth = 7; g.strokeStyle = ink;
-    g.fillStyle = lit; g.save(); g.beginPath(); g.roundRect(x - 58, y - 88, 116, 176, 58); g.clip(); if (which) g.fillRect(which < 0 ? x - 58 : x, y - 88, 58, 74); g.restore();
-    g.beginPath(); g.roundRect(x - 58, y - 88, 116, 176, 58); g.stroke(); g.beginPath(); g.moveTo(x, y - 88); g.lineTo(x, y - 14); g.moveTo(x - 58, y - 14); g.lineTo(x + 58, y - 14); g.stroke();
-    g.fillStyle = which ? '#0d0e12' : lit; g.beginPath(); g.roundRect(x - 12, y - 68, 24, 42, 12); g.fill(); g.stroke(); g.restore();
-  };
-  const t = canvasTex(1500, 1050, (g, w, h) => {
-    g.fillStyle = '#0d0e12'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2c2d33'; g.lineWidth = 6; g.strokeRect(16, 16, w - 32, h - 32);
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const X = 80;
-    g.fillStyle = '#ecebe6'; let fs = 130; do { g.font = `900 ${fs -= 4}px Archivo, 'Arial Narrow', sans-serif`; } while (g.measureText('HOW TO GET AROUND').width > w - 2 * X && fs > 60); g.fillText('HOW TO GET AROUND', X, 168);
-    const cols = [[-1, 'LEFT', [['Click', 'go to it, open it, play it'], ['Hold on a thing', 'pick it up and move it'], ['Hold on the room', 'slide the view']]], [0, 'MIDDLE', [['Scroll', 'closer or further'], ['Hold', 'turn the view'], ['Scroll while holding', 'lift it higher or lower']]], [1, 'RIGHT', [['Click', 'step back, put it down, close a paper']]]];
-    cols.forEach(([k, name, rows], n) => {
-      const x = X + n * 462; mouse(g, x + 60, 334, k); g.fillStyle = '#ecebe6'; g.font = "900 58px Archivo, 'Arial Narrow', sans-serif"; g.fillText(name, x + 148, 354);
-      let y = 506; for (const [a, b] of rows) {
-        g.fillStyle = '#ecebe6'; g.font = '700 36px Archivo, Arial, sans-serif'; g.fillText(a, x, y); y += 44; g.fillStyle = '#b4b7be'; g.font = '500 34px Archivo, Arial, sans-serif';
-        let line = ''; for (const word of b.split(' ')) { if (g.measureText(line + ' ' + word).width > 410) { g.fillText(line, x, y); y += 40; line = word; } else line = line ? line + ' ' + word : word; } g.fillText(line, x, y); y += 58;
-      }
-    });
-    g.fillStyle = '#2c2d33'; g.fillRect(X, 842, w - 2 * X, 3);
-    const keys = [['T', 'tidy up'], ['Space', 'play or pause'], ['← ↑ ↓ →', 'the four drums'], ['A – K', 'piano, strings'], ['Esc', 'back']];
-    const row = draw => { let x = 0; for (const [k, what] of keys) {
-      g.font = '700 32px Archivo, Arial, sans-serif'; const kw = g.measureText(k).width + 34; if (draw) { g.strokeStyle = '#6a6d76'; g.lineWidth = 3; g.beginPath(); g.roundRect(x, -39, kw, 56, 10); g.stroke(); g.fillStyle = '#ecebe6'; g.fillText(k, x + 17, 0); }
-      g.font = '500 31px Archivo, Arial, sans-serif'; if (draw) { g.fillStyle = '#b4b7be'; g.fillText(what, x + kw + 14, 0); } x += kw + 14 + g.measureText(what).width + 32;
-    } return x - 32; };
-    g.save(); g.translate(X, 931); const s = Math.min(1, (w - 2 * X) / row(false)); g.scale(s, s); row(true); g.restore();
-  });
-  const root = new THREE.Group(); root.position.set(HELP.x, HELP.y, HELP.z); root.rotation.y = -Math.PI / 2; scene.add(root);
-  add(boxG(HELP.w + 0.05, HELP.h + 0.05, 0.03), std(0x3a3c44, { roughness: 0.55, metalness: 0.35 }), 0, 0, -0.006, root, false);
-  const f = add(new THREE.PlaneGeometry(HELP.w, HELP.h), new THREE.MeshBasicMaterial({ map: t }), 0, 0, 0.012, root, false);
-  f.userData.door = 'help'; return f;
+// the end wall: the volume mark, and under it a fire door. Dusk comes through its two panes, because behind it is the roof.
+// The view out there is a picture taken on the roof from the doorstep, laid over a box like the workshop at the other end.
+const DUSK = 'vec3 dusk(vec3 d) { float y = d.y; return mix(mix(vec3(1., .5, .2), vec3(.62, .3, .42), smoothstep(-.02, .2, y)), vec3(.1, .13, .34), smoothstep(.12, .62, y)); }';
+const curveOff = { iIn: { value: new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert() }, iOut: { value: new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert() } };
+const roof = (() => {
+  const w = 1, h = 2.1, z = L1, E = new THREE.Vector3(0, 1.62, z - 0.1), T = new THREE.Vector3(0.6, 1.5, z - 9), G = new THREE.Group(); scene.add(G);
+  for (const k of [-1, 1]) { add(boxG(W / 2 + 0.2 - w / 2, H + 0.4, 0.2), mWall, k * (w / 2 + (W / 2 + 0.2 - w / 2) / 2), H / 2, z - 0.1, scene, false); add(boxG(0.086, h + 0.086, 0.3), mFrame, k * (w / 2 + 0.043), (h + 0.086) / 2, z - 0.1, scene, false); }
+  add(boxG(w, H + 0.2 - h, 0.2), mWall, 0, (H + 0.2 + h) / 2, z - 0.1, scene, false); add(boxG(w + 0.172, 0.086, 0.3), mFrame, 0, h + 0.043, z - 0.1, scene, false);
+  const F = T.clone().sub(E).normalize(), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
+  const u = { map: { value: null }, on: { value: 0 }, dim: { value: 0.75 }, E: { value: E }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, 0.77) }, ...curveOff };
+  const out = new THREE.Mesh(new THREE.BoxGeometry(30, 20, 40), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: DUSK + 'uniform sampler2D map; uniform float on, dim; uniform vec3 E, F, R, U; uniform vec2 k; uniform mat3 iIn, iOut; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, .001) * k); vec3 c = mix(dusk(normalize(d)), texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb, on * smoothstep(-.12, .42, w)); c = clamp(iOut * min(c, .93), 0., .96); vec3 a = .983729 * c - 1., b = .432951 * c - .0245786, e = .238081 * c + .000090537; gl_FragColor = vec4(iIn * ((-b - sqrt(b * b - 4. * a * e)) / (2. * a)) * dim / 1.75, 1.); }' }));
+  out.position.set(0, 7, z - 0.2 - 20); scene.add(out);
+  const pivot = new THREE.Group(); pivot.position.set(w / 2 - 0.004, 0.004, z - 0.16); scene.add(pivot); const paint = std(0x3f6a58, { roughness: 0.5 });
+  const lw = w - 0.008, lh = h - 0.006, part = (a, b, c, m, x, y, zz) => { const o = add(boxG(a, b, c), m, -x, y, zz, pivot, false); o.userData.door = 'roof'; return o; };
+  const g0 = 1.2, g1 = 1.86, wire = canvasTex(256, 1056, (g, cw, ch) => { g.clearRect(0, 0, cw, ch); g.fillStyle = 'rgba(255,214,170,.1)'; g.fillRect(0, 0, cw, ch); g.strokeStyle = 'rgba(38,26,24,.8)'; g.lineWidth = 5; g.beginPath(); for (let i = -ch; i < cw + ch; i += 74) { g.moveTo(i, 0); g.lineTo(i + ch, ch); g.moveTo(i, 0); g.lineTo(i - ch, ch); } g.stroke(); }); // two narrow panes of wired glass
+  part(0.2, lh, 0.05, paint, 0.1, lh / 2, 0); part(lw - 0.72, lh, 0.05, paint, lw / 2, lh / 2, 0); part(0.2, lh, 0.05, paint, lw - 0.1, lh / 2, 0); for (const c of [0.28, lw - 0.28]) { part(0.16, g0, 0.05, paint, c, g0 / 2, 0); part(0.16, lh - g1, 0.05, paint, c, (lh + g1) / 2, 0); const gl = part(0.16, g1 - g0, 0.004, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), c, (g0 + g1) / 2, 0); gl.receiveShadow = false; gl.material.map = wire; gl.material.opacity = 1; }
+  add(boxG(w, 0.03, 0.36), mSteel, 0, -0.0125, z - 0.16, scene, false);
+  part(lw - 0.08, 0.2, 0.004, mSteel, lw / 2, 0.14, 0.028); part(lw - 0.2, 0.05, 0.03, mSteel, lw / 2, 1.02, 0.075); for (const x of [0.11, lw - 0.11]) part(0.05, 0.11, 0.075, mFrame, x, 1.02, 0.045); part(0.3, 0.05, 0.05, mFrame, 0.2, lh - 0.06, 0.05); // the kick plate, the push bar, the closer
+  const tex = canvasTex(1200, 520, (g, cw, ch) => { g.fillStyle = '#efe9da'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#27433a'; g.lineWidth = 14; g.strokeRect(26, 26, cw - 52, ch - 52); g.fillStyle = '#27433a'; g.textAlign = 'center'; g.font = "900 250px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('ROOF 天台', cw / 2, 300, cw - 130); g.font = '700 74px Archivo, sans-serif'; g.fillText('off duty: piano, volleyball, the record', cw / 2, 420, cw - 130); });
+  const plate = add(new THREE.PlaneGeometry(0.62, 0.269), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22 }), -lw / 2, 0.62, 0.03, pivot, false); plate.userData.door = 'roof';
+  const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z - 0.06, scene, false); way.userData.door = 'roof';
+  // the lit box that hangs from the ceiling on the way there
+  const lit = canvasTex(1024, 300, (g, cw, ch) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#eafff4'; g.textBaseline = 'middle'; g.font = "900 168px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('天台 ROOF', 300, 158, cw - 340); g.strokeStyle = '#eafff4'; g.lineWidth = 24; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.arc(178, 66, 15, 0, 7); g.stroke(); g.beginPath(); g.moveTo(166, 104); g.lineTo(150, 170); g.lineTo(190, 204); g.lineTo(178, 262); g.moveTo(150, 170); g.lineTo(112, 214); g.lineTo(66, 212); g.moveTo(164, 112); g.lineTo(212, 132); g.lineTo(240, 112); g.moveTo(162, 112); g.lineTo(116, 124); g.lineTo(100, 160); g.stroke(); });
+  const box = add(boxG(0.94, 0.29, 0.07), mFrame, 0, H - 0.27, -8.2, scene, false), litM = new THREE.MeshBasicMaterial({ map: lit }); const face = add(new THREE.PlaneGeometry(0.9, 0.2637), litM, 0, 0, 0.037, box, false); face.userData.door = 'roof'; for (const k of [-1, 1]) add(boxG(0.012, 0.14, 0.012), mFrame, k * 0.36, 0.2, 0, box, false);
+  const glow = new THREE.PointLight(0xffb27a, 2, 6.5, 1.6); glow.position.set(0, 1.9, z + 1.15); scene.add(glow);
+  return { id: 'roof', hits: [...pivot.children, way, face], pivot, u, eye: E, look: T, glow, litM, tex: [tex, lit], open: 0, to: 0, thru: 0,
+    load() { if (u.map.value || !ROOF) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
-// end wall with the volume mark
-const endTex = canvasTex(1024, 512, (g, w, h) => {
-  g.fillStyle = '#24252b'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#d9d9d2'; g.textAlign = 'center';
-  g.font = "900 230px Archivo, 'Arial Narrow', sans-serif"; g.fillText('YEAR 2', w / 2, 300);
-  g.font = "700 64px 'Noto Sans TC', sans-serif"; g.fillStyle = '#7d7d76'; g.fillText('二 年 級', w / 2, 400);
-});
-add(boxG(W + 0.4, H + 0.4, 0.2), mWall, 0, H / 2, L1 - 0.1, scene, false);
-const endSign = add(new THREE.PlaneGeometry(2.0, 1.0), new THREE.MeshStandardMaterial({ map: endTex, roughness: 0.9 }), 0, 1.75, L1 + 0.01, scene, false);
+const endTex = canvasTex(1200, 250, (g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#d9d9d2'; g.font = "900 190px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('YEAR 2 二年級', w / 2, 190, w - 40); });
+add(new THREE.PlaneGeometry(2.1, 0.4375), new THREE.MeshStandardMaterial({ map: endTex, transparent: true, roughness: 0.9 }), 0, 2.47, L1 + 0.01, scene, false);
 // the wall behind you, and in it the door to Year 1: the workshop's exit seen from this side (workshop/exit.js), at the same measures.
 // Behind it stands a picture of the workshop taken from the doorstep and laid over a plain box from that very spot, so the last
 // frame here and the first frame there are the same.
@@ -133,8 +141,7 @@ const y1 = (() => {
   for (const k of [-1, 1]) { add(boxG(W / 2 + 0.2 - w / 2, H + 0.4, 0.2), mWall, k * (w / 2 + (W / 2 + 0.2 - w / 2) / 2), H / 2, z + 0.1, scene, false); add(boxG(0.086, h + 0.086, 0.3), mFrame, k * (w / 2 + 0.043), (h + 0.086) / 2, z + 0.1, scene, false); }
   add(boxG(w, H + 0.2 - h, 0.2), mWall, 0, (H + 0.2 + h) / 2, z + 0.1, scene, false); add(boxG(w + 0.172, 0.086, 0.3), mFrame, 0, h + 0.043, z + 0.1, scene, false);
   const F = T.clone().sub(E).normalize(), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
-  const u = { map: { value: null }, on: { value: 0 }, dim: { value: 0.3 }, E: { value: E }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, 0.77) },
-    iIn: { value: new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert() }, iOut: { value: new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert() } };
+  const u = { map: { value: null }, on: { value: 0 }, dim: { value: 0.3 }, E: { value: E }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, 0.77) }, ...curveOff };
   const hall = new THREE.Mesh(new THREE.BoxGeometry(11, 9, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u,
     vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     // the page's film curve is taken off the picture first, so it comes out the other end with its own colours
@@ -295,7 +302,8 @@ const VIEWS = {
   hall: { p: new THREE.Vector3(0.35, 1.62, 2.4), t: new THREE.Vector3(-0.25, 1.35, -6) },
   pulsync: { p: new THREE.Vector3(0.2, 1.52, PZ + 0.74), t: new THREE.Vector3(-3.9, 1.05, PZ + 0.12) },
   inside: { p: new THREE.Vector3(), t: new THREE.Vector3() },
-  help: { p: new THREE.Vector3(), t: new THREE.Vector3() },
+  board: { p: new THREE.Vector3(), t: new THREE.Vector3() },
+  roof: { p: new THREE.Vector3(0.08, 1.58, L1 + 2.55), t: new THREE.Vector3(0, 1.36, L1) },
 };
 // where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
 const insideFov = () => (camera.aspect < 1 ? 58 : 50);
@@ -318,7 +326,7 @@ addEventListener('pointermove', e => { look.set(e.clientX / innerWidth - 0.5, e.
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
 let vol = 0.55, muted = false;
 try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {}
-let ac = null, lp = null, out = null, bar = null, src = null, loopT0 = 0;
+let ac = null, lp = null, out = null, echo = null, bar = null, src = null, loopT0 = 0;
 const BAR = BEAT * 4;
 // The beat is one pre-mixed bar that the audio thread loops, so a busy frame can never push it off. The lights
 // follow it: p0 is when a bar started on the page clock, corrected to the audio clock whenever the two part.
@@ -352,6 +360,8 @@ function audioReady() {
   ac.suspend().catch(() => {});
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
   out = ac.createGain(); out.gain.value = 0; lp.connect(out).connect(ac.destination);
+  const hallway = ac.createConvolver(), n = ac.sampleRate * 0.9 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y += ((Math.random() * 2 - 1) - y) * 0.45; d[i] = y * Math.exp(-i / n * 6.5) * Math.min(1, i / 400); } }
+  hallway.buffer = ir; echo = ac.createGain(); echo.gain.value = 0; lp.connect(hallway).connect(echo).connect(out);
   stepOut = ac.createGain(); stepOut.gain.value = vol * 1.3; stepOut.connect(ac.destination);
   mixed = Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
     .then(s => { bar = mixBar(s); });
@@ -364,11 +374,13 @@ function audioOn() {
 document.addEventListener('visibilitychange', () => { // the beat rests while the tab is hidden, as on the Year 1 page
   if (!soundOn || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
 });
-const HALL = 0.028, DOOR = 0.11; // faint in the hall once the door is open; a soft thud beside it
+// loudness and how much of the top gets through. At the shut door only the thud; once it is ajar the rest of the music and the
+// echo of the corridor come with it; in the hall it stays in the distance.
+const LEVEL = { shut: [0.11, 0.03], ajar: [0.2, 0.34], hall: [0.05, 0.1] };
 function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
   if (!ac) return; const t = ac.currentTime;
   out.gain.setTargetAtTime(level * vol * 0.9, t, tc);
-  lp.frequency.setTargetAtTime(260 + open * open * 4200, t, 0.25);
+  lp.frequency.setTargetAtTime(260 + open * open * 4200, t, Math.max(0.25, tc * 0.6)); echo.gain.setTargetAtTime(Math.min(0.5, open), t, tc);
 }
 // footsteps, and the door: recordings, shared with the workshop
 const feet = foley(() => ac && soundOn && ac.state === 'running' && !muted ? { c: ac, to: stepOut } : null); let stepOut = null;
@@ -385,17 +397,17 @@ function rattle() {
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, floorArrow, helpFace, y1.hits), help = { id: 'help' };
+const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, boardFace, y1.hits, roof.hits), board = { id: 'board' };
 let hover = null;
 function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   const h = ray.intersectObjects(hits, false)[0];
-  const id = h?.object.userData.door; return id === 'help' ? help : id === 'year1' ? y1 : id ? doors.find(d => d.id === id) : null;
+  const id = h?.object.userData.door; return id === 'board' ? board : id === 'roof' ? roof : id === 'year1' ? y1 : id ? doors.find(d => d.id === id) : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
-  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : view === 'help' ? help : null);
+  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : view === 'board' ? board : view === 'roof' ? roof : null);
   renderer.domElement.style.cursor = hover ? 'pointer' : '';
 });
 const toast = document.getElementById('cor-toast');
@@ -404,34 +416,60 @@ function say(html) { toast.innerHTML = html; toast.classList.add('on'); clearTim
 renderer.domElement.addEventListener('click', e => {
   audioOn(); if (ac?.state === 'suspended') ac.resume();
   if (fly || glide || walk) return;
-  if (view === 'help') { closeHelp(); return; }
+  if (helpOn) { closeHelp(); return; } if (view === 'board') { closeBoard(); return; } if (view === 'roof') { goUp(); return; }
   const d = pick(e);
   if (d === y1) { toYear1(); return; }
-  if (d === help) { if (view === 'hall') openHelp(); else enter(); return; }
+  if (d === board || d === roof) { if (view === 'hall') d === board ? openBoard() : toRoof(); else enter(); return; }
   if (d?.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
   if (view === 'pulsync') enter(); // at the door, a click anywhere goes in
   else if (d && view === 'hall') approach();
 });
 // right-click: step back to where you were
-renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (fly) return; if (view === 'help') closeHelp(); else if (view === 'pulsync' && !entering) back(); else if (view === 'hall' && wk < 0 && !walk) glideTo(0); });
-// the instructions on the wall: walk up to them, and back
-function setHelp() { const th = Math.tan(corridorFov() * Math.PI / 360), d = Math.min(2.9, Math.max(HELP.h / 2 / th * 1.28, HELP.w / 2 / (th * camera.aspect) * 1.08)); VIEWS.help.p.set(HELP.x - d, HELP.y - 0.02, HELP.z); VIEWS.help.t.set(HELP.x, HELP.y - 0.04, HELP.z); }
-function openHelp() { if (fly || walk || entering || view !== 'hall') return; setHelp(); hover = null; ui.dataset.view = 'moving'; flyTo('help', 1.4, () => { ui.dataset.view = 'help'; document.getElementById('cor-help-back').focus({ preventScroll: true }); }); }
-function closeHelp() { if (fly || view !== 'help') return; ui.dataset.view = 'moving'; flyTo('hall', 1.3, () => { ui.dataset.view = 'hall'; document.getElementById('cor-controls').focus({ preventScroll: true }); }); }
-document.getElementById('cor-controls').onclick = openHelp; document.getElementById('cor-help-back').onclick = closeHelp;
-// The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
-let met = false;
-function meet() {
-  if (met) return; met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(DOOR, 0.03, 0.9);
+renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (fly) return; if (helpOn) closeHelp(); else if (view === 'board') closeBoard(); else if (view === 'roof') leaveRoof(); else if (view === 'pulsync' && !entering) back(); else if (view === 'hall' && wk < 0 && !walk) glideTo(0); });
+// how to get around: a card over the picture, only when asked for
+let helpOn = false;
+function openHelp() { if (fly || walk || glide || entering || view !== 'hall') return; helpOn = true; hover = null; ui.dataset.view = 'help'; document.getElementById('cor-help-back').focus({ preventScroll: true }); }
+function closeHelp() { if (!helpOn) return; helpOn = false; ui.dataset.view = 'hall'; document.getElementById('cor-controls').focus({ preventScroll: true }); }
+document.getElementById('cor-controls').onclick = () => (helpOn ? closeHelp() : openHelp()); document.getElementById('cor-help-back').onclick = closeHelp;
+// the noticeboard: walk up to it, and back
+function setBoard() { const th = Math.tan(corridorFov() * Math.PI / 360), d = Math.min(2.9, Math.max(BOARD.h / 2 / th * 1.24, BOARD.w / 2 / (th * camera.aspect) * 1.08)); VIEWS.board.p.set(BOARD.x - d, BOARD.y - 0.02, BOARD.z); VIEWS.board.t.set(BOARD.x, BOARD.y - 0.05, BOARD.z); }
+const backToHall = (dur, focus) => { ui.dataset.view = 'moving'; flyTo('hall', dur, () => { wk = wkS = 0; ui.dataset.view = 'hall'; document.getElementById(focus).focus({ preventScroll: true }); }); };
+function openBoard() { if (fly || walk || glide || entering || view !== 'hall') return; setBoard(); hover = null; ui.dataset.view = 'moving'; flyTo('board', 1.5, () => { ui.dataset.view = 'board'; document.getElementById('cor-board-back').focus({ preventScroll: true }); }); }
+function closeBoard() { if (!fly && view === 'board') backToHall(1.4, 'cor-board'); }
+{ const row = document.getElementById('cor-contact'); for (const [k, v, copy] of window.CONTACT?.lines || []) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: v, title: `Copy: ${k}` }); b.onclick = () => navigator.clipboard?.writeText(copy).then(() => say(`${k} copied`), () => say(v)); row.prepend(b); } }
+document.getElementById('cor-board').onclick = openBoard; document.getElementById('cor-board-back').onclick = closeBoard;
+// the far end: down the corridor to the fire door, and out onto the roof
+let leftForRoof = false;
+function toRoof() {
+  if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; if (ROOF) for (const h of ['../roof/', '../roof/roof.css', '../roof/roof.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
+  setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
 }
-function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(DOOR, 0.03); setTimeout(embed, 60); }
+function leaveRoof() { if (fly || walk || view !== 'roof') return; if (met) setMuffle(...LEVEL.hall, 1.5); backToHall(3, 'cor-roof'); }
+function goUp() {
+  if (fly || walk || entering || view !== 'roof') return; if (!ROOF) { rattle(); say('<b>Roof</b> · the paint is still wet. Back soon.'); return; } entering = true; if (reduce) { gone('roof'); return; }
+  roof.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.55); feet.play('creak', 0.16, { wait: 0.2 });
+  const a = camera.aspect, k = Math.tan(25 * Math.PI / 180), lens = Math.min(74, Math.max(50, 2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI)); // the roof's own
+  walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.02, 1.62, L1 + 1), roof.eye.clone()]), even: true, ft: cam.t.clone(), tt: roof.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.5, each: k => { roof.thru = k; }, done: () => gone('roof') };
+}
+// back down from it: along the corridor, to where the door to Year 1 is in front of you and PULSYNC's beside you
+function returnFromRoof() {
+  view = 'hall'; wk = wkS = -1; pose(); const p = cam.p.clone(), t = cam.t.clone(); y1.load(); roof.open = 1; roof.to = 0; if (reduce) return;
+  cam.p.set(0, 1.62, L1 + 0.35); cam.t.set(0.05, 1.4, L1 + 8); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.4 };
+}
+document.getElementById('cor-roof').onclick = toRoof; document.getElementById('cor-roof-go').onclick = goUp; document.getElementById('cor-roof-back').onclick = leaveRoof;
+// The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
+let met = false, stood = 0; // stood: how long you have been in front of it
+function meet() { // it swings half open, and the light and the rest of the music come with it
+  if (met) return; met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(...LEVEL.ajar, 0.8);
+}
+function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.5); setTimeout(embed, 60); }
 function approach() {
   ui.dataset.view = 'moving'; if (!emb) prefetch(); if (reduce) meet();
-  if (met) setMuffle(DOOR, 0.03);
+  setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.8);
   flyTo('pulsync', 2.3, () => { wk = wkS = 1; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); setTimeout(embed, 60); }); // (loading it is heavy: never during the walk)
 }
 function back() {
-  ui.dataset.view = 'moving'; setMuffle(HALL, 0);
+  ui.dataset.view = 'moving'; setMuffle(...(met ? LEVEL.hall : [0, 0]), 1.3);
   flyTo('hall', 1.7, () => { wk = wkS = 0; ui.dataset.view = 'hall'; });
 }
 // scrolling (or a finger moved up the screen) walks you to the door, and on through it
@@ -453,7 +491,7 @@ function glideTo(to, done) { if (to < 0) y1.load(); if (reduce) { wk = wkS = to;
 // back into the workshop: turn round, the door opens, and you walk through it
 function toYear1() {
   if (walk || entering || fly || glide || embIn) return; audioOn(); prefetchYear1();
-  if (view === 'help') { ui.dataset.view = 'moving'; flyTo('hall', 1.1, () => { wk = wkS = 0; toYear1(); }); return; }
+  helpOn = false; if (view === 'board' || view === 'roof') { ui.dataset.view = 'moving'; flyTo('hall', view === 'roof' ? 2.6 : 1.1, () => { wk = wkS = 0; toYear1(); }); return; }
   if (wkS > -0.97) glideTo(-1, through); else through();
 }
 function through() {
@@ -462,15 +500,17 @@ function through() {
   walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.1, 1.62, 1.8), y1.eye.clone()]), even: true, ft: cam.t.clone(), tt: y1.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.55, each: k => { y1.thru = k; }, done: leaveYear1 };
 }
 let leftFor1 = false;
-function leaveYear1() {
-  leftFor1 = true; let snap = null; if (!reduce) try { snap = snapshot(); } catch (e) {} frozen = true;
-  try { sessionStorage.setItem('year2-walk', '1'); if (snap) sessionStorage.setItem('year2-snap', snap); } catch (e) { try { sessionStorage.removeItem('year2-snap'); } catch (_) {} }
-  location.href = '../';
+function gone(to) { // the last frame goes along, and covers the next page until it stands there itself
+  if (to === 'roof') leftForRoof = true; else leftFor1 = true; const key = to === 'roof' ? 'roof' : 'year2'; let snap = null; if (!reduce) try { snap = snapshot(); } catch (e) {} frozen = true;
+  try { sessionStorage.setItem(key + '-walk', '1'); if (snap) sessionStorage.setItem(key + '-snap', snap); } catch (e) { try { sessionStorage.removeItem(key + '-snap'); } catch (_) {} }
+  location.href = to === 'roof' ? '../roof/' : '../';
 }
+const leaveYear1 = () => gone('year1');
 let fetched1 = false;
 function prefetchYear1() { if (fetched1) return; fetched1 = true; for (const h of ['../', '../css/style.css', '../workshop/workshop.css', '../workshop/workshop.js', '../workshop/look.js', '../workshop/shell.js', '../workshop/decor.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); } }
 function walkBy(d) {
-  if (fly || walk || entering || embIn || glide) return; if (view === 'help') { if (d < 0) closeHelp(); return; }
+  if (fly || walk || entering || embIn || glide) return; if (helpOn) { closeHelp(); return; } if (view === 'board') { if (d < 0) closeBoard(); return; }
+  if (view === 'roof') { if (Math.sign(d) !== Math.sign(push)) push = 0; if (Math.abs(push += d) > 320) { const up = push > 0; push = 0; up ? goUp() : leaveRoof(); } return; }
   audioOn(); if (reduce) { push += d; if (Math.abs(push) > 160) { const on = push > 0; push = 0; if (view === 'hall') { if (wk < 0) { if (on) glideTo(0); else through(); } else if (on) approach(); else glideTo(-1); } else if (on) enter(); else back(); } return; }
   if (view === 'pulsync' && d > 0 && wk === 1) { if ((push += d) > 380) { push = 0; enter(); } return; }
   if (wk === -1 && d < 0) { if ((push -= d) > 380) { push = 0; through(); } else if (push > 60) say('Keep scrolling to go back into Year 1'); return; }
@@ -548,7 +588,8 @@ function hideEmbed() {
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
   let at = null; try { at = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvOut(); } catch (e) {} // where you stood, and the studio's beat
   const barMs = at?.bar;
-  if (soundOn) ac.resume().then(() => { if (!embIn) startLoop(barMs); }).catch(() => {}); else startLoop(barMs);
+  // the beat goes on out here just as loud as it was in there, and dies away behind you the whole way out
+  if (soundOn) ac.resume().then(() => { if (embIn) return; startLoop(barMs); setMuffle(0.95, 0.97, 0.015); setTimeout(() => { if (!embIn) setMuffle(...LEVEL.ajar, 2); }, 260); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;
   returnFromStudio(at);
   resetDue = true;
@@ -575,7 +616,7 @@ function enter() {
   if (entering || fly) return; entering = true; setInside(); roomLit = false; lampOn = true; resetStudio();
   embed();
   ui.dataset.view = 'entering';
-  setMuffle(0.26, 0.7, 0.9);
+  setMuffle(0.3, 0.75, 0.9);
   met = true; if (openTarget < 1) feet.play('creak', 0.12, { at: 0.4, len: 1.4 });
   openTarget = 1.65;
   view = 'inside';
@@ -605,8 +646,7 @@ function returnFromStudio(at) {
   if (at) { cam.p.copy(S2C(...at.p)); cam.t.copy(S2C(...at.t)); camera.fov = at.fov; roomLit = !!at.lights; lampOn = at.lamp !== false; }
   else { cam.p.copy(VIEWS.inside.p); cam.t.copy(VIEWS.inside.t); camera.fov = insideFov(); }
   camera.updateProjectionMatrix(); dark = 1; openTarget = pul.open = 1.65;
-  setMuffle(0.16, 0.4);
-  const arrive = () => { setMuffle(DOOR, 0.02); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); setTimeout(resetStudio, 250); };
+  const arrive = () => { setMuffle(...LEVEL.ajar, 2); entering = false; openTarget = AJAR; view = 'pulsync'; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embed(); setTimeout(resetStudio, 250); };
   if (reduce) { cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); camera.fov = corridorFov(); camera.updateProjectionMatrix(); arrive(); return; }
   const p = cam.p.clone(), pts = [p];
   if (p.x < -3.4) pts.push(new THREE.Vector3(-2.7, Math.max(1.75, (p.y + 1.9) / 2), PZ + 0.5)); // from deep in the room, over the desk first
@@ -620,8 +660,8 @@ document.getElementById('cor-enter').onclick = () => { audioOn(); enter(); };
 document.getElementById('cor-back').onclick = back;
 document.getElementById('cor-y1').onclick = document.getElementById('cor-out-go').onclick = toYear1; document.getElementById('cor-out-back').onclick = () => { if (!walk && !glide) glideTo(0); };
 document.getElementById('cor-year1').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || walk || entering || fly || glide) return; e.preventDefault(); toYear1(); };
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (view === 'help') closeHelp(); else if (view === 'hall' && wk < 0 && !walk && !glide) glideTo(0); });
-addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); if (leftFor1) { leftFor1 = false; y1.open = y1.to = y1.thru = 0; glide = null; wk = wkS = 0; view = ui.dataset.view = 'hall'; pose(); setMuffle(HALL, 0); return; } met = true; wk = wkS = 1; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (view === 'pulsync') back(); else if (helpOn) closeHelp(); else if (view === 'board') closeBoard(); else if (view === 'roof') leaveRoof(); else if (view === 'hall' && wk < 0 && !walk && !glide) glideTo(0); });
+addEventListener('pageshow', e => { if (e.persisted) { clock.getDelta(); frozen = false; entering = false; walk = null; camera.fov = corridorFov(); camera.updateProjectionMatrix(); resize(); if (leftForRoof) { leftForRoof = false; roof.thru = 0; if (ac && soundOn) ac.resume(); returnFromRoof(); return; } if (leftFor1) { leftFor1 = false; y1.open = y1.to = y1.thru = 0; glide = null; wk = wkS = 0; view = ui.dataset.view = 'hall'; pose(); if (met) setMuffle(...LEVEL.hall); return; } met = true; wk = wkS = 1; openTarget = AJAR; pul.open = AJAR; cam.p.copy(VIEWS.pulsync.p); cam.t.copy(VIEWS.pulsync.t); view = 'pulsync'; ui.dataset.view = 'pulsync'; } });
 
 /* ---------- loop ---------- */
 let openTarget = 0, dark = 0, roomLit = false; // dark 0..1: the room as seen from inside (as dark as the studio), roomLit: its lights were left on
@@ -630,7 +670,7 @@ function resize() {
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
   if (w && h) kit.laptop.fit(w, h);
   camera.aspect = w / h; if (!walk && !entering) camera.fov = corridorFov(); camera.updateProjectionMatrix();
-  if (view === 'help') { setHelp(); if (!fly) { cam.p.copy(VIEWS.help.p); cam.t.copy(VIEWS.help.t); } }
+  if (view === 'board') { setBoard(); if (!fly) { cam.p.copy(VIEWS.board.p); cam.t.copy(VIEWS.board.t); } }
 }
 new ResizeObserver(resize).observe(host); resize();
 // The room behind the door is made ready while the visitor is still in the hall: its materials are compiled in the background
@@ -638,11 +678,11 @@ new ResizeObserver(resize).observe(host); resize();
 const toLoad = []; let warmAt = 40;
 function warmRoom() {
   const seen = new Set(); room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const t of Object.values(m)) if (t?.isTexture && !seen.has(t)) { seen.add(t); toLoad.push(t); } });
-  toLoad.push(y1.tex); const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
+  toLoad.push(y1.tex, ...roof.tex); const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // (compiled for where the frames are really drawn)
   renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(was);
   setTimeout(audioReady, 300); setTimeout(() => y1.load(), 2500);
 }
-const clock = new THREE.Clock(); let lastBeat = -1;
+const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
 const embLoading = () => !!emb && !embReady; // (the studio loading behind the door makes frames late whatever the resolution)
 function frame() {
@@ -662,7 +702,7 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru); kit.group.visible = pul.open > 0.002;
+  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru); kit.group.visible = pul.open > 0.002;
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
@@ -673,7 +713,8 @@ function frame() {
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
-  floorArrow.material.emissiveIntensity = (reduce || !met ? 0.44 : 0.34 + 0.18 * env) * D0; helpFace.material.color.setScalar((view === 'help' || hover === help ? 0.72 : 0.5) * D0); // it lights itself, so the light from the door never washes over the words
+  const seen = (view === 'board' || hover === board ? 0.8 : 0.5) * D0; boardFace.material.color.setScalar(boardFace.material.color.r + (seen - boardFace.material.color.r) * Math.min(1, dt * 6)); // it lights itself, so the light from the door never washes over the words
+  if (roof.open !== roof.to) { roof.open += (roof.to - roof.open) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(roof.to - roof.open) < 0.001) roof.open = roof.to; } roof.pivot.rotation.y = roof.open * 1.7; roof.u.dim.value = 0.75 + 0.1 * roof.open + 0.15 * roof.thru; roof.glow.intensity = (hover === roof ? 2.6 : 1.7) * D0 * (1 + 3 * roof.open); roof.litM.color.setScalar((hover === roof ? 1.05 : 0.8) * D0);
   kit.neonMat.opacity = 0.75 + 0.25 * env; kit.pane.value = reduce ? 0 : performance.now() / 1000 % 3600;
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : openTarget > pul.open ? 1.7 : 4));
@@ -692,12 +733,12 @@ function frame() {
   // camera
   if (walk) stepWalk(dt);
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
-  if (!met && view !== 'help' && (fly ? view === 'pulsync' && fly.t > 0.4 : wkS > 0.45)) meet();
+  if (!met && !fly && view === 'pulsync' && !entering) { stood += dt; if (stood > 1.35) meet(); } else if (!met && soundOn && !fly && !shutOn && wkS > 0.45) { shutOn = true; setMuffle(...LEVEL.shut, 0.9); } // first the thud through the shut door, then it opens
   if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {
     if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }
     else if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; pose(); }
-    if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; setMuffle(HALL, 0); }
-    if (view === 'hall' && !walk) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
+    if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; if (met) setMuffle(...LEVEL.hall, 0.9); else setMuffle(0, 0, 0.9); }
+    if (view === 'hall' && !walk && !helpOn) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
   }
   feet.walk(dt, cam.p.x * 1000, cam.p.z * 1000, cam.p.x < -1.75 ? 'wood' : 'hard', 0.3);
   lookS.lerp(look, Math.min(1, dt * 3));
@@ -715,6 +756,7 @@ Promise.all([document.fonts.load("900 100px Archivo"), document.fonts.load("ital
 document.fonts.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
 let back3d = false; try { back3d = sessionStorage.getItem('pulsync-exit') === '1'; sessionStorage.removeItem('pulsync-exit'); } catch (e) {}
 if (back3d) { let at = null; try { at = JSON.parse(sessionStorage.getItem('pulsync-exit-at')); sessionStorage.removeItem('pulsync-exit-at'); } catch (e) {} returnFromStudio(at); }
+try { if (sessionStorage.getItem('roof-back')) { sessionStorage.removeItem('roof-back'); returnFromRoof(); } } catch (e) {}
 camera.position.copy(cam.p); camera.lookAt(cam.t);
 document.documentElement.classList.add('ready3d');
 // the studio's last frame covers the page until the corridor has drawn its first frame from the same spot

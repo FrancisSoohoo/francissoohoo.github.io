@@ -1204,7 +1204,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'held') return null;
     const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
     letGo(); o.things = { blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y, q.gone ? 1 : 0].map(x => +x.toFixed(4))) };
-    standStill(); P.sleep(0.1); gone = true; return o;
+    standStill(); P.sleep(1.25); gone = true; return o; // (it dies away while you walk out)
   };
   // preloaded by the corridor: wait at the end of its walk, asleep, until you come in
   function toHome() { const [p, t] = roomHome(); camera.position.copy(p); controls.target.copy(t); setFov(roomFov()); camera.lookAt(t); }
