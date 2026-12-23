@@ -1,0 +1,44 @@
+/* The roof: the corridor's own interface (year2.css), and what is only up here. */
+.corridor{touch-action:none}
+.corridor canvas{outline:none}
+.cor-ui[data-view=walk] .cor-hall{opacity:1;visibility:visible;transform:translateX(-50%)}
+#roof .cor-top button.cor-link{opacity:1;visibility:visible}
+#roof .cor-top{background:linear-gradient(rgba(8,8,20,.5),transparent)}
+#roof .cor-link{color:#e9e2dc}#roof .cor-link:hover{color:#ffc48a}#roof .cor-mark{color:#f3d9c4}
+.roof-row{position:absolute;left:50%;bottom:3.4vh;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100vw - 24px);transition:opacity .35s}
+.roof-row .cor-btn{backdrop-filter:none}.roof-row .cor-btn--ghost{background:rgba(12,11,20,.82)}
+.roof-row .cor-btn[aria-pressed=true]{background:#f3b27a;border-color:#f3b27a;color:#1b1420}
+.roof-row .cor-btn span{font-size:.8em}
+.cor-ui:not([data-view=court]) #row-court,.cor-ui:not([data-view=piano]) #row-piano,.cor-ui:not([data-view=read]) #row-read,.cor-ui:not([data-view=panel]) #row-panel,.cor-ui:not([data-view=door]) #row-door{opacity:0;visibility:hidden;pointer-events:none}
+.roof-level,.roof-songs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.roof-level .cor-btn,.roof-songs .cor-btn{font-size:.92rem;padding:.7em .95em;text-transform:none;font-weight:800}
+.roof-hint{position:absolute;left:50%;bottom:calc(3.4vh + 70px);transform:translateX(-50%);margin:0;color:#fff;font-weight:650;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.roof-hint.on{opacity:1}
+.cor-ui[data-view=walk] .roof-hint{bottom:3.4vh}
+.roof-credit{position:absolute;right:16px;bottom:12px;margin:0;font:600 .72rem 'JetBrains Mono',monospace;color:#d9cfcb;opacity:0;transition:opacity .5s;text-shadow:0 1px 3px #000;pointer-events:none}
+.roof-credit.on{opacity:.85}
+.roof-sheet{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,18,.6);pointer-events:auto;padding:max(4vh,16px) 14px}
+.roof-sheet[hidden]{display:none}
+#sheet-in{width:min(880px,100%);max-height:calc(100vh - max(8vh,32px));overflow:auto;background:#f4f1ea;color:#16161a;padding:clamp(20px,3.4vw,44px);outline:none;overscroll-behavior:contain}
+#sheet-in h2{margin:0 0 16px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(1.9rem,4vw,3rem);line-height:.95;text-transform:uppercase}
+#sheet-in a{color:#0b4f9e}
+.roof-x{position:absolute;top:14px;right:16px;width:46px;height:46px;border:2px solid #f4f1ea;background:#16161a;color:#f4f1ea;font-size:1.6rem;line-height:1;cursor:pointer;z-index:2}
+.roof-x:hover{background:#f3b27a;color:#16161a}
+/* the record and the summary, on the plain page and on the sheet */
+.roof-part{padding:44px var(--gut);border-bottom:1px solid var(--rule);max-width:1100px}
+.roof-part h2{margin:0 0 14px;font-weight:900;font-variation-settings:'wdth' 66;font-size:clamp(2rem,4.4vw,3.4rem);line-height:1;text-transform:uppercase}
+.roof-part h2 span{font-size:.55em;color:var(--mute)}
+.roof-pieces,.roof-contact{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:22px}
+.roof-pieces h3{margin:0 0 4px;font-size:1.2rem}.roof-pieces p{margin:0 0 8px;max-width:64ch}.roof-pieces audio{width:min(520px,100%)}.roof-src{font-size:.85rem;color:var(--mute)}
+.roof-contact{gap:10px}.roof-contact .k{display:inline-block;width:7.5em;font-weight:800}
+:is(.roof-part,#sheet-in) table{width:100%;border-collapse:collapse}
+:is(.roof-part,#sheet-in) :is(td,th){text-align:left;vertical-align:top;padding:.5em .8em .5em 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+:is(.roof-part,#sheet-in) .bom thead{font-size:.8rem;text-transform:uppercase}
+:is(.roof-part,#sheet-in) .bom-detail :is(td){border-top:0;padding-top:0}
+:is(.roof-part,#sheet-in) .bom-detail p{margin:.1em 0 .7em;max-width:70ch}
+:is(.roof-part,#sheet-in) .certs .cert,:is(.roof-part,#sheet-in) .grades span{display:inline-block;border:1px solid currentColor;padding:.1em .5em;margin:0 .4em .3em 0;font-size:.85rem}
+:is(.roof-part,#sheet-in) .skill-line{display:block;margin:0 0 .5em}
+:is(.roof-part,#sheet-in) .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.has3d main.plain{display:none}
+@media (max-width:700px){#roof .cor-top{gap:14px;padding:12px 14px}.roof-row{bottom:12px;gap:8px}.roof-row .cor-btn{font-size:.92rem;padding:.7em .85em}.roof-hint{font-size:.95rem;bottom:calc(12px + 116px)}#roof .cor-top a[href="?plain"]{display:none}.roof-credit{left:14px;right:14px;bottom:auto;top:56px;text-align:center}
+  :is(.roof-part,#sheet-in) .bom :is(thead){display:none}:is(.roof-part,#sheet-in) .bom tr{display:block;border-top:1px solid #8886;padding:.5em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail{border-top:0;padding:0}:is(.roof-part,#sheet-in) .bom :is(td,th){display:inline-block;border:0;padding:0 .7em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail td:first-child{display:none}:is(.roof-part,#sheet-in) .bom .bom-detail td{display:block}}

@@ -1,0 +1,1 @@
+export function makePiano() { return { near: false, playing: false, wake() {}, rest() {}, endGame() {}, fade() {}, over() {}, down() { return false; }, up() {}, click() {}, key() { return false; }, tick() {} }; }

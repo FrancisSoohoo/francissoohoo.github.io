@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The roof · Siu Tsun Soo-Hoo (Francis) · Design Engineer</title>
+<meta name="description" content="Off duty with Francis Soo-Hoo: a grand piano facing the harbour, a volleyball court, and on the wall the service record, the summary and how to get in touch.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="../year2/year2.css">
+<link rel="stylesheet" href="roof.css">
+<script src="../js/contact.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+/* The roof in 3D unless WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
+(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null;try{gl=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}
+if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');setTimeout(function(){if(!d.classList.contains('ready3d'))d.classList.remove('has3d')},9000);
+var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','court.js','figures.js','content.js','../js/foley.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+/* coming up from the corridor: its last frame covers the page until the roof draws the same spot */
+try{var s=sessionStorage;if(s.getItem('roof-walk')){var snap=s.getItem('roof-snap');s.removeItem('roof-snap');d.classList.add('returning');if(snap)d.style.setProperty('--ret-img','url("'+snap+'")');if(!d.classList.contains('has3d')){s.removeItem('roof-walk');d.classList.add('returned')}}}catch(e){}
+})();
+</script>
+</head>
+<body>
+<div class="ret-cover" aria-hidden="true"></div>
+<div class="corridor" id="roof">
+  <div class="cor-ui" id="ui" data-view="walk">
+    <div class="cor-top">
+      <a class="cor-link" id="to-year2" href="../year2/">&larr; Year 2</a>
+      <span class="cor-mark">The roof <span lang="zh-Hant">天台</span></span>
+      <button class="cor-link" id="to-record" type="button">Record</button>
+      <button class="cor-link" id="to-contact" type="button">Contact</button>
+      <button class="cor-link" id="mute" type="button" aria-pressed="false">Sound on</button>
+      <a class="cor-link" href="?plain">List view</a>
+    </div>
+    <div class="cor-hall"><!-- for the keyboard: seen only when it is reached with Tab -->
+      <button class="cor-btn" data-go="court" type="button">Walk to the volleyball court</button>
+      <button class="cor-btn" data-go="piano" type="button">Walk to the piano</button>
+      <button class="cor-btn" data-go="record" type="button">Read the service record</button>
+      <button class="cor-btn" data-go="plate" type="button">Read the summary</button>
+      <button class="cor-btn" data-go="panel" type="button">Contact</button>
+      <button class="cor-btn" data-go="door" type="button">Back down to Year 2</button>
+    </div>
+    <div class="roof-row" id="row-court" role="region" aria-label="Volleyball">
+      <div class="roof-level" role="group" aria-label="How good is the other side?"><button type="button" class="cor-btn cor-btn--ghost" data-level="0">Friendly</button><button type="button" class="cor-btn cor-btn--ghost" data-level="1">Club</button><button type="button" class="cor-btn cor-btn--ghost" data-level="2">League</button></div>
+      <button class="cor-btn cor-btn--roof" id="court-go" type="button">Play to 7 <span lang="zh-Hant">開波</span></button>
+      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
+    </div>
+    <div class="roof-row" id="row-piano" role="region" aria-label="Piano">
+      <div class="roof-songs" id="songs" role="group" aria-label="What to play"></div>
+      <button class="cor-btn cor-btn--roof" id="piano-game" type="button">Light the city <span lang="zh-Hant">點亮維港</span></button>
+      <button class="cor-btn cor-btn--ghost" id="piano-stop" type="button">Stop</button>
+      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
+    </div>
+    <div class="roof-row" id="row-read" role="region" aria-label="The board">
+      <button class="cor-btn cor-btn--roof" id="read-text" type="button">Read it as text</button>
+      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
+    </div>
+    <div class="roof-row" id="row-panel" role="region" aria-label="How to reach me"><button class="cor-btn cor-btn--ghost" data-back type="button">Back</button></div>
+    <div class="roof-row" id="row-door" role="region" aria-label="The stairs"><button class="cor-btn cor-btn--roof" id="door-go" type="button">Back down to Year 2 <span lang="zh-Hant">落樓</span></button></div>
+    <div class="roof-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden><button class="roof-x" id="sheet-x" type="button" aria-label="Close">&times;</button><div id="sheet-in" tabindex="-1"></div></div>
+    <p class="roof-hint" id="hint" aria-hidden="true"></p>
+    <p class="roof-credit" id="credit" aria-hidden="true"></p>
+    <p class="cor-toast" id="toast" role="status"></p>
+  </div>
+</div>
+
+<header class="mast">
+  <a class="mast-back" href="../year2/">&larr; Year 2 <span lang="zh-Hant">二年級</span></a>
+  <span class="mast-vol mono">The roof · off duty</span>
+</header>
+
+<main class="plain">
+  <section class="intro" aria-labelledby="roof-title">
+    <h1 id="roof-title" class="intro-title">The roof <span class="intro-zh" lang="zh-Hant">天台</span></h1>
+    <p class="intro-lede">Off duty: a grand piano that faces the harbour, a volleyball court, and on the wall of the lift machine room the record of everything so far.</p>
+  </section>
+
+  <section id="piano" class="roof-part" aria-labelledby="piano-title">
+    <h2 id="piano-title">Piano <span lang="zh-Hant">鋼琴</span></h2>
+    <p>ABRSM ARSM diploma in performance. I also play for my church. Four pieces that are never far from the music stand:</p>
+    <ul class="roof-pieces" id="pieces"></ul>
+  </section>
+
+  <section id="volleyball" class="roof-part" aria-labelledby="ball-title">
+    <h2 id="ball-title">Volleyball <span lang="zh-Hant">排球</span></h2>
+    <p>Plus basketball and football.</p>
+    <div data-from="#offspec .spec-table"></div>
+  </section>
+
+  <section id="summary" class="roof-part" aria-labelledby="summary-title">
+    <h2 id="summary-title">Summary <span lang="zh-Hant">規格</span></h2>
+    <div data-from=".spec--hero .spec-table"><p><a href="../?plain">Read it in the catalogue</a></p></div>
+  </section>
+
+  <section id="record" class="roof-part" aria-labelledby="record-title">
+    <h2 id="record-title">Service record <span lang="zh-Hant">維修記錄</span></h2>
+    <div data-from="#record .bom"><p><a href="../?plain#record">Read it in the catalogue</a></p></div>
+  </section>
+
+  <section id="contact" class="roof-part" aria-labelledby="contact-title">
+    <h2 id="contact-title">Contact <span lang="zh-Hant">聯絡</span></h2>
+    <p>I&rsquo;m looking for a <strong>summer 2027 engineering internship</strong>. My degree also includes a six-month industry placement in Year 3.</p>
+    <ul class="roof-contact" id="contact-list"></ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="../year2/">&larr; Year 2</a>
+  <a href="../">Year 1</a>
+</footer>
+
+<script type="module" src="content.js"></script>
+<script type="module">if (document.documentElement.classList.contains('has3d')) import('./roof.js').catch(e => { console.error(e); document.documentElement.classList.remove('has3d'); });</script>
+</body>
+</html>
