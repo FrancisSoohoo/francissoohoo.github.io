@@ -450,7 +450,7 @@ function closeBoard() { if (!fly && view === 'board') backToHall(1.4, 'cor-board
 { const row = document.getElementById('cor-contact'); for (const [k, v, copy] of window.CONTACT?.lines || []) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: v, title: `Copy: ${k}` }); b.onclick = () => navigator.clipboard?.writeText(copy).then(() => say(`${k} copied`), () => say(v)); row.prepend(b); } }
 document.getElementById('cor-board').onclick = openBoard; document.getElementById('cor-board-back').onclick = closeBoard;
 // the far end: down the corridor to the fire door, and out onto the roof
-let leftForRoof = false; const roofFiles = ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'court.js', 'figures.js', 'content.js', 'notes.json'].map(h => '../roof/' + h); // asked for once, on the way to its door
+let leftForRoof = false; const roofFiles = ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'corner.js', 'matchpage.js', 'match.js', 'players.js', 'bay.js', 'wukong.js', 'range.js', 'lane.js', 'rules.js', 'content.js', 'notes.json'].map(h => '../roof/' + h); // asked for once, on the way to its door
 function toRoof() {
   if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of roofFiles.splice(0)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
   setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; prepare('../roof/'); document.getElementById('cor-roof-go').focus({ preventScroll: true }); });

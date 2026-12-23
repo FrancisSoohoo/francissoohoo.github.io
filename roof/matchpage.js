@@ -7,7 +7,7 @@ const KEYS = { a: 'left', A: 'left', ArrowLeft: 'left', d: 'right', D: 'right', 
 
 /** play(kind, loudness, where -1..1): makes a sound; demo: how loud while two sides play by themselves. view: a promise of the picture of the harbour. out(): the visitor wants to leave. */
 export function matchPage({ play, view, out, outText = 'Back', touch = false, reduce = false, demo = .35 }) {
-  const box = el('div', 'mp'), c = el('canvas', 'mp-c'), g = c.getContext('2d', { alpha: false }), paint = makePainter(view), small = makePainter(view); c.tabIndex = -1; c.setAttribute('aria-label', 'Volleyball match, played with the keyboard or the mouse'); box.append(c);
+  const box = el('div', 'mp'), c = el('canvas', 'mp-c'), g = c.getContext('2d', { alpha: false }), paint = makePainter(view), small = makePainter(view, true); c.tabIndex = -1; c.setAttribute('aria-label', 'Volleyball match, played with the keyboard or the mouse'); box.append(c);
   let level = 0, state = 'menu', W = 0, H = 0, dpr = 1; const held = new Set(); // state: menu (two sides play by themselves behind the card), play, pause
   const heard = (kind, v, x) => play(kind, state === 'play' ? v : v * demo, Math.max(-1, Math.min(1, (x - 500) / 500))), on = (kind, v, x) => { if (state === 'play' || (demo && state === 'menu')) heard(kind, v, x); if (state === 'play' && kind === 'over') setTimeout(() => { if (state === 'play' && match.over) menu('over'); }, 2600); };
   let match = new Match({ demo: true, on });

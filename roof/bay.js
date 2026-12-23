@@ -27,11 +27,11 @@ export function makeBay(stage, i, { name, zh, colour }) {
       const l = Math.floor((x0 + 1) / 2 * W), b = Math.floor((y0 + 1) / 2 * H); return [l, b, Math.ceil((x1 + 1) / 2 * W) - l, Math.ceil((y1 + 1) / 2 * H) - b];
     },
     /** what shiny things in there reflect */
-    mirror(make) { const s = new THREE.Scene(); make(s, (w, h, r, g, b, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); s.add(o); }); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 200).texture; pm.dispose(); },
-    /** builds the place in small steps while you look round, then rolls the shutter up */
-    async open(steps, camera) { for (const _ of steps) await later(14); G.updateMatrixWorld(true); await ready(renderer, scene, camera); bay.ready = true; bay.rise = 0; return bay; },
+    mirror(make) { const s = new THREE.Scene(); make(s, (w, h, r, g, b, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); s.add(o); }); scene.environment = stage.pm.fromScene(s, 0, .1, 200).texture; },
+    /** builds the place in small steps while you stand and look round (never while you walk), then rolls the shutter up */
+    async open(steps, camera) { for (const _ of steps) { await later(14); while (!stage.calm()) await later(80); } G.updateMatrixWorld(true); await ready(renderer, scene, camera); bay.ready = true; bay.rise = 0; return bay; },
     rise: -1, tick(dt) { if (bay.rise < 0 || bay.rise >= 1) return; bay.rise = Math.min(1, bay.rise + dt / 1.1); const k = bay.rise; shutter.scale.y = 1 - k * k * (3 - 2 * k); if (k === 1) { shutter.visible = false; hits.splice(hits.indexOf(shutter), 1); } },
-    unroll() { bay.rise = 1; shutter.visible = false; },
+    shut() { bay.ready = false; bay.rise = -1; shutter.visible = true; shutter.scale.y = 1; }, // (for the picture of the terrace seen through the corridor's door)
   };
   return bay;
 }

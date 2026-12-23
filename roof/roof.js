@@ -26,10 +26,10 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05
 
 /* ---------- the evening ---------- */
 const city = makeCity(renderer), photo = city.load(innerWidth * devicePixelRatio < 1000 || navigator.connection?.saveData); scene.add(city.mesh);
-let mirrored = null; function mirror() { // what shiny things reflect: the evening, the lit wall behind you and the light under the canopy (seen from the piano)
+const pm = new THREE.PMREMGenerator(renderer); let mirrored = null; function mirror() { // what shiny things reflect: the evening, the lit wall behind you and the light under the canopy (seen from the piano)
   const s = new THREE.Scene(), glow = (w, h, r, g, b, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.x = rx; s.add(o); }; s.add(city.mesh);
   glow(11, 2.6, .3, .26, .22, -.6, .4, 5.4); glow(9.6, .08, 7, 4.8, 2.8, -.6, 1.75, 5.2); glow(11, 3.6, .1, .07, .05, -.6, 2.05, 3.6, Math.PI / 2); glow(30, 30, .05, .032, .022, 0, -.95, 0, Math.PI / 2);
-  const pm = new THREE.PMREMGenerator(renderer), was = mirrored; mirrored = pm.fromScene(s, 0, .1, 100); scene.environment = mirrored.texture; pm.dispose(); was?.dispose(); scene.add(city.mesh); }
+  const was = mirrored; mirrored = pm.fromScene(s, 0, .1, 100); scene.environment = mirrored.texture; was?.dispose(); scene.add(city.mesh); }
 mirror(); scene.environmentIntensity = 1;
 const sky = new THREE.HemisphereLight(0x93a9e6, 0x5a4638, .75); scene.add(sky);
 const dusk = new THREE.DirectionalLight(0xb9c6ff, .55); dusk.position.set(-7, 8, -15); scene.add(dusk);
@@ -56,7 +56,7 @@ $('mute').onclick = () => { const off = muted || !vol, none = off && !vol; muted
 document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden) { piano.rest(true); ac.suspend().catch(() => {}); } else ac.resume().then(() => piano.rest(false)).catch(() => {}); });
 
 /* ---------- what is up here ---------- */
-const hits = [], evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, touch, ui, hits, ids: ['wukong', 'range', 'lane'], o3: new THREE.Object3D(), zoom: 1, ptr: new THREE.Vector2(), acts(list) { $('play-acts').replaceChildren(...(touch ? list : []).map(([t, zh, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--roof', innerHTML: `${t} <span lang="zh-Hant">${zh}</span>` }); b.onclick = f; return b; })); }, view: v => view(v), mood(a, b) { evening.sun = a; evening.moon = b; }, bay: i => BAYS[i] }; // every piece brings its own evening
+const hits = [], evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, touch, ui, hits, ids: ['wukong', 'range', 'lane'], o3: new THREE.Object3D(), pm, calm: () => document.prerendering || (!fly && mode === 'stand'), zoom: 1, ptr: new THREE.Vector2(), acts(list) { $('play-acts').replaceChildren(...(touch ? list : []).map(([t, zh, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--roof', innerHTML: `${t} <span lang="zh-Hant">${zh}</span>` }); b.onclick = f; return b; })); }, view: v => view(v), mood(a, b) { evening.sun = a; evening.moon = b; }, bay: i => BAYS[i] }; // every piece brings its own evening
 const set = buildSet({ renderer, scene, stands: [...pianoFeet, ...cornerFeet, [-2.85, -7.25, .1, .1, .22, .45], [-2.2, -7.1, .1, .1, .16, .5], [-3.35, -6.55, .1, .1, .16, .5], [-4.15, -7.9, .8, .18, .14, .6], [2.8, -7.9, .6, .18, .14, .6]] }); stage.M = set.M;
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
 const piano = makePiano(stage), corner = makeCorner(stage), games = { wukong: makeWukong(stage), range: makeRange(stage), lane: makeLane(stage) };
@@ -147,7 +147,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { now()?.key?.(e, false); });
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { const k = b.dataset.go; if (k === 'door') down(); else go(k); };
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => stepBack();
-$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = () => { A.start(); const g = games[place]; if (!g || busy() || !g.bay.ready) return; view('moving'); flyTo(toPose(g.inside(camera.aspect)), 1.25, () => { view('play'); g.start(); renderer.domElement.focus?.({ preventScroll: true }); }); }; // through the doorway $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
+$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = () => { A.start(); const g = games[place]; if (!g || busy() || !g.bay.ready) return; view('moving'); flyTo(toPose(g.inside(camera.aspect)), 1.25, () => { view('play'); g.start(); renderer.domElement.focus?.({ preventScroll: true }); }); }; // (through the doorway)
+$('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
 const outside = () => { for (let k = 0; k < 5; k++) cam[k] = eye[k] - (k === 3 ? head.yaw : k === 4 ? head.pitch : 0); now().stop(); view('moving'); hint(''); flyTo(toPose(VIEWS[place]()), 1.1, arrive); }; stage.over = outside; // a game is over, or you have had enough: back out through the doorway, where its card is
 $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); if (busy()) return; down(); };
 
