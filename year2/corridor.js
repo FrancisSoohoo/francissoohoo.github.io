@@ -389,7 +389,7 @@ const soundUp = () => { if (window.door.from && mayPlay()) audioOn(); else audio
 function audioOn() {
   audioReady(); if (!ac || soundOn) return; soundOn = true;
   ac.resume().catch(() => {}); // (in the click itself, or some browsers refuse)
-  feet.warm(); mixed.then(() => ac.resume()).then(() => { if (!embIn) startLoop(); }).catch(() => {});
+  feet.warm(); feet.warm(undefined, 'knob'); mixed.then(() => ac.resume()).then(() => { if (!embIn) startLoop(); }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { // the beat rests while the tab is hidden, as on the Year 1 page
   if (!soundOn || embIn) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().then(() => { if (!embIn) startLoop(); }).catch(() => {});
@@ -404,7 +404,7 @@ function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 f
 }
 // footsteps, and the door: recordings, shared with the workshop
 const feet = foley(() => ac && soundOn && ac.state === 'running' && vol ? { c: ac, to: stepOut } : null);
-const rattle = () => { feet.play('open', 0.5, { len: 0.2 }); feet.play('open', 0.36, { len: 0.18, wait: 0.24 }); }; // a locked door: the handle, twice
+const rattle = () => feet.play('knob', 0.55); // a locked door: somebody tries the knob
 
 /* ---------- interaction ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();

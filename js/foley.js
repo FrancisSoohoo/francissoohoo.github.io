@@ -1,21 +1,24 @@
-// Footsteps and doors, cut from recordings Francis picked (pixabay.com). One small file, shared by the workshop, the
-// corridor and the studio. [start, length] in seconds.
+// Footsteps and doors, cut from recordings Francis picked (pixabay.com; the knob of a locked door: Tysto, freesound.org). One
+// small file, shared by the workshop, the corridor and the studio, and one for the knob. [start, length] in seconds.
 const CUTS = {
   hard: [0, 0.388, 0.777, 1.165, 1.554, 1.942, 2.331, 2.719, 3.108, 3.496, 3.885, 4.273].map((t) => [t, 0.328]),
   wood: [4.661, 5.067, 5.473, 5.879].map((t) => [t, 0.346]),
-  open: [[6.285, 1.53]], creak: [[7.875, 2.62]],
+  open: [[6.285, 1.53]], creak: [[7.875, 2.62]], knob: [[0.02, 0.7]],
 };
-let file = null; const decoded = new WeakMap();
-const load = (c) => { if (!decoded.has(c)) { decoded.set(c, null); (file ||= fetch(new URL('../workshop/audio/steps.mp3', import.meta.url)).then((r) => r.arrayBuffer())).then((b) => c.decodeAudioData(b.slice(0))).then((b) => decoded.set(c, b)).catch(() => {}); } return decoded.get(c); };
+const FROM = { knob: '../year2/audio/knob.mp3' }, files = {}, decoded = new WeakMap();
+function load(c, kind) {
+  const src = FROM[kind] || '../workshop/audio/steps.mp3'; if (!decoded.has(c)) decoded.set(c, {}); const have = decoded.get(c);
+  if (!(src in have)) { have[src] = null; (files[src] ||= fetch(new URL(src, import.meta.url)).then((r) => r.arrayBuffer())).then((b) => c.decodeAudioData(b.slice(0))).then((b) => { have[src] = b; }).catch(() => {}); } return have[src];
+}
 
 /** bus() gives { c, to } (an audio context and where to play) while sound is allowed, and nothing otherwise. */
 export function foley(bus) {
   let last = -1, lx = NaN, lz = 0, speed = 0, phase = 0.5, n = 0, dip = 0;
   const F = {
-    warm(c = bus()?.c) { if (c) load(c); }, // (with a context of your own: before sound is allowed)
+    warm(c = bus()?.c, kind) { if (c) load(c, kind); }, // (with a context of your own: before sound is allowed)
     /** o: at (seconds into the cut), len, rate, lp (muffled: cut-off in Hz), wait (seconds from now) */
     play(kind, vol, o = {}) {
-      const b = bus(); if (!b || vol < 0.004) return; const buf = load(b.c); if (!buf) return;
+      const b = bus(); if (!b || vol < 0.004) return; const buf = load(b.c, kind); if (!buf) return;
       const l = CUTS[kind]; let i; do i = Math.random() * l.length | 0; while (l.length > 1 && i === last); last = i;
       const s = b.c.createBufferSource(), g = b.c.createGain(), t = b.c.currentTime + (o.wait || 0), len = Math.min(o.len || 9, l[i][1] - (o.at || 0)); let end = s;
       s.buffer = buf; s.playbackRate.value = (o.rate || 1) * (0.96 + Math.random() * 0.08); g.gain.setValueAtTime(vol, t); if (o.len) g.gain.setTargetAtTime(0, t + len * 0.6, len * 0.12);

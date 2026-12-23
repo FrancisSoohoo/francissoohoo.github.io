@@ -103,7 +103,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
      Walls, floor and what hangs on them are lit from the room's own light picture (room-shell.js): the downlights, the instruments'
      little lamps and the LED strip cost nothing there. The real lights here are for what stands free. Their number never changes:
      one that is off is only dark, because taking it away would make every material compile again. */
-  let hemi = null; scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) { o.visible = false; o.castShadow = false; } });
+  let hemi = null; scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) { o.visible = false; o.castShadow = false; } else if (o.material?.isShadowMaterial) o.visible = false; }); // (the sheet that catches the machine's shadow in the plain visualiser reaches far past the table: here it would hang in mid-air)
   hemi.color.set(0xffe6c8); hemi.groundColor.set(0x5a4230);
   const TOP = kit.TOP, WZ = kit.WZ, sh = kit.shell;
   const point = (col, I, x, y, z, dist, decay = 1.7) => { const l = new THREE.PointLight(col, I, dist, decay); l.position.set(x, y, z); l.userData.I = I; scene.add(l); return l; };

@@ -68,7 +68,7 @@ a{color:inherit}
 .soon p{margin:0}.soon--roof{border-style:solid;border-color:#f2b27a;position:relative}.soon--roof a{color:#f2b27a;text-decoration:none}.soon--roof a::after{content:'';position:absolute;inset:0}.soon--roof:hover{background:rgba(242,178,122,.08)}
 
 .foot{display:flex;gap:24px;padding:28px var(--gut) 48px;border-top:2px solid var(--ink);font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.92rem}
-.foot a{text-decoration:none}.foot a:hover{color:var(--zinc)}
+.foot{flex-wrap:wrap}.foot-src{flex-basis:100%;font-weight:500;font-variation-settings:normal;text-transform:none;font-size:.85rem;color:var(--mute)}.foot-src a{text-decoration:underline;padding:0;margin:0}.foot a{text-decoration:none}.foot a:hover{color:var(--zinc)}
 
 /* Enter: a short fade to black, then the PULSYNC page fades up */
 .cut{position:fixed;inset:0;z-index:1000;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in}
