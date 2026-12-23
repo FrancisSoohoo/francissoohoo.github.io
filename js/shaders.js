@@ -8,7 +8,7 @@ export const once = root => { root.traverse(o => { for (const m of [].concat(o.m
 export async function ready(renderer, scene, camera, { composer = null, target = null, most = 5000 } = {}) {
   once(scene); if (target) renderer.setRenderTarget(target);
   renderer.debug.checkShaderErrors = false; // (asking for each one's messages is a wait of its own)
-  const was = target ? null : renderer.getRenderTarget(), quad = new THREE.PlaneGeometry(2, 2), none = new THREE.Scene(), jobs = [], ask = (o, s) => jobs.push(renderer.compileAsync(o, camera, s));
+  const was = target ? null : renderer.getRenderTarget(), quad = new THREE.PlaneGeometry(2, 2), none = new THREE.Scene(), left = new Set(), ask = (o, s) => { for (const m of renderer.compile(o, camera, s)) left.add(m); };
   if (composer) { // the frames are drawn into the composer's picture first, and the shaders have to know that
     const mats = new Set(), passes = new THREE.Group(), last = composer.passes[composer.passes.length - 1];
     for (const p of composer.passes) if (p !== last) for (const v of Object.values(p)) for (const m of Array.isArray(v) ? v : [v]) if (m?.isMaterial) mats.add(m);
@@ -31,5 +31,7 @@ export async function ready(renderer, scene, camera, { composer = null, target =
     }); scene.fog = fog;
   }
   renderer.setRenderTarget(was);
-  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, most))]).catch(() => {});
+  // (three has compileAsync for this, but that stops with an error when a material is thrown away while it is still asking)
+  const t0 = performance.now(), look = done => { for (const m of left) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) left.delete(m); } if (!left.size || performance.now() - t0 > most) done(); else setTimeout(look, 10, done); };
+  await new Promise(look);
 }

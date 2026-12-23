@@ -684,7 +684,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     for (const d of kit.drawers) { const to = d.open ? 1 : 0; if (d.k !== to) { d.k = reduce ? to : d.k + (to - d.k) * Math.min(1, dt * 7); if (Math.abs(d.k - to) < .002) d.k = to; d.obj.position.z = d.k * 300; } }
     if (Math.abs(spin) > .01) { kit.chair.rotation.y += (reduce ? 0 : spin) * dt; spin *= Math.exp(-dt * 1.1); }
   }
+  const DOWN = { glock: [-1180, -736, 1568, .42, 430, 640, 'Click the bars, long ones are low'], cajon: [-1800, -540, 1230, .55, 860, 430, 'Click the front: low in the middle, sharp at the top'] }; // on the floor: x y z, which way it faces, how far in front and above you crouch
   function playIns(ins, n) {
+    const d = DOWN[ins.kind]; if (d && mode === 'room' && !walk) { const t = new THREE.Vector3(...d); const k = camera.aspect < .9 ? 1.5 : 1, p = new THREE.Vector3(d[0] + Math.sin(d[3]) * d[4] * k, d[1] + d[5] * k, d[2] + Math.cos(d[3]) * d[4] * k); if (camera.position.distanceTo(p) > 600 || controls.target.distanceTo(t) > 500) { audio(); go(p, t, 1.2, () => toast(d[6], 2200)); return; } } // go down to it first; the next click plays it
     const a = audio(); if (!ins.str) ins.kick = 1;
     if (!a) { toast('Sound is not available in this browser', 1600); return; }
     if (ins.kind === 'guitar') { const c = a.strum(); toast(c, 500); }
