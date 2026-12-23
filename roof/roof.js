@@ -9,6 +9,7 @@ import { makePiano } from './piano.js';
 import { makeCourt } from './court.js';
 import { foley } from '../js/foley.js';
 import { ready } from '../js/shaders.js';
+import { prepare, seen, mayPlay } from '../js/next.js';
 import { facts, piece, contactList } from './content.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
@@ -28,7 +29,7 @@ const sun = new THREE.DirectionalLight(0xffab78, 2.3); sun.position.set(17, 7.2,
 /* ---------- words and sound ---------- */
 let toastT = 0; const say = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
 const hint = s => { const h = $('hint'); if (s) h.innerHTML = s; h.classList.toggle('on', !!s); };
-let vol = .55, muted = false; try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {}
+let vol = .55, muted = false; const heard = () => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} }; heard(); // how loud it was in the room before
 let ac = null, master = null, started = false;
 const A = { // everything that sounds goes through here
   get c() { return ac; }, get to() { return master; }, get on() { return !!ac && started && !muted && ac.state === 'running'; },
@@ -147,20 +148,21 @@ function frame() {
   dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'hard', zoom || fly?.even ? .12 : .22);
   const yaw = cam[3] + head.yaw, pitch = clamp(cam[4] + head.pitch, -1.45, 1.45); camera.position.set(cam[0], cam[1] - (reduce ? 0 : dip * .016), cam[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
   if (told && S > 1.2) untell(); if (zoom) piano.near = false; if (!busy() && !zoom) { const dc = Math.abs(S - at('court')), dp = Math.abs(S - at('piano')); piano.near = dp < 1.1; const v = court.playing || piano.playing ? 'play' : dc < 1.1 ? 'court' : dp < 1.1 ? 'piano' : Math.abs(S - LEN) < .6 ? 'door' : 'walk'; view(v); }
-  if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(door.open > 0); } if (S > at('wall') - 3) door.load();
+  if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(door.open > 0); } if (S > at('wall') - 3) { door.load(); if (S > at('door') - .8 && s === S && !busy()) prepare('../year2/'); }
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; sun.intensity = 2.3 * (.18 + .82 * Math.min(1, u.sun.value)); sky.intensity = 1.05 + .25 * u.sun.value + .12 * u.moon.value; }
   piano.tick(dt, now, cam); court.tick(dt, now, cam); boards.tick(dt); city.tick(dt, now); const flick = .92 + .08 * Math.sin(now * 1.7); set.glow.material.opacity = .8 * flick;
   renderer.render(scene, camera);
 }
 
 /* ---------- coming up through the door ---------- */
-{
-  let from = false; try { from = !!sessionStorage.getItem('roof-walk'); sessionStorage.removeItem('roof-walk'); } catch (e) {}
-  const E = [0, 1.62, -.1], T = [.6, 1.5, -9]; door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(from);
-  if (!reduce) { mode = 'arrive'; const p = toPose(E, T); for (let k = 0; k < 5; k++) cam[k] = p[k]; setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); told = true; setTimeout(untell, 5200); }); door.to = 0; if (from) feet.play('creak', .1, { wait: .8 }); }, from ? 260 : 350); }
-}
+function stand(from) { const p = toPose([0, 1.62, -.1], [.6, 1.5, -9]); door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(from); if (!reduce) { mode = 'arrive'; for (let k = 0; k < 5; k++) cam[k] = p[k]; } }
+stand(true); // (made ready behind the door: this is what the first picture shows)
+seen(() => {
+  const from = window.door.from === 'roof-walk'; heard(); showMute(); clock.getDelta(); resize(); stand(from); const up = from && mayPlay(); setTimeout(() => up ? A.start() : A.open(), up ? 60 : 1200); if (reduce) return; // (in from the corridor, the sound comes with you)
+  setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); told = true; setTimeout(untell, 5200); }); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
+});
 // the browser's own back button brings this very page back: you stand inside the door again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = zoom = glide = null; mode = 'walk'; s = S = LEN; wayAt(S, cam); head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; resize(); if (started) ac.resume().catch(() => {}); });
-renderer.shadowMap.needsUpdate = true; setTimeout(() => A.open(), 1200);
+renderer.shadowMap.needsUpdate = true;
 ready(renderer, scene, camera).then(() => { frame(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, court, door, WAY, at, get s() { return S; }, set s(v) { s = S = v; glide = null; }, cam, head, goTo, zoomTo, down, A, look(p, t) { mode = 'held'; const q = toPose(p, t); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'walk'; } };

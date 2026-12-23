@@ -3,13 +3,14 @@
 // material, so the whole set is a few dozen draw calls, and its shadow is worked out once.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { pen } from '../js/next.js';
 
 export const ROOF = { x0: -12.6, x1: 10.6, z0: -17.2, z1: 5.2 }, FRONT = -0.2; // FRONT: the face of the stair house and the machine room
 export const COURT = { x0: -10, x1: -2, z0: -15, z1: -3, net: -9, top: 2.43 };
 export const WALL = { x0: 1.9, x1: 8.5, h: 3.35 };
 
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c), w, h); return c; };
 export function picture(renderer, w, h, draw, o = {}) { const t = new THREE.CanvasTexture(canvas(w, h, draw)); if (!o.data) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
 /** Collects boxes and tubes, and joins them by material at the end. */

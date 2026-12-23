@@ -1,6 +1,7 @@
 // Section 01: the parallel twin of the Ninja 400, floating over a coil. Hold the throttle to start and rev it, drag it to turn it. It
 // stands there whole, cut open or taken apart, and every part comes off (and goes back) with a click. The engine itself is in twin.js.
 import * as THREE from 'three';
+import { unseen } from '../js/next.js';
 import { thing, print, paint, write, ext, shape, LINE, FINE, DASH, PAPER, INK, GREY, PALE, ZINC } from './look.js';
 import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
 import { EngineSound } from '../js/sound.js';
@@ -59,7 +60,7 @@ export function buildEngine(ws) {
   const PW = 2800, PH = PW * 1517 / 2048, PX = 4030, PY = 1600, sheet = print(0xffffff, { own: true, map: paint(8, 6, g => { g.fillStyle = '#1B4683'; g.fillRect(0, 0, 8, 6); }), amb: .86 });
   S.at([PX, PY, -7400], [0, 0, 0], b => { b.box(PW + 44, PH + 44, 12, 0, 0, 6, INK); b.card(PW, PH, 0, 0, 12.6, 0xffffff, { mat: sheet, line: 0 }); for (const x of [-1, 1]) for (const y of [-1, 1]) b.cyl(15, 15, 10, x * (PW / 2 - 40), y * (PH / 2 - 40), 18, ZINC, { r: [Math.PI / 2, 0, 0], n: 16, line: FINE, m: { amb: .5, glow: 1 } }); });
   ws.station({ id: 'poster', at: [PX, PY, -7370], half: [PW / 2, PH / 2, 50], name: 'The blueprint of the engine: go closer', p: [4640, 1620, -4560], t: [PX + 60, PY, -7400] });
-  const hang = () => new THREE.TextureLoader().load(new URL('./img/engine-print.webp', import.meta.url).href, t => { const go = () => { const old = sheet.map; t.anisotropy = old.anisotropy; ws.renderer.initTexture(t); sheet.map = t; old.dispose(); ws.wake(); }; t.image.decode ? t.image.decode().then(go, go) : go(); });
+  const hang = () => new THREE.TextureLoader().load(new URL('./img/engine-print.webp', import.meta.url).href, t => { const go = () => { const old = sheet.map; t.anisotropy = old.anisotropy; ws.renderer.initTexture(t); sheet.map = t; old.dispose(); ws.wake(); }; unseen() || !t.image.decode ? go() : t.image.decode().then(go, go); });
 
   /* ---------- running it: the same start, flare, idle, rev and limiter as the page ---------- */
   const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, hard: .5, to: c => spot.node(c) }); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, idle = 0, lim = 0, killed = false, flare = 9, lev = 0, tb = .5;

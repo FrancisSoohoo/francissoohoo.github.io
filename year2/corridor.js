@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
 import { ready, once } from '../js/shaders.js';
+import { prepare, seen, unseen, pen, mayPlay } from '../js/next.js';
 import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
 
@@ -44,7 +45,7 @@ const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const texts = []; // what is written and drawn in here: done just before the first picture, when the web fonts are in
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const g = pen(c), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   texts.push(() => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; });
   return t;
 }
@@ -160,7 +161,7 @@ const y1 = (() => {
   const plate = add(new THREE.PlaneGeometry(0.6, 0.33), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), lw / 2, 0.69, -0.032, pivot, false); plate.rotation.y = Math.PI; plate.userData.door = 'year1';
   const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z + 0.12, scene, false); way.rotation.y = Math.PI; way.userData.door = 'year1';
   return { id: 'year1', tex, hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; drawnOnce(); }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
 // skirting strips
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
@@ -337,7 +338,7 @@ addEventListener('pointermove', e => { moved = performance.now(); look.set(e.cli
 
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
 let vol = 0.55, muted = false;
-try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {}
+seen(() => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} });
 let ac = null, lp = null, out = null, echo = null, bar = null, src = null, loopT0 = 0;
 const BAR = BEAT * 4;
 // The beat is one pre-mixed bar that the audio thread loops, so a busy frame can never push it off. The lights
@@ -378,6 +379,7 @@ function audioReady() {
   mixed = Promise.all(['Kick', 'Snare', 'HiHat', 'Bass'].map(n => fetch(`../pulsync/visualiser/audio/${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null)))
     .then(s => { bar = mixBar(s); });
 }
+const soundUp = () => { if (window.door.from && mayPlay()) audioOn(); else audioReady(); }; // in from another room, the sound comes with you
 function audioOn() {
   audioReady(); if (!ac || soundOn) return; soundOn = true;
   ac.resume().catch(() => {}); // (in the click itself, or some browsers refuse)
@@ -454,7 +456,7 @@ document.getElementById('cor-board').onclick = openBoard; document.getElementByI
 let leftForRoof = false;
 function toRoof() {
   if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'court.js', 'figures.js', 'content.js', 'notes.json'].map(h => '../roof/' + h)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
-  setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
+  setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; prepare('../roof/'); document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
 }
 function leaveRoof() { if (fly || walk || view !== 'roof') return; if (met) setMuffle(...LEVEL.hall, 1.5); backToHall(3, 'cor-roof'); }
 function goUp() {
@@ -465,7 +467,7 @@ function goUp() {
 }
 // back down from it: along the corridor, to where the door to Year 1 is in front of you and PULSYNC's beside you
 function returnFromRoof() {
-  view = 'hall'; wk = wkS = -1; pose(); const p = cam.p.clone(), t = cam.t.clone(); y1.load(); roof.open = 1; roof.to = 0; if (reduce) return;
+  view = 'hall'; wk = wkS = -1; pose(); const p = cam.p.clone(), t = cam.t.clone(); y1.load(); if (reduce) return; roof.open = roof.to = 1; // (it falls shut once you are through)
   cam.p.set(0, 1.62, L1 - 0.02); cam.t.set(0.05, 1.4, L1 + 7.9); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.4 };
 }
 document.getElementById('cor-roof').onclick = toRoof; document.getElementById('cor-roof-go').onclick = goUp; document.getElementById('cor-roof-back').onclick = leaveRoof;
@@ -494,11 +496,6 @@ function pose() {
   const a = TURN.a0 + (TURN.a1 - TURN.a0) * e, b = TURN.b0 + (TURN.b1 - TURN.b0) * e, n = 8.4 - 5 * e; cam.p.lerpVectors(VIEWS.hall.p, TURN.p, e); cam.t.set(cam.p.x + Math.sin(a) * n, cam.p.y + Math.tan(b) * n, cam.p.z + Math.cos(a) * n);
 }
 let glide = null;
-// the first drawing of anything costs a moment: the wall behind you is drawn once, unseen, while you stand still
-function drawnOnce() {
-  if (fly || walk || glide || entering || wkS !== wk || toLoad.length || warmAt) { setTimeout(drawnOnce, 400); return; }
-  const c = camera.clone(), was = renderer.getRenderTarget(); c.position.copy(TURN.p); c.lookAt(0, 1.3, L0); c.updateMatrixWorld(); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, c); renderer.setRenderTarget(was);
-}
 function glideTo(to, done) { if (to < 0) y1.load(); if (reduce) { wk = wkS = to; view = 'hall'; pose(); done?.(); return; } glide = { a: wkS, b: to, t: 0, dur: 0.7 + Math.abs(wkS - to) * 1.15, done }; }
 // back into the workshop: turn round, the door opens, and you walk through it
 function toYear1() {
@@ -711,7 +708,9 @@ function warmRoom() {
     renderer.setRenderTarget(tiny); renderer.shadowMap.needsUpdate = shade = true; renderer.render(scene, eye); renderer.setRenderTarget(was); if (i + 24 >= all.length) tiny.dispose();
     some.forEach(([o, c]) => { o.layers.disable(1); o.frustumCulled = c; }); room.visible = seen;
   }, true);
-  quietly(audioReady); setTimeout(() => quietly(() => y1.load()), 1800);
+  // (and the wall behind you, for when you turn round)
+  later(1, () => { const c = camera.clone(), was = renderer.getRenderTarget(); c.position.copy(TURN.p); c.lookAt(0, 1.3, L0); c.updateMatrixWorld(); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, c); renderer.setRenderTarget(was); }, true);
+  quietly(soundUp); setTimeout(() => quietly(() => y1.load()), 1800);
 }
 const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false, drawn = 0;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
@@ -750,6 +749,7 @@ function frame() {
   }
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
   const seen = (view === 'board' || hover === board ? 0.8 : 0.5) * D0; boardFace.material.color.setScalar(boardFace.material.color.r + (seen - boardFace.material.color.r) * Math.min(1, dt * 6)); // it lights itself, so the light from the door never washes over the words
+  if (roof.to === 1 && view === 'hall' && cam.p.z > L1 + 1.2) { roof.to = 0; feet.play('creak', 0.08); feet.play('open', 0.3, { wait: 0.8, len: 0.5 }); }
   if (roof.open !== roof.to) { roof.open += (roof.to - roof.open) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(roof.to - roof.open) < 0.001) roof.open = roof.to; } roof.pivot.rotation.y = roof.open * 1.7; roof.u.dim.value = 0.75 + 0.1 * roof.open + 0.15 * roof.thru; roof.glow.intensity = (hover === roof ? 2.6 : 1.7) * D0 * (1 + 3 * roof.open); roof.litM.color.setScalar((hover === roof ? 1.05 : 0.8) * D0);
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : openTarget > pul.open ? 1.7 : 4));
@@ -773,7 +773,7 @@ function frame() {
     if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }
     else if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; pose(); }
     if (view === 'hall' && wkS > 0.97) atDoor(); else if (view === 'pulsync' && wkS < 0.9) { view = 'hall'; if (met) setMuffle(...LEVEL.hall, 0.9); else setMuffle(0, 0, 0.9); }
-    if (view === 'hall' && !walk && !helpOn) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) ui.dataset.view = u; }
+    if (view === 'hall' && !walk && !helpOn) { const u = wkS < -0.97 ? 'exit' : Math.abs(wkS) > 0.12 ? 'moving' : 'hall'; if (ui.dataset.view !== u) { ui.dataset.view = u; if (u === 'exit') prepare('../'); } }
   }
   feet.walk(dt, cam.p.x * 1000, cam.p.z * 1000, cam.p.x < -1.75 ? 'wood' : 'hard', 0.3);
   lookS.lerp(look, Math.min(1, dt * 3));
@@ -790,9 +790,12 @@ const mDoorH = std(0x363946, { roughness: 0.55, emissive: 0x111318 });
 const HAN = '一二個台名吓天好完工師年彈得態排望海狀球程級良記', fontsIn = Promise.all([['900 100px Archivo'], ['italic 600 40px Archivo'], ["600 30px 'JetBrains Mono'"], ...[500, 700, 900].map(w => [`${w} 60px 'Noto Sans TC'`, HAN])].map(([f, t]) => document.fonts.load(f, t))).catch(() => {});
 const write = () => texts.forEach(f => f()); let late = false; fontsIn.then(() => { if (late) write(); });
 const written = Promise.race([fontsIn, new Promise(r => setTimeout(() => { late = true; r(); }, 600))]).then(write);
-let back3d = false; try { back3d = sessionStorage.getItem('pulsync-exit') === '1'; sessionStorage.removeItem('pulsync-exit'); } catch (e) {}
-if (back3d) { let at = null; try { at = JSON.parse(sessionStorage.getItem('pulsync-exit-at')); sessionStorage.removeItem('pulsync-exit-at'); } catch (e) {} returnFromStudio(at); }
-try { if (sessionStorage.getItem('roof-back')) { sessionStorage.removeItem('roof-back'); returnFromRoof(); } } catch (e) {}
+const made = unseen(); // made ready behind the door of another room (js/next.js)
+seen(() => {
+  const { from } = window.door; if (made) { resize(); clock.getDelta(); setTimeout(soundUp, 60); } // (the sound device while the two pictures still melt)
+  if (from === 'pulsync-exit') { let at = null; try { at = JSON.parse(sessionStorage.getItem('pulsync-exit-at')); sessionStorage.removeItem('pulsync-exit-at'); } catch (e) {} returnFromStudio(at); }
+  else if (from === 'roof-back') returnFromRoof();
+});
 camera.position.copy(cam.p); camera.lookAt(cam.t);
 Promise.all([ready(renderer, scene, camera, { composer }), written]).then(() => {
   const root = document.documentElement; frame(); root.classList.add('ready3d');

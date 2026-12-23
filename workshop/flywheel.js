@@ -27,8 +27,9 @@ export function buildFlywheel(ws) {
   /* the design on the machine. Change it and everything that depends on it follows: shape, mass, stress, the speed it holds to */
   const s = { n: 6, pocket: 70, tMM: 6, skimMM: 1 }, D = { g: null, peak: 0, mass: null, limitAt: 0, bad: false }, view = new THREE.Group(), N = 384, cv = document.createElement('canvas'), cx = cv.getContext('2d'); cv.width = cv.height = N; const tex = new THREE.CanvasTexture(cv), mat = stressMat(tex); spin.add(view);
   const sums = () => { const g = D.g = geometry(s); D.peak = peak(g, 1); D.mass = massProps(g); D.limitAt = 30 / Math.PI * Math.sqrt(FLY.LIMIT / (FLY.RHO * D.peak)); D.bad = D.limitAt < LIM; };
-  function colours2(step) { const g = D.g, im = cx.createImageData(N, N); // stress at every point, as a share of the peak
-    for (let j = 0; j < N; j += step) for (let i = 0; i < N; i += step) { const px = ((i + step / 2) / N - .5) * .164, py = (.5 - (j + step / 2) / N) * .164, r = Math.hypot(px, py), q = clamp(r, FLY.A * 1.01, FLY.R * .999) / (r || 1), v = clamp(vmAt(px * q, py * q, g, 1) / D.peak, 0, 1) * 255; for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) { const o = ((j + b) * N + i + a) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } }
+  let fine = null; function colours2(step, j = 0, im = cx.createImageData(N, N)) { const g = D.g, t = performance.now(); fine = null; // stress at every point, as a share of the peak
+    for (; j < N; j += step) { if (step === 1 && performance.now() - t > 4) { fine = [1, j, im]; return; } for (let i = 0; i < N; i += step) { // (the finest picture a few rows a frame, so that nothing stops for it)
+      const px = ((i + step / 2) / N - .5) * .164, py = (.5 - (j + step / 2) / N) * .164, r = Math.hypot(px, py), q = clamp(r, FLY.A * 1.01, FLY.R * .999) / (r || 1), v = clamp(vmAt(px * q, py * q, g, 1) / D.peak, 0, 1) * 255; for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) { const o = ((j + b) * N + i + a) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } } }
     cx.putImageData(im, 0, 0); tex.needsUpdate = true; }
   const drop = o => { if (!o) return; view.remove(o); o.traverse(c => c.geometry?.dispose()); }, made = {}, O = { mat, thr: 30 };
   function shapeUp() { // only what changed is cut again
@@ -92,7 +93,7 @@ export function buildFlywheel(ws) {
     });
   }
   function step(dt, near) {
-    if (dirty) { dirty = false; if (!broken) { shapeUp(); colours2(3); } draw(); } else if (settle > 0 && (settle -= dt) <= 0) { settle = 0; colours2(1); }
+    if (dirty) { dirty = false; if (!broken) { shapeUp(); colours2(3); } draw(); } else if (fine) colours2(...fine); else if (settle > 0 && (settle -= dt) <= 0) { settle = 0; colours2(1); }
     if (!near) { if (rpm) { held = false; rpm = 0; snd.stopNow(); snd.update(0, 0, 'off'); pipe.set(0); } if (!broken) return pipe.step(dt); }
     if (!broken && rpm > 0) { const e = strain(); if (e >= 1) { over += dt * (.38 + 1.9 * (e - 1)); if (over >= 1) burst(); } else if (over > 0 && !held) saved = 1; } if (rpm === 0 && !broken) over = 0; // past the limit it tears: there is a moment to let go
     if (held) { thr = Math.min(1, thr + dt * 1.35); { const x = rpm / MAX; /* a lighter one spins up faster */ rpm += dt * thr * (6500 * (1 - x) ** 2 + 620) * STOCK.I / D.mass.I; } if (rpm > LIM && (lim += dt) > .08) { lim = 0; rpm -= 450 + Math.random() * 250; snd.cut(); } } else if (rpm > 0) { thr = Math.max(0, thr - dt * 3); rpm *= Math.exp(-dt * (killed ? 6 : .9)); if (rpm < 20) rpm = 0; }

@@ -23,6 +23,7 @@ import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx } from '../js/sound.js';
 import { ready } from '../js/shaders.js';
+import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, TAU = Math.PI * 2;
@@ -53,6 +54,7 @@ export const ROUTE = [
 export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || r.stop }).filter(Boolean), STOP = Object.fromEntries(STOPS.map(x => [x.id, x.i]));
 
 export async function start() {
+  const made = unseen(); if (made) root.classList.add('returning', ...reduced ? [] : ['leaving']); // made ready behind the door of Year 2 (js/next.js): as if you had just come through it
   const host = $('workshop'), gl = window.__gl; let canvas = $('ws-canvas');
   await Promise.race([Promise.all(['900 40px "Archivo"', '700 40px "Archivo"', '400 40px "Archivo"', '600 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'Aa0')).concat(['900 40px "Noto Sans TC"', '700 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(f => document.fonts.load(f, '司徒兆浚工程師動力總成數據設計出口年級歡迎參觀')))).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
 
@@ -126,8 +128,13 @@ export async function start() {
   function enter(st, hit) { if (st.open) return st.open(); const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tall = camera.aspect < .8 && st.tall?.(half); if (tall) { tween(); clearOff(); focus = { p: V(...tall[0]), t: V(...tall[1]) }; dirty = true; } else look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
   const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
-  { const h = STOPS.find(x => '#' + x.id === location.hash); if (h) s = goal = h.i;
-    try { const nav = performance.getEntriesByType('navigation')[0]?.type; if (nav === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = ROUTE.length - 1; sessionStorage.removeItem('year1-out'); if (root.classList.contains('returning')) { s = goal = ROUTE.length - 1; off.yaw = offGoal.yaw = -3.06; if (!reduced) coming = 1; } } catch { } } // Back from Year 2 brings you to the exit, not the street
+  // where you begin: in the street, or at the section in the address; out of Year 2, or back on a page you left that way, at the exit
+  function arrive() {
+    const end = ROUTE.length - 1; s = goal = STOPS.find(x => '#' + x.id === location.hash)?.i ?? 0; off.yaw = offGoal.yaw = coming = 0;
+    try { if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward' && sessionStorage.getItem('year1-out')) s = goal = end; sessionStorage.removeItem('year1-out'); } catch { }
+    if (root.classList.contains('returning')) { s = goal = end; off.yaw = offGoal.yaw = -3.06; if (!reduced) coming = 1; }
+  }
+  arrive();
   // a critically damped step towards a goal, with a top speed: no jerk at the start, no overshoot at the end
   const going = { v: 0 }, hall = { v: 0, k: 0 }; let rush = false;
   function settle(x, to, o, time, max, dt) { const w = 2 / time, a = w * dt, k = 1 / (1 + a + .48 * a * a + .235 * a * a * a), d = clamp(x - to, -max * time, max * time), t = (o.v + w * d) * dt; o.v = (o.v - w * t) * k; let r = x - d + (d + t) * k; if ((to > x) === (r > to)) { r = to; o.v = 0; } return r; }
@@ -236,15 +243,15 @@ export async function start() {
   ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
   addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
-  const soon = [() => ws.snd.ready(), () => ws.engine.hang(), () => ws.race.ready(), () => shell.exit.load(t => { renderer.initTexture(t); ws.wake(); })]; let push = 0, out = 0, early = 0, calm = 0, even = 0; const heldTo = performance.now() + 4500; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
-  function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
+  const soon = [() => ws.snd.ready(), () => ws.engine.hang(), () => ws.race.ready(), () => shell.exit.load(t => { renderer.initTexture(t); ws.wake(); })]; let push = 0, out = 0, early = 0, calm = 0, even = 0, heldTo = performance.now() + 4500, from = null, gone = false; // from: how the picture sat on the page before it took the whole window
+  function leave() { if (out) return; prepare('year2/'); try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
     wide(); size(); from[2] = Math.tan(camera.fov * Math.PI / 360) * Hh / from[3]; dirty = true; }
   function wide() { root.classList.remove('leaving'); const r = host.getBoundingClientRect(); root.classList.add('leaving'); from = [innerWidth / 2 - r.left - r.width / 2, innerHeight / 2 - r.top - r.height / 2, Math.tan(lensFor(r.width / r.height) * Math.PI / 360) * innerHeight / r.height, r.height]; }
   // the last frame here is the first frame there: hand it over, so the page changes behind a picture that does not move
   function handOver() { gone = true; try { const k = Math.min(1, 1600 / canvas.width), c = document.createElement('canvas'); c.width = canvas.width * k | 0; c.height = canvas.height * k | 0; c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); sessionStorage.setItem('year1-snap', c.toDataURL('image/jpeg', .86)); } catch { } location.href = 'year2/'; }
   addEventListener('pageshow', e => { if (!e.persisted) return; out = push = coming = 0; gone = false; root.classList.remove('leaving'); camera.clearViewOffset(); size(); try { sessionStorage.removeItem('year1-walk'); } catch { } last = performance.now(); dirty = true; });
   ws.ticks.push(dt => { const x = shell.exit, to = out || coming > .45 ? 1 : push * .42; if (coming && lifted) { coming = Math.max(0, coming - dt / 2.6); if (!coming) { root.classList.remove('leaving'); camera.clearViewOffset(); size(); say(coarse ? 'Swipe down to walk back through the workshop' : 'Scroll up to walk back through the workshop'); setTimeout(() => { if (/walk back through/.test(hint.textContent)) say(''); }, 3600); } } if (out) out = Math.min(1, out + dt / 3); else if (push > 0) push = Math.max(0, push - dt * .35); if (Math.abs(x.open - to) < .001) return out > 0 || coming > 0; x.set(x.open + (to - x.open) * (1 - Math.exp(-dt * (out ? 3.4 : push ? 12 : 5)))); if (Math.abs(x.open - to) < .001) x.set(to); renderer.shadowMap.needsUpdate = true; return true; });
-  let fetched = false; const ahead = () => { if (fetched || s < STOP.design) return; fetched = true; shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
+  let fetched = false, been = false; const ahead = () => { if (s < ROUTE.length - 3) been = true; if (fetched || !been || s < STOP.design) return; fetched = true; soon.push(() => prepare('year2/')); shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); for (const h of ['year2/', 'year2/year2.css', 'year2/corridor.js', 'pulsync/visualiser/room-kit.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); } };
 
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
   const baseT = V(); let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
@@ -292,7 +299,7 @@ export async function start() {
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer); if (out === 1 && !gone) handOver();
     if (!shown++) root.classList.add('ready3d');
     if (!lifted) { // in from Year 2, its last picture is held until the table is built and the frames run evenly
-      dirty = true; if (coming && shown === 2) ws.race.ready(); even = now - was < 26 ? even + 1 : 0;
+      dirty = true; if (coming && shown === 2) { ws.race.ready(); if (mayPlay() && !early) soon[early++](); } even = now - was < 26 ? even + 1 : 0;
       if (shown > 5 && (!coming || even > 8 && !ws.hanging && document.fonts.status === 'loaded' || now > heldTo)) { lifted = true; root.classList.add('returned'); }
     }
   }
@@ -304,7 +311,14 @@ export async function start() {
   function mark() { if (ws.reader.on) return; const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
   const at = (c, u, o) => c.getPoint(clamp(u, 0, 1), o); // by station, not by length: s = 3 is exactly ROUTE[3]
   ws.still.done(scene); const deep = scene.children.filter(o => o.userData.far !== undefined); let cullZ = 1e9; // what is a hall's length away behind three walls is not drawn
-  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size); if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; ready(renderer, scene, camera, { target }).then(() => requestAnimationFrame(frame));
+  ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size);
+  const set = () => { if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; }; set();
+  if (made) for (const f of soon.splice(1)) f(); // what waits for a quiet moment otherwise (all but the sound)
+  ready(renderer, scene, camera, { target }).then(() => {
+    if (!made) { requestAnimationFrame(frame); return; }
+    frame(performance.now()); // drawn once, unseen, so that all of it is on the graphics card
+    seen(() => { arrive(); if (!coming) { camera.clearViewOffset(); shell.exit.set(0); } set(); last = performance.now(); heldTo = last + 4500; lifted = !document.querySelector('.ret-cover'); dirty = true; setTimeout(soon[early++], 60); }); // (the sound while the two pictures still melt)
+  });
   expose('workshop', ws); window.__ws = ws;
   return ws;
 }

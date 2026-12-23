@@ -4,8 +4,10 @@
 let ctx = null, busIn = null, master = null;
 const VOL_KEY = 'soohoo-volume';
 let volume = 55, muted = false;
-try { const v = localStorage.getItem(VOL_KEY); if (v !== null && !Number.isNaN(+v)) volume = Math.max(0, Math.min(100, +v)); } catch { /* storage blocked */ }
-try { muted = localStorage.getItem(`${VOL_KEY}-muted`) === '1'; } catch { /* storage blocked */ }
+function recall() { // as loud as it was left, on this page or in another room
+  try { const v = localStorage.getItem(VOL_KEY); if (v !== null && !Number.isNaN(+v)) volume = Math.max(0, Math.min(100, +v)); muted = localStorage.getItem(`${VOL_KEY}-muted`) === '1'; } catch { /* storage blocked */ }
+}
+recall();
 const listeners = new Set();
 // perceptual curve: the slider's middle sounds like the middle
 const gainFor = () => (muted ? 0 : Math.pow(volume / 100, 2));
@@ -44,6 +46,9 @@ export function setVolume(v, mute = muted) {
   listeners.forEach((fn) => fn(volume, muted));
 }
 export function onVolume(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+const again = () => { recall(); setVolume(volume); };
+if (document.prerendering) document.addEventListener('prerenderingchange', again, { once: true });
+addEventListener('pageshow', (e) => { if (e.persisted) again(); });
 
 // Browsers only let audio start after a click or key press. Wake the audio engine on the very first
 // one anywhere on the page, so later sounds (even ones caused by just moving the mouse) play at once.

@@ -2,12 +2,13 @@
 // a sphere round the camera (one draw call). Every tower belongs to one of the 88 keys of the piano, low notes on the left:
 // note(k) lights it up floor by floor, hold(k) leaves its windows on for good.
 import * as THREE from 'three';
+import { pen } from '../js/next.js';
 
 const KEYS = 88, W = 4096, H = 640, ARC = 2.7, LOW = -0.045, HIGH = 0.27, SHORE = -0.026; // the picture covers ARC radians across, LOW..HIGH (tangent) in height
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 function paint() { // red: windows that are always lit, green: every window, blue: which key the tower belongs to, alpha: the tower itself
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: false }), r = seeded(2027), base = Math.round(H * (1 - (SHORE - LOW) / (HIGH - LOW))) + 2;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = pen(c), r = seeded(2027), base = Math.round(H * (1 - (SHORE - LOW) / (HIGH - LOW))) + 2;
   const id = x => Math.round(Math.min(KEYS - 1, Math.max(0, x / W * KEYS)) * 2.9);
   const tower = (x, w, h, sg, lit, far, top) => {
     const b = id(x + w / 2), y = base - h; g.fillStyle = `rgb(0,0,${b})`; g.fillRect(x, y, w, h + 4);

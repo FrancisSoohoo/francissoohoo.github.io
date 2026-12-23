@@ -2,6 +2,7 @@
 // print() is a lit material whose shade is printed as dots. Build gathers boxes, cylinders and their ink outlines and
 // joins them, so a wall of tools costs the graphics card a handful of draws. Units are millimetres.
 import * as THREE from 'three';
+import { pen } from '../js/next.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -130,7 +131,7 @@ export function thing(fn, parent, only) { const b = new Build(); if (only) b.lin
 export const SANS = '"Archivo","Noto Sans TC",sans-serif', MONO = '"JetBrains Mono",monospace', SEAL = '"Noto Serif TC","Noto Sans TC",serif';
 let aniso = 4; export const setAniso = a => { aniso = a; };
 export function paint(w, h, draw, o = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = o.bg || '#F2F2EE'; if (o.bg !== 'none') g.fillRect(0, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = pen(c); g.fillStyle = o.bg || '#F2F2EE'; if (o.bg !== 'none') g.fillRect(0, 0, w, h);
   g.fillStyle = g.strokeStyle = '#111'; g.textBaseline = 'alphabetic'; draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.anisotropy = aniso; t.userData = { g, redraw(fn) { fn(g, w, h); t.needsUpdate = true; } }; return t;
 }

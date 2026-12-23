@@ -67,7 +67,7 @@ window.pulsyncIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {
 window.pulsyncGently = function (steps, may = () => true) {
   let r = { done: false }, over; const done = new Promise(y => { over = y; });
   const run = until => { while (!r.done && performance.now() < until) r = steps.next(); if (r.done) over(r.value); };
-  const turn = d => { if (r.done) return; if (!may()) { setTimeout(() => window.pulsyncIdle(turn), 120); return; } run(performance.now() + Math.max(2, d.timeRemaining() - 1)); if (!r.done) window.pulsyncIdle(turn); };
+  const turn = d => { if (r.done) return; if (!may()) { setTimeout(() => window.pulsyncIdle(turn), 120); return; } run(performance.now() + Math.min(document.hidden ? 50 : 9, Math.max(2, d.timeRemaining() - 1))); if (!r.done) window.pulsyncIdle(turn); }; // (the browser offers up to 50 ms, and would be late for the next frame)
   window.pulsyncIdle(turn); return { done, now() { run(Infinity); return r.value; } };
 };
 /* The web fonts its pictures are written in are asked for first, or every picture would be drawn twice. Without them (no network,
@@ -142,7 +142,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function canvasTex(w, h, draw, repeat, k = 1) { // k: draw finer than the drawing's own units
     const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
-    const g = c.getContext('2d'); const t = srgb(new THREE.CanvasTexture(c)); t.anisotropy = 8;
+    const g = c.getContext('2d', { willReadFrequently: true }); const t = srgb(new THREE.CanvasTexture(c)); t.anisotropy = 8; // (drawn without the graphics card: it has the frames to draw meanwhile)
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
     const run = () => { seed = 7 + redraws.indexOf(run) * 131; g.save(); g.scale(k, k); g.clearRect(0, 0, w, h); draw(g, w, h); g.restore(); t.needsUpdate = true; };
     redraws.push(run); run(); t.userData = { canvas: c, ctx: g, redraw: run }; return t;
