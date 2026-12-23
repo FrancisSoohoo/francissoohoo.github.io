@@ -146,12 +146,12 @@
       [dlg, rdr].forEach(d => { if (d.open) d.close(); });
       take([...document.querySelectorAll('main>section:not(.studio)')], rbody);
       lapOn = true; exitTo2 = null; lapMeasure();
-      rdr.classList.add('full', 'lap'); rdr.style.opacity = 0; rdr.style.transformOrigin = '0 0';
+      rdr.classList.add('full', 'lap', 'fresh'); setTimeout(() => rdr.classList.remove('fresh'), 1500); rdr.style.opacity = .01; rdr.style.transformOrigin = '0 0';
       rdr.showModal(); rbody.scrollTop = 0;
     },
     place(q, a) {
       if (!lapOn) return;
-      rdr.style.opacity = a;
+      rdr.style.opacity = Math.max(.01, a); // (never quite nothing, so that it is painted before you set off and not on the way)
       rdr.style.transform = q ? rectToQuad(rdr.offsetWidth, rdr.offsetHeight, q.map(([x, y]) => [x + lapOff[0], y + lapOff[1]])) : 'none';
     },
     close() { if (lapOn && rdr.open) rdr.close(); },

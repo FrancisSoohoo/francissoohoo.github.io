@@ -290,6 +290,7 @@ html:not(.room) #read-btn{display:none}
 .reader.full .reader-bar{display:none}
 .reader.full::backdrop{background:#0b0c0f}
 .reader.lap,.reader.lap.out{animation:none;will-change:transform,opacity;backface-visibility:hidden}
+.reader.fresh .reader-body>section{content-visibility:auto;contain-intrinsic-size:auto 1100px} /* on the way to it only what shows is laid out */
 .reader.lap::backdrop{background:transparent;backdrop-filter:none;animation:none}
 .reader.lap .reader-body{scroll-behavior:auto}
 .reader-body:focus{outline:none}
