@@ -19,7 +19,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05
 
 /* ---------- the evening ---------- */
 const city = makeCity(renderer); { const s = new THREE.Scene(); s.add(city.mesh); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; pm.dispose(); } scene.add(city.mesh);
-scene.add(new THREE.HemisphereLight(0x8f9ae0, 0x54465a, 1.3));
+const sky = new THREE.HemisphereLight(0x8f9ae0, 0x54465a, 1.3); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffab78, 2.3); sun.position.set(17, 7.2, -30); sun.target.position.set(-1, 0, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 70 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
 
 /* ---------- words and sound ---------- */
@@ -41,8 +41,8 @@ document.addEventListener('visibilitychange', () => { if (!started) return; if (
 /* ---------- what is up here ---------- */
 const set = buildSet({ renderer, scene }), hits = [];
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
-const lamps = [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 9, 9, [3.4, 2.7, -8.4]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]].map(([c, i, d, p]) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); return l; });
-const stage = { renderer, scene, city, camera, A, say, hint, reduce, M: set.M, ui, hits };
+const lamps = [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 6.5, 9, [2.9, 3, -7]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]].map(([c, i, d, p]) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); return l; });
+const evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, M: set.M, ui, hits, mood(a, b) { evening.sun = a; evening.moon = b; } }; // every piece brings its own evening
 const piano = makePiano(stage), court = makeCourt(stage);
 
 /* the door down: the corridor is a picture taken on its doorstep, laid over a box */
@@ -57,7 +57,7 @@ const door = (() => {
 
 /* ---------- walking: one way round, in the order you meet things ---------- */
 // yaw 0 looks at the harbour, right is positive. Between the points every number runs on a curve that never overshoots.
-const WAY = [['start', 0, 1.62, -1.35, .6, 1.42, -9], [0, -2.9, 1.7, -1.55, -4.7, 1.3, -9], ['court', -6, 2.3, -.95, -6, 1.2, -9], [0, -2.1, 1.68, -2.1, 1.7, 1.3, -10], [0, 2.3, 1.64, -3.7, 3.9, 1.1, -10], ['piano', 4.2, 1.72, -5.9, 4.2, .93, -10.4], [0, 5.9, 1.66, -5.2, 12.4, 1.5, -5.4], ['wall', 5.1, 1.62, -4.05, 5.1, 1.55, 0], ['door', 0, 1.62, -2.6, 0, 1.4, 0]]
+const WAY = [['start', 0, 1.62, -1.35, .6, 1.42, -9], [0, -2.9, 1.7, -1.55, -4.7, 1.3, -9], ['court', -6, 2.3, -.95, -6, 1.2, -9], [0, -2.1, 1.68, -2.1, 1.7, 1.3, -10], [0, 2.3, 1.64, -3.7, 3.9, 1.1, -10], ['piano', 4.2, 1.72, -5.9, 4.2, 1, -10.4], [0, 5.9, 1.66, -5.2, 12.4, 1.5, -5.4], ['wall', 5.1, 1.62, -4.05, 5.1, 1.55, 0], ['door', 0, 1.62, -2.6, 0, 1.4, 0]]
   .map(([id, x, y, z, tx, ty, tz]) => ({ id, v: [x, y, z, Math.atan2(tx - x, -(tz - z)), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))] }));
 { let s = 0; WAY.forEach((w, i) => { if (i) { const a = WAY[i - 1].v; s += Math.hypot(w.v[0] - a[0], w.v[2] - a[2], 1.5 * (w.v[3] - a[3])); } w.s = s; }); }
 const LEN = WAY.at(-1).s, at = id => WAY.find(w => w.id === id).s;
@@ -144,6 +144,7 @@ function frame() {
   const yaw = cam[3] + head.yaw, pitch = clamp(cam[4] + head.pitch, -1.45, 1.45); camera.position.set(cam[0], cam[1] - (reduce ? 0 : dip * .016), cam[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
   if (!busy() && !zoom) { const dc = Math.abs(S - at('court')), dp = Math.abs(S - at('piano')); piano.near = dp < 1.1; const v = court.playing || piano.playing ? 'play' : dc < 1.1 ? 'court' : dp < 1.1 ? 'piano' : Math.abs(S - LEN) < .6 ? 'door' : 'walk'; view(v); }
   if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; } if (S > at('wall') - 3) door.load();
+  { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; sun.intensity = 2.3 * (.18 + .82 * Math.min(1, u.sun.value)); sky.intensity = 1.05 + .25 * u.sun.value + .12 * u.moon.value; }
   piano.tick(dt, now, cam); court.tick(dt, now, cam); boards.tick(dt); city.tick(dt, now); const flick = .92 + .08 * Math.sin(now * 1.7); set.glow.material.opacity = .8 * flick;
   renderer.render(scene, camera);
   if (first) { first = false; }

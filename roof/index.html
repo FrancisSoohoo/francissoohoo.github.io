@@ -46,14 +46,13 @@ try{var s=sessionStorage;if(s.getItem('roof-walk')){var snap=s.getItem('roof-sna
     <div class="roof-row" id="row-court" role="region" aria-label="Volleyball">
       <div class="roof-level" role="group" aria-label="How good is the other side?"><button type="button" class="cor-btn cor-btn--ghost" data-level="0">Friendly</button><button type="button" class="cor-btn cor-btn--ghost" data-level="1">Club</button><button type="button" class="cor-btn cor-btn--ghost" data-level="2">League</button></div>
       <button class="cor-btn cor-btn--roof" id="court-go" type="button">Play to 7 <span lang="zh-Hant">開波</span></button>
-      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
     <div class="roof-row" id="row-piano" role="region" aria-label="Piano">
       <div class="roof-songs" id="songs" role="group" aria-label="What to play"></div>
       <button class="cor-btn cor-btn--roof" id="piano-game" type="button">Light the city <span lang="zh-Hant">點亮維港</span></button>
       <button class="cor-btn cor-btn--ghost" id="piano-stop" type="button">Stop</button>
-      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
+    <div class="roof-row" id="row-play"><button class="cor-btn cor-btn--ghost" data-back type="button">Stop</button></div>
     <div class="roof-row" id="row-read" role="region" aria-label="The board">
       <button class="cor-btn cor-btn--roof" id="read-text" type="button">Read it as text</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>

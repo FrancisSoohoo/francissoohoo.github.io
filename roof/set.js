@@ -49,7 +49,7 @@ export function buildSet({ renderer, scene, words }) {
     float ln = max(line(dIn - .025, .025) , inside(dIn) * line(abs(q.y) - 2., .025)); ln = max(ln, inside(dIn) * line(q.y, .025)); paint = mix(paint, vec3(.86, .85, .8), ln);
     paint *= .84 + .26 * fine; paint = mix(paint, tile * .9, .34 * smoothstep(.58, .78, wear)); col = mix(col, paint, coat); rough = mix(rough, .62, coat);
     // what the last rain left
-    float wet = smoothstep(.605, .63, fbm(p * .55 + vec2(4.2, 1.1)) + (fine - .5) * .02); col *= 1. - .5 * wet; rough = mix(rough, .13, wet); col *= .92 + .16 * wear;`, 'roof-floor');
+    float wet = smoothstep(.605, .63, fbm(p * .55 + vec2(9.7, 5.3)) + (fine - .5) * .02); col *= 1. - .5 * wet; rough = mix(rough, .19, wet); col *= .92 + .16 * wear;`, 'roof-floor');
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOF.x1 - ROOF.x0, ROOF.z1 - ROOF.z0).rotateX(-Math.PI / 2), floorM); floor.position.set((ROOF.x0 + ROOF.x1) / 2, 0, (ROOF.z0 + ROOF.z1) / 2); floor.receiveShadow = true; G.add(floor);
 
   /* walls in small mosaic tiles, green below and cream above */
@@ -101,7 +101,7 @@ export function buildSet({ renderer, scene, words }) {
   // the washing: bamboo poles on brackets over the back wall, as everybody dries it here
   for (const [z, n] of [[2.1, 0], [3, 3]]) { K.tube([-10.9, 1.95, z], [-4.6, 2, z], .022, M.zinc, 7); for (const x of [-10.6, -4.9]) K.tube([x, 0, z], [x, 2.05, z], .03, M.steel); for (let i = 0; i < 6; i++) { const w = .5 + r() * .3, h = .6 + r() * .4, g = new THREE.PlaneGeometry(w, h, 6, 4), p = g.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, Math.sin(p.getX(j) * 9 + i) * .03 * (.5 - p.getY(j) / h)); g.computeVertexNormals(); K.put(g, [M.cloth, M.white, M.blue, M.cloth, M.zinc, M.white][(i + n) % 6], -10 + i * 1.02 + r() * .1, 1.96 - h / 2, z); } }
   // bench and a bag beside the court, the balls in a cart
-  for (const o of [-.13, 0, .13]) K.box(.11, .035, 2.2, M.wood, -.95 + o, .45, -5.4); for (const z of [-6.25, -4.55]) { for (const o of [-.17, .17]) K.tube([-.95 + o, 0, z], [-.95 + o * .8, .43, z], .018, M.steel, 6); K.tube([-1.1, .42, z], [-.8, .42, z], .018, M.steel, 6); } K.put(new THREE.CapsuleGeometry(.17, .42, 6, 16), M.dark, -.95, .17, -3.9, 1.57, 0, .3); for (let i = 0; i < 3; i++) K.put(new THREE.CylinderGeometry(.033, .033, .2, 14), i === 1 ? M.red : M.blue, -.98, .565, -6 + i * .16);
+  for (const o of [-.13, 0, .13]) K.box(.11, .035, 2.2, M.wood, -.95 + o, .45, -12.2); for (const z of [-13.05, -11.35]) { for (const o of [-.17, .17]) K.tube([-.95 + o, 0, z], [-.95 + o * .8, .43, z], .018, M.steel, 6); K.tube([-1.1, .42, z], [-.8, .42, z], .018, M.steel, 6); } K.put(new THREE.CapsuleGeometry(.17, .42, 6, 16), M.dark, -.95, .17, -10.6, 1.57, 0, .3); for (let i = 0; i < 3; i++) K.put(new THREE.CylinderGeometry(.033, .033, .2, 14), i === 1 ? M.red : M.blue, -.98, .565, -12.9 + i * .16);
 
   /* the lights: strings of bulbs over everything, one lamp over the door, one over each board */
   const bulbs = [], wire = []; const string = (a, b, sag, n) => { let q = null; for (let i = 0; i <= n * 3; i++) { const k = i / (n * 3), p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - 4 * sag * k * (1 - k), a[2] + (b[2] - a[2]) * k]; if (q) wire.push(...q, ...p); q = p; if (i % 3 === 1) bulbs.push([p[0], p[1] - .09, p[2]]); } };

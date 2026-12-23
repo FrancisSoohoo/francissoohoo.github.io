@@ -42,7 +42,7 @@ export function makeCity(renderer) {
         vec2 q = vec2(a * 2.2 + t * 0.002, h * 9.0); float n = noise(q * 1.7) * 0.55 + noise(q * 4.1 + 7.0) * 0.3 + noise(q * 9.0) * 0.15; float cl = smoothstep(0.5, 0.8, n) * smoothstep(0.03, 0.2, h) * smoothstep(1.1, 0.3, h);
         c = mix(c, mix(vec3(0.2, 0.12, 0.25), vec3(0.95, 0.42, 0.3), w * exp(-h * 4.0)), cl * 0.55);
         vec2 s = vec2(a * 90.0, h * 90.0), si = floor(s); float st = hash(si); c += step(0.985, st) * smoothstep(0.12, 0.0, length(fract(s) - 0.5)) * smoothstep(0.35, 0.9, h) * (0.5 + 0.5 * sin(t * (1.0 + st * 3.0) + st * 90.0)) * 0.9;
-        vec2 m = vec2(a + 0.5, h - 0.44) / vec2(1.0, 0.92); float md = length(m), disc = smoothstep(0.0335, 0.0315, md), sea = noise(m * 95.0 + 4.0) * 0.6 + noise(m * 210.0) * 0.4; // (and its seas)
+        vec2 m = vec2(a + 0.355, h - 0.222) / vec2(1.0, 1.0); float md = length(m), disc = smoothstep(0.0335, 0.0315, md), sea = noise(m * 95.0 + 4.0) * 0.6 + noise(m * 210.0) * 0.4; // (and its seas)
         c = mix(c, vec3(0.98, 0.95, 0.86) * (0.78 + 0.3 * smoothstep(0.35, 0.65, sea)) * (0.55 + 0.45 * moon), disc * (1.0 - 0.45 * cl)); c += vec3(0.62, 0.66, 0.86) * (exp(-md * 26.0) * 0.5 + exp(-md * 6.0) * 0.16) * moon * (1.0 - disc);
         return c; }
       vec3 city(float a, float h, vec3 back, float soft) {
@@ -63,7 +63,7 @@ export function makeCity(renderer) {
           float n1 = noise(w * vec2(0.35, 1.5) + vec2(0.0, t * 0.5)), n2 = noise(w * vec2(1.1, 4.5) - vec2(t * 0.13, t * 0.8)), wave = (n1 * 0.62 + n2 * 0.38 - 0.5) * smoothstep(0.0, 0.35, near);
           float hh = (SHORE - h) * (1.25 + 0.7 * near); hh = max(0.0, hh + wave * (0.03 + 0.2 * near)); float aa = a + wave * 0.03;
           vec3 sk = sky(aa, 0.05 + hh * 1.2); c = city(aa, SHORE + hh, sk, 1.2 + near * 2.4); c = c * vec3(0.72, 0.76, 0.9) * (0.86 + 0.5 * wave) + vec3(0.006, 0.01, 0.026);
-          c += vec3(1.0, 0.95, 0.85) * moon * 0.3 * exp(-pow((a + 0.5) / (0.035 + 0.07 * near), 2.0)) * smoothstep(0.56, 0.78, n1 * 0.5 + n2 * 0.5) * near; // the road of light under the moon
+          c += vec3(1.0, 0.95, 0.85) * moon * 0.3 * exp(-pow((a + 0.355) / (0.035 + 0.07 * near), 2.0)) * smoothstep(0.56, 0.78, n1 * 0.5 + n2 * 0.5) * near; // the road of light under the moon
           c *= mix(1.0, 0.5, smoothstep(0.08, 0.5, -h)); }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
