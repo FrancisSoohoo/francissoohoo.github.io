@@ -1,6 +1,6 @@
 // The room at the top: a terrace under a concrete canopy, open to the harbour. You come up through the door in the back
-// wall; the record hangs beside it, the volleyball corner is on the left, three bays for the games are cut into the right
-// wall, and the piano stands out in front, under the sky. Metres. The doorstep is the origin, the harbour is at -z.
+// wall; the record hangs beside it, the volleyball corner is on the left, the games stand along the right wall, and
+// the piano stands out in front, under the sky. Metres. The doorstep is the origin, the harbour is at -z.
 // Everything that never moves is joined per material, so the whole set is a few dozen draw calls, and its shadow is worked
 // out once.
 import * as THREE from 'three';
@@ -8,7 +8,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pen } from '../js/next.js';
 
 export const ROOM = { x0: -5.2, x1: 5.2, z0: -8.4, roof: -4.3, h: 2.95 }, FRONT = -0.2; // roof: how far the canopy reaches; FRONT: the face of the back wall
-export const BAYS = [-1.62, -4.1, -6.58], BAY = { w: 2.16, h: 2.5, x: 5.2 }; // the middle of each doorway to a game (z), how wide and high they are, and the wall they are in (see bay.js)
 export const MAT = { x0: -5.12, x1: -2.35, z0: -4.2, z1: -.38 }; // the piece of court
 
 export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c, true), w, h); return c; };
@@ -52,7 +51,7 @@ export function buildSet({ renderer, scene, stands = [] }) {
     vec4 m = vec4(p.x - ${n2(C.x0)}, ${n2(C.x1)} - p.x, p.y - ${n2(C.z0)}, ${n2(C.z1)} - p.y); float dM = min(min(m.x, m.y), min(m.z, m.w)), on = inside(dM); // the piece of court: its corner, the end line, the three metre line
     vec2 q = vec2(${n2(C.x1 - .55)} - p.x, ${n2(C.z1 - .5)} - p.y); float play = min(q.x, q.y); vec3 paint = mix(${srgb(0xc25a34)}, ${srgb(0x14716f)}, inside(play)); paint = mix(paint, vec3(.8, .79, .75), max(line(play - .025, .025), inside(play) * line(q.y - 2.4, .025))); paint *= .93 + .12 * fbm(p * 60.) - .08 * smoothstep(.55, .8, fbm(p * 1.7 + 4.)); col = mix(col, paint, on); rough = mix(rough, .56, on); col *= 1. - .5 * (1. - on) * exp(-pow(max(0., -dM) / .02, 2.));
     ${feet} col *= 1. - .55 * exp(-pow(max(0., ${n2(F)} - p.y) / .16, 2.)) * inside(abs(p.x) - .55);`, 'terrace-floor', .35);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BAY.x - R.x0 + .1, F - R.z0 + .3).rotateX(-Math.PI / 2), floorM); floor.position.set((R.x0 + BAY.x) / 2, 0, (R.z0 + F + .1) / 2); floor.receiveShadow = true; G.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0 + .1, F - R.z0 + .3).rotateX(-Math.PI / 2), floorM); floor.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + F + .1) / 2); floor.receiveShadow = true; G.add(floor);
 
   /* concrete, cast in boards: panels with their tie holes, a little rain on it, and the light that washes down it */
   const H = R.h, concrete = drawn(std(0xffffff, { roughness: .78 }), `
@@ -61,19 +60,19 @@ export function buildSet({ renderer, scene, stands = [] }) {
     vec2 e = s * .5 - abs(f); float joint = max(line(e.x, .0035), line(e.y, .0035)); col *= 1. - .55 * joint * (1. - far * .5); col *= 1. - .1 * exp(-min(e.x, e.y) * 40.);
     vec2 t = abs(f) - vec2(.5, .27); float d = length(t), hole = inside(.0135 - d); col *= 1. - .72 * hole; col *= 1. - .16 * exp(-pow(max(0., d - .0135) * 60., 2.)) * (1. - hole); float pit = smoothstep(.83, .9, vn(p * 70. + 7.)) * smoothstep(.45, .7, cloud); col *= 1. - .3 * pit * (1. - far);
     if (n.y < .5) { col *= 1. - .16 * smoothstep(.5, .85, vn(vec2(p.x * 5., p.y * .4))) * smoothstep(0., 2.4, wp.y); col *= (1. - .5 * exp(-wp.y * 9.)) * (.8 + 1.15 * exp(-(${n2(H)} - wp.y) * 1.5)); } rough = .74 + .2 * fine - .2 * joint;`, 'terrace-concrete', .3); M.concrete = concrete;
-  const W = new Kit(), D = { w: 1, h: 2.1 }, X1 = BAY.x + .2;
+  const W = new Kit(), D = { w: 1, h: 2.1 }, X1 = R.x1 + .2;
   const wx = (a, b, y0, y1, z, t = .2) => W.box(b - a, y1 - y0, t, concrete, (a + b) / 2, (y0 + y1) / 2, z), wz = (a, b, y0, y1, x, t = .2) => W.box(t, y1 - y0, b - a, concrete, x, (y0 + y1) / 2, (a + b) / 2);
   wx(R.x0 - .2, -D.w / 2, 0, H, F + .1); wx(D.w / 2, X1, 0, H, F + .1); wx(-D.w / 2, D.w / 2, D.h, H, F + .1); // the back wall round the door
   wz(R.roof, F, 0, H, R.x0 - .1); // the left wall, as far as the canopy goes
-  { let z = F; for (const b of BAYS) { wz(b + BAY.w / 2, z, 0, H, BAY.x + .1); wz(b - BAY.w / 2, b + BAY.w / 2, BAY.h, H, BAY.x + .1); z = b - BAY.w / 2; } wz(R.z0, z, 0, H, BAY.x + .1); } wx(BAY.x, X1, 0, H, R.z0 + .1);
+  wz(R.z0, F, 0, H, R.x1 + .1); wx(R.x1, X1, 0, H, R.z0 + .1);
   W.done(G);
 
   /* the canopy: a thin slab, oak slats underneath, a line of light along the walls */
   const slab = (x0, x1, z0, z1) => K.box(x1 - x0, .2, z1 - z0, M.dark, (x0 + x1) / 2, H + .12, (z0 + z1) / 2); slab(R.x0 - .2, X1 + .1, R.roof, F + .2); slab(3.55, X1 + .1, R.z0, R.roof);
   const slats = drawn(std(0xffffff, { roughness: .7 }), `float s = wp.x / .11, i = floor(s), f = abs(fract(s) - .5) * .11; float g = fbm(vec2(wp.x * 60. + h21(vec2(i, 1.)) * 50., wp.z * 1.6 + i)); col = mix(${srgb(0x6b482c)}, ${srgb(0xa37850)}, clamp(g * .8 + h21(vec2(i, 9.)) * .35 - .1, 0., 1.)); float gap = inside(f - .044); col *= 1. - .93 * gap; col *= .62 + .7 * exp(-abs(wp.z - (${n2(F - .34)})) * 1.1) + .3 * exp(-abs(wp.x - 4.86) * 1.4); rough = .8;`, 'terrace-slats', .03);
   for (const [x0, x1, z0, z1] of [[R.x0, X1, R.roof, F], [3.55, X1, R.z0, R.roof]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(Math.PI / 2), slats); o.position.set((x0 + x1) / 2, H, (z0 + z1) / 2); G.add(o); }
-  K.box(BAY.x - R.x0 - .1, .012, .035, M.lit, 0, H - .004, F - .16); K.box(.035, .012, F - R.z0 - .5, M.lit, BAY.x - .16, H - .004, (F + R.z0) / 2); K.box(.035, .012, F - R.roof - .3, M.lit, R.x0 + .16, H - .004, (F + R.roof) / 2);
-  for (const [x, z] of [[3.62, R.roof], [3.62, R.z0 + .12], [R.x0 - .06, R.roof + .07]]) K.box(.1, H, .1, M.dark, x, H / 2, z);
+  K.box(R.x1 - R.x0 - .1, .012, .035, M.lit, 0, H - .004, F - .16); K.box(.035, .012, F - R.z0 - .5, M.lit, R.x1 - .16, H - .004, (F + R.z0) / 2); K.box(.035, .012, F - R.roof - .3, M.lit, R.x0 + .16, H - .004, (F + R.roof) / 2);
+  for (const [x, z] of [[3.62, R.z0 + .12], [R.x0 - .06, R.roof + .07]]) K.box(.1, H, .1, M.dark, x, H / 2, z);
 
   /* the edge: glass, a rail to lean on, a strip of stone outside it */
   K.box(3.62 - R.x0 + .3, .16, .3, M.pot, (3.62 + R.x0) / 2, -.09, R.z0 - .13); K.box(.3, .16, R.roof - R.z0 + .3, M.pot, R.x0 - .13, -.09, (R.roof + R.z0) / 2);

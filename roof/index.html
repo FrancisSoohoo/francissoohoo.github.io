@@ -18,7 +18,7 @@
 /* The roof in 3D unless WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
 (function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by roof.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','corner.js','matchpage.js','match.js','players.js','bay.js','wukong.js','range.js','lane.js','rules.js','content.js','boards.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','corner.js','matchpage.js','match.js','players.js','den.js','figures.js','body.js','bay.js','hud.js','content.js','boards.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
 door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 })();
 </script>
@@ -38,9 +38,10 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
     <div class="cor-hall"><!-- for the keyboard: seen only when it is reached with Tab -->
       <button class="cor-btn" data-go="piano" type="button">To the piano</button>
       <button class="cor-btn" data-go="ball" type="button">To the volleyball corner</button>
-      <button class="cor-btn" data-go="wukong" type="button">To the Wukong bay</button>
-      <button class="cor-btn" data-go="range" type="button">To the Valorant bay</button>
-      <button class="cor-btn" data-go="lane" type="button">To the League of Legends bay</button>
+      <button class="cor-btn" data-go="wukong" type="button">To the Black Myth: Wukong stage</button>
+      <button class="cor-btn" data-go="range" type="button">To the Valorant stage</button>
+      <button class="cor-btn" data-go="lane" type="button">To the League of Legends stage</button>
+      <button class="cor-btn" data-go="moto" type="button">To the motorcycle</button>
       <button class="cor-btn" data-go="record" type="button">Read the service record</button>
       <button class="cor-btn" data-go="plate" type="button">Read the summary</button>
       <button class="cor-btn" data-go="panel" type="button">Contact</button>
@@ -55,12 +56,16 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
       <button class="cor-btn cor-btn--roof" id="game-go" type="button">Play</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
+    <div class="roof-row" id="row-moto" role="region" aria-label="The motorcycle">
+      <button class="cor-btn cor-btn--roof" id="moto-go" type="button">Start it, rev it</button>
+      <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
+    </div>
     <div class="roof-row" id="row-piano" role="region" aria-label="Piano">
       <div class="roof-songs" id="songs" role="group" aria-label="What to play"></div>
       <button class="cor-btn cor-btn--roof" id="piano-game" type="button">Light the city</button>
       <button class="cor-btn cor-btn--ghost" id="piano-stop" type="button">Stop</button>
     </div>
-    <div class="roof-row" id="row-play"><span id="play-acts"></span><button class="cor-btn cor-btn--ghost" data-back type="button">Stop</button></div>
+    <div class="roof-row" id="row-play"><button class="cor-btn cor-btn--ghost" data-back type="button">Leave<span class="roof-esc"> · Esc</span></button></div>
     <div class="roof-row" id="row-read" role="region" aria-label="The board">
       <button class="cor-btn cor-btn--roof" id="read-text" type="button">Read it as text</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
@@ -72,6 +77,7 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
     <p class="roof-credit" id="credit" aria-hidden="true"></p>
     <p class="roof-credit roof-credit--view" aria-hidden="true">The view: Diliff, Dec 2008 (CC BY-SA 3.0), Wikimedia Commons</p>
     <p class="cor-toast" id="toast" role="status"></p>
+    <div class="roof-veil" id="veil" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -97,6 +103,7 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
     <p>Plus basketball and football. Below, three against three, first to seven:</p>
     <div id="match"></div>
     <p class="roof-src">Behind the court: <a href="https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg">Hong Kong Skyline Panorama</a> by Diliff, December 2008 (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), blurred. The sounds of the ball are cut from <a href="https://freesound.org/s/420171/">17 Volleyball - Bump</a> by 14GPanskaValaChristoffer (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a href="https://freesound.org/s/510032/">entrainement de volleyball 2</a> by Na&iuml;ma (CC0), the soles on the floor from <a href="https://freesound.org/s/162497/">Shoe sole rubber squeak tile hall 1</a> by pipelyd (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). How the players run, jump and hit follows measured joint angles: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5260575">Vaverka et al. 2016</a> for the jump with an arm swing, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9459771">Giatsis and Tilp 2022</a> for the arm in a spike.</p>
+    <p class="roof-src">The three small games need the 3D view; their figures, places and rules are my own. The steel in the duel is cut from <a href="https://freesound.org/s/811455/">Swords Fighting</a> by designerschoice and <a href="https://freesound.org/s/887853/">Sword or knife hit and scrape</a> by artninja (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://freesound.org/s/326430/">Sword fight, metal swords slam</a> by mickfire (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) and <a href="https://freesound.org/s/394929/">Metal sound 13</a> by giddster (CC0).</p>
     <div data-from="#offspec .spec-table"></div>
   </section>
 
