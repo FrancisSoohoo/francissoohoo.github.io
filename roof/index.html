@@ -18,7 +18,7 @@
 /* The roof in 3D unless WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
 (function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by roof.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','corner.js','matchpage.js','match.js','players.js','wukong.js','range.js','lane.js','content.js','boards.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','corner.js','matchpage.js','match.js','players.js','bay.js','wukong.js','range.js','lane.js','rules.js','content.js','boards.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
 door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 })();
 </script>
@@ -60,7 +60,7 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
       <button class="cor-btn cor-btn--roof" id="piano-game" type="button">Light the city <span lang="zh-Hant">點亮維港</span></button>
       <button class="cor-btn cor-btn--ghost" id="piano-stop" type="button">Stop</button>
     </div>
-    <div class="roof-row" id="row-play"><button class="cor-btn cor-btn--ghost" data-back type="button">Stop</button></div>
+    <div class="roof-row" id="row-play"><span id="play-acts"></span><button class="cor-btn cor-btn--ghost" data-back type="button">Stop</button></div>
     <div class="roof-row" id="row-read" role="region" aria-label="The board">
       <button class="cor-btn cor-btn--roof" id="read-text" type="button">Read it as text</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>

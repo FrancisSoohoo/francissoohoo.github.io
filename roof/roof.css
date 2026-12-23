@@ -16,8 +16,8 @@
 .roof-how{margin:0 10px 0 0;max-width:56ch;color:#ece7e0;font-size:1rem;line-height:1.35}.roof-how strong{display:block;font-weight:900;font-variation-settings:'wdth' 78;font-size:1.12rem;color:#fff}
 .roof-hint{position:absolute;left:50%;bottom:calc(3.4vh + 70px);transform:translateX(-50%);margin:0;color:#fff;font-weight:650;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
 .roof-hint.on{opacity:1}
-.cor-ui[data-view=home] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:74px}
-#row-play{left:var(--gut);transform:none;bottom:20px}#row-play .cor-btn{font-size:.95rem}
+.cor-ui[data-view=home] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:66px;padding:.45em .85em;background:rgba(10,9,16,.74);text-shadow:none}
+#row-play{left:var(--gut);transform:none;bottom:20px}#row-play .cor-btn{font-size:.95rem}#play-acts{display:contents}
 /* the volleyball match: a page on the laptop, or on the plain page of the roof */
 .roof-screen{position:absolute;inset:0;overflow:hidden;background:#0c1220;z-index:5}.roof-screen[hidden]{display:none}.roof-screen .mp-card{animation:card .32s ease-out}@keyframes card{from{opacity:0}}
 .cor-ui[data-view=match] .cor-top{opacity:0;visibility:hidden}

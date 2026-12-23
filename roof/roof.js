@@ -4,7 +4,7 @@
 // behind you, beside the door, the service record, the summary and how to get in touch.
 import * as THREE from 'three';
 import { makeCity } from './city.js';
-import { buildSet, FRONT, BAYS } from './set.js';
+import { buildSet, FRONT, BAYS, BAY } from './set.js';
 import { buildBoards } from './boards.js';
 import { makePiano, FEET as pianoFeet } from './piano.js';
 import { makeCorner, FEET as cornerFeet } from './corner.js';
@@ -20,7 +20,7 @@ import { facts, piece } from './content.js';
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches, V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 let renderer; try { const gl = window.__gl; renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', ...(gl && { canvas: gl.canvas, context: gl }) }); } catch (e) { D.classList.remove('has3d'); throw e; }
-const fullRes = Math.min(devicePixelRatio, 1.75); renderer.setPixelRatio(fullRes); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+const fullRes = Math.min(devicePixelRatio, 1.75); renderer.setPixelRatio(fullRes); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; host.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 400);
 
@@ -33,7 +33,7 @@ let mirrored = null; function mirror() { // what shiny things reflect: the eveni
 mirror(); scene.environmentIntensity = 1;
 const sky = new THREE.HemisphereLight(0x93a9e6, 0x5a4638, .75); scene.add(sky);
 const dusk = new THREE.DirectionalLight(0xb9c6ff, .55); dusk.position.set(-7, 8, -15); scene.add(dusk);
-const lamp = new THREE.SpotLight(0xffd0a0, 62, 13, 1.02, .75, 1.6); lamp.position.set(-.2, 4.1, -3.6); lamp.target.position.set(.35, 0, -5.5); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .02; lamp.shadow.camera.near = .5; lamp.shadow.radius = 5; scene.add(lamp, lamp.target);
+const lamp = new THREE.SpotLight(0xffd0a0, 62, 13, 1.02, .75, 1.6); lamp.position.set(-.2, 4.1, -3.6); lamp.target.position.set(.35, 0, -5.5); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .02; lamp.shadow.camera.near = .5; lamp.shadow.radius = 5; lamp.shadow.autoUpdate = false; lamp.shadow.needsUpdate = true; scene.add(lamp, lamp.target);
 
 /* ---------- words and sound ---------- */
 let toastT = 0; const say = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
@@ -56,7 +56,7 @@ $('mute').onclick = () => { const off = muted || !vol, none = off && !vol; muted
 document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden) { piano.rest(true); ac.suspend().catch(() => {}); } else ac.resume().then(() => piano.rest(false)).catch(() => {}); });
 
 /* ---------- what is up here ---------- */
-const hits = [], evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, touch, ui, hits, view: v => view(v), mood(a, b) { evening.sun = a; evening.moon = b; }, bay: i => BAYS[i] }; // every piece brings its own evening
+const hits = [], evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, touch, ui, hits, ids: ['wukong', 'range', 'lane'], o3: new THREE.Object3D(), zoom: 1, ptr: new THREE.Vector2(), acts(list) { $('play-acts').replaceChildren(...(touch ? list : []).map(([t, zh, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--roof', innerHTML: `${t} <span lang="zh-Hant">${zh}</span>` }); b.onclick = f; return b; })); }, view: v => view(v), mood(a, b) { evening.sun = a; evening.moon = b; }, bay: i => BAYS[i] }; // every piece brings its own evening
 const set = buildSet({ renderer, scene, stands: [...pianoFeet, ...cornerFeet, [-2.85, -7.25, .1, .1, .22, .45], [-2.2, -7.1, .1, .1, .16, .5], [-3.35, -6.55, .1, .1, .16, .5], [-4.15, -7.9, .8, .18, .14, .6], [2.8, -7.9, .6, .18, .14, .6]] }); stage.M = set.M;
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
 const piano = makePiano(stage), corner = makeCorner(stage), games = { wukong: makeWukong(stage), range: makeRange(stage), lane: makeLane(stage) };
@@ -113,7 +113,7 @@ $('sheet').addEventListener('keydown', e => { if (e.key === 'Tab') { const f = [
 for (const [i, [k, , v]] of boards.ways.entries()) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: k, title: v }); b.style.textTransform = 'none'; b.onclick = () => boards.press(i); $('row-panel').prepend(b); if (i) $('row-panel').insertBefore(b, $('row-panel').children[i + 1] || null); }
 
 /* ---------- pointer, wheel, keys ---------- */
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(9, 9), el = renderer.domElement; let drag = null;
+const ray = new THREE.Raycaster(), ptr = stage.ptr.set(9, 9), el = renderer.domElement; let drag = null;
 const aim = e => { const r = el.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ptr, camera); return ray; };
 const pick = () => ray.intersectObjects(hits, false).find(q => q.object.visible !== false) || null;
 el.addEventListener('pointermove', e => {
@@ -132,7 +132,7 @@ function click(u, h) {
   if (place === 'panel') { if (u.way !== undefined) boards.press(u.way); } else if (READ.includes(place)) openSheet(place); else if (place === 'piano') piano.click(u, h); else now()?.click?.(u, h);
 }
 el.addEventListener('contextmenu', e => { e.preventDefault(); if (playing() && now().right) return; stepBack(); });
-function stepBack() { if (closeSheet()) return true; if (corner.back()) return true; if (busy()) return true; if (piano.playing) { piano.endGame(); return true; } if (playing()) { now().stop(); arrive(); return true; } if (place !== 'home') { home(); return true; } return false; }
+function stepBack() { if (closeSheet()) return true; if (corner.back()) return true; if (busy()) return true; if (piano.playing) { piano.endGame(); return true; } if (playing()) { outside(); return true; } if (place !== 'home') { home(); return true; } return false; }
 // scrolling on goes to what is under the pointer (or in front of you), scrolling back to the middle: as with the laptops downstairs
 function scroll(d) {
   A.start(); if (!$('sheet').hidden || busy()) { push = 0; return; } if (place === 'ball' && d > 0) { push = 0; corner.scroll(d); return; } if (playing()) { if (now().own) return; if ((push += d) < -420) { push = 0; stepBack(); } return; } if (push * d < 0) push = 0; push += d;
@@ -147,28 +147,34 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { now()?.key?.(e, false); });
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { const k = b.dataset.go; if (k === 'door') down(); else go(k); };
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => stepBack();
-$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = () => { A.start(); const g = games[place]; if (!g || busy()) return; head.ty = head.tp = 0; view('play'); g.start(); }; $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
-stage.over = () => { if (!playing()) arrive(); }; // a game has ended by itself: its card comes back
+$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = () => { A.start(); const g = games[place]; if (!g || busy() || !g.bay.ready) return; view('moving'); flyTo(toPose(g.inside(camera.aspect)), 1.25, () => { view('play'); g.start(); renderer.domElement.focus?.({ preventScroll: true }); }); }; // through the doorway $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
+const outside = () => { for (let k = 0; k < 5; k++) cam[k] = eye[k] - (k === 3 ? head.yaw : k === 4 ? head.pitch : 0); now().stop(); view('moving'); hint(''); flyTo(toPose(VIEWS[place]()), 1.1, arrive); }; stage.over = outside; // a game is over, or you have had enough: back out through the doorway, where its card is
 $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); if (busy()) return; down(); };
 
 /* ---------- every frame ---------- */
-function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (!leaving) camera.fov = lens(); camera.updateProjectionMatrix(); if (!fly && mode === 'stand') { const q = toPose(VIEWS[place]()); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } corner.resize?.(); }
+function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (!leaving) camera.fov = lens() * stage.zoom; camera.updateProjectionMatrix(); if (!fly && mode === 'stand') { const q = toPose(playing() && games[place] ? games[place].inside(camera.aspect) : VIEWS[place]()); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } corner.resize?.(); }
 new ResizeObserver(resize).observe(host); resize();
 const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), soft = k => k * k * (3 - 2 * k), clock = new THREE.Clock(), dir = new V3();
-let dip = 0, told = false; const untell = () => { if (told) { told = false; hint(''); } };
+let dip = 0, told = false, zoomed = 1; const untell = () => { if (told) { told = false; hint(''); } };
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), t = clock.elapsedTime;
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
   else { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; }
   for (let k = 0; k < 5; k++) eye[k] = cam[k]; eye[3] += head.yaw; eye[4] += head.pitch; if (!fly) now()?.sway?.(eye, dt);
   if (mode !== 'held') dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'wood', .16);
-  const yaw = eye[3], pitch = clamp(eye[4], -1.45, 1.45); camera.position.set(eye[0], eye[1] - (reduce ? 0 : dip * .016), eye[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
+  const yaw = eye[3], pitch = clamp(eye[4], -1.45, 1.45); if (Math.abs(stage.zoom - zoomed) > .001) { zoomed += (stage.zoom - zoomed) * Math.min(1, dt * 18); camera.fov = lens() * zoomed; camera.updateProjectionMatrix(); } camera.position.set(eye[0], eye[1] - (reduce ? 0 : dip * .016), eye[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
   if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; }
   if (!busy() && place === 'home' && !drag) { if ((still += dt) > 1.2 && Math.cos(yaw) < -.35 && !door.asked) { door.asked = true; door.load(); prepare('../year2/'); } } // you have turned round to the door: the corridor gets ready behind it
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; const s = Math.min(1, u.sun.value); dusk.intensity = .22 + .33 * s; sky.intensity = .48 + .27 * s; scene.environmentIntensity = .7 + .3 * s; }
   piano.duck += ((place !== 'piano' && now() && (playing() || corner.open) ? 0 : 1) - piano.duck) * (1 - Math.exp(-dt * 3)); // (a game has the room to itself)
   piano.tick(dt, t, cam); corner.tick(dt, t, cam, place); for (const k in games) games[k].tick(dt, t, cam, place === k && !fly); boards.tick(dt); city.tick(dt, t);
-  if (!corner.full) renderer.render(scene, camera);
+  if (!corner.full) draw();
+}
+
+/** The terrace, and what is behind the doorways: each place in its own part of the picture. Inside one of them there is only that one. */
+function draw() {
+  const g = games[place]; renderer.autoClear = true; if (g?.bay.ready && camera.position.x > BAY.x) { for (const k in games) games[k].bay.seen = k === place; renderer.render(g.bay.scene, camera); return; } renderer.render(scene, camera);
+  renderer.autoClear = false; for (const k in games) { const b = games[k].bay, r = b.ready && b.window(camera, host.clientWidth, host.clientHeight); b.seen = !!r; if (!r) continue; renderer.setScissorTest(true); renderer.setScissor(...r); renderer.render(b.scene, camera); } renderer.setScissorTest(false); renderer.autoClear = true;
 }
 
 /* ---------- coming up through the door ---------- */
@@ -181,8 +187,8 @@ seen(() => {
 });
 // the browser's own back button brings this very page back: you stand in the middle again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
-renderer.shadowMap.needsUpdate = true;
+async function openBays() { for (const k in games) { const g = games[k]; if (!g.build) continue; await new Promise(r => setTimeout(r, 60)); try { await g.bay.open(g.build(), camera); } catch (e) { console.error(e); } if (reduce) g.bay.unroll(); } } // the places behind the doorways, one after the other, while you look at the harbour
 let on = false; const seenIt = photo.then(ok => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
 const there = Promise.all([ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
-there.then(() => { on = true; frame(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
-if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, corner, games, door, VIEWS, get place() { return place; }, get busy() { return !!busy(); }, cam, head, go, home, down, A, hits, look(p, t) { mode = 'held'; fly = null; const q = toPose({ p, t }); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'stand'; } };
+there.then(() => { on = true; frame(); openBays(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
+if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, corner, games, door, VIEWS, get place() { return place; }, eye, get busy() { return !!busy(); }, cam, head, go, home, down, A, hits, look(p, t) { mode = 'held'; fly = null; const q = toPose({ p, t }); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'stand'; } };

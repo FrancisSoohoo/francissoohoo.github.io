@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pen } from '../js/next.js';
 
 export const ROOM = { x0: -5.2, x1: 5.2, z0: -8.4, roof: -4.3, h: 2.95 }, FRONT = -0.2; // roof: how far the canopy reaches; FRONT: the face of the back wall
-export const BAYS = [-1.62, -4.1, -6.58], BAY = { w: 2.16, h: 2.5, x: 5.2, d: 2.3 }; // the middle of each bay (z), and how wide, high and deep they are
+export const BAYS = [-1.62, -4.1, -6.58], BAY = { w: 2.16, h: 2.5, x: 5.2 }; // the middle of each doorway to a game (z), how wide and high they are, and the wall they are in (see bay.js)
 export const MAT = { x0: -5.12, x1: -2.35, z0: -4.2, z1: -.38 }; // the piece of court
 
 export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c, true), w, h); return c; };
@@ -52,7 +52,7 @@ export function buildSet({ renderer, scene, stands = [] }) {
     vec4 m = vec4(p.x - ${n2(C.x0)}, ${n2(C.x1)} - p.x, p.y - ${n2(C.z0)}, ${n2(C.z1)} - p.y); float dM = min(min(m.x, m.y), min(m.z, m.w)), on = inside(dM); // the piece of court: its corner, the end line, the three metre line
     vec2 q = vec2(${n2(C.x1 - .55)} - p.x, ${n2(C.z1 - .5)} - p.y); float play = min(q.x, q.y); vec3 paint = mix(${srgb(0xc25a34)}, ${srgb(0x14716f)}, inside(play)); paint = mix(paint, vec3(.8, .79, .75), max(line(play - .025, .025), inside(play) * line(q.y - 2.4, .025))); paint *= .93 + .12 * fbm(p * 60.) - .08 * smoothstep(.55, .8, fbm(p * 1.7 + 4.)); col = mix(col, paint, on); rough = mix(rough, .56, on); col *= 1. - .5 * (1. - on) * exp(-pow(max(0., -dM) / .02, 2.));
     ${feet} col *= 1. - .55 * exp(-pow(max(0., ${n2(F)} - p.y) / .16, 2.)) * inside(abs(p.x) - .55);`, 'terrace-floor', .35);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BAY.x + BAY.d - R.x0 + .1, F - R.z0 + .3).rotateX(-Math.PI / 2), floorM); floor.position.set((R.x0 + BAY.x + BAY.d) / 2, 0, (R.z0 + F + .1) / 2); floor.receiveShadow = true; G.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BAY.x - R.x0 + .1, F - R.z0 + .3).rotateX(-Math.PI / 2), floorM); floor.position.set((R.x0 + BAY.x) / 2, 0, (R.z0 + F + .1) / 2); floor.receiveShadow = true; G.add(floor);
 
   /* concrete, cast in boards: panels with their tie holes, a little rain on it, and the light that washes down it */
   const H = R.h, concrete = drawn(std(0xffffff, { roughness: .78 }), `
@@ -61,7 +61,7 @@ export function buildSet({ renderer, scene, stands = [] }) {
     vec2 e = s * .5 - abs(f); float joint = max(line(e.x, .0035), line(e.y, .0035)); col *= 1. - .55 * joint * (1. - far * .5); col *= 1. - .1 * exp(-min(e.x, e.y) * 40.);
     vec2 t = abs(f) - vec2(.5, .27); float d = length(t), hole = inside(.0135 - d); col *= 1. - .72 * hole; col *= 1. - .16 * exp(-pow(max(0., d - .0135) * 60., 2.)) * (1. - hole); float pit = smoothstep(.83, .9, vn(p * 70. + 7.)) * smoothstep(.45, .7, cloud); col *= 1. - .3 * pit * (1. - far);
     if (n.y < .5) { col *= 1. - .16 * smoothstep(.5, .85, vn(vec2(p.x * 5., p.y * .4))) * smoothstep(0., 2.4, wp.y); col *= (1. - .5 * exp(-wp.y * 9.)) * (.8 + 1.15 * exp(-(${n2(H)} - wp.y) * 1.5)); } rough = .74 + .2 * fine - .2 * joint;`, 'terrace-concrete', .3); M.concrete = concrete;
-  const W = new Kit(), D = { w: 1, h: 2.1 }, X1 = BAY.x + BAY.d;
+  const W = new Kit(), D = { w: 1, h: 2.1 }, X1 = BAY.x + .2;
   const wx = (a, b, y0, y1, z, t = .2) => W.box(b - a, y1 - y0, t, concrete, (a + b) / 2, (y0 + y1) / 2, z), wz = (a, b, y0, y1, x, t = .2) => W.box(t, y1 - y0, b - a, concrete, x, (y0 + y1) / 2, (a + b) / 2);
   wx(R.x0 - .2, -D.w / 2, 0, H, F + .1); wx(D.w / 2, X1, 0, H, F + .1); wx(-D.w / 2, D.w / 2, D.h, H, F + .1); // the back wall round the door
   wz(R.roof, F, 0, H, R.x0 - .1); // the left wall, as far as the canopy goes
