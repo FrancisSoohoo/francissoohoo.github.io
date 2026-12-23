@@ -13,7 +13,7 @@
 .ws-intro a, .ws-intro button { pointer-events: auto; }
 .ws-name { margin: 0; font-weight: 850; font-stretch: 66%; font-size: 76px; line-height: .95; letter-spacing: -.01em; }
 .ws-name span { display: inline-block; font-stretch: 100%; font-size: 52px; margin-left: 10px; letter-spacing: .04em; }
-.ws-lede { margin: 20px 0 0; font-size: 25px; line-height: 1.36; max-width: 30em; font-weight: 500; }
+.ws-lede { margin: 20px 0 0; font-size: 25px; line-height: 1.36; max-width: 31.6em; font-weight: 500; }
 .ws-not { position: relative; display: inline-block; margin: 0 .16em 0 .1em; font-style: normal; font-weight: 900; font-stretch: 80%; font-size: 1.22em; line-height: 1; color: #D2231B; transform: rotate(-6deg) translateY(-.16em); }
 .ws-not::after { content: ""; position: absolute; left: 50%; top: 88%; width: .34em; height: .34em; border: solid #D2231B; border-width: .1em 0 0 .1em; transform: translateX(-50%) rotate(51deg); } /* written in afterwards, with the mark an editor uses */
 .ws-cells { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 0; border-top: 3px solid var(--ink); }
@@ -21,7 +21,11 @@
 .ws-cells dt { font: 600 14px var(--f-mono); color: var(--ink-2); }
 .ws-cells dd { margin: 1px 0 0; font-size: 20px; font-weight: 650; }
 .ws-acts { display: flex; align-items: center; gap: 18px; margin: 24px 0 0; }
+.ws-acts .btn { flex: none; white-space: nowrap; }
 .ws-or { font-size: 18px; color: var(--ink-2); }
+.ws-best { display: flex; align-items: center; gap: 10px; margin-left: auto; padding-left: 20px; border-left: 1.5px solid var(--ink); font-size: 17px; line-height: 1.24; font-weight: 650; color: var(--ink); }
+.ws-best svg { height: 32px; width: auto; flex: none; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } .ws-best svg .f { fill: var(--zinc); } .ws-best svg .b { stroke-width: 5; } .ws-best svg .n { stroke: var(--zinc); stroke-width: 3; } .ws-best span span { display: block; font-weight: 700; opacity: .72; }
+.is-phone .ws-or { display: none; } .is-phone .ws-best { margin-left: 0; padding-left: 14px; font-size: 14.5px; }
 .ws-intro.is-phone { width: 470px; } .is-phone .ws-cells { display: none; } .is-phone .ws-name { font-size: 62px; } .is-phone .ws-name span { display: block; margin: 8px 0 0; font-size: 50px; }
 .ws-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 7px 14px; background: var(--ink); color: var(--paper); font-size: .92rem; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
 .ws-hint.on { opacity: 1; }

@@ -105,7 +105,7 @@ export async function start() {
   let front = {};
   function layoutFront(a) {
     const half = Math.tan(camera.fov * Math.PI / 360) * a, phone = a < .72;
-    front = phone ? { x0: DOOR.x - 1500, y1: 6350, w: 3000 } : a < 1.35 ? { x0: -3850, y1: 2560, w: 4150 } : { x0: -3850, y1: 2500, w: 3650 };
+    front = phone ? { x0: DOOR.x - 1500, y1: 6470, w: 3000 } : a < 1.35 ? { x0: -3850, y1: 2560, w: 4150 } : { x0: -3850, y1: 2500, w: 3650 };
     const x0 = front.x0 - (phone ? 150 : 260), x1 = phone ? DOOR.x + 1650 : a < 1.35 ? 2800 : 2950, d = clamp((x1 - x0) / 2 / half, 3600, 9000), cx = (x0 + x1) / 2, cy = phone ? 2950 : 1580;
     posC.points[0].set(cx, phone ? 2300 : cy, d); aim[0].set(cx, cy, 0); intro.classList.toggle('is-phone', phone);
   }
@@ -168,6 +168,7 @@ export async function start() {
   for (const [x, id, r, back] of [['engine', 'engineer', 1.7, 4.5], ['flywheel', 'powertrain', 1.95, 2.6], ['rig', 'bolts', 1.7], ['studs', 'bolts', 1.9], ['data', 'data', 1.7], ['wall', 'design', 1.9], ['track', 'track', 3.2, 2.1], ['race', 'track', 3.6, 1.7]]) ws.exhibits.push([ws[x], STOP[id], r, back]);
   ws.hand = buildHand(ws); buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); { const m = new THREE.Mesh(new THREE.BoxGeometry(150, 190, 90), wallM); m.visible = false; m.position.set(DOOR.x + 640, 1335, 30); scene.add(m); let n = 0; ws.hot(m, { hint: 'Ring the bell 撳門鐘', free: true, click() { ws.snd.bell(m.position); shell.bell.z = 24; setTimeout(() => { shell.bell.z = 30; ws.wake(); }, 170); say(['It is open, come in 門冇鎖，入嚟啦', 'Coming, coming 嚟緊喇', 'Okay, okay! 得啦得啦'][Math.min(2, n++)]); ws.wake(); } }); }
+  if (shell.stencil) { const m = new THREE.Mesh(new THREE.BoxGeometry(720, 300, 40), wallM), C = window.CONTACT; m.visible = false; m.position.set(...shell.stencil); scene.add(m); ws.hot(m, { hint: `Instagram @${C.instagram}: click to copy`, free: true, click() { const ok = () => say(`@${C.instagram} copied 抄低咗`); navigator.clipboard?.writeText('@' + C.instagram).then(ok, () => say('@' + C.instagram)); } }); }
   ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= STOP.exit - .5 ? leave() : go('exit') });
   $('bar-exit').querySelector('.out').onclick = () => leave(); $('bar-exit').querySelector('.again').onclick = () => go('front'); document.querySelector('.ws-how').onclick = () => { if (s > 4) s = goal = STOP.start + .9; go('start'); }; $('ws-back').onclick = () => { back(); canvas.focus({ preventScroll: true }); };
   // long reading lists start folded: the main sheets show, the rest open with "more"
