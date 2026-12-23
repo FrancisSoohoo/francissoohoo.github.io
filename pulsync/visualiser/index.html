@@ -275,6 +275,7 @@ summary:focus-visible,.file:focus-within{outline:2px solid var(--acc);outline-of
     </details>
     <div id="createView">
       <div class="row cvrow"><div class="seg" id="cvSeg" role="group" aria-label="Create version"><button data-cv="demo">Demo</button><button data-cv="studio">Studio</button></div><span id="cvNote"></span></div>
+      <div class="row" id="takeRow" hidden></div>
       <div id="demoView">
       <div class="scroll"><div id="grid"></div></div>
       <div class="row">Pattern
@@ -680,7 +681,7 @@ const feelPos=()=>native?position():playing&&S.mode==='feel'?((nowS()-feelStart)
 function wrapStep(){if(S.cv==='studio')stWrap();else if(S.backing&&A.create){const ls=Math.round(A.create.duration/stepDur());if(absStep>=ls)absStep-=ls}}
 function skipLate(now){for(let i=0;nextT<now-.03&&i<4000;i++){wrapStep();absStep++;stPos=(stPos+1)%ST.len;nextT+=stepDur()}}
 function tick(){if(!playing||asleep||waking)return;if(live())lockClock();const now=nowS(),h=now+.2;
- if(S.mode==='create'){skipLate(now);while(nextT<h){wrapStep();const n=absStep,s=n%16,t=nextT;
+ if(S.mode==='create'){skipLate(now);while(nextT<h){wrapStep();const n=absStep,s=n%16,t=nextT;if(window.__take&&live())window.__take.step(n,at(t));
    if(S.cv==='studio')stStep(t);else{for(let v=0;v<4;v++)if(S.pattern[v][s])fire(v,v===3?.75:1,t);queueAt(t,()=>setVisStep(s))}
    absStep++;nextT+=stepDur();}}
  else if(FEEL.length){for(;;){const e=FEEL[fi],t=feelStart+fl*LOOP+e.s;if(t>=h)break;
@@ -694,13 +695,13 @@ function play(from){if(native||playing)return;
  if(S.mode==='create'){if(S.cv==='studio')stBeforePlay();nextT=n;startTrack(n,absStep*stepDur())}
  else{feelStart=n-feelPaused;fl=0;fi=FEEL.findIndex(e=>e.s>=feelPaused);if(fi<0){fi=0;fl=1}startTrack(n,feelPaused)}
  $('#play').textContent='Pause';tick()}
-function pause(){if(!playing)return;if(S.mode==='feel')feelPaused=feelPos();playing=false;Q.length=0;stopTrack();$('#play').textContent='Play'}
+function pause(){if(!playing)return;if(S.mode==='feel')feelPaused=feelPos();playing=false;Q.length=0;stopTrack();window.__take?.stop();$('#play').textContent='Play'}
 /* behind the corridor door the studio sleeps: silent, and the transport stands still. Waking it takes up the
    corridor's beat: `bar` is when one of its bars started, in absolute ms, and the pattern joins at that point of a bar. */
 const BAR=240/AUTH_BPM;let sleepT=0,waking=false;
 const absMs=()=>performance.timeOrigin;
 function barStart(){if(!playing)return null;const T=S.mode==='feel'?feelStart:nextT-(absStep%16)*stepDur();return S.mode==='create'&&S.bpm!==AUTH_BPM?null:absMs()+T*1000}
-function sleepAudio(tc=.12){if(asleep)return;asleep=true;fadeK=0;Q.length=0;if(!ac)return;setLevels(tc);clearTimeout(sleepT);sleepT=setTimeout(()=>{if(asleep)ac.suspend().catch(()=>{})},tc*5000)}
+function sleepAudio(tc=.12){if(asleep)return;asleep=true;fadeK=0;Q.length=0;window.__take?.stop();if(!ac)return;setLevels(tc);clearTimeout(sleepT);sleepT=setTimeout(()=>{if(asleep)ac.suspend().catch(()=>{})},tc*5000)}
 function wakeAudio(bar,tc=.35){if(!asleep)return;asleep=false;waking=true;clearTimeout(sleepT);Q.length=0;const was=playing;
  const join=()=>{waking=false;if(asleep)return;if(ac)lockClock(true);if(was){if(playing)pause();const T=nowS()+.03;let ph=0;
    if(bar&&(S.mode==='feel'||S.bpm===AUTH_BPM))ph=(((T-(bar-absMs())/1000)%BAR)+BAR)%BAR;
@@ -1506,14 +1507,16 @@ if(new URLSearchParams(location.search).has('room')){
  window.__pv={THREE,scene,camera,controls,renderer,stage,cv,VOICES,S,reduce,
   state:()=>({step:visStep,playing,flash:L.map(l=>l.flash)}),
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
-  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:(k,z=0)=>{pScale=k;pZ=z},duck:k=>{if(k===duckK)return;duckK=k;setLevels(.12)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
+  flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:(k,z=0)=>{pScale=k;pZ=z},duck:(k,tc=.12)=>{if(k===duckK)return;duckK=k;setLevels(tc)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
   level:()=>({master:master?.gain.value,track:trackOut?.gain.value,ctx:ac?.state,playing,absStep,slip:trackSrc&&S.mode==='create'?((nextT+acOff+.01-trackSrc.t0-absStep*stepDur()+BAR*1.5)%BAR+BAR)%BAR-BAR/2:trackSrc?feelStart+acOff+.01-trackSrc.t0:null,bar:barStart()}),
   audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
+  /* for the recording room (studio-take.js): the next step still to be laid down and when it sounds; create() makes sure the pattern runs */
+  seq:{stepDur,bpm:()=>S.bpm,next:()=>({n:absStep,t:at(nextT)}),create(){if(native)return;if(S.mode!=='create')setMode('create');if(!playing){absStep=Math.floor(absStep/16)*16;stPos=absStep%ST.len;play(nowS()+.35)}}},
   explodeT:()=>explodeT,loadCad,/* only if the newer model cannot load */
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

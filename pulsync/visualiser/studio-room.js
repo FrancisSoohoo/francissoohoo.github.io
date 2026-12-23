@@ -50,6 +50,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   document.head.appendChild(css);
   const hint = document.createElement('div'); hint.id = 'roomHint'; stage.appendChild(hint);
   const touch = matchMedia('(hover: none)').matches;
+  const HINT_BOOTH = (touch ? 'Tap' : 'Click') + ' the microphone to record your own sound onto the track · the screen runs the sequencer · ' + (touch ? 'Back' : 'right-click') + ' to go out again';
   const HINT_ROOM = touch ? 'Tap things to go to them · drag things to move or throw them · two fingers to turn and zoom'
     : 'Click things to go to them · drag things to move them (scroll to lift) · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up</span>';
   const LETTERS = '<span class="k"><kbd>A</kbd>–<kbd>K</kbd></span> and <span class="k"><kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd></span>'; // the piano on a keyboard
@@ -63,7 +64,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'booth:Go into the recording room', 'record:Record your own sound onto the track', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
@@ -78,10 +79,12 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   prod.scale.setScalar(PS); scene.add(prod);
   const kit = window.buildPulsyncRoom(THREE, { pattern: () => S.pattern.map(r => r.map(Number)), colors: VOICES.map(v => v.col), media: '../media/', blueprints: 'model/blueprints/', frontWall: true });
   scene.add(kit.group); prod.position.z = kit.PROD_Z; P.setScale?.(PS, kit.PROD_Z);
-  const { screen, SCREEN: SC } = kit;
+  const { SCREEN: SC, booth: BO } = kit;
   document.fonts?.load("700 80px 'Space Grotesk'").then(() => kit.redraw()).catch(() => {});
-  // the screen is a window onto the real control panel behind the canvas
-  screen.material = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, fog: false, toneMapped: false });
+  // Two screens show the control panel, the big one and the one in the recording room. In the room you are in, it is a window onto the
+  // real panel behind the canvas; the other one shows a picture of it.
+  const PICTURE = BO.screen.material, HOLE = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, fog: false, toneMapped: false });
+  const SCRS = [{ mesh: kit.screen, x: 0, ...SC }, { mesh: BO.screen, ...BO.SCREEN }]; let scr = SCRS[0]; scr.mesh.material = HOLE;
 
   /* ---------- mouse: left pans, middle turns, right is ours (back) ---------- */
   controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: -1 };
@@ -423,7 +426,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const targets = new Map(); // mesh -> what a click does
   const tag = (root, act) => root.traverse(o => { if (o.isMesh) targets.set(o, act); });
   tag(kit.drum.group, { kind: 'drum', name: 'Drum kit · sit down and play' });
-  const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Mic · check, one, two', sax: 'Saxophone · play it', recorder: 'Recorder · play it', triangle: 'Triangle · strike it', handpan: 'Handpan · play it' };
+  const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Microphone · record your own sound', sax: 'Saxophone · play it', recorder: 'Recorder · play it', triangle: 'Triangle · strike it', handpan: 'Handpan · play it' };
   kit.instruments.forEach(ins => tag(ins.obj, ins.kind === 'drum' ? { kind: 'drum', name: ins.name + (ins.voice != null ? ' · plays ' + VOICES[ins.voice].name.toLowerCase() : ''), ins }
     : { kind: ins.kind, name: ins.tip || INS_NAME[ins.kind] || ins.name + ' · on / off', ins }));
   kit.instruments.forEach(ins => ins.keys?.forEach((m, n) => targets.set(m, { kind: ins.kind, name: ins.tip, ins, n })));
@@ -433,7 +436,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   tag(kit.blinds.obj, { kind: 'blinds', name: 'Blinds · raise or lower' });
   tag(kit.chair, { kind: 'chair', name: 'Chair · give it a spin' });
   tag(kit.bin.obj, { kind: 'bin', name: 'Bin · throw the paper balls in' });
-  targets.set(screen, { kind: 'screen', name: 'Control screen · step up to use it' });
+  SCRS.forEach(s => targets.set(s.mesh, { kind: 'screen', name: 'Control screen · step up to use it', s }));
+  const DOOR = { kind: 'bdoor', get name() { return inside ? 'Back out to the studio' : 'Recording room · step inside'; } }; tag(BO.door, DOOR); tag(BO.note.group, { kind: 'note', name: 'How to record · read it' });
   kit.docs.forEach(d => d.parts.forEach(p => targets.set(p, { kind: 'doc', name: d.title, doc: d })));
   tag(kit.lamp.group, { kind: 'lamp', name: 'Desk lamp · click to switch' });
   tag(kit.board.group, { kind: 'board', name: 'Whiteboard · draw on it' });
@@ -450,7 +454,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const hist = [];
   const here = () => [camera.position.clone(), controls.target.clone(), camera.fov];
   const roomHome = () => { const h = kit.home(camera.aspect); return [new THREE.Vector3(...h.p), new THREE.Vector3(...h.t)]; };
-  let walk = null, mode = 'room', drawOnce = 0;
+  let walk = null, mode = 'room', drawOnce = 0, inside = false; // inside: you are in the recording room
   let hand = null, press = null, slide = null; // what you are holding, what the button went down on, a sheet being slid about
   // the corridor's walk ends exactly on the home view, and picks you up again wherever you stand when you leave
   const roomFov = () => kit.home(camera.aspect).fov;
@@ -466,7 +470,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (play && play.to && mode === 'strings' && m !== 'strings') putBack(m === 'leaving' || m === 'held');
     if (solo.at() && m !== 'solo' && m !== 'flying') solo.close(m === 'leaving' || m === 'held');
     mode = m;
-    document.body.classList.toggle('drawing', m === 'board' || m === 'pen');
+    document.body.classList.toggle('drawing', m === 'board' || m === 'pen'); document.body.classList.toggle('atmic', m === 'mic'); if (m !== 'mic' && m !== 'flying' && tk?.busy()) tk.cancel('');
     syncCtl();
     const bk = touch ? 'Back' : 'right-click';
     const ck = touch ? 'Tap' : 'Click';
@@ -478,7 +482,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
           : m === 'board' ? 'Drag to draw · ' + ck.toLowerCase() + ' a marker to change colour, the eraser to rub out · ' + bk + ' to step back'
             : m === 'pen' ? (hand ? 'Drag on paper to draw · ' + ck.toLowerCase() + ' off the paper' + (touch ? '' : ' or right-click') + ' to let go · let go while moving to throw it' : ck + ' a pen to draw · drag anything to move or throw it' + (touch ? '' : ' · <kbd>T</kbd> to tidy up') + ' · ' + bk + ' to step back')
               : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
-              : HINT_ROOM);
+              : m === 'mic' ? ck + ' the microphone' + (touch ? '' : ' or press <kbd>R</kbd>') + ' to record two bars · it stays in this page · ' + bk + ' to step back'
+              : inside ? HINT_BOOTH : HINT_ROOM);
   }
   function back() {
     if (mode === 'screen') return toRoom();
@@ -489,6 +494,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     P.closeInfo();
     const prev = hist.pop();
     if (prev) { walkTo(prev[0], prev[1], 0.8, null, false, prev[2]); return; }
+    if (inside) return pass(false);
     leave(); // nothing to go back to: straight out of the room, from wherever you stand
   }
   function zoomProduct() {
@@ -508,6 +514,31 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const b = kit.board.group; const c = b.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()));
     const [p, t] = fitTo(c, n, 2400, 1440, 1.04); fly(p, t, 1.1, 'board');
   }
+  /* ---------- the recording room behind the glass: in and out through its door ---------- */
+  const OPEN = -1.5, AJAR = -1.18, SIDE = kit.WX + 20, BZ = (sh.BDOOR.z0 + sh.BDOOR.z1) / 2, at3 = l => l.map(q => q.map(v => new THREE.Vector3(...v))); let doorTo = AJAR, outHist = [], tk = null;
+  const boothHome = () => at3([camera.aspect < .9 ? [[4060, 900, 2010], [4500, 640, 100]] : [[4080, 860, 1780], [4560, 720, -100]]])[0], micView = () => at3([camera.aspect < .9 ? [[4400, 800, 1330], [4430, 600, 210]] : [[4620, 800, 1060], [4640, 700, 210]]])[0];
+  const DOORWAY = at3([[[2480, 880, BZ], [1200, 700, BZ - 500]]])[0];
+  // a walk along a line of points ([where you are, what you look at]), at an even pace
+  function stroll(pts, after, into = null) {
+    setMode('flying'); const a = here(), all = [a, ...pts], end = all[all.length - 1]; if (reduce) { if (into != null) setZone(into); return walkTo(end[0], end[1], 0, after, false, roomFov()); }
+    const path = [0, 1].map(i => new THREE.CatmullRomCurve3(all.map(q => q[i]))), L = path[0].getLength(); walkTo(end[0], end[1], Math.max(1.1, Math.min(2.5, .5 + L / 2700)), after, false, roomFov()); Object.assign(walk, { path, into });
+  }
+  // into: which way; to: where it ends if not at the usual spot; m: what you do there
+  function pass(into, to, m = 'room', after) {
+    if (walk || inside === into) return; P.closeInfo(); tip.style.opacity = 0; if (BO.door.rotation.y > -.4) feet?.play('open', .12, { len: .5, lp: 2600 }); doorTo = OPEN; const a = here(); let end = to;
+    if (into) { outHist = [...hist, a]; hist.length = 0; if (to) hist.push([...boothHome(), roomFov()]); end ||= boothHome(); } else { hist.length = 0; if (!to) end = outHist.pop() || roomHome(); hist.push(...outHist); outHist = []; }
+    const line = at3(into ? [[[2480, 880, BZ], [3700, 820, BZ - 130]], [[3330, 860, BZ], [4260, 780, 900]], [[3930, 860, BZ - 200], [4480, 730, 100]]] : [[[3930, 860, BZ - 200], [3000, 820, BZ]], [[3330, 860, BZ], [2300, 780, BZ - 40]], DOORWAY.map(v => v.toArray())]);
+    if (into && a[0].x > 2100) line.shift(); if (!into && to === DOORWAY) line.pop();
+    stroll([...line, end], () => { setMode(m); after?.(); }, into);
+  }
+  function setZone(z) { if (inside === z) return; inside = z; scr.mesh.material = PICTURE; scr = SCRS[z ? 1 : 0]; scr.mesh.material = HOLE; scrPts = corners(scr); dockShown = null; if (!z) doorTo = AJAR; }
+  function toMic(rec) { const go = () => { audio(); if (rec) tk.record(); }; if (!inside) pass(true, micView(), 'mic', go); else fly(...micView(), 1.1, 'mic', go); }
+  function doorTick(dt) {
+    const d = BO.door.rotation, was = d.y; if (Math.abs(doorTo - was) > .002) { d.y = reduce ? doorTo : was + (doorTo - was) * (1 - Math.exp(-dt * 4.2)); if (doorTo === 0 && d.y > -.02) { d.y = 0; AU?.hit('wood', .4); } }
+    const s = tk.state(), on = s === 'rec' || s === 'count' && performance.now() % 660 < 330; if (on !== doorTick.on) { doorTick.on = on; BO.rec.set(on ? 1 : .04); }
+    micK += (micTo - micK) * Math.min(1, dt * (micTo > micK ? 30 : 7)); BO.mic.led.set(.2 + 1.3 * micK, s === 'rec' || s === 'count' ? '#ff3b30' : '#12a58a');
+  }
+  let micK = 0, micTo = 0;
   function toPanel(obj, w, h, after) {
     const c = obj.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(obj.getWorldQuaternion(new THREE.Quaternion()));
     const [p, t] = fitTo(c, n, w * 1.25, h * 1.25); go(p, t, 1.0, after);
@@ -608,10 +639,6 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       const on = a.fx[ins.fx] = !a.fx[ins.fx]; setLed(ins, on, 0xff2a2a); a.update();
       if (ins.fx === 'tuner' && on) { a.ref(); setTimeout(() => { a.fx.tuner = false; setLed(ins, false); }, 1500); }
       toast(ins.name.replace(' pedal', '') + (ins.fx === 'tuner' ? ': A 440' : on ? ' on' : ' off') + (ins.fx !== 'tuner' ? ' · strum the guitar to hear it' : ''), 1400);
-    }
-    else if (ins.kind === 'mic') {
-      if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('Check, one, two. Pul sync.'); u.rate = 0.95; u.pitch = 0.8; speechSynthesis.cancel(); speechSynthesis.speak(u); }
-      else toast('Check, one, two', 1200);
     }
   }
   /* ---------- violin, cello, ukulele: take it down and play it, string by string ---------- */
@@ -943,7 +970,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       return;
     }
     if (mode !== 'room' && mode !== 'pen') return;
-    const t = pick(e); if (!t || !(t.prop || t.kind === 'doc' || t.kind === 'sheet' || t.kind === 'scrap')) return;
+    const t = pick(e); if (!t || inside || !(t.prop || t.kind === 'doc' || t.kind === 'sheet' || t.kind === 'scrap')) return;
     press = { t, x: e.clientX, y: e.clientY }; controls.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch (x) { }
   }, true);
   cv.addEventListener('pointermove', e => {
@@ -1060,18 +1087,19 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     setRay(e);
     for (const h of ray.intersectObjects(scene.children, true)) {
       const o = h.object, m = o.material;
-      if (o === screen) return targets.get(screen);
+      if (o === scr.mesh) { hitAt = h.point; return targets.get(o); }
       if (o.userData.hit) { let on = true; for (let a = o.parent; a; a = a.parent) if (!a.visible) on = false; const act = on && targets.get(o); if (act && !(hand && act === hand.pr.act)) { hitAt = h.point; return act; } continue; }
       if (!o.visible || !m || m.visible === false || o.isLine || o.isPoints || m.isShadowMaterial || o === kit.neon) continue;
       let hidden = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { hidden = true; break; }
       if (hidden || (m.transparent && m.opacity < 0.3)) continue;
       const act = targets.get(o); if (act) { if (hand && act === hand.pr.act) continue; hitAt = h.point; return act; }
-      if (partOf(o)) return { kind: 'product', name: productNear() ? 'Click a part for details' : 'PULSYNC · click to look closer' };
-      return null;
+      hitAt = h.point; if (partOf(o)) return PRODUCT;
+      return inside ? (hitAt.x < kit.WX - 5 ? DOOR : null) : hitAt.x > kit.WX + 45 ? DOOR : null; // through the glass: anything over there means going there
     }
     return null;
   }
-  const INSTR = { guitar: 1, amp: 1, pedal: 1, mic: 1 }, PLAYS = { violin: 1, cello: 1, uke: 1, cajon: 1, glock: 1 };
+  const PRODUCT = { kind: 'product', get name() { return productNear() ? 'Click a part for details' : 'PULSYNC · click to look closer'; } };
+  const INSTR = { guitar: 1, amp: 1, pedal: 1 }, PLAYS = { violin: 1, cello: 1, uke: 1, cajon: 1, glock: 1 };
   window.__pvPick = e => {
     if (performance.now() - letGoAt < 500) return true; // that click was the hand letting go
     if (e.button === 2) { back(); return true; }
@@ -1082,14 +1110,23 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'drums') { if (t?.ins?.kind === 'drum') solo.drum(t.ins, hitAt.clone()); return true; }
     if (mode === 'board') { if (t?.kind === 'marker') chooseMarker(t.mk); else if (t?.kind === 'eraser') chooseMarker(null); return true; }
     if (mode === 'guitar') { if (t && INSTR[t.kind]) playIns(t.ins); return true; }
+    if (mode === 'mic') { if (t?.kind === 'mic') tk.record(); else if (t?.kind === 'screen' && !tk.busy()) toScreen(); return true; }
     if (!t) return false;
-    if (t.kind === 'product') { if (productNear()) return false; zoomProduct(); return true; }
-    if (t.kind === 'screen') toScreen();
+    if (t === DOOR) { pass(!inside); return true; }
+    const there = hitAt.x > SIDE; if (there !== inside && t.kind !== 'mic') { pass(there, there ? null : DOORWAY, 'room', () => act(t)); return true; } // through the door first
+    if (t.kind === 'product' && productNear()) return false;
+    act(t); return true;
+  };
+  function act(t) {
+    if (t.kind === 'product') zoomProduct();
+    else if (t.kind === 'mic') toMic();
+    else if (t.kind === 'note') toPanel(BO.note.mesh, 264, 352);
+    else if (t.kind === 'screen') toScreen();
     else if (t.kind === 'doc') openDoc(t.doc);
     else if (t.kind === 'drum') toDrums();
     else if (t.kind === 'keys') toKeys();
     else if (t.kind === 'guitar') toGuitar();
-    else if (t.kind === 'amp' || t.kind === 'pedal' || t.kind === 'mic') playIns(t.ins);
+    else if (t.kind === 'amp' || t.kind === 'pedal') playIns(t.ins);
     else if (t.kind === 'lamp') toggleLamp();
     else if (t.kind === 'board' || t.kind === 'marker' || t.kind === 'eraser') toBoard();
     else if (t.kind === 'scrap') pickPen(kit.pens[0]);
@@ -1102,8 +1139,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (t.kind === 'switch') { setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900); }
     else if (t.kind === 'laptop') openReader();
     else roomThing(t);
-    return true;
-  };
+  }
   cv.addEventListener('pointermove', e => { if (!e.buttons) { hoverEv = e; const r = stage.getBoundingClientRect(); hoverXY = [e.clientX - r.left, e.clientY - r.top]; } });
   cv.addEventListener('pointerleave', () => { hoverEv = null; hover = null; cv.style.cursor = ''; tip.style.opacity = 0; });
 
@@ -1140,7 +1176,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     for (; W < 2240; W += 160) { dock.style.setProperty('width', W + 'px', 'important'); dock.style.setProperty('height', 'auto', 'important'); if (dock.scrollHeight <= W / 2 + 4) break; }
     DW = W; DH = W / 2; dock.style.setProperty('width', DW + 'px', 'important'); dock.style.setProperty('height', DH + 'px', 'important');
   }
-  const scrPts = [[-SC.w / 2, SC.h / 2], [SC.w / 2, SC.h / 2], [SC.w / 2, -SC.h / 2], [-SC.w / 2, -SC.h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  const corners = s => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => new THREE.Vector3(x * s.w / 2, y * s.h / 2, 0)); let scrPts = corners(scr);
   // homography from the panel's own rectangle to the four corners on screen, as a CSS matrix3d
   function rectToQuad(W, H, q) {
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
@@ -1153,35 +1189,39 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   let dockShown = null;
   function placeDock() {
-    const q = screenQuad(screen, scrPts);
+    const q = screenQuad(scr.mesh, scrPts);
     const show = !!q && mode !== 'held';
     if (show !== dockShown) { dockShown = show; document.body.classList.toggle('dockon', show); }
     if (show && !(mode === 'screen' && narrow.matches)) dock.style.transform = rectToQuad(DW, DH, q);
   }
-  let screenBack = null;
+  let screenBack = null, screenFrom = 'room'; const NEAR = camera.near;
+  const roundMic = () => at3([[[3900, 860, 760], [4640, 850, -738]], [[4190, 860, 170], [4740, 860, -738]]]); // in the recording room the microphone stands in the way
   function screenView() {
     const t = Math.tan(camera.fov * Math.PI / 360);
-    const d = Math.max((SC.h / 2) / t, (SC.w / 2) / (t * camera.aspect)) * 1.08;
-    return [new THREE.Vector3(0, SC.y, SC.z + d), new THREE.Vector3(0, SC.y, SC.z)];
+    const d = Math.max((scr.h / 2) / t, (scr.w / 2) / (t * camera.aspect)) * 1.08;
+    return [new THREE.Vector3(scr.x, scr.y, scr.z + d), new THREE.Vector3(scr.x, scr.y, scr.z)];
   }
   function toScreen() {
-    if (mode !== 'room') return;
-    P.closeInfo(); tip.style.opacity = 0; screenBack = here(); controls.maxDistance = 4200;
-    const [p, t] = screenView(); setMode('flying');
-    walkTo(p, t, 0.9, () => { setMode('screen'); controls.enabled = false; document.body.classList.add('onscreen'); fitDock(true); setTimeout(() => $('#play')?.focus({ preventScroll: true }), 50); });
+    if (mode !== 'room' && mode !== 'mic') return;
+    P.closeInfo(); tip.style.opacity = 0; screenBack = here(); screenFrom = mode; controls.maxDistance = 4200;
+    const v = screenView(); (f => inside ? stroll([...roundMic(), v], f) : (setMode('flying'), walkTo(...v, 0.9, f)))(() => { setMode('screen'); controls.enabled = false; document.body.classList.add('onscreen'); fitDock(true); setTimeout(() => $('#play')?.focus({ preventScroll: true }), 50); });
   }
   function toRoom() {
     if (mode !== 'screen') return;
     document.body.classList.remove('onscreen'); setMode('flying'); fitDock(true);
     const [p, t] = screenBack || roomHome();
-    walkTo(p, t, 0.9, () => { setMode('room'); controls.maxDistance = FARTHEST; });
+    const there = () => { setMode(screenFrom); controls.maxDistance = FARTHEST; }; if (inside) stroll([...roundMic().reverse(), [p, t]], there); else walkTo(p, t, 0.9, there);
   }
   dock.addEventListener('contextmenu', e => { if (mode === 'screen' && !e.target.closest('input,textarea')) { e.preventDefault(); toRoom(); } });
   backBtn.onclick = toRoom; backT.onclick = back;
   sr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    ({ screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[b.dataset.go]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === b.dataset.go); if (ins) playIns(ins); else if (solo.kinds[b.dataset.go] && mode === 'room' && !walk) solo.open(b.dataset.go);
+    const k = b.dataset.go, need = k === 'cello' || k === 'record' ? true : ['screen', 'lights', 'tidy', 'back', 'booth'].includes(k) ? inside : false;
+    if (need !== inside && k !== 'record') { if (mode === 'room') pass(need, need ? null : DOORWAY, 'room', () => goThere(k)); } else goThere(k);
   });
+  function goThere(k) {
+    ({ booth: () => { if (mode === 'room') pass(!inside); }, record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
+  }
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (mode === 'screen') { e.preventDefault(); toRoom(); } else if (mode !== 'room') { e.preventDefault(); back(); }
@@ -1203,6 +1243,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function leave() {
     if (!inFrame) { toast('Open the PULSYNC page to walk back out through the door', 2200); return; }
     if (mode === 'leaving' || mode === 'held') return;
+    if (inside) { walk = null; return pass(false, null, 'room', leave); } // out of the recording room first
     if (lap && !params.has('hold')) { lap = null; page()?.close(); }
     let snap = null; if (!params.has('hold')) try { snap = P.snap(0.85); } catch (e) { }
     standStill();
@@ -1230,7 +1271,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (lap) { lap = null; duck(1); page()?.close(); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     letGo();
-    controls.maxDistance = FARTHEST; toHome();
+    controls.maxDistance = FARTHEST; setZone(false); BO.door.rotation.y = doorTo = AJAR; toHome();
     P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep(); drawOnce = 2;
   }
   function enter(bar) {
@@ -1270,14 +1311,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
 
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
-  const beatC = new THREE.Color(), lo = new THREE.Vector3(-3000, -700, -600), hi = new THREE.Vector3(3000, 2600, 3100), d0 = new THREE.Vector3();
+  const beatC = new THREE.Color(), LO = at3([[[-3000, -700, -600], [3500, -700, -700]]])[0], HI = at3([[[3000, 2600, 3100], [6100, 1900, 2500]]])[0], d0 = new THREE.Vector3(); // how far you can pan, in each of the two rooms
   // Turning or backing away never takes you through a wall or into the furniture: the view comes closer instead, and goes back
   // out by itself once there is room again. (rad: how far away you asked to be; held: how far away you were put last frame)
-  const IN = { a: [-kit.WX + 150, kit.FLOOR + 260, WZ + 150], b: [kit.WX - 150, kit.CEIL - 300, kit.FZ - 150] }, cd = new THREE.Vector3(); let rad = 0, held = 0;
+  const BB = sh.BOOTH, ROOMS = [{ a: [-kit.WX + 150, kit.FLOOR + 260, WZ + 150], b: [kit.WX - 150, kit.CEIL - 300, kit.FZ - 150] }, { a: [BB.x0 + 130, kit.FLOOR + 260, BB.z0 + 130], b: [BB.x1 - 130, BB.top - 160, BB.z1 - 130] }], cd = new THREE.Vector3(); let rad = 0, held = 0;
   const bulky = PH.solids.filter(s => !s.bin && s.a.x1 - s.a.x0 > 160 && s.a.y1 - s.a.y0 > 160 && s.a.z1 - s.a.z0 > 120);
   function keepIn(dt) {
     if (walk || (mode !== 'room' && mode !== 'pen')) { held = 0; return; }
-    const T = controls.target, now = cd.copy(camera.position).sub(T).length(); if (now < 1) return; cd.multiplyScalar(1 / now);
+    const IN = ROOMS[inside ? 1 : 0], T = controls.target, now = cd.copy(camera.position).sub(T).length(); if (now < 1) return; cd.multiplyScalar(1 / now);
     if (!held) rad = now; else if (now < held * .9995) rad = now; else if (now > held * 1.0005) rad = Math.min(FARTHEST, rad * now / held);
     let far = 1e9; for (let i = 0; i < 3; i++) { const d = cd.getComponent(i), o = T.getComponent(i); if (d > 1e-5) far = Math.min(far, (IN.b[i] - o) / d); else if (d < -1e-5) far = Math.min(far, (IN.a[i] - o) / d); } far = Math.max(130, far);
     for (let n = 0, r = Math.min(rad, far), again = true; again && n < 4; n++) { again = false; for (const { a } of bulky) { // standing inside something big: come out on the near side
@@ -1318,21 +1359,22 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (walk) {
       walk.k = Math.min(1, walk.k + dt / walk.dur);
       const k = walk.k < 0.5 ? 2 * walk.k * walk.k : 1 - Math.pow(-2 * walk.k + 2, 2) / 2;
-      camera.position.lerpVectors(walk.fp, walk.tp, k); controls.target.lerpVectors(walk.ft, walk.tt, k);
+      if (walk.path) { const u = walk.path[0].getUtoTmapping(k); walk.path[0].getPoint(u, camera.position); walk.path[1].getPoint(u, controls.target); if (walk.into != null && camera.position.x > SIDE === walk.into) setZone(walk.into); }
+      else { camera.position.lerpVectors(walk.fp, walk.tp, k); controls.target.lerpVectors(walk.ft, walk.tt, k); }
       if (walk.bob) camera.position.y += Math.abs(Math.sin(walk.k * Math.PI * 4)) * 14 * Math.sin(walk.k * Math.PI);
       setFov(walk.f0 + (walk.f1 - walk.f0) * k);
       camera.lookAt(controls.target);
       if (walk.k >= 1) { const w = walk; walk = null; controls.enabled = ctlOn(); w.after?.(); }
     }
-    if (feet) feet.walk(dt, walk ? camera.position.x : NaN, walk ? camera.position.z : 0, 'wood', .16);
-    if (mode === 'room' && !walk) { d0.copy(controls.target).clamp(lo, hi).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
+    if (feet) feet.walk(dt, walk ? camera.position.x : NaN, walk ? camera.position.z : 0, 'wood', inside ? .1 : .16, inside ? 900 : 0); // (carpet in the recording room)
+    if (mode === 'room' && !walk) { const z = inside ? 1 : 0; d0.copy(controls.target).clamp(LO[z], HI[z]).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
     keepIn(dt);
     document.body.classList.toggle('nearprod', mode === 'room' && !walk && productNear());
-    const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; const onKeys = mode === 'strings' || mode === 'solo'; if (!tipMode && !onKeys) hover = null;
+    const tipMode = mode === 'room' || mode === 'mic' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; const onKeys = mode === 'strings' || mode === 'solo'; if (!tipMode && !onKeys) hover = null;
     if (onKeys) hoverEv = null;
     if (hoverEv && tipMode && !walk) {
       const t = pick(hoverEv); hoverEv = null;
-      const show = mode === 'room' ? t : mode === 'drums' ? (t?.ins?.kind === 'drum' ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
+      const show = mode === 'room' ? t : mode === 'mic' ? (t?.kind === 'mic' ? { name: tk.busy() ? 'Stop' : tk.get() ? 'Record again' : 'Record two bars' } : t?.kind === 'screen' && !tk.busy() ? t : null) : mode === 'drums' ? (t?.ins?.kind === 'drum' ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
       if (show?.name !== hover?.name) { hover = show; cv.style.cursor = show ? 'pointer' : ''; }
     }
     if (mode === 'keys') cv.style.cursor = 'pointer';
@@ -1349,11 +1391,16 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       else if (R.x || R.z) { const k = Math.exp(-dt * 12); R.x *= k; R.z *= k; if (Math.abs(R.x) + Math.abs(R.z) < 1e-3) R.x = R.z = 0; }
       if (d.id) d.sheet.material.emissiveIntensity = lift ? 0.25 : 0.05;
     }
-    handTick(dt, now);
+    handTick(dt, now); tk.tick(); doorTick(dt);
     if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); }
+    { const n = mode === 'screen' && inside ? Math.max(NEAR, camera.position.z - scr.z - 820) : NEAR; if (Math.abs(camera.near - n) > .5) { camera.near = n; camera.updateProjectionMatrix(); } } // from far off (a narrow window) the microphone would stand before the screen
     if (now - fitAt > 1) { fitAt = now; fitDock(); }
     camera.updateMatrixWorld(); placeDock(); lapPlace();
   };
+
+  /* ---------- your own sound (studio-take.js) ---------- */
+  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); } fitDock(true); hover = null; } });
+  addEventListener('keydown', e => { if (mode === 'mic' && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) tk.record(); } }, true);
 
   /* ---------- entrance ---------- */
   // ?hold=1: preloaded by the corridor, wait at the door for 'enter'.
