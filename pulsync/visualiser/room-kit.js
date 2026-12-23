@@ -265,18 +265,29 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     for (let i = 0; i < 260; i++) drop(rnd() * w, rnd() * w, .8 + rnd() * 1.6, 1); for (let i = 0; i < 46; i++) drop(rnd() * w, rnd() * w, 2.6 + rnd() * 3.4, 1 + rnd() * .35);
   })); dropT.wrapT = THREE.RepeatWrapping;
   yield; const paneMat = new THREE.ShaderMaterial({
-    uniforms: { tFar: { value: farT }, tMid: { value: midT }, tNear: { value: nearT }, tDrop: { value: dropT }, t: { value: 0 }, gap: { value: 0 }, wet: { value: .5 } }, // gap: how far the right half is slid open, mm; wet: how hard it rains
+    uniforms: { tFar: { value: farT }, tMid: { value: midT }, tNear: { value: nearT }, tDrop: { value: dropT }, t: { value: 0 }, gap: { value: 0 }, wet: { value: .5 }, tReal: { value: null }, real: { value: 0 } }, // gap: how far the right half is slid open, mm; wet: how hard it rains; tReal, real: the photograph of the harbour (the one on the roof), once it is there, instead of the drawn one
     vertexShader: 'varying vec3 vP; varying vec3 vC; void main(){ vP = position; vC = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tFar, tMid, tNear, tDrop; uniform float t, gap, wet; varying vec3 vP; varying vec3 vC;
+    fragmentShader: `uniform sampler2D tFar, tMid, tNear, tDrop, tReal; uniform float t, gap, wet, real; varying vec3 vP; varying vec3 vC;
+      float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+      vec3 shot(float a, float h, float b) { // the photograph at this angle and height above the far shore, turned from dusk into a night of rain: the sky goes, the lights stay
+        float x = (a - 0.34) / 2.72 + 0.5, y = h / 0.4498 + 0.178, over = max(0.0, y - 0.985); x = x < 0.0 ? -x : x > 1.0 ? 2.0 - x : x;
+        vec3 p = texture2D(tReal, vec2(x, min(y, 0.985)), b + min(5.0, over * 60.0)).rgb; float l = max(p.r, max(p.g, p.b));
+        p = p * vec3(0.27, 0.25, 0.37) + p * smoothstep(0.38, 0.85, l) * vec3(0.95, 0.8, 0.62); return mix(p, vec3(0.035, 0.03, 0.07), 0.75 * smoothstep(0.1, 0.5, h)); }
+      vec3 harbour(vec3 d) {
+        float l = length(d.xz), a = atan(d.x, -d.z), h = d.y / l + 0.055; vec3 c = vec3(0.0);
+        if (h > 0.0) { c = shot(a, h, 0.0); vec2 q = vec2(a * 2.6 + t * 0.006, h * 7.0); float n = ns(q * 1.7) * 0.6 + ns(q * 4.3 + 7.0) * 0.4; c += vec3(0.085, 0.065, 0.11) * smoothstep(0.35, 0.8, n) * smoothstep(0.06, 0.3, h); } // low cloud, lit from below
+        else { float dn = -h, w = ns(vec2(a * 60.0, dn * 420.0 - t * 0.9)) - 0.5 + 0.6 * (ns(vec2(a * 170.0, dn * 900.0 + t * 1.6)) - 0.5); for (int i = 0; i < 4; i++) { float f = (float(i) + 0.5 + w) / 4.0; c += shot(a + w * 0.006, max(0.003, dn * (0.5 + 1.6 * f)), 2.0) * 0.25; } c = c * vec3(0.62, 0.64, 0.74) * (0.8 + 0.7 * w) + vec3(0.008, 0.01, 0.022); }
+        return mix(c, vec3(0.15, 0.115, 0.16), 0.34 * exp(-abs(h) * 13.0)); } // and the rain hangs between here and there
       float fall(vec2 a, float s, float v) { vec2 q = vec2(a.x * 70.0 + a.y * 2.6, a.y * 4.2) * s; float c = floor(q.x), r = fract(sin(c * 127.1) * 43758.5); q.y += t * v * (0.85 + 0.3 * r) + r * 17.0; float k = fract(sin(floor(q.y) * 311.7 + c * 74.7) * 43758.5); vec2 w = fract(q); return step(0.7, k) * smoothstep(0.3, 0.02, abs(w.x - 0.5)) * smoothstep(0.0, 0.5, w.y) * smoothstep(1.0, 0.75, w.y); }
       vec2 at(vec3 d, float D, float H) { vec2 p = vP.xy + d.xy * (D / -d.z); return vec2(p.x / (H * 2.0), clamp(p.y / H + 0.5, 0.002, 0.998)); }
       void main() {
         vec3 d = vP - vC; d.z = min(d.z, -1.0); vec2 w0 = d.xy / -d.z; float glass = 1.0 - step(920.0 - gap, vP.x) * step(1.0, gap), f = pow(1.0 - abs(normalize(d).z), 3.0) * glass;
         vec2 g = vP.xy / 640.0; vec4 a = texture2D(tDrop, g), b = texture2D(tDrop, g * vec2(1.6, 0.55) + vec2(0.31, t * 0.012 + 0.02 * sin(t * 0.7 + floor(g.x * 9.0))));
         vec2 n = (a.rg - 0.5) * a.b + (b.rg - 0.5) * b.b * 0.8; n *= glass; d.xy += n * d.z * 0.34;
-        vec2 uf = at(d, 60000.0, 66000.0); vec3 c = texture2D(tFar, uf).rgb;
+        vec2 uf = at(d, 60000.0, 66000.0); vec3 c = texture2D(tFar, uf).rgb; if (real > 0.0) c = mix(c, harbour(d), real);
         vec2 pl = vec2(fract(t * 0.004) * 1.4 - 0.7, 0.80 + 0.05 * fract(t * 0.004)); float pd = length((uf - pl) * vec2(2.0, 1.0)); c += (vec3(1.0, 0.9, 0.8) * 0.8 + vec3(1.0, 0.1, 0.1) * step(0.86, fract(t * 0.8))) * smoothstep(0.0035, 0.0, pd);
-        vec4 m = texture2D(tMid, at(d, 19000.0, 21000.0) + vec2(0.18, 0.0)); c = mix(c, m.rgb, m.a);
+        vec4 m = texture2D(tMid, at(d, 19000.0, 21000.0) + vec2(0.18, 0.0)); c = mix(c, m.rgb, m.a * (1.0 - real));
         vec4 q = texture2D(tNear, at(d, 6500.0, 9000.0) + vec2(0.62, 0.0)); c = mix(c, q.rgb, q.a);
         c += length(n) * 0.17 * vec3(0.75, 0.8, 1.0);                      // drops catch the light
         c += vec3(0.62, 0.7, 0.95) * wet * (1.0 - 0.45 * glass) * (0.16 * fall(w0, 1.0, 5.2) + 0.11 * fall(w0 + 3.1, 1.9, 7.0) + 0.07 * fall(w0 + 7.7, 3.3, 9.0)); // rain, near and further off
@@ -1057,7 +1068,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },
     views: { guitar: guitarView, keys: keysView, art: { p: new THREE.Vector3(2540, 1580, WZ + 1840), t: new THREE.Vector3(2730, 1670, WZ + 130) }, window: { p: new THREE.Vector3(-1640, 930, WMID + 130), t: new THREE.Vector3(-WX, 1080, WMID - 40) } },
     board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
-    art, sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, at: [-WX, 1150, WMID] }, spill,
+    art, sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, photo: paneMat.uniforms.tReal, real: paneMat.uniforms.real, at: [-WX, 1150, WMID] }, spill,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
     redrawSteps: function* () { for (const f of redraws) { f(); yield; } },
   };
