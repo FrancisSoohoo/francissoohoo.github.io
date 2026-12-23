@@ -1023,7 +1023,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     shell: sh, booth, fuse, group, screen, SCREEN, drawScreen, drawDaw, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
-    drum: { seat: drums.seat, look: drums.look, group: drums.group },
+    drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },
     views: { guitar: guitarView, keys: keysView },
     board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,

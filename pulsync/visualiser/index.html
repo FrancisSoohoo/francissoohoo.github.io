@@ -1003,7 +1003,7 @@ function setCv(v){S.cv=v;barControls();document.querySelectorAll('#cvSeg button'
 $('#cvSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCv(b.dataset.cv)};
 
 /* live input */
-function hit(vi){if(native)return;if(S.mode==='create'&&S.cv==='studio'){stHit(vi);return}initAudio();nudge(vi);const now=nowS(),v=VOICES[vi];
+function hit(vi){if(native)return;window.__pvHit?.(vi);if(S.mode==='create'&&S.cv==='studio'){stHit(vi);return}initAudio();nudge(vi);const now=nowS(),v=VOICES[vi];
  if(S.mode==='create'){
   if(!playing){fire(vi,1,now);status(`<b>${v.name}</b> played. Press Play or Space to record.`);return}
   const p=absStep-(nextT-now)/stepDur(),tgt=Math.round(p),s=((tgt%16)+16)%16,bar=Math.floor(tgt/16);
@@ -1513,7 +1513,7 @@ if(new URLSearchParams(location.search).has('room')){
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

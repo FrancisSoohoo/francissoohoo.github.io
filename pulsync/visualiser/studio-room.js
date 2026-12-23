@@ -28,8 +28,9 @@ body.roomview .brand,body.roomview .hint{display:none}
 body.roomview .tools,body.roomview #labels{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 body.roomview.nearprod .tools,body.roomview.nearprod #labels{opacity:1;visibility:visible;transition:opacity .35s}
 body.roomview:not(.nearprod) #info{display:none}
-#roomHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font:500 13px Inter,sans-serif;color:#a9adb6;pointer-events:none;max-width:calc(100% - 24px);text-align:center;text-wrap:balance;text-shadow:0 1px 8px #000}
-#roomHint kbd{font:600 12px Inter,sans-serif;padding:1px 6px;border:1px solid #4a4d56;border-radius:4px;color:#eceef2}
+#roomHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font:500 13px/1.55 Inter,sans-serif;color:#d3d6dd;pointer-events:none;width:max-content;max-width:min(calc(100% - 24px),760px);box-sizing:border-box;padding:6px 14px;border-radius:10px;background:rgba(9,10,13,.58);text-align:center;text-wrap:balance}
+#roomHint .k{white-space:nowrap}
+#roomHint kbd{font:600 12px Inter,sans-serif;padding:1px 6px;border:1px solid #5a5e69;border-radius:4px;color:#f3f4f7}
 #roomBack{display:none;position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;height:34px;padding:0 14px;border-radius:8px;border:1px solid #3a3d46;background:#0e0f13;color:#eceef2}
 #roomTip{position:absolute;left:0;top:0;pointer-events:none;font:600 13px Inter,sans-serif;padding:5px 9px;border-radius:7px;background:#eceef2;color:#0b0c10;white-space:nowrap;opacity:0;transition:opacity .15s;transform:translate(-50%,-140%)}
 #roomToast{position:absolute;left:50%;top:64px;transform:translate(-50%,-6px);pointer-events:none;font:600 14px Inter,sans-serif;padding:8px 14px;border-radius:9px;background:rgba(14,15,19,.9);border:1px solid #3a3d46;color:#eceef2;opacity:0;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px);text-align:center}
@@ -51,6 +52,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const touch = matchMedia('(hover: none)').matches;
   const HINT_ROOM = touch ? 'Tap things to go to them · drag things to move or throw them · two fingers to turn and zoom'
     : 'Click things to go to them · drag things to move them (scroll to lift) · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up</span>';
+  const LETTERS = '<span class="k"><kbd>A</kbd>–<kbd>K</kbd></span> and <span class="k"><kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd></span>'; // the piano on a keyboard
   const setHint = h => { hint.innerHTML = h; };
   setHint(HINT_ROOM);
   const tip = document.createElement('div'); tip.id = 'roomTip'; stage.appendChild(tip);
@@ -61,14 +63,15 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
   /* ---------- the set ---------- */
   const BG = new THREE.Color(0x050507);
   scene.background = BG; scene.fog = new THREE.Fog(0x050507, 8500, 20000);
-  controls.maxDistance = 3400; controls.minDistance = 120; controls.maxPolarAngle = Math.PI * 0.6;
+  const FARTHEST = 3700; // a little more than from the home view to the desk
+  controls.maxDistance = FARTHEST; controls.minDistance = 120; controls.maxPolarAngle = Math.PI * 0.6;
   // the machine, a bit larger than life so it holds its own on the desk
   const PS = 1.6, prod = new THREE.Group(); prod.name = 'pulsync-product';
   scene.children.slice().forEach(o => { if (!o.isLight && !o.isCamera && o !== P.grid()) prod.add(o); });
@@ -224,9 +227,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
 
   /* ---------- sound for the instruments (through the visualiser's master, so Mute works) ---------- */
-  // Recordings, cut into one small file: page turns, a pen writing, a shaker (credited in the page's Team section). [start, length] in seconds.
+  // Recordings, cut into two small files. room.mp3: page turns, a pen writing, a shaker. kit.mp3: paper being crumpled, and the drums and
+  // cymbals the sequencer does not play (those are worked out, not recorded). Credits are in the page's Team section. [start, length] in seconds.
   const CUTS = { turn: [[.05, .92], [1.06, .91], [2.06, 1], [3.15, 1.15], [4.39, 1.02], [5.5, .82]], down: [[6.41, .78], [7.28, .48], [7.85, .56], [8.5, .6]], shake: [[9.19, .38], [9.66, .33], [10.08, .31], [10.48, .23], [10.8, .23], [11.12, .24]], write: [[11.45, 1.38]] };
-  const recFile = fetch('audio/room.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const KIT = { crumple: [[.05, 1.05], [1.16, .85], [2.07, .78], [2.91, .92], [3.89, .8]], crash: [[4.75, 3.6]], crash2: [[8.41, 4]], ride: [[12.47, 3.4]], tomhi: [[15.93, 1.1]], tommid: [[17.09, 1.3]] };
+  const tape = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), recFile = tape('audio/room.mp3'), kitFile = tape('audio/kit.mp3');
   let AU = null;
   function audio() {
     if (AU) return AU;
@@ -259,11 +264,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       choG.gain.value = fx.chorus ? 0.7 : 0; dlyG.gain.value = fx.delay ? 0.45 : 0; revG.gain.value = fx.reverb ? 0.55 : 0;
     }
     const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-    let rec = null; recFile.then(b => b && ac.decodeAudioData(b)).then(b => { rec = b || null; }).catch(() => { });
+    let rec = null, kitRec = null; recFile.then(b => b && ac.decodeAudioData(b)).then(b => { rec = b || null; }).catch(() => { }); kitFile.then(b => b && ac.decodeAudioData(b)).then(b => { kitRec = b || null; }).catch(() => { });
     const lastCut = {};
     function cut(kind, vel = 1, rate = 1, out = master, when = 0) { // plays one of that kind, never the same one twice running; false if the recording is not in yet
-      if (!rec) return false; const list = CUTS[kind]; let i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastCut[kind]); lastCut[kind] = i;
-      const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = rec; n.playbackRate.value = rate; g.gain.value = vel; n.connect(g); g.connect(out); n.start(ac.currentTime + when, ...list[i]); return true;
+      const list = CUTS[kind] || KIT[kind], from = CUTS[kind] ? rec : kitRec; if (!from) return false; let i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === lastCut[kind]); lastCut[kind] = i;
+      const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = from; n.playbackRate.value = rate; g.gain.value = vel; n.connect(g); g.connect(out); n.start(ac.currentTime + when, ...list[i]); return true;
     }
     // a plucked string (Karplus-Strong), rendered once per pitch and cached
     const strings = new Map();
@@ -331,7 +336,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       else if (kind === 'slide') brush(.3, .2); // taken hold of on the desk: hardly anything
       else if (kind === 'slideEnd') brush(.38, .24);
       else if (kind === 'paperDown') cut('down', 1, .94 + Math.random() * .16) || paper('down');
-      else if (kind === 'crumple') paper('up');
+      else if (kind === 'crumple') cut('crumple', .72, .94 + Math.random() * .14) || paper('up');
       else if (kind === 'click') { grain(t, 0.012, 3200, 2, 0.9); grain(t + 0.035, 0.02, 1500, 2, 0.5); }
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
     }
@@ -349,7 +354,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       cello: () => body([[98, 12, .9], [178, 18, 1], [203, 20, .9], [290, 22, .5], [385, 24, .55], [510, 26, .5], [640, 28, .4]], .42, .8),
       uke: () => body([[262, 11, 1], [415, 16, .9], [560, 18, .6], [735, 20, .5], [980, 22, .4]], 1.1, .35),
     }, bodies = {};
-    const bodyOf = k => bodies[k] ||= (() => { const c = BODY[k](), g = ac.createGain(); g.gain.value = { violin: 18, cello: 14, uke: 13 }[k]; c.connect(g); g.connect(kOut); return c; })();
+    const bodyOf = k => bodies[k] ||= (() => { const c = BODY[k](), g = ac.createGain(); g.gain.value = { violin: 18, cello: 14, uke: 9.5 }[k]; c.connect(g); g.connect(kOut); return c; })();
     let hiss = null; const noiseBuf = () => hiss ||= (() => { const b = ac.createBuffer(1, ac.sampleRate * 1.7, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
     // a bow on a string: the string sticks and slips (a saw), the hair hisses, vibrato comes in once the note has settled
     function bowOn(m, kind) {
@@ -379,8 +384,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     let hi = 0; function harp() { const ch = [[60, 64, 67, 72], [62, 65, 71, 74], [64, 67, 72, 76], [62, 65, 69, 74]][hi++ % 4], t = ac.currentTime + .01, g = ac.createGain(), bp = ac.createBiquadFilter(), tr = ac.createOscillator(), tg = ac.createGain(); bp.type = 'peaking'; bp.frequency.value = 1700; bp.gain.value = 7; tr.frequency.value = 5.2; tg.gain.value = .018; tr.connect(tg); tg.connect(g.gain); tr.start(t); tr.stop(t + 1.3); ch.forEach(m => { for (const d of [-5, 5]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'square'; o.frequency.value = hz(m); o.detune.value = d; og.gain.value = .27; o.connect(og); og.connect(bp); o.start(t); o.stop(t + 1.3); } }); bp.connect(g); g.connect(kOut); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.085, t + .06); g.gain.setValueAtTime(.085, t + .75); g.gain.linearRampToValueAtTime(.0001, t + 1.15); }
     const ring = (f, parts, vel) => { const t = ac.currentTime + .005; for (const [h, a, d] of parts) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * h; o.connect(g); g.connect(kOut); env(g, t, Math.max(.0002, a * vel), d, .002); o.start(t); o.stop(t + d + .1); } };
     let ki = 0; function kalimba() { const T = [60, 67, 72, 64, 76, 69, 67, 72]; [0, 1].forEach(i => setTimeout(() => { ring(hz(T[ki++ % T.length]), [[1, 1, 1.1], [2, .12, .5], [5.4, .16, .09]], .26); grain(ac.currentTime, .01, 1800, 2, .12); }, i * 170)); }
-    const glock = n => { ring(hz([72, 74, 76, 77, 79, 81, 83, 84][n] + 12), [[1, 1, 1.5], [2.76, .35, .7], [5.4, .16, .3]], .17); };
-    function cajon(top) { const t = ac.currentTime + .005; if (top > .72) { grain(t, .09, 2100, .7, .9); ring(260, [[1, .3, .08]], 1); } else { ring(82, [[1, .6, .28], [1.9, .2, .1]], 1); grain(t, .02, 700, 1, .5); } }
+    const glock = n => { ring(hz([72, 74, 76, 77, 79, 81, 83, 84][n] + 12), [[1, 1, 1.5], [2.76, .35, .7], [5.4, .16, .3]], .28); };
+    function cajon(top) { const t = ac.currentTime + .005; if (top > .72) { grain(t, .09, 2100, .7, 2); ring(260, [[1, .7, .1]], 1); } else { ring(82, [[1, 1.5, .34], [1.9, .5, .14]], 1); grain(t, .02, 700, 1, 1.2); } }
     let tamb = null;
     function shake(kind, k) {
       const v = .3 + .75 * Math.min(1, k), t = ac.currentTime + .003;
@@ -403,8 +408,12 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (!scr) { if (!v || !rec) return; const n = ac.createBufferSource(), [at, len] = CUTS.write[0]; n.buffer = rec; n.loop = true; n.loopStart = at + .05; n.loopEnd = at + .05 + len; scr = ac.createGain(); scr.gain.value = 0; scr.src = n; n.connect(scr); scr.connect(master); n.start(0, at + .05); }
       const t = ac.currentTime; scr.gain.cancelScheduledValues(t); scr.gain.setTargetAtTime(v ? .5 + v * 1.2 : 0, t, .025); if (v) { scr.src.playbackRate.setTargetAtTime(.88 + v * .3, t, .05); scr.gain.setTargetAtTime(0, t + .09, .04); }
     }
+    // the rest of the drum kit, and the instruments you blow and strike (studio-voices.js)
+    const LOUD = { crash: .62, crash2: .6, ride: .7, tomhi: 1.05, tommid: 1.1 }, drum = s => cut(s, LOUD[s] * (.92 + Math.random() * .16), .985 + Math.random() * .03);
+    const { blow, pan, triangle: tri, ready, PAN } = window.PulsyncVoices({ ac, out: kOut, noiseBuf, hz });
+    const keyClick = () => { grain(ac.currentTime + .002, .012, 1500 + Math.random() * 500, 2.5, .16); }, tap = () => { grain(ac.currentTime + .002, .02, 900, 1.2, .4); ring(210, [[1, .08, .09]], 1); };
     update();
-    return (AU = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, cut, bowOn, pluckU, harp, kalimba, glock, cajon, shake });
+    return (AU = window.__au = { ac, fx, amps, update, strum, piano, synth, thump, ref, sfx, hit, scratch, cut, bowOn, pluckU, harp, kalimba, glock, cajon, shake, drum, blow, pan, tri, ready, PAN, keyClick, tap });
   }
 
   const sfx = k => { try { audio()?.sfx(k); } catch (e) { } };
@@ -414,7 +423,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const targets = new Map(); // mesh -> what a click does
   const tag = (root, act) => root.traverse(o => { if (o.isMesh) targets.set(o, act); });
   tag(kit.drum.group, { kind: 'drum', name: 'Drum kit · sit down and play' });
-  const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Mic · check, one, two' };
+  const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Mic · check, one, two', sax: 'Saxophone · play it', recorder: 'Recorder · play it', triangle: 'Triangle · strike it', handpan: 'Handpan · play it' };
   kit.instruments.forEach(ins => tag(ins.obj, ins.kind === 'drum' ? { kind: 'drum', name: ins.name + (ins.voice != null ? ' · plays ' + VOICES[ins.voice].name.toLowerCase() : ''), ins }
     : { kind: ins.kind, name: ins.tip || INS_NAME[ins.kind] || ins.name + ' · on / off', ins }));
   kit.instruments.forEach(ins => ins.keys?.forEach((m, n) => targets.set(m, { kind: ins.kind, name: ins.tip, ins, n })));
@@ -455,15 +464,17 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const fitTo = (center, normal, w, h, pad = 1.12) => { const t = Math.tan(camera.fov * Math.PI / 360); const d = Math.max((h / 2) / t, (w / 2) / (t * camera.aspect)) * pad; return [center.clone().add(normal.clone().normalize().multiplyScalar(d)), center.clone()]; };
   function setMode(m) {
     if (play && play.to && mode === 'strings' && m !== 'strings') putBack(m === 'leaving' || m === 'held');
+    if (solo.at() && m !== 'solo' && m !== 'flying') solo.close(m === 'leaving' || m === 'held');
     mode = m;
     document.body.classList.toggle('drawing', m === 'board' || m === 'pen');
     syncCtl();
     const bk = touch ? 'Back' : 'right-click';
     const ck = touch ? 'Tap' : 'Click';
-    setHint(m === 'drums' ? ck + ' a drum' + (touch ? '' : ' or use the arrow keys') + ' · in Create, while playing, every hit is recorded · ' + bk + ' to stand up'
-      : m === 'keys' ? ck + ' or drag across the keys' + (touch ? '' : ' · or type <kbd>A</kbd>–<kbd>K</kbd>, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd>') + ' · top: piano, bottom: synth · ' + bk + ' to step back'
+    setHint(m === 'drums' ? ck + ' a drum or a cymbal' + (touch ? '' : ' · <span class="k"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span> the four coloured ones, <span class="k"><kbd>1</kbd>–<kbd>5</kbd></span> the rest') + ' · in Create, while playing, the coloured four are recorded · ' + bk + ' to stand up'
+      : m === 'solo' ? solo.hint(bk)
+      : m === 'keys' ? ck + ' or drag across the keys' + (touch ? '' : ' · or type ' + LETTERS) + ' · top: piano, bottom: synth · ' + bk + ' to step back'
         : m === 'guitar' ? ck + ' the guitar to strum (C, G, Am, F) · ' + ck.toLowerCase() + ' pedals and amps to switch them · ' + bk + ' to put it down'
-          : m === 'strings' ? (play?.S.bow ? 'Hold a string to bow it' : ck + ' a string to pluck it, drag across them to strum') + ' · where you press along the neck sets the note' + (touch ? '' : play?.S.bow ? ' · slide along it, or type <kbd>A</kbd>–<kbd>K</kbd>' : ' · <kbd>1</kbd>–<kbd>4</kbd> hold a chord') + ' · ' + bk + ' to put it back'
+          : m === 'strings' ? (play?.S.bow ? 'Hold a string to bow it' : ck + ' a string to pluck it, drag across them to strum') + ' · where you press along the neck sets the note' + (touch ? '' : play?.S.bow ? ' · slide along it, or type <span class="k"><kbd>A</kbd>–<kbd>K</kbd></span>' : ' · <span class="k"><kbd>1</kbd>–<kbd>4</kbd></span> hold a chord') + ' · ' + bk + ' to put it back'
           : m === 'board' ? 'Drag to draw · ' + ck.toLowerCase() + ' a marker to change colour, the eraser to rub out · ' + bk + ' to step back'
             : m === 'pen' ? (hand ? 'Drag on paper to draw · ' + ck.toLowerCase() + ' off the paper' + (touch ? '' : ' or right-click') + ' to let go · let go while moving to throw it' : ck + ' a pen to draw · drag anything to move or throw it' + (touch ? '' : ' · <kbd>T</kbd> to tidy up') + ' · ' + bk + ' to step back')
               : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
@@ -490,7 +501,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // with a pen in your hand the left button draws, otherwise it pans
   function syncCtl() { const d = mode === 'pen' && !!hand; controls.mouseButtons.LEFT = d ? -1 : THREE.MOUSE.PAN; controls.touches.ONE = d ? -1 : THREE.TOUCH.PAN; controls.enabled = ctlOn(); }
   const fly = (p, t, dur, m, after, fov) => { setMode('flying'); go(p, t, dur, () => { setMode(m); after?.(); }, fov); };
-  function toDrums() { fly(kit.drum.seat, kit.drum.look, 1.3, 'drums', null, camera.aspect < 0.7 ? 82 : camera.aspect < 1.1 ? 70 : 62); toast('At the kit: click a drum, or use the arrow keys', 2600); }
+  function toDrums() { fly(kit.drum.seat, kit.drum.look, 1.3, 'drums', null, camera.aspect < 0.7 ? 82 : camera.aspect < 1.1 ? 70 : 62); toast('At the kit: the coloured drums are the four parts of the sequencer', 3000); audio(); }
   function toKeys() { fly(kit.views.keys.p, kit.views.keys.t, 1.2, 'keys'); audio(); }
   function toGuitar() { fly(kit.views.guitar.p, kit.views.guitar.t, 1.2, 'guitar'); audio(); }
   function toBoard() {
@@ -609,6 +620,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], noteName = m => NOTE[m % 12] + (Math.floor(m / 12) - 1);
   const CHORD = { 1: ['C', [0, 0, 0, 3]], 2: ['Am', [2, 0, 0, 0]], 3: ['F', [2, 0, 1, 0]], 4: ['G7', [0, 2, 1, 2]] };
   let play = null, bowing = null, plucking = null;
+  // the soft spot over the desk is lent to whatever you are playing
+  let poolWas = null; const lightUp = (from, at) => { poolWas ||= [pool.position.clone(), pool.target.position.clone(), pool.intensity, pool.angle]; pool.position.copy(from); pool.target.position.copy(at); pool.intensity = .62; pool.angle = .75; };
+  const lightBack = () => { if (!poolWas) return; pool.position.copy(poolWas[0]); pool.target.position.copy(poolWas[1]); [, , pool.intensity, pool.angle] = poolWas; poolWas = null; };
   const sGeo = (() => { const n = 20, p = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(Math.PI * t); p.push(-w, t, 0, w, t, 0); if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
   const glowM = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const wob = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(sGeo, glowM(0xfff0cf, .5)); m.visible = false; return { m, k: 0, hold: false }; }); // a sounding string blurs into a thin lens
@@ -622,14 +636,14 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       c.set(Math.sign(o.position.x) * 900, 1180, WZ + 1050); d = Math.max(S.len * sc / 2 / (th * camera.aspect), 210 / th) * 1.12;
       q1.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(RZ); p1.copy(c).sub(new THREE.Vector3(0, S.mid, S.z).multiplyScalar(sc).add(S.node.position).applyQuaternion(q1));
     } else { S.node.updateWorldMatrix(true, false); c.set(0, S.mid, S.z); S.node.localToWorld(c); n.set(0, 0, 1).applyQuaternion(S.node.getWorldQuaternion(new THREE.Quaternion())).applyAxisAngle(UP, S.turn || 0); d = Math.max(S.len * sc / 2 / th, 230 / (th * camera.aspect)) * 1.08; }
-    play = { ins, S, p0: o.position.clone(), q0: o.quaternion.clone(), p1, q1, k: 0, to: 1, chord: null, f: -1, u: 0, dir: 1, b0: S.bow && { p: S.bow.position.clone(), q: S.bow.quaternion.clone() }, pool: [pool.position.clone(), pool.target.position.clone(), pool.intensity, pool.angle] };
+    play = { ins, S, p0: o.position.clone(), q0: o.quaternion.clone(), p1, q1, k: 0, to: 1, chord: null, f: -1, u: 0, dir: 1, b0: S.bow && { p: S.bow.position.clone(), q: S.bow.quaternion.clone() } };
     for (const w of wob) { S.node.add(w.m); w.k = 0; w.m.visible = false; } dots.forEach(m => { S.node.add(m); m.visible = false; }); S.node.add(finger);
-    pool.position.copy(c).addScaledVector(n, d * .8).add(new THREE.Vector3(-260, 620, 0)); pool.target.position.copy(c); pool.intensity = .62; pool.angle = .75;
+    lightUp(c.clone().addScaledVector(n, d * .8).add(new THREE.Vector3(-260, 620, 0)), c);
     sfx('tick'); fly(c.clone().addScaledVector(n, d), c, 1.1, 'strings', null, fov);
   }
   function putBack(now) { // hang it up again
     if (!play) return; if (bowing) { bowing.v.off(); bowing = null; } plucking = null; play.to = 0; finger.visible = false; dots.forEach(m => { m.visible = false; }); wob.forEach(w => { w.k = 0; w.hold = false; w.m.visible = false; });
-    [pool.position, pool.target.position].forEach((v, i) => v.copy(play.pool[i])); pool.intensity = play.pool[2]; pool.angle = play.pool[3];
+    lightBack();
     if (now || reduce) { play.k = 0; playTick(0); }
   }
   // which string is under the pointer, and how far along it
@@ -665,6 +679,20 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   cv.addEventListener('pointerdown', e => { if (mode === 'strings' && e.button === 0) strDown(e); }, true);
   cv.addEventListener('pointermove', e => { if (mode === 'strings') { if (bowing || plucking) strMove(e); else if (!e.buttons || e.pointerType === 'touch') { const h = stringAt(e); showFinger(h); say(h, e); cv.style.cursor = h ? 'pointer' : ''; } } });
   addEventListener('pointerup', strUp); addEventListener('pointercancel', strUp); addEventListener('blur', strUp);
+  /* ---------- saxophone, recorder, triangle, handpan, and the sticks at the drums (studio-solo.js) ---------- */
+  const TYPE = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 }; // typing plays: A S D F G H J K are the white keys, W E T Y U the black
+  const solo = window.PulsyncSolo(THREE, {
+    kit, camera, S, audio, toast, touch, reduce, noteName, setRay, TYPE, LETTERS, get ray() { return ray; }, fov: roomFov, bar: () => P.bar(), hit: v => P.hit(v), light: lightUp, unlight: lightBack,
+    get PAN() { return AU?.PAN || []; }, fly: (p, t, dur) => fly(p, t, dur, 'solo'), cursor: c => { cv.style.cursor = c; },
+    label(e, n) { const r = stage.getBoundingClientRect(); hoverXY = [e.clientX - r.left, e.clientY - r.top - 14]; hover = n ? { name: n } : null; },
+  });
+  window.__pvHit = v => { if (mode === 'drums') solo.voiceHit(v); }; // the arrow keys move the sticks too
+  cv.addEventListener('pointerdown', e => { if (mode === 'solo' && e.button === 0) solo.down(e); }, true);
+  cv.addEventListener('pointermove', e => { if (mode === 'solo') solo.move(e); });
+  addEventListener('pointerup', solo.up); addEventListener('pointercancel', solo.up); addEventListener('blur', solo.letGo);
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (mode === 'solo' ? solo.key(e, true) : mode === 'drums' && solo.drumKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  addEventListener('keyup', e => { if (mode === 'solo' && solo.key(e, false)) e.stopImmediatePropagation(); }, true);
+
   function setChord(n) { play.chord = play.chord === n ? null : n; const c = play.chord && CHORD[n][1]; dots.forEach((m, i) => { m.visible = !!c && c[i] > 0; if (m.visible) m.position.set(stringX(i), (fretY(play.S, c[i]) + fretY(play.S, c[i] - 1)) / 2, play.S.z + 1.2); }); toast(c ? CHORD[n][0] + ' · strum near the sound hole' : 'Open strings', 1400); }
   function strumAll() { const a = audio(); if (!a) return; for (let i = 0; i < 4; i++) { const f = play.chord ? CHORD[play.chord][1][i] : 0; a.pluckU(i, play.S.open[i] + f, .5, i * .02); sound({ i, f }, false); } }
   // from the keyboard: the same letters as the pianos; on the ukulele 1 to 4 hold a chord and Enter strums it
@@ -734,8 +762,6 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (id !== keyDrag) { keyDrag = id; pressKey(r.kbi, r.k); }
   });
   addEventListener('pointerup', () => { keyDrag = null; });
-  // typing plays the piano in the keys view: A S D F G H J K white, W E T Y U black
-  const TYPE = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 };
   addEventListener('keydown', e => {
     if (mode !== 'keys' || e.ctrlKey || e.metaKey || e.altKey) return;
     const s = TYPE[e.key.toLowerCase()]; if (s == null) return;
@@ -1019,7 +1045,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       if (g.k >= 1) { gliding.delete(g); PH.fromObj(g.pr.body); g.end?.(); }
     }
     for (const s of kit.sheets) if (s.back != null) { s.back = Math.min(1, s.back + dt / (reduce ? .01 : .7)); const k = s.back * s.back * (3 - 2 * s.back); s.grp.position.x = s.from.p.x + (s.home.p.x - s.from.p.x) * k; s.grp.position.z = s.from.p.z + (s.home.p.z - s.from.p.z) * k; s.grp.rotation.y = s.from.r + (s.home.r - s.from.r) * k; if (s.back >= 1) s.back = null; kit.restack(); }
-    PH.step(dt, now); watchThings(now, dt); thingsTick(dt); playTick(dt);
+    PH.step(dt, now); watchThings(now, dt); thingsTick(dt); playTick(dt); solo.tick(dt, mode);
   }
   function chooseMarker(mk) {
     kit.board.markers.forEach(m => m.obj.position.copy(m.base)); kit.board.eraser.position.y = -640;
@@ -1050,10 +1076,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (performance.now() - letGoAt < 500) return true; // that click was the hand letting go
     if (e.button === 2) { back(); return true; }
     if (e.button !== 0 || walk) return true;
-    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'laptop' || mode === 'strings') return true;
+    if (mode === 'screen' || mode === 'flying' || mode === 'leaving' || mode === 'held' || mode === 'keys' || mode === 'laptop' || mode === 'strings' || mode === 'solo') return true;
     const t = pick(e);
     if (mode === 'pen') { if (t?.kind === 'pen') pickPen(t.pen); else if (!hand && t?.kind === 'prop') useProp(t.prop); else if (!hand && t?.kind === 'pot') potClick(); else if (!hand && t?.kind === 'doc') openDoc(t.doc); return true; }
-    if (mode === 'drums') { if (t?.ins && t.ins.voice != null) { P.hit(t.ins.voice); t.ins.kick = 1; } return true; }
+    if (mode === 'drums') { if (t?.ins?.kind === 'drum') solo.drum(t.ins, hitAt.clone()); return true; }
     if (mode === 'board') { if (t?.kind === 'marker') chooseMarker(t.mk); else if (t?.kind === 'eraser') chooseMarker(null); return true; }
     if (mode === 'guitar') { if (t && INSTR[t.kind]) playIns(t.ins); return true; }
     if (!t) return false;
@@ -1071,6 +1097,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     else if (t.kind === 'prop') useProp(t.prop);
     else if (t.kind === 'pot') potClick();
     else if (t.kind === 'sheet') pickPen(kit.pens[0]);
+    else if (solo.kinds[t.kind]) solo.open(t.kind);
     else if (PLAYS[t.kind]) playIns(t.ins, t.n);
     else if (t.kind === 'switch') { setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900); }
     else if (t.kind === 'laptop') openReader();
@@ -1147,13 +1174,13 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode !== 'screen') return;
     document.body.classList.remove('onscreen'); setMode('flying'); fitDock(true);
     const [p, t] = screenBack || roomHome();
-    walkTo(p, t, 0.9, () => { setMode('room'); controls.maxDistance = 3400; });
+    walkTo(p, t, 0.9, () => { setMode('room'); controls.maxDistance = FARTHEST; });
   }
   dock.addEventListener('contextmenu', e => { if (mode === 'screen' && !e.target.closest('input,textarea')) { e.preventDefault(); toRoom(); } });
   backBtn.onclick = toRoom; backT.onclick = back;
   sr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    ({ screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[b.dataset.go]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === b.dataset.go); if (ins) playIns(ins);
+    ({ screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[b.dataset.go]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === b.dataset.go); if (ins) playIns(ins); else if (solo.kinds[b.dataset.go] && mode === 'room' && !walk) solo.open(b.dataset.go);
   });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -1203,7 +1230,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (lap) { lap = null; duck(1); page()?.close(); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     letGo();
-    controls.maxDistance = 3400; toHome();
+    controls.maxDistance = FARTHEST; toHome();
     P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep(); drawOnce = 2;
   }
   function enter(bar) {
@@ -1251,7 +1278,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function keepIn(dt) {
     if (walk || (mode !== 'room' && mode !== 'pen')) { held = 0; return; }
     const T = controls.target, now = cd.copy(camera.position).sub(T).length(); if (now < 1) return; cd.multiplyScalar(1 / now);
-    if (!held) rad = now; else if (now < held * .9995) rad = now; else if (now > held * 1.0005) rad = Math.min(3400, rad * now / held);
+    if (!held) rad = now; else if (now < held * .9995) rad = now; else if (now > held * 1.0005) rad = Math.min(FARTHEST, rad * now / held);
     let far = 1e9; for (let i = 0; i < 3; i++) { const d = cd.getComponent(i), o = T.getComponent(i); if (d > 1e-5) far = Math.min(far, (IN.b[i] - o) / d); else if (d < -1e-5) far = Math.min(far, (IN.a[i] - o) / d); } far = Math.max(130, far);
     for (let n = 0, r = Math.min(rad, far), again = true; again && n < 4; n++) { again = false; for (const { a } of bulky) { // standing inside something big: come out on the near side
       const x = T.x + cd.x * r, y = T.y + cd.y * r, z = T.z + cd.z * r, m = 70; if (x < a.x0 - m || x > a.x1 + m || y < a.y0 - m || y > a.y1 + m || z < a.z0 - m || z > a.z1 + m) continue;
@@ -1301,15 +1328,15 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'room' && !walk) { d0.copy(controls.target).clamp(lo, hi).sub(controls.target); if (d0.lengthSq() > 0) { controls.target.add(d0); camera.position.add(d0); } }
     keepIn(dt);
     document.body.classList.toggle('nearprod', mode === 'room' && !walk && productNear());
-    const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; if (!tipMode && mode !== 'strings') hover = null;
-    if (mode === 'strings') hoverEv = null;
+    const tipMode = mode === 'room' || mode === 'drums' || mode === 'board' || mode === 'guitar' || mode === 'pen'; const onKeys = mode === 'strings' || mode === 'solo'; if (!tipMode && !onKeys) hover = null;
+    if (onKeys) hoverEv = null;
     if (hoverEv && tipMode && !walk) {
       const t = pick(hoverEv); hoverEv = null;
-      const show = mode === 'room' ? t : mode === 'drums' ? (t?.ins && t.ins.voice != null ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
+      const show = mode === 'room' ? t : mode === 'drums' ? (t?.ins?.kind === 'drum' ? t : null) : mode === 'guitar' ? (t && INSTR[t.kind] ? t : null) : mode === 'pen' ? (t && (t.kind === 'pen' || !hand && ['prop', 'pot', 'doc', 'sheet'].includes(t.kind)) ? t : null) : (t?.kind === 'marker' || t?.kind === 'eraser' ? t : null);
       if (show?.name !== hover?.name) { hover = show; cv.style.cursor = show ? 'pointer' : ''; }
     }
     if (mode === 'keys') cv.style.cursor = 'pointer';
-    if (hover && (tipMode || mode === 'strings') && !walk) {
+    if (hover && (tipMode || onKeys) && !walk) {
       if (tip.textContent !== hover.name) tip.textContent = hover.name;
       const hw = tip.offsetWidth / 2 + 8; tip.style.left = Math.min(stage.clientWidth - hw, Math.max(hw, hoverXY[0])) + 'px'; tip.style.top = Math.max(tip.offsetHeight * 1.4 + 8, hoverXY[1]) + 'px'; tip.style.opacity = 1;
     } else tip.style.opacity = 0;
