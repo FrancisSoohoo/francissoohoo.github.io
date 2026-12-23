@@ -1,7 +1,7 @@
 // The explaining documents. On the walls they are printed sheets in oak pockets and folders in steel racks; click one and
 // it slides out, lifts to the front and is the real page of the catalogue, with its working figures. Same move as Year 2.
 import * as THREE from 'three';
-import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO } from './look.js';
+import { thing, paint, write, dotsOn, print, ext, shape, FINE, HAIR, PAPER, INK, GREY, RULE, ZINC, OAK } from './look.js';
 import { quad } from './workshop.js';
 import { easeInOut, reduced } from '../js/util.js';
 
@@ -22,7 +22,7 @@ const $ = s => document.querySelector(s);
 
 export function buildPapers(ws) {
   const el = $('#paper'), body = el.querySelector('.paper-body'), title = el.querySelector('.paper-title'), zh = el.querySelector('.paper-zh'), num = el.querySelector('.paper-no'), root = document.documentElement;
-  let open = null, back = null, seq = 0; const sheets = {};
+  let open = null, seq = 0; const sheets = {};
   const strip = n => { n.removeAttribute?.('id'); n.querySelectorAll?.('[id]').forEach(e => e.removeAttribute('id')); n.querySelectorAll?.('video').forEach(v => v.removeAttribute('autoplay')); return n; };
   const corners = s => { s.mesh.updateWorldMatrix(true, false); const { width: w, height: h } = s.mesh.geometry.parameters, R = ws.canvas.getBoundingClientRect(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { const v = new THREE.Vector3(x * w / 2, y * h / 2, 0).applyMatrix4(s.mesh.matrixWorld).project(ws.camera); return [(v.x + 1) / 2 * R.width, (1 - v.y) / 2 * R.height, v.z]; }); };
   const flat = () => { const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight; return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; };

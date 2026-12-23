@@ -3,7 +3,7 @@
 // top, scrolling back up puts it on the monitor again, and once more gets you up. The same way in and out as the laptop in Year 2.
 import * as THREE from 'three';
 import { quad } from './workshop.js';
-import { paint, write, dotsOn } from './look.js';
+import { paint, write } from './look.js';
 import { reduced, clamp, coarse } from '../js/util.js';
 
 const SW = 980, SH = 570, smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };

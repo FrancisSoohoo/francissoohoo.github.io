@@ -2,7 +2,7 @@
 // z to the south (open data: bacinger/f1-circuits, MIT). Hills, banking and what stands around them follow the real places
 // as well as boxes and cones allow. A model is only built when somebody picks it.
 import * as THREE from 'three';
-import { Build, thing, paint, write, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
+import { Build, thing, paint, write, print, ext, shape, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
 import { clamp, lerp, rng } from '../js/util.js';
 
 const PI = Math.PI, W = 4200, H = 2800, WATER = -5, UP = 24; // the model block, the water line, and how thick the base is (mm)
@@ -132,7 +132,7 @@ export const CIRCUITS = [
     names: [[4.5, 'SENNA S'], [22, 'CURVA DO SOL'], [40, 'DESCIDA DO LAGO'], [52, 'FERRADURA'], [79, 'PINHEIRINHO'], [96, 'BICO DE PATO'], [109, 'MERGULHO'], [133, 'JUNÇÃO'], [152, 'SUBIDA DOS BOXES']],
     land(x, z) { if (oval(x, z, 262, 8, 62, 74) < 1 || oval(x, z, 98, 300, 58, 104) < 1) return -14; const r = oval(x, z, 80, 80, 360, 540); return 16 + 8 * wave(x, z) + (x < -230 ? 40 : 150) * smooth((r - .98) / .62); },
     skin: (x, z, h) => oval(x, z, 80, 80, 380, 560) > 1.02 ? 0 : 1,
-    scene(K) { const { b, R, kit, put, by, scatter } = K;
+    scene(K) { const { R, kit, by, scatter } = K;
       for (const q of [161, 164.5, 168, 1.6]) by(q, 1, 8, c => { kit.stand(c, 108, { rows: 8, roof: 0 }); for (let i = -2; i <= 2; i++) c.geo(new THREE.SphereGeometry(12, 10, 4, 0, PI * 2, 0, PI / 2), [i * 21, 40, -26], PAPER, { cast: false, line: FINE, thr: 12, m: { amb: .5 } }); for (const x of [-52, 0, 52]) c.box(1.6, 50, 1.6, x, 18, -44, INK, G0); }, 56); // tents along the straight
       by(168.6, -1, 10, c => kit.pits(c, 210, { roof: ZINC }), 110); for (const q of [7, 17]) by(q, q === 7 ? 1 : -1, 14, c => kit.stand(c, 70, { rows: 6, roof: q === 7 ? ZINC : 0 }), 40); by(45, 1, 14, c => kit.stand(c, 84, { rows: 6, roof: 0 }), 46); by(136, 1, 14, c => kit.stand(c, 70, { rows: 5, roof: 0 }), 40);
       // the city comes right up to the fence: towers on the ridge, small brick houses stepped up the slopes
@@ -145,7 +145,7 @@ export const CIRCUITS = [
     names: [[8, 'FIRST CORNER'], [24, 'S CURVES'], [48, 'LONG LEFT'], [59.5, 'DEGNER'], [81, 'HAIRPIN'], [109, 'SPOON'], [141, '130R'], [154, 'LAST CHICANE']],
     land(x, z) { return 16 + 8 * wave(x, z) + 170 * smooth((-z - 330 - Math.max(0, x) * .1) / 330) + 26 * smooth((-x - 800) / 250); },
     skin: (x, z, h) => oval(x, z, 830, -90, 170, 190) < 1 ? 0 : 1,
-    scene(K) { const { b, R, kit, put, by, scatter, g, spin } = K;
+    scene(K) { const { R, kit, put, by, scatter, spin } = K;
       for (const q of [163.5, 166.8, 169.6, 1.4]) by(q, -1, 7, c => kit.stand(c, 92, { rows: 9, roof: PAPER }), 50); by(0.2, 1, 9, c => kit.pits(c, 190), 100); by(9, -1, 14, c => kit.stand(c, 74, { rows: 7, roof: 0 }), 42); for (const q of [22, 29]) by(q, -1, 12, c => kit.stand(c, 54, { rows: 6, roof: 0 }), 32); by(80, -1, 12, c => kit.stand(c, 64, { rows: 6, roof: 0 }), 38); by(113, -1, 14, c => kit.stand(c, 60, { rows: 5, roof: 0 }), 36); by(153, -1, 10, c => kit.stand(c, 74, { rows: 7 }), 42);
       // the amusement park behind the main stand, with its big wheel
       put(770, -130, -.35, c => { for (const s of [-1, 1]) for (const k of [-1, 1]) { c.stroke([0, 88, s * 7, k * 40, -4, s * 13], LINE); c.box(5, 8, 5, k * 40, -2, s * 13, INK, G0); } const w = new THREE.Group(); w.applyMatrix4(c.M); K.hold.add(w); w.translateY(88); const t = thing(q => { q.cast = false; for (const s of [-5, 5]) { q.ring(74, 0, 0, s, LINE, 40); q.ring(66, 0, 0, s, FINE, 40); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; q.stroke([0, 0, s, Math.cos(a) * 74, Math.sin(a) * 74, s], SOFT); } } q.cyl(6, 6, 16, 0, 0, 0, ZINC, { r: [PI / 2, 0, 0], n: 12, ...glowM, line: FINE }); }, w), cars = []; for (let i = 0; i < 12; i++) { const m = thing(q => { q.cyl(5.4, 4.4, 9, 0, -7, 0, i % 2 ? ZINC : PAPER, { n: 8, cast: false, line: FINE, m: { glow: 1, amb: .6 } }); q.cyl(0, 6, 4, 0, -.6, 0, INK, { n: 8, ...G0 }); }, w); cars.push(m); } spin((dt, t0) => { const a = t0 * .12; t.rotation.z = a; cars.forEach((m, i) => { const q = a + i / 12 * 6.283; m.position.set(Math.cos(q) * 74, Math.sin(q) * 74, 0); }); }); }, 70);
@@ -159,7 +159,7 @@ export const CIRCUITS = [
     names: [[5, 'TARZANBOCHT'], [25, 'HUGENHOLTZ'], [36, 'SLOTEMAKER'], [49, 'SCHEIVLAK'], [66, 'MASTERS'], [92, 'HANS ERNST'], [109, 'LUYENDYK']],
     land(x, z) { if (x < -640) return -14; if (x < -585) return 3; const d = 12 + 50 * Math.abs(wave(x * 1.5, z * 1.5)) ** .8 + 16 * Math.abs(Math.sin(x * .04 + z * .023)), t = smooth((z - 330 + (x + 200) * .35) / 90) * smooth((60 - x) / 200); return lerp(d, 9, t) * smooth((x + 600) / 50 + .3); },
     skin: (x, z, h) => x < -560 ? 2 : smooth((z - 330 + (x + 200) * .35) / 90) > .5 && x < 0 ? 0 : h > 38 || wave(x * 2 + 90, z * 2) > .35 ? 2 : 1,
-    scene(K) { const { b, R, kit, put, by, scatter, spin } = K;
+    scene(K) { const { R, kit, put, by, scatter, spin } = K;
       for (const q of [115.6, 116.6, 0.6, 1]) by(q, -1, 8, c => kit.stand(c, 86, { rows: 8, roof: q === 1 ? ZINC : PAPER }), 46); by(0.1, 1, 9, c => kit.pits(c, 190), 100); for (const q of [3.6, 6.4]) by(q, -1, 14, c => kit.stand(c, 74, { rows: 8, roof: 0 }), 42); for (const q of [105, 108.5]) by(q, -1, 12, c => kit.stand(c, 92, { rows: 8, roof: 0 }), 50); by(26, -1, 12, c => kit.stand(c, 60, { rows: 6, roof: 0 }), 34);
       // the seaside: flats along the boulevard, beach huts, and the wind farm out at sea
       for (let i = 0; i < 8; i++) put(-505, 40 + i * 58, PI / 2 * 3, c => { const h = 34 + (i * 37 % 5) * 13; kit.block(c, 104, h, 26, i % 3 ? PAPER : OAK, 7); for (let k = 0; k < 9; k++) c.stroke([-48 + k * 12, 2, 13.6, -48 + k * 12, h - 2, 13.6], SOFT); }, 54); for (let i = 0; i < 26; i++) put(-598, -340 + i * 34, PI / 2 * 3, c => kit.house(c, 11, 8, 9, [ZINC, INK, GREY][i % 3]), 8); for (let i = 0; i < 6; i++) put(-622, -260 + i * 120, .2 * i, c => { c.box(34, 9, 22, 0, 4, 0, PAPER, { cast: false, line: FINE }); c.box(40, 2, 28, 0, 9.5, 0, i % 2 ? ZINC : PALE, { cast: false, line: FINE }); }, 16);
@@ -173,7 +173,7 @@ export const CIRCUITS = [
     names: [[5, 'TURN 1'], [16, 'TURN 3'], [31, 'NORTH HAIRPIN'], [48, 'TURN 6'], [62, 'MARINA'], [74, 'TURN 9'], [102, 'TURN 12'], [113, 'HOTEL'], [127, 'LAST CORNER']],
     land(x, z) { if (inside(SEA_Y, x, z) || inside(DOCK_Y, x, z)) return -14; return 8 + 5 * wave(x, z) + (z < -80 || x > 420 ? 14 * Math.abs(wave(x * 1.7, z * 1.7)) * smooth((Math.abs(x - 40) - 100) / 200) : 0); },
     skin: (x, z, h) => oval(x, z, 10, 200, 420, 480) < 1 ? 0 : 2,
-    scene(K) { const { b, R, kit, put, by, scatter, L, spin } = K;
+    scene(K) { const { b, R, kit, put, by, scatter, L } = K;
       for (const q of [128.6, .5]) by(q, 1, 8, c => { kit.stand(c, 150, { rows: 9, roof: 0 }); for (let i = -2; i <= 2; i++) { c.geo(ext(shape([[-34, 0], [14, 10], [16, 12], [-34, 3]]), 27), [i * 29, 46, -22], PAPER, { cast: false, line: FINE, r: [0, -PI / 2, 0] }); c.box(1.6, 50, 1.6, i * 29, 22, -50, INK, G0); } }, 80); // shades like sails
       by(1.4, -1, 9, c => { kit.pits(c, 210, { tower: 0 }); c.cyl(15, 15, 84, -124, 36, -16, PAPER, { n: 18, cast: false, line: FINE }); for (let y = 8; y < 76; y += 9) c.ring(15.4, -124, y, -16, SOFT, 18, 'y'); c.cyl(20, 15, 9, -124, 80, -16, INK, { n: 18, cast: false, line: FINE }); }, 130);
       for (const q of [29, 35]) by(q, 1, 14, c => kit.stand(c, 100, { rows: 9, roof: ZINC }), 54); by(62, 1, 10, c => kit.stand(c, 74, { rows: 7 }), 42); by(75, 1, 12, c => kit.stand(c, 74, { rows: 7, roof: 0 }), 42); by(103, 1, 10, c => kit.stand(c, 60, { rows: 7 }), 34);

@@ -1,7 +1,7 @@
 // What is outside the windows, in three dimensions: a street of Hong Kong flats on the right, the harbour with its cranes on
 // the left, towers and hills behind. Near things slide past far things as you walk; the haze is the hall's own fog.
 import * as THREE from 'three';
-import { Build, thing, paint, print, ext, shape, dotsOn, write, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
+import { Build, thing, paint, print, shape, dotsOn, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
 import { rng } from '../js/util.js';
 
 const PI = Math.PI;

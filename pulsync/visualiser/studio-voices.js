@@ -32,7 +32,7 @@ window.PulsyncVoices = function ({ ac, out, noiseBuf, hz }) {
   })();
   // One breath. to(): the next note without tonguing it; off(): stop blowing.
   function blow(kind, m) {
-    const K = WIND[kind], t = soon(), body = node('Gain', { gain: 0 }), gone = [];
+    const K = WIND[kind], t = soon(), body = node('Gain', { gain: 0 });
     body.gain.setValueAtTime(0, t); body.gain.linearRampToValueAtTime(K.gain * 1.12, t + K.rise); body.gain.setTargetAtTime(K.gain, t + K.rise, .1); body.connect(hornOf(kind));
     const vib = node('Oscillator', { frequency: K.vib }), deep = node('Gain', { gain: 0 }), beat = node('Gain', { gain: 0 }); vib.connect(deep); vib.connect(beat); beat.connect(body.gain); vib.start(t);
     deep.gain.setValueAtTime(0, t + K.late); deep.gain.linearRampToValueAtTime(K.deep, t + K.late + .5); beat.gain.setValueAtTime(0, t + K.late); beat.gain.linearRampToValueAtTime(K.gain * K.beat, t + K.late + .5);

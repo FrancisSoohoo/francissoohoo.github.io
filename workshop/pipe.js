@@ -1,7 +1,7 @@
 // A tall glass pipe that fills up with stress: blue at the bottom, red at the limit. Reads from across the room.
 // On top, if asked for, a warning triangle that lights up red.
 import * as THREE from 'three';
-import { thing, print, paint, write, ext, shape, raw, LINE, FINE, PAPER, INK, GREY, RULE, ZINC, MONO } from './look.js';
+import { thing, paint, write, ext, shape, raw, LINE, FINE, INK, GREY, RULE, ZINC, MONO } from './look.js';
 import { clamp, reduced } from '../js/util.js';
 
 export const RED = 0xE11919, BANDS = ['#1E3CC8', '#0072E4', '#00AAFF', '#14B98A', '#28C850', '#93D028', '#FFD700', '#F88A0C', '#E11919'];
@@ -21,10 +21,10 @@ export function buildPipe(ws, o) {
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true), new THREE.MeshBasicMaterial({ color: raw(0xDDE6EA), transparent: true, opacity: .22, depthWrite: false })); glass.position.y = y0 + h / 2; glass.raycast = () => { }; G.add(glass); thing(b => { for (const a of [.5, Math.PI - .5]) b.stroke([Math.cos(a) * r, y0, Math.sin(a) * r, Math.cos(a) * r, y0 + h, Math.sin(a) * r], LINE); b.stroke([-r * .5, y0 + 90, r * .8, -r * .5, y0 + h - 160, r * .8], FINE); }, G);
   ws.solid([x, y + (y0 + h) / 2, z], [W / 2 + 13, (y0 + h) / 2, 80], { r: [0, ry, 0] });
   const lamp = warn ? buildWarning(G, [0, y0 + h + 290, -r - 14], 300) : null;
-  let level = 0, to = 0, t = 0; const put = () => { const v = clamp(level, .004, 1); liq.scale.y = v * h; map.repeat.y = v; lid.position.y = y0 + v * h + .5; lid.material.color.set(bandAt(v * top)); lid.material.color.convertLinearToSRGB(); }; put();
+  let level = 0, to = 0; const put = () => { const v = clamp(level, .004, 1); liq.scale.y = v * h; map.repeat.y = v; lid.position.y = y0 + v * h + .5; lid.material.color.set(bandAt(v * top)); lid.material.color.convertLinearToSRGB(); }; put();
   return { G, lamp, get level() { return level * max; },
     set(v) { to = clamp(v / max, 0, 1); }, // a little inertia, like liquid
-    step(dt) { t += dt; const l = lamp?.step(dt); if (Math.abs(to - level) < .0008) { if (level !== to) { level = to; put(); return true; } return !!l; } level += (to - level) * (1 - Math.exp(-dt * 14)); put(); return true; } };
+    step(dt) { const l = lamp?.step(dt); if (Math.abs(to - level) < .0008) { if (level !== to) { level = to; put(); return true; } return !!l; } level += (to - level) * (1 - Math.exp(-dt * 14)); put(); return true; } };
 }
 // a red warning triangle: dark when all is well, shining when it is not
 export function buildWarning(parent, at, size = 300) {

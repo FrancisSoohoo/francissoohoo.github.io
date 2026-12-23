@@ -2,8 +2,8 @@
 // Rev it. Every hard rev takes the bolts past yield and they stay a little longer; after about ten there is no clamp left
 // and the head comes off. The studs only ever stretch and spring back. The sums are in js/clamp.js.
 import * as THREE from 'three';
-import { thing, print, paint, write, ext, shape, raw, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
-import { clamp, lerp, reduced } from '../js/util.js';
+import { thing, print, paint, write, ext, shape, raw, FINE, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
+import { clamp, reduced } from '../js/util.js';
 import { EngineSound, burstSound } from '../js/sound.js';
 import { joint, JOINT } from '../js/clamp.js';
 import { panel, button } from './panel.js';

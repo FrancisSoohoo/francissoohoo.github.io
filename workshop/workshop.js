@@ -117,7 +117,7 @@ export async function start() {
 
   /* ---------- where the visitor is ---------- */
   let coming = 0, lifted = false; const inP = V(EXIT.x, 1620, HALL.back - 100), inD = V(900, -370, 9100).normalize(); // in from Year 2 (1 to 0): on the doorstep, looking down the hall, exactly where its corridor left off
-  let s = 0, goal = 0, dirty = true, tOff = 0, night = 0, nightGoal = 0; // s runs along ROUTE
+  let s = 0, goal = 0, dirty = true, night = 0, nightGoal = 0; // s runs along ROUTE
   const off = { x: 0, y: 0, yaw: 0, pitch: 0, z: 0 }, offGoal = { ...off }; // how far the visitor has slid, turned or leant in from the route
   let focus = null; // looking at one thing closely
   // places you go close to before you use what is there: a box round each, where to stand and where to look
@@ -126,7 +126,7 @@ export async function start() {
   const stAt = p => stations.find(o => inside(o, p));
   // (held upright, a phone needs its own spot to stand: tall)
   function enter(st, hit) { if (st.open) return st.open(); const v = k => typeof st[k] === 'function' ? st[k](hit) : st[k]; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, tall = camera.aspect < .8 && st.tall?.(half); if (tall) { tween(); clearOff(); focus = { p: V(...tall[0]), t: V(...tall[1]) }; dirty = true; } else look(v('p'), v('t')); focus.st = st; say(coarse ? '' : 'Right click to step back'); setTimeout(() => { if (hint.textContent.startsWith('Right click')) say(''); }, 2600); }
-  const P = V(), T = V(), q = new THREE.Quaternion(), right = V(), up = V(0, 1, 0), dir = V();
+  const P = V(), T = V(), right = V(), up = V(0, 1, 0), dir = V();
   const stopNear = x => STOPS.reduce((a, b) => Math.abs(b.i - x) < Math.abs(a.i - x) ? b : a);
   // where you begin: in the street, or at the section in the address; out of Year 2, or back on a page you left that way, at the exit
   function arrive() {

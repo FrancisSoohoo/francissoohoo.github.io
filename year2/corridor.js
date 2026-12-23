@@ -256,7 +256,6 @@ const AJAR = 0.8; // radians: half open, once you have come up to it. Until then
 // milliseconds at a time while you look round. Whoever needs it sooner asks haveRoom(), which does the rest at once.
 let kit = null, room = null, balls = [], topLeds = [];
 const S2C = (x, y, z) => new THREE.Vector3(-5.0 + z / 1000, 0.77 + y / 1000, PZ - x / 1000); // studio mm -> corridor m
-const TX = -5.0, TZ = PZ; // the table
 function* furnish() {
   const k = yield* window.pulsyncRoomSteps(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/', room: '../pulsync/visualiser/room/' });
   room = k.group; room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ); yield;
@@ -340,8 +339,9 @@ const look = new THREE.Vector2(), lookS = new THREE.Vector2();
 addEventListener('pointermove', e => { moved = performance.now(); look.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
 
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
-let vol = 0.55, muted = false;
-seen(() => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} });
+let vol = 0.55, stepOut = null; // one volume and one mute for the whole site: the slider of the Year 1 page (js/sound.js), on its curve, 55 being the mix as it is here
+const heard = () => { try { const v = localStorage.getItem('soohoo-volume'); vol = localStorage.getItem('soohoo-volume-muted') === '1' ? 0 : v === null || isNaN(+v) ? 0.55 : v * v / 5500; } catch (e) {} if (stepOut) stepOut.gain.value = vol * 1.3; };
+seen(heard);
 let ac = null, lp = null, out = null, echo = null, bar = null, src = null, loopT0 = 0;
 const BAR = BEAT * 4;
 // The beat is one pre-mixed bar that the audio thread loops, so a busy frame can never push it off. The lights
@@ -371,7 +371,7 @@ function startLoop(barMs) { // barMs: when a bar started, in absolute ms (the st
 // the hall (warmRoom); it stays silent until they click something.
 let mixed = null, soundOn = false;
 function audioReady() {
-  if (ac || muted || vol === 0) return;
+  if (ac || !vol) return;
   try { ac = new AudioContext(); } catch (e) { return; }
   ac.suspend().catch(() => {});
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.7;
@@ -400,7 +400,7 @@ function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 f
   lp.frequency.setTargetAtTime(260 + open * open * 4200, t, Math.max(0.25, tc * 0.6)); echo.gain.setTargetAtTime(Math.min(0.5, open), t, tc);
 }
 // footsteps, and the door: recordings, shared with the workshop
-const feet = foley(() => ac && soundOn && ac.state === 'running' && !muted ? { c: ac, to: stepOut } : null); let stepOut = null;
+const feet = foley(() => ac && soundOn && ac.state === 'running' && vol ? { c: ac, to: stepOut } : null);
 function rattle() {
   if (!ac) return; const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   for (let i = 0; i < 3; i++) {
@@ -599,7 +599,7 @@ function hideEmbed() {
   emb.classList.remove('on'); emb.setAttribute('aria-hidden', 'true'); emb.tabIndex = -1;
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
   let at = null; try { at = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvOut(); } catch (e) {} // where you stood, and the studio's beat
-  const barMs = at?.bar;
+  const barMs = at?.bar; heard(); if (!soundOn && vol) audioOn(); // (it may have been turned up, down or off in there)
   // the beat goes on out here just as loud as it was in there, and dies away behind you the whole way out
   if (soundOn) ac.resume().then(() => { if (embIn) return; startLoop(barMs); setMuffle(0.95, 0.97, 0.015); setTimeout(() => { if (!embIn) setMuffle(...LEVEL.ajar, 2); }, 260); }).catch(() => {}); else startLoop(barMs);
   clock.getDelta(); frozen = false; walk = null;

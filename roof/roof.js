@@ -3,14 +3,14 @@
 // one loop, back to the door; dragging turns your head as far as you like; a click goes to a thing, the next one uses it.
 import * as THREE from 'three';
 import { makeCity } from './city.js';
-import { buildSet, ROOF, COURT, WALL, FRONT } from './set.js';
+import { buildSet, FRONT } from './set.js';
 import { buildBoards } from './boards.js';
 import { makePiano } from './piano.js';
 import { makeCourt } from './court.js';
 import { foley } from '../js/foley.js';
 import { ready } from '../js/shaders.js';
 import { prepare, seen, mayPlay } from '../js/next.js';
-import { facts, piece, contactList } from './content.js';
+import { facts, piece } from './content.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -29,7 +29,7 @@ const sun = new THREE.DirectionalLight(0xffab78, 2.3); sun.position.set(17, 7.2,
 /* ---------- words and sound ---------- */
 let toastT = 0; const say = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
 const hint = s => { const h = $('hint'); if (s) h.innerHTML = s; h.classList.toggle('on', !!s); };
-let vol = .55, muted = false; const heard = () => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = +v / 100; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} }; heard(); // how loud it was in the room before
+let vol = .55, muted = false; const heard = () => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = v * v / 5500; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} }; heard(); // one volume for the whole site: the slider of the Year 1 page (js/sound.js), on its curve, 55 being the mix as it is here
 let ac = null, master = null, started = false;
 const A = { // everything that sounds goes through here
   get c() { return ac; }, get to() { return master; }, get on() { return !!ac && started && !muted && ac.state === 'running'; },
@@ -45,7 +45,7 @@ document.addEventListener('visibilitychange', () => { if (!started) return; if (
 /* ---------- what is up here ---------- */
 const set = buildSet({ renderer, scene }), hits = [];
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
-const lamps = [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 3.6, 9, [2.7, 3.3, -6.6]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]].map(([c, i, d, p]) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); return l; });
+for (const [c, i, d, p] of [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 3.6, 9, [2.7, 3.3, -6.6]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]]) { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); }
 const evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, M: set.M, ui, hits, mood(a, b) { evening.sun = a; evening.moon = b; } }; // every piece brings its own evening
 const piano = makePiano(stage), court = makeCourt(stage);
 
@@ -68,7 +68,7 @@ const LEN = WAY.at(-1).s, at = id => WAY.find(w => w.id === id).s;
 const slopes = WAY[0].v.map((_, k) => { const n = WAY.length, d = []; for (let i = 0; i < n - 1; i++) d.push((WAY[i + 1].v[k] - WAY[i].v[k]) / (WAY[i + 1].s - WAY[i].s)); return WAY.map((_, i) => { if (!i || i === n - 1) return 0; const a = d[i - 1], b = d[i]; if (a * b <= 0) return 0; const h0 = WAY[i].s - WAY[i - 1].s, h1 = WAY[i + 1].s - WAY[i].s, w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; return (w1 + w2) / (w1 / a + w2 / b); }); });
 function wayAt(s, out) { s = clamp(s, 0, LEN); let i = 0; while (i < WAY.length - 2 && WAY[i + 1].s < s) i++; const h = WAY[i + 1].s - WAY[i].s, t = (s - WAY[i].s) / h, t2 = t * t, t3 = t2 * t; for (let k = 0; k < 5; k++) out[k] = (2 * t3 - 3 * t2 + 1) * WAY[i].v[k] + (t3 - 2 * t2 + t) * h * slopes[k][i] + (-2 * t3 + 3 * t2) * WAY[i + 1].v[k] + (t3 - t2) * h * slopes[k][i + 1]; return out; }
 let s = 0, S = 0, glide = null, mode = 'walk', fly = null, zoom = null, leaving = false, push = 0;
-const head = { yaw: 0, pitch: 0, ty: 0, tp: 0 }, pose = [0, 0, 0, 0, 0], cam = [...wayAt(0, pose)], C5 = [0, 0, 0, 0, 0]; let fov = 50;
+const head = { yaw: 0, pitch: 0, ty: 0, tp: 0 }, pose = [0, 0, 0, 0, 0], cam = [...wayAt(0, pose)];
 const lens = () => { const a = camera.aspect, k = Math.tan(25 * Math.PI / 180); return clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 50, 74); };
 const toPose = (p, t) => [p[0], p[1], p[2], Math.atan2(t[0] - p[0], -(t[2] - p[2])), Math.atan2(t[1] - p[1], Math.hypot(t[0] - p[0], t[2] - p[2]))];
 const near = (a, b) => { while (a - b > Math.PI) a -= 2 * Math.PI; while (a - b < -Math.PI) a += 2 * Math.PI; return a; };
@@ -105,13 +105,13 @@ $('sheet').addEventListener('keydown', e => { if (e.key === 'Tab') { const f = [
 for (const [i, [k, , v]] of boards.ways.entries()) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: k, title: v }); b.style.textTransform = 'none'; b.onclick = () => boards.press(i); $('row-panel').prepend(b); if (i) $('row-panel').insertBefore(b, $('row-panel').children[i + 1] || null); }
 
 /* ---------- pointer, keys ---------- */
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), el = renderer.domElement; let hover = null, drag = null;
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), el = renderer.domElement; let drag = null;
 const aim = e => { const r = el.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ptr, camera); return ray; };
 const pick = e => { const h = aim(e).intersectObjects(hits, false).find(q => q.object.visible !== false); return h || null; };
 el.addEventListener('pointermove', e => {
   if (drag && !drag.used) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 6) { drag.on = true; glide = null; } if (drag.on) { const k = camera.fov / 57.3 / el.clientHeight; if (drag.touch) { if (!drag.way) drag.way = Math.abs(dx) > Math.abs(dy) ? 'turn' : 'walk'; if (drag.way === 'walk') { walkBy((drag.ly - e.clientY) * 3.2); drag.ly = e.clientY; } else head.ty = drag.yaw - dx * k * 1.6; } else { head.ty = drag.yaw - dx * k * 1.15; head.tp = clamp(drag.pitch + dy * k * 1.15, -1.25, 1.25); } } if (drag.on) return; }
   if (court.playing) { court.point(aim(e)); return; } if (busy()) return;
-  const h = pick(e), d = h?.object.userData || null; hover = d; el.style.cursor = d ? 'pointer' : 'grab'; if (zoom === 'panel') boards.over(d?.way ?? -1); piano.over(h);
+  const h = pick(e), d = h?.object.userData || null; el.style.cursor = d ? 'pointer' : 'grab'; if (zoom === 'panel') boards.over(d?.way ?? -1); piano.over(h);
 });
 el.addEventListener('pointerdown', e => { A.start(); if (e.button === 2 || drag) return; if (court.playing) { court.point(aim(e)); court.hit(); return; } const h = busy() ? null : pick(e); drag = { x: e.clientX, y: e.clientY, ly: e.clientY, yaw: head.ty, pitch: head.tp, touch: e.pointerType === 'touch', on: false, used: false, hit: h, id: e.pointerId }; if (h && piano.near && piano.down(h)) drag.used = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
 const up = e => { const d = drag; drag = null; piano.up(); if (!d || d.used || d.on || busy() || court.playing || e.type === 'pointercancel') return; const u = d.hit?.object.userData; if (!u) { if (zoom) back(); return; } click(u, d.hit); };

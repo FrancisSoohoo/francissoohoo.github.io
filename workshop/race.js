@@ -2,7 +2,7 @@
 // in behind the car; nothing opens in front of the room. Three rivals who each drive in their own way, as good as you want them,
 // and the point of it all: your laps are a time series. From the second lap on, the forecast of your next lap drives beside you as an outlined car.
 import * as THREE from 'three';
-import { thing, print, paint, ext, shape, raw, LINE, FINE, PAPER, INK, GREY, RULE, ZINC, OAK } from './look.js';
+import { thing, paint, shape, raw, FINE, PAPER, INK, GREY, RULE, ZINC, OAK } from './look.js';
 import { CIRCUITS, MODEL, buildModel } from './circuits.js';
 import { CARS, RIVALS, LEVELS, YOU, U, carShape, ghostShape, tag } from './cars.js';
 import { roadAhead, turnsOf } from './roadmap.js';
@@ -158,9 +158,9 @@ export function buildRace(ws) {
     if (!on) { if (reduced) { ride(mine, lead); them.forEach((c, k) => ride(shapes[k], c)); M.step(0); return false; } idle(dt); M.step(dt); return true; }
     if (phase === 'lesson' && paused) { M.step(0); snd.forEach(s => s.update(1200, 0, 'running')); return true; }
     if (phase === 'lights') { lit += dt; const n = clamp(Math.floor((lit - .5) / .75) + 1, 0, 5), have = q('.race-lights')?.querySelectorAll('i.on').length || 0; if (n > have) { q('.race-lights').children[n - 1]?.classList.add('on'); ws.lights?.(n); ws.snd.click(); } if (lit > hold + .5) { phase = 'race'; time = t0 = 0; q('.race-lights')?.classList.remove('on'); ws.lights?.(0); flash('Go!', 900); } }
-    const N = Math.max(1, Math.ceil(dt * 120)), h = dt / N, n = L.n, mineAt = gone(me);
+    const N = Math.max(1, Math.ceil(dt * 120)), h = dt / N, mineAt = gone(me);
     for (let i = 0; i < N; i++) { if (phase === 'race') them.forEach(c => { const gap = (gone(c) - mineAt) * L.ds / U, lv = LEVELS[level]; drone(c, h, c.who.pace * lv.pace * (1 - clamp(gap / lv.span, -lv.push, lv.wait)), pack); ride(null, c); }); drive(h); } if (phase === 'race') remember();
-    them.forEach((c, k) => ride(shapes[k], c)); const p = L.P[me.i], C = CARS[kind], v = Math.hypot(me.vx, me.vy); me.y = place(mine, me.x, me.z, me.a, me.i, { steer: me.st * .42, roll: spring(cam, 'roll', clamp(me.vx * me.r * .0007, -.035, .035), 11, dt), dive: spring(cam, 'dive', clamp((me.brk - me.thr) * -.012, -.02, .02), 12, dt) }); if (me.rough && me.vx > 4 && !reduced) mine.g.position.y += (1 + Math.sin(me.s * 2.1)) * me.rough * .16; // the kerb, felt
+    them.forEach((c, k) => ride(shapes[k], c)); const C = CARS[kind], v = Math.hypot(me.vx, me.vy); me.y = place(mine, me.x, me.z, me.a, me.i, { steer: me.st * .42, roll: spring(cam, 'roll', clamp(me.vx * me.r * .0007, -.035, .035), 11, dt), dive: spring(cam, 'dive', clamp((me.brk - me.thr) * -.012, -.02, .02), 12, dt) }); if (me.rough && me.vx > 4 && !reduced) mine.g.position.y += (1 + Math.sin(me.s * 2.1)) * me.rough * .16; // the kerb, felt
     if (me.hit) { ws.snd.bump(clamp(me.hit / 26, .08, .7), 1.1, 1400); if (!reduced) cam.bump = Math.max(cam.bump, clamp(me.hit * .09, .1, 1.7)); me.hit = 0; }
     { const r = mine.g.rotation; if (cam.rx === null) { cam.rx = r.x; cam.rz = r.z; } r.x = spring(cam, 'rx', r.x, 26, dt); r.z = spring(cam, 'rz', r.z, 26, dt); } // it sits on its springs, so the road's bumps are rounded off
     // the outlined car, and the marks on the road

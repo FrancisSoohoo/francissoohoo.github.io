@@ -47,7 +47,7 @@ export function makeCourt({ renderer, scene, camera, A, say, hint, reduce, M, ui
 
   /* ---------- the ball ---------- */
   const b = { from: V(CX, 1, -3), v: V(), t: 0, T: 1, to: V(), spin: V(1, 0, 0), rate: 4 }; const at = (t, o) => o.set(b.from.x + b.v.x * t, b.from.y + b.v.y * t - G / 2 * t * t, b.from.z + b.v.z * t);
-  let now = 0, phase = 'rest', turn = 0, due = 0, who = null, spot = V(), nextT = 1, server = 0, isOut = false, touchedBy = 0, clicked = -9, lastQ = 1, blocked = false, bounce = null, attackT = 0, taught = { serve: 0, pass: 0, hit: 0 }, crossed = 0;
+  let now = 0, phase = 'rest', turn = 0, due = 0, who = null, spot = V(), nextT = 1, server = 0, isOut = false, touchedBy = 0, clicked = -9, lastQ = 1, blocked = false, bounce = null, taught = { serve: 0, pass: 0, hit: 0 }, crossed = 0;
   const aim = V(CX, 0, -12.5), mine = { x: CX, z: -5, on: false };
   function send(to, T) { b.from.copy(ball.position); b.to.copy(to); b.T = T; b.t = 0; b.v.set((to.x - b.from.x) / T, (to.y - b.from.y) / T + G / 2 * T, (to.z - b.from.z) / T); b.spin.set(b.v.z, 0, -b.v.x).normalize(); b.rate = Math.hypot(b.v.x, b.v.z) * 1.6 + 1; }
   const lob = (to, apex) => { const y = ball.position.y; apex = Math.max(apex, y + .15, to.y + .15); send(to, Math.sqrt(2 * (apex - y) / G) + Math.sqrt(2 * (apex - to.y) / G)); };
@@ -61,7 +61,7 @@ export function makeCourt({ renderer, scene, camera, A, say, hint, reduce, M, ui
     other.gx = clamp(spot.x + (spot.x > CX ? -1.7 : 1.7), C.x0 + 1, C.x1 - 1); other.gz = NET + o * 1.05; other.spd = 3.6; other.wait = .15;
     const foes = P.filter(p => p.side !== side); homes(1 - side); foes.forEach(p => { p.spd = 3; });
   }
-  const live = () => human && !reduce; const mineNow = () => human && who === P[0];
+  const mineNow = () => human && who === P[0];
   function quality() { const e = clicked - due; return Math.abs(e) < .075 ? 1 : Math.abs(e) < .16 ? .78 : Math.abs(e) < .34 ? .5 : .22; }
   function contact(p, kind, v, rate) { play(kind, v, rate); p.done = now; }
 
@@ -70,7 +70,7 @@ export function makeCourt({ renderer, scene, camera, A, say, hint, reduce, M, ui
     if (human && turn === 0 && p.i === 1) { who = P[0]; toAttack(q, true); return; } // he passes it straight up for you
     who = mate; spot.set(clamp(CX + (mate.x - CX) * .4 + rnd(-1, 1) * bad * 1.6, C.x0 + .8, C.x1 - .8), 1.98, NET + o * (1.05 + bad * rnd(.2, 1.4))); lob(spot, 3.95 - bad * .5); due = now + b.T; phase = 'set'; mate.gx = spot.x; mate.gz = spot.z + o * .12; mate.spd = 4.6; mate.wait = 0; mate.act = { kind: 'set', t: due };
     p.gx = clamp(spot.x + (p.x < spot.x ? -1.5 : 1.5), C.x0 + .8, C.x1 - .8); p.gz = NET + o * 3; p.spd = 3; p.wait = .25; }
-  function toAttack(q, high) { const o = out(turn), p = who, side = p.x < CX ? -1 : 1; spot.set(clamp(high ? clamp(p.x, C.x0 + 1.2, C.x1 - 1.2) : ball.position.x + side * rnd(1.1, 1.9), C.x0 + .75, C.x1 - .75), 2.94, NET + o * (.62 + (1 - q) * .5)); lob(spot, 4.35 - (1 - q) * .35); due = now + b.T; phase = 'hit'; attackT = due; p.gx = spot.x - .13 * (turn ? -1 : 1); p.gz = spot.z + o * 2.5; p.spd = 4.2; p.wait = 0; p.act = { kind: 'spike', t: due };
+  function toAttack(q, high) { const o = out(turn), p = who, side = p.x < CX ? -1 : 1; spot.set(clamp(high ? clamp(p.x, C.x0 + 1.2, C.x1 - 1.2) : ball.position.x + side * rnd(1.1, 1.9), C.x0 + .75, C.x1 - .75), 2.94, NET + o * (.62 + (1 - q) * .5)); lob(spot, 4.35 - (1 - q) * .35); due = now + b.T; phase = 'hit'; p.gx = spot.x - .13 * (turn ? -1 : 1); p.gz = spot.z + o * 2.5; p.spd = 4.2; p.wait = 0; p.act = { kind: 'spike', t: due };
     const foes = P.filter(r => r.side !== turn).sort((a, c) => Math.abs(a.z - NET) - Math.abs(c.z - NET)), L = LEVELS[level], block = human ? (turn ? 0 : L.block) : .25, [f, k] = foes;
     if (Math.random() < block && !(human && f.i === 0)) { f.gx = clamp(spot.x + rnd(-.5, .5) * (1.3 - L.block), C.x0 + .5, C.x1 - .5); f.gz = NET - o * .42; f.spd = 4; f.wait = .3; f.act = { kind: 'block', t: due + .06 }; k.gx = CX + (spot.x < CX ? .9 : -.9); k.gz = NET - o * 4.1; } else { f.gx = CX + (spot.x < CX ? -1.7 : 1.7); f.gz = NET - o * 3.2; k.gx = CX + (spot.x < CX ? 1.5 : -1.5); k.gz = NET - o * 4.3; } }
   function doSet() { const p = who, q = human && turn ? rnd(.7, 1) : lastQ; contact(p, 'set', .3); who = P.find(r => r.side === turn && r !== p); toAttack(Math.max(.6, q)); }

@@ -3,14 +3,14 @@
 // frame here and the first frame there are the same.
 import * as THREE from 'three';
 import { unseen } from '../js/next.js';
-import { thing, paint, write, ink, flat, print, FINE, PAPER, INK, GREY, RULE, ZINC } from './look.js';
+import { thing, paint, write, ink, flat, FINE, INK, RULE, ZINC } from './look.js';
 
 const PI = Math.PI, PALEINK = ink(2, 0x7B7D86), DARK = 0x24262E, DEEP = 0x15161B, FRAME = 0x3A3C44;
 /* year2/corridor.js, in metres: where its visitor stands and looks, and how far its picture reaches (img/year2.webp) */
 const EYE = [.35, 1.62, 2.4], LOOK = [-.25, 1.35, -6], BACK = 3, LONG = 16, TAN = Math.tan(50 * PI / 180), WIDE = 1.6;
 
 export function buildExit(S, scene, out, EXIT, HALL) {
-  const { x, w, h } = EXIT, z = HALL.back, lit = { m: { amb: 1, glow: 1 } }, dark = { m: { amb: .8, glow: 1 } }, left = x < 0, x0 = left ? -HALL.x : 2960, x1 = left ? -2960 : HALL.x, top = 3420;
+  const { x, w, h } = EXIT, z = HALL.back, lit = { m: { amb: 1, glow: 1 } }, left = x < 0, x0 = left ? -HALL.x : 2960, x1 = left ? -2960 : HALL.x, top = 3420;
   const at = ([a, b, c]) => new THREE.Vector3(x + a * 1000, b * 1000, z - 200 + (c - BACK) * 1000), eye = at(EYE), look = at(LOOK);
   // the wall around it is painted
   for (const [a, b, c, d] of [[x0, x - w / 2 - 80, 0, top], [x + w / 2 + 80, x1, 0, top], [x - w / 2 - 80, x + w / 2 + 80, h + 80, top]]) S.box(b - a, d - c, 5, (a + b) / 2, (c + d) / 2, z + 3, INK, { line: 0, cast: false, m: { amb: .9 } });

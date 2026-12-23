@@ -1,7 +1,7 @@
 // Loose things with weight. Pick one up by dragging, scroll to lift it, let go to drop or throw it, click to flick it.
 // T puts everything back. Tools from the board over the bench hang up again if you let go of them near their hook.
 import * as THREE from 'three';
-import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, SOFT, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
+import { thing, print, ext, shape, LINE, FINE, SOFT, PAPER, INK, RULE, ZINC, OAK } from './look.js';
 import { HALL } from './shell.js';
 import { reduced } from '../js/util.js';
 

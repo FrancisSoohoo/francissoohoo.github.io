@@ -1,7 +1,7 @@
 // Section 02-01, on the left wall: the flywheel, floating. The stress colours come from the same model as the page's figure
 // (js/flywheel.js). Three versions to spin; take too much metal out and it bursts, and the pieces are real loose things.
 import * as THREE from 'three';
-import { Build, thing, print, paint, write, ext, raw, LINE, FINE, SOFT, DASH, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
+import { thing, print, paint, write, ext, FINE, DASH, PAPER, INK, GREY, ZINC, MONO } from './look.js';
 import { geometry, massProps, vmAt, peak, w2Of, FLY, STOCK } from '../js/flywheel.js';
 import { clamp, lerp, reduced } from '../js/util.js';
 import { EngineSound, burstSound } from '../js/sound.js';
@@ -56,7 +56,7 @@ export function buildFlywheel(ws) {
     b.sign(paint(1800, 200, g => { const a = write(g, '02-01', 6, 160, 190, { w: 900, wide: 'extra-condensed' }); g.fillStyle = '#E3B505'; g.fillRect(a + 34, 22, 14, 150); const c = write(g, 'Flywheel', a + 80, 158, 176, { w: 850, wide: 'extra-condensed' }); write(g, '飛輪', a + c + 116, 154, 118, { w: 900, track: 10 }); }), 1900, 211, -560, 2150, 15, { m: { amb: .9 }, recv: true }); });
 
   /* ---------- spinning ---------- */
-  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, pitch: .84, hard: .5, to: c => spot.node(c) }); let dirty = true, settle = 0, over = 0, saved = 0, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, fell = 0, contour = true, ry = 1.2, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, press = 0;
+  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, pitch: .84, hard: .5, to: c => spot.node(c) }); let dirty = true, settle = 0, over = 0, saved = 0, rpm = 0, held = false, thr = 0, lim = 0, killed = false, phi = 0, broken = false, shards = [], back = 0, burstAt = 0, contour = true, ry = 1.2, rx = -.12, vy = 0, grabbed = false, shown = '', clock = 0, turnT = 0, press = 0;
   const bar = document.getElementById('bar-powertrain'), $ = s => bar?.querySelector(s);
   const label = () => { keys.forEach(([w, y], i) => { w.visible = HOLES[i] !== s.n; y.visible = !w.visible; w.parent.position.y = y.visible ? 27 : 35; }); view.children.forEach(c => { c.visible = !broken; }); if (broken) view.children[0].visible = true; if (!bar) return; const b = $('.go'); b.querySelector('b').textContent = broken ? 'Put it back together' : 'Hold to spin'; b.querySelector('[lang]').textContent = broken ? '砌返好佢' : '㩒住就轉'; $('.stop').disabled = rpm < 20; $('.fea').setAttribute('aria-pressed', String(contour));
     bar.querySelectorAll('.hole').forEach((b, i) => b.setAttribute('aria-checked', String(HOLES[i] === s.n))); for (const [k, v, txt] of [['pocket', s.pocket, `${(D.g.rp * 2000).toFixed(0)} mm`], ['tMM', s.tMM, `${s.tMM.toFixed(1)} mm`], ['skimMM', s.skimMM, `${s.skimMM.toFixed(1)} mm`]]) { const i = $(`[data-k="${k}"]`); i.value = v; i.nextElementSibling.textContent = txt; } const w = $('.ws-warn'); w.classList.toggle('is-on', D.bad); w.querySelector('span').textContent = D.bad ? `Too thin: bursts past ${(Math.round(D.limitAt / 100) * 100).toLocaleString('en')} rpm` : 'Holds to the limiter'; };

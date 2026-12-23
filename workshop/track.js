@@ -2,7 +2,7 @@
 import { TABLE } from './race.js';
 import * as THREE from 'three';
 import { thing, paint, write, ink, LINE, FINE, PAPER, INK, GREY, ZINC } from './look.js';
-import { clamp, reduced, coarse } from '../js/util.js';
+import { clamp, coarse } from '../js/util.js';
 import { MotorSound } from '../js/sound.js';
 import { buildFloor } from './floor.js';
 
@@ -18,7 +18,7 @@ export function buildTrack(ws) {
   for (const [x, z] of [[-110, 1], [-110, -1], [128, 1], [128, -1]]) { const st = new THREE.Group(); st.position.set(x, 0, z * 104); car.add(st); wheels.push(thing(hub(z), st)); if (x > 0) front.push(st); }
   const HOME = [2230, 48, -22960], HY = -1.37; car.position.set(...HOME); car.rotation.y = HY;
   const wp = []; for (const x of [-110, 128]) for (const z of [-104, 104]) wp.push([x, 0, z, 46]); wp.push([-150, 128, 110, 14], [-150, 128, -110, 14], [226, -18, 112, 12], [226, -18, -112, 12], [228, -18, 56, 12], [228, -18, -56, 12], [230, -18, 0, 12], [52, 184, 0, 16], [-178, 20, 0, 14], [-150, 128, 0, 12], [-20, 62, 0, 14]); for (const x of [-58, 9, 74]) for (const z of [-72, 72]) wp.push([x, -4, z, 20]);
-  const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [178, 44, 118], boxAt: [6, 6, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, spot = ws.snd.spot(body.p), snd = new MotorSound({ gain: .3, to: c => spot.node(c) }), F = new THREE.Vector3(), U = new THREE.Vector3(), Rr = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
+  const body = ws.phys.add({ obj: car, mass: 1900, com: [0, 4, 0], pts: wp, box: [178, 44, 118], boxAt: [6, 6, 0], inertia: [11000, 26000, 22000], e: .12, mu: .05, roll: .3, air: .25, mat: 'plastic' }), keys = {}, spot = ws.snd.spot(body.p), snd = new MotorSound({ gain: .3, to: c => spot.node(c) }), F = new THREE.Vector3(), U = new THREE.Vector3(); let on = false, steer = 0, vf = 0, spin = 0, dizzy = 0, camA = 0, thr = 0; ws.phys.wake(body);
   const bar = document.getElementById('bar-track'), $ = s => bar?.querySelector(s), camP = new THREE.Vector3(), camT = new THREE.Vector3();
   const A = {
     get driving() { return on; }, car: body, keys, floor: null,

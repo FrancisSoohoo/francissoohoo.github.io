@@ -52,7 +52,6 @@ const hex = (b, x, y, z, r = .09, h = .09, o = {}) => b.cyl(r, r, h, x, y, z, o.
 const CAM = { y: 5.15, z: .69, tilt: .1745, seat: [.33, 3.105], r0: .28, r1: .11, d: .34 }; // the two camshafts stand over valves that lean 10 degrees
 const C1 = [.45, -1.85], C2 = [-.1, -2.92], BAL = [.23, 1.3], STUD = [-1.62, 0, 1.62].flatMap(x => [-.88, .88].map(z => [x, z]));
 const PAIRS = [[12, 36], [20, 28], [18, 30], [22, 26], [23, 25], [16, 32]], GEAR = [null, 0, 5, 2, 1, 3, 4], PX = j => -1.4 + j * .42, MOD = Math.hypot(C2[0] - C1[0], C2[1] - C1[1]) / 24; // sixth stands next to second, as in most boxes
-export const SPEC = { bore: 70, stroke: 51.8, cc: 399 };
 
 export function buildTwin() {
   const root = new THREE.Group(), parts = [], rests = [], M = {};
@@ -83,7 +82,7 @@ export function buildTwin() {
     for (let i = 0; i < C.length; i++) for (const [a0, b0] of [[0, 1], [2, 3], [5, 4], [6, 7]]) { const p = i * 8 + a0, q2 = i * 8 + b0; I.push(p, q2, p + 8, q2, q2 + 8, p + 8); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#F2F2EE'; for (const k of [16, 48]) { x.beginPath(); x.arc(k, 48, 11, 0, 7); x.fill(); } x.fillRect(16, 42, 32, 12); x.fillStyle = '#111'; for (const k of [16, 48]) { x.beginPath(); x.arc(k, 48, 4, 0, 7); x.fill(); } x.fillStyle = '#F2F2EE'; x.fillRect(8, 3, 16, 26); x.fillRect(40, 9, 16, 14);
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(Math.round(n / 2), 1); tex.anisotropy = 4; const p = part('chain', 'Cam chain', '正時鏈', 'keeps the valves in step with the pistons', [-1.5, 1.1, 0], 1, b => { for (const [s, z0] of [[1, .62], [-1, -.62]]) b.geo(side([...bend([s * .36, .55], [s * .7, 2.6], [s * 1.06, 4.7], 8), ...bend([s * 1.14, 4.66], [s * .8, 2.6], [s * .46, .5], 8)], -1.96, -1.86), [0, 0, 0], GREY, { line: FINE, m: { amb: .5 } }); });
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(Math.round(n / 2), 1); tex.anisotropy = 4; const p = part('chain', 'Cam chain', '正時鏈', 'keeps the valves in step with the pistons', [-1.5, 1.1, 0], 1, b => { for (const s of [1, -1]) b.geo(side([...bend([s * .36, .55], [s * .7, 2.6], [s * 1.06, 4.7], 8), ...bend([s * 1.14, 4.66], [s * .8, 2.6], [s * .46, .5], 8)], -1.96, -1.86), [0, 0, 0], GREY, { line: FINE, m: { amb: .5 } }); });
     const m = new THREE.Mesh(g, print(0xffffff, { map: tex, amb: .6, side: THREE.DoubleSide })); m.position.x = -1.91; m.castShadow = false; p.g.add(m); M.chain = a2 => { tex.offset.x = (a2 * r1 / len * Math.round(n / 2)) % 1; };
   }
 

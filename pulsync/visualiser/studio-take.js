@@ -4,7 +4,7 @@
    sent anywhere, not stored, and not part of the project file.
    window.PulsyncTake(R), R: { P, audio, toast, touch, reduce, onState(state), onLevel(k) } */
 window.PulsyncTake = R => {
-  const { P, touch, reduce } = R, Q = P.seq, STEPS = 32, TAIL = .3, EDGE = .16, COL = '#f4ead2', $ = s => document.querySelector(s);
+  const { P, touch } = R, Q = P.seq, STEPS = 32, TAIL = .3, EDGE = .16, COL = '#f4ead2', $ = s => document.querySelector(s);
   let state = 'idle', take = null, rec = null, out = null, src = null, last = -9, muteMusic = false; // state: idle, ask, count, rec, take
   const heard = ac => ac.currentTime - (ac.outputLatency || ac.baseLatency || .01); // what reaches the ear now was sent out a moment ago
   const say = (st, msg) => { state = st; if (msg !== undefined) note = msg; R.onState(st); paint(); };

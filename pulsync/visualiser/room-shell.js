@@ -4,7 +4,7 @@
    group of lamps reaches each spot, and three colours that may change every frame are multiplied into it. So none of the forty
    lamps in here costs the graphics card anything. An instrument with a lamp of its own gets one real light, and only for itself. */
 window.pulsyncShell = function* (THREE, K) { // (each `yield` is a place to pause, see pulsyncGently in room-kit.js)
-  const { group, M, basic, canvasTex, canvasSteps, rnd, noise, FLOOR, CEIL, WX, WZ, FZ } = K, R160 = parseInt(THREE.REVISION) > 150;
+  const { group, M, basic, canvasSteps, rnd, noise, FLOOR, CEIL, WX, WZ, FZ } = K, R160 = parseInt(THREE.REVISION) > 150;
   const BOOTH = { x0: WX + 40, x1: 6240, z0: WZ, z1: 2700, top: 2130 }, GLASS = { z0: -560, z1: 1400, y0: 110, y1: 1510 }, BDOOR = { z0: 1640, z1: 2520, top: FLOOR + 2120 };
   const WARM = [1, .74, .44];
 

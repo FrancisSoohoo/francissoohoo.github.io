@@ -2,10 +2,10 @@
 // thing like any other: it stands on the shelf, can be picked up and thrown, and is still there on your next visit. Twelve
 // patterns hang above it: pick one and cut to its line, or let the machine follow the pattern by itself, as a copying lathe does.
 import * as THREE from 'three';
-import { thing, paint, print, ink, raw, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, OAK, write } from './look.js';
+import { thing, paint, print, ink, raw, LINE, FINE, PAPER, INK, GREY, RULE, PALE, ZINC, OAK, write } from './look.js';
 import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
 import { liveCtx } from '../js/sound.js';
-import { sheet, W1, YEL } from './prints.js';
+import { sheet, YEL } from './prints.js';
 
 const PC = 6, CW = 105, PX = -1140, PS = .385; // the pattern board: six in a row, each this wide, hung from here, at this size
 const PI = Math.PI, N = 168, L = 380, R0 = 58, SEG = 44, X0 = -425, AY = 1080, AD = 480, KEY = 'soohoo-lathe-v1', MOST = 5; // bar: N slices over L mm, R0 thick; its axis at height AY, AD out from the wall
@@ -68,7 +68,7 @@ export function buildLathe(ws, { z, T, grp, wallAt, solid, place, hit }) {
   function cut(dt) { // the tip takes away whatever it overlaps; the deeper it bites, the slower it can go
     const dx = clamp(goal.x - tool.x, -dt * 420, dt * 420), dr = clamp(goal.r - tool.r, -dt * 260, dt * 520); let x = tool.x + dx, q = tool.r + dr, took = 0, i0 = N, i1 = 0; const top = (i, x, q) => q + (d => d < NOSE ? NOSE - Math.sqrt(NOSE * NOSE - d * d) : NOSE + (d - NOSE) * 2.1)(Math.abs(i / N * L - x));
     const span = Math.ceil(30 / L * N), c = Math.round(x / L * N), bite = (x, q) => { let m = 0; for (let i = Math.max(0, c - span); i <= Math.min(N, c + span); i++) m = Math.max(m, r[i] - top(i, x, q)); return m; };
-    let b = bite(x, q); const spin = v > 9, most = spin ? [150, 240, 110][kind] * dt * (auto ? 6 : 1) : .2; // (the machine is stronger than an arm) if (b > most) { if (!spin) { msg = 'Start it first 要開機先'; x = tool.x; q = Math.max(tool.r, q); b = bite(x, q); if (b > .3) { q += b; } b = 0; } else { const was = bite(tool.x, tool.r), k = clamp((most - was) / Math.max(.01, b - was), 0, 1); x = tool.x + dx * k; q = tool.r + dr * k; } }
+    const b = bite(x, q), spin = v > 9, most = spin ? [150, 240, 110][kind] * dt * (auto ? 6 : 1) : .2; /* (following a pattern, the machine is stronger than an arm) */ if (b > most) { if (!spin) { msg = 'Start it first 要開機先'; x = tool.x; q = Math.max(tool.r, q); const more = bite(x, q); if (more > .3) q += more; } else { const was = bite(tool.x, tool.r), k = clamp((most - was) / Math.max(.01, b - was), 0, 1); x = tool.x + dx * k; q = tool.r + dr * k; } }
     if (spin) for (let i = Math.max(0, c - span); i <= Math.min(N, c + span); i++) { const h = Math.max(0, top(i, x, q)); if (r[i] > h) { took += r[i] * r[i] - h * h; r[i] = h; i0 = Math.min(i0, i); i1 = Math.max(i1, i); } }
     tool.x = x; tool.r = q; if (took > 0) { part.lay(r, i0 - 2, i1 + 2); if (!cutAny) { cutAny = true; label(); } cutting += (Math.min(9, took / 260 + 2) - cutting) * .4; if (Math.random() < Math.min(.9, took / 700)) { chip(x); flying = 1; } ws.wake(); let thin = 99, at = 0; for (let i = i0; i <= i1; i++) if (r[i] < thin) { thin = r[i]; at = i; } if (thin < 4.2 && at < N - 6) snap(at); } else cutting *= .7;
   }

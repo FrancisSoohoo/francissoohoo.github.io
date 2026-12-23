@@ -1,7 +1,7 @@
 // A wall of gears that really mesh: teeth, sizes and speeds all follow from the number of teeth. Turn the big one by hand
 // and the fan at the other end goes round 48 times for every turn. Every full turn rings the bell.
 import * as THREE from 'three';
-import { thing, paint, write, print, ext, shape, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
+import { thing, paint, write, ext, shape, LINE, FINE, PAPER, INK, GREY, ZINC, OAK } from './look.js';
 import { clamp, reduced } from '../js/util.js';
 
 const PI = Math.PI, TAU = PI * 2, MOD = 18; // the module: pitch diameter = MOD × teeth

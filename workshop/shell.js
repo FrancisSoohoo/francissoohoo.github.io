@@ -1,7 +1,7 @@
 // The building: street front with the half-glazed door, one long hall, four partitions that make you weave through it, roof, windows, exit.
 // x is left/right, y up, z runs from the street (positive) to the exit (negative). Everything in mm.
 import * as THREE from 'three';
-import { Build, thing, print, flat, paint, write, dotsOn, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, MONO, SEAL } from './look.js';
+import { Build, thing, print, flat, paint, write, shape, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, SEAL } from './look.js';
 
 import { buildOutside } from './outside.js';
 import { buildExit } from './exit.js';

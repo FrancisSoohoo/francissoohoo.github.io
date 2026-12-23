@@ -1,8 +1,7 @@
 // A track for the RC car round the whole workshop: painted on the floor, through ten numbered gates, over a jump, a pallet and
 // two kickers, through a tunnel and under the race table. Every ramp is solid all the way down, so nothing falls into the back of it.
 import * as THREE from 'three';
-import { thing, paint, write, print, ext, shape, LINE, FINE, PAPER, INK, GREY, PALE, ZINC, OAK } from './look.js';
-import { clamp } from '../js/util.js';
+import { thing, paint, write, print, ext, shape, FINE, PAPER, INK, GREY, PALE, ZINC, OAK } from './look.js';
 
 const PI = Math.PI, KEEP = 'soohoo-floor-v1';
 // where the track goes: out along one side of the hall, back along the other

@@ -3,7 +3,7 @@
 // recording beforehand: notes.json). "Light the city" turns it round: the lights come to you, and every one you catch stays on.
 import * as THREE from 'three';
 import { picture } from './set.js';
-import { PIECES, commonsPage } from './content.js';
+import { PIECES } from './content.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KEYS = 88, black = k => [1, 3, 6, 8, 10].includes((k + 9) % 12), AT = V(4.2, 0, -7.35), WW = .0235;
 const HUE = [[1, .3, .25], [1, .62, .22], [.27, .93, .74], [.62, .52, 1]].map(c => new THREE.Color(...c)), hueOf = (k, out) => { const x = clamp(k / 87, 0, 1) * 3, i = Math.min(2, x | 0); return out.lerpColors(HUE[i], HUE[i + 1], x - i); };
@@ -41,7 +41,7 @@ export function makePiano({ renderer, scene, city, camera, A, say, hint, reduce,
   { const g = new THREE.Mesh(new THREE.BoxGeometry(1.5, .5, 2.1), new THREE.MeshBasicMaterial({ visible: false })); g.position.set(0, .45, -1.3); g.userData = { go: 'piano', body: true }; G.add(g); hits.push(g); } G.traverse(o => { if (o.isMesh && !o.userData.go && o.geometry.type !== 'PlaneGeometry') o.userData.still = true; });
 
   /* ---------- sound ---------- */
-  let el = null, srcN = null, gain = null, tone = null, song = -1, clockT = 0, ni = 0, notes = null, list = [], loud = 0, wet = 1, hidden = false, asked = false, fadeK = 1, ambient = false;
+  let el = null, srcN = null, gain = null, tone = null, song = -1, clockT = 0, ni = 0, notes = null, list = [], loud = 0, hidden = false, asked = false, fadeK = 1, ambient = false;
   const load = () => { if (asked) return; asked = true; fetch('notes.json').then(r => r.json()).then(j => { const d = c => { const i = c.charCodeAt(0) - 35; return i > 57 ? i - 1 : i; }; notes = Object.fromEntries(Object.entries(j).map(([id, s]) => { const o = []; let t = 0; for (let i = 0; i < s.length; i += 5) { t += d(s[i]) * 91 + d(s[i + 1]); o.push([t / 100, d(s[i + 2]), d(s[i + 3]) / 90, d(s[i + 4]) * .06]); } return [id, o]; })); if (song >= 0) { list = notes[PIECES[song].id]; seek(); } }).catch(() => { asked = false; }); };
   setTimeout(load, 2500);
   const seek = () => { ni = 0; while (ni < list.length && list[ni][0] < clockT - .05) ni++; };

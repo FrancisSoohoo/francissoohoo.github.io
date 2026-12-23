@@ -2,7 +2,7 @@
 // stands there whole, cut open or taken apart, and every part comes off (and goes back) with a click. The engine itself is in twin.js.
 import * as THREE from 'three';
 import { unseen } from '../js/next.js';
-import { thing, print, paint, write, ext, shape, LINE, FINE, DASH, PAPER, INK, GREY, PALE, ZINC } from './look.js';
+import { thing, print, paint, write, ext, shape, LINE, FINE, DASH, PAPER, INK, GREY, ZINC } from './look.js';
 import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
 import { EngineSound } from '../js/sound.js';
 import { panel, button } from './panel.js';

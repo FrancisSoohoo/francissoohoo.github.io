@@ -2,15 +2,15 @@
 // bead is one of its 303 synthetic patients and rolls through the splits it really takes. Ink beads have the disease,
 // white ones do not. A yellow bin says "at risk". So a bead of the wrong kind in a bin is a mistake you can see.
 import * as THREE from 'three';
-import { thing, paint, write, print, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO } from './look.js';
+import { thing, paint, write, print, ext, shape, raw, LINE, FINE, PAPER, INK, GREY, ZINC } from './look.js';
 import { FEATURES, makeData, fit, weights, score, stratSplit, leaves, depthOf } from '../js/tree.js';
-import { clamp, easeInOut, reduced } from '../js/util.js';
+import { clamp, reduced } from '../js/util.js';
 import { panel, button } from './panel.js';
 
 const BX = 2430, BY = 1270, BW = 4180, BH = 1820, Z = -17395, R = 18; // the board
 export function buildData(ws) {
   const S = ws.still, rows = makeData(), split = stratSplit(rows, .3, 11), all = new Set(FEATURES.map(f => f.key)), w = weights(rows, split.train, true);
-  let depth = 4, set = 'test', tree = null, sc = null, stat = 'Tap the hopper to pour the patients', roll = false, clock = 0, best = null;
+  let depth = 4, set = 'test', tree = null, sc = null, stat = 'Tap the hopper to pour the patients', roll = false, clock = 0;
   S.box(BW + 90, BH + 90, 34, BX, BY, Z + 12, INK); const tex = paint(2508, 1092, () => { }); S.sign(tex, BW, BH, BX, BY, Z + 30, { m: { amb: .62 }, recv: true });
   for (const [px, py] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) S.cyl(16, 16, 10, BX + px * (BW / 2 + 22), BY + py * (BH / 2 + 22), Z + 34, ZINC, { r: [Math.PI / 2, 0, 0], line: FINE, n: 6 });
   // hopper at the top, catch rail at the bottom

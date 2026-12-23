@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
-import { ink, paint, write, print } from './look.js';
+import { ink, paint } from './look.js';
 import { reduced } from '../js/util.js';
 
 export function buildFx(ws) {

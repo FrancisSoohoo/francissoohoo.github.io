@@ -1,7 +1,7 @@
 // Section 02, right: the head on the bench. Click the six nuts in the numbered order and the torque wrench does each one
 // up until it clicks. The order and the 40 N·m are the page's own (js/studs.js, Fig. 004).
 import * as THREE from 'three';
-import { thing, paint, write, ext, shape, print, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO } from './look.js';
+import { thing, paint, write, print, FINE, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK, MONO } from './look.js';
 import { clamp, easeInOut, reduced } from '../js/util.js';
 
 const FAST = [[0, -.72], [0, .72], [-1.55, .72], [1.55, -.72], [-1.55, -.72], [1.55, .72]], BORE = [-.8, .8];

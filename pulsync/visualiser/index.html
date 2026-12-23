@@ -567,7 +567,11 @@ let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unl
    reader's duck, sleeping behind the corridor door) goes through setLevels, so none of them undoes another */
 const LV={master:.34,track:.4};let trackIn=null,fadeK=1,asleep=/[?&]hold=1/.test(location.search);
 if(asleep)fadeK=0;
-function setLevels(tc=0){if(!ac||!master||native)return;const k=muted?0:duckK*fadeK,t=ac.currentTime;
+/* one volume and one mute for the whole site: the slider of the Year 1 page (js/sound.js), on its curve, 55 being the mix as it is here */
+let siteK=1;const SITE='soohoo-volume';
+function heard(){try{const v=localStorage.getItem(SITE),n=v===null||isNaN(+v)?55:+v;muted=!n||localStorage.getItem(SITE+'-muted')==='1';siteK=n?Math.min(2.5,n*n/3025):1}catch(e){}}
+heard();
+function setLevels(tc=0){if(!ac||!master||native)return;const k=muted?0:duckK*fadeK*siteK,t=ac.currentTime;
  for(const [n,v] of [[master,LV.master*k],[trackOut,LV.track*k]]){n.gain.cancelScheduledValues(t);if(tc)n.gain.setTargetAtTime(v,t,tc);else{n.gain.value=v}}}
 function makeAC(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  makeOutputs();if(asleep)ac.suspend().catch(()=>{});
@@ -577,7 +581,7 @@ function makeOutputs(){
 function initAudio(){if(native||asleep)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();if(!trackSrc)restartTrack()};
  if(ac.state==='running')go();else ac.resume().then(go,()=>{})}
 function sndLabel(){$('#snd').textContent=!unlocked?'Sound on':muted?'Unmute':'Mute'}
-$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;setLevels(.02);sndLabel()};
+$('#snd').onclick=()=>{if(!unlocked){initAudio();return}muted=!muted;try{localStorage.setItem(SITE+'-muted',muted?'1':'0');if(!muted&&localStorage.getItem(SITE)==='0')localStorage.setItem(SITE,'55')}catch(e){}setLevels(.02);sndLabel()};
 const live=()=>!native&&ac&&ac.state==='running';
 /* The page clock (nowS) runs the pattern and the audio clock runs the music. They are tied by one offset, so a hit
    and the track are always placed on the same line; when the two clocks part (a sleep, a dropout, slow drift) the
@@ -707,7 +711,7 @@ function wakeAudio(bar,tc=.35){if(!asleep)return;asleep=false;waking=true;clearT
    if(bar&&(S.mode==='feel'||S.bpm===AUTH_BPM))ph=(((T-(bar-absMs())/1000)%BAR)+BAR)%BAR;
    if(S.mode==='feel'){feelPaused=(Math.floor(feelPaused/BAR+.01)*BAR+ph)%LOOP;play(T)}
    else{const sd=stepDur(),k=Math.ceil(ph/sd-1e-6);absStep=Math.floor(absStep/16)*16+k;stPos=absStep%ST.len;play(T+k*sd-ph)}}
-  fadeK=1;setLevels(tc);if(ac&&ac.state!=='running')unlocked=false;initAudio()};
+  fadeK=1;heard();setLevels(tc);sndLabel();if(ac&&ac.state!=='running')unlocked=false;initAudio()};
  if(ac&&ac.state!=='running'){let done=false;const once=()=>{if(!done){done=true;join()}};ac.resume().then(once,once);setTimeout(once,400)}else join()}
 const toggle=()=>{initAudio();playing?pause():play()};
 $('#play').onclick=toggle;

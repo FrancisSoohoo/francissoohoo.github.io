@@ -367,7 +367,6 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       else if (kind === 'tick') grain(t, 0.02, 2400, 3, 0.5);
     }
     // the new instruments
-    function pluckTo(m, t, vel, out) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = pluck(m); g.gain.value = vel; b.connect(g); g.connect(out); b.start(t); }
     // the body of an instrument: the ring of its own wood and air, as a short echo that every note goes through
     function body(modes, size, hill) {
       const sr = ac.sampleRate, len = Math.floor(sr * .16), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), all = modes.map(([f, q, a]) => [f, q, a]);

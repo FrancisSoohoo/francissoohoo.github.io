@@ -1,13 +1,12 @@
 // Section 04: The Canvas, as a real pixel wall. Same rules as the page (js/hcd.js): tap your card for five pixels, placing
 // or rubbing out costs one, recolouring is free, then a short break. It keeps the same pixels the page does.
 import * as THREE from 'three';
-import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO, raw } from './look.js';
+import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, PAPER, INK, GREY, RULE, ZINC, OAK, raw } from './look.js';
 import { clamp, reduced, easeInOut } from '../js/util.js';
 import { panel, UP } from './panel.js';
 
 const C3 = 54, COLS = 64, ROWS = 20, TAP = 5, BREAK = 8, KEY = 'soohoo-canvas-v1', C = 20;
 const X = -3480, Y = 1330, W = 3520, H = W * ROWS / COLS, Z = -21398;
-export const READER = new THREE.Vector3(-1470 - 160, 1180, Z);
 
 const ARROW = (() => { const a = Math.PI + .235, c = Math.cos(a), s = Math.sin(a); return [[-96, -9], [40, -9], [40, -28], [98, 0], [40, 28], [40, 9], [-96, 9]].map(([x, y]) => [204 + x * c - y * s, 122 + x * s + y * c]); })(); // on the desk: points at the wall itself, behind it and to the left
 export function buildWall(ws) {
@@ -39,7 +38,7 @@ export function buildWall(ws) {
   /* ---------- what a tap does: the card swings over and touches the reader, a ring runs out of it, and five pixels jump out and wait under the wall ---------- */
   const lit = thing(b => b.geo(ext(shape(ARROW.map(([x, y]) => [x, -y])), 5), [0, UP + 3, 0], ZINC, { r: [-Math.PI / 2, 0, 0], line: LINE, m: { glow: 1, amb: .8 } }), h); lit.visible = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); ring.position.set(152, 55, -52); ring.visible = false; h.add(ring); let pulse = 9, fly = null, middle = 1e9;
-  const home = { p: card.position.clone(), q: card.quaternion.clone() }, up = new THREE.Vector3(0, 1, 0).applyQuaternion(flatQ), V = new THREE.Vector3(), E = new THREE.Euler();
+  const home = { p: card.position.clone(), q: card.quaternion.clone() }, up = new THREE.Vector3(0, 1, 0).applyQuaternion(flatQ), V = new THREE.Vector3();
   const SLOT = Y - H / 2 - 34, bits = Array.from({ length: TAP }, (_, i) => { const g = thing(b => b.box(C3, C3, C3, 0, 0, 0, PAPER, { line: LINE }), ws.scene), m = new THREE.Mesh(new THREE.BoxGeometry(C3 + 1.5, C3 + 1.5, C3 + 1.5), faces[1]); g.add(m); g.visible = false; return { g, m, i, on: false, t: 0, a: new THREE.Vector3(), to: null, hop: 9 }; });
   S.at([X, SLOT - C3 / 2 - 8, Z + 150], [0, 0, 0], b => { b.box(W, 12, 110, 0, 0, 0, INK); b.box(W, 78, 6, 0, 42, -44, PAPER, { line: FINE, m: { amb: .6 } }); b.box(W, 16, 6, 0, 8, 56, ZINC, { line: FINE, m: { amb: .5, glow: 1 } }); }); // the ledge they wait on
   const seat = (i, out) => out.set(middle + (i - (TAP - 1) / 2) * 104, SLOT, Z + 150), ringUp = c => { ring.material.color = raw(c); pulse = 0; ring.visible = true; ws.wake(); };

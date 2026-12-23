@@ -1,7 +1,7 @@
 // Two walls of posters, each on its own nail: push one and it swings. One frame is empty, and what you draw in it stays there.
 import { HALL } from './shell.js';
 import * as THREE from 'three';
-import { thing, paint, write, LINE, FINE, SOFT, PAPER, INK, GREY, OAK, ZINC } from './look.js';
+import { thing, paint, write, FINE, PAPER, INK, OAK, ZINC } from './look.js';
 import { art, drawNext } from './art.js';
 import { blueprint } from './prints.js';
 import { clamp, reduced } from '../js/util.js';

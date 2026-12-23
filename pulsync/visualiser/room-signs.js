@@ -1,7 +1,7 @@
 /* Everything in the studio that was written by hand: the drawing on the whiteboard, two cardboard signs, strips of
    white tape on the things you can try, and a flyer with strips to tear off. */
 window.pulsyncSigns = (() => {
-  const SG = "'Space Grotesk', sans-serif", AR = "Archivo, 'Arial Narrow', sans-serif", HAN = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif", MO = "'JetBrains Mono', monospace";
+  const SG = "'Space Grotesk', sans-serif", AR = "Archivo, 'Arial Narrow', sans-serif", HAN = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif";
   const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
   /* ---------- the whiteboard: one launcher worked out in 3D, the beat as a little city, and room for you ---------- */

@@ -6,8 +6,8 @@ import { buildGears } from './gears.js';
 import { buildLathe } from './lathe.js';
 import { buildGallery } from './gallery.js';
 import { art, isArt } from './art.js';
-import { thing, paint, write, dotsOn, print, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO, SEAL } from './look.js';
-import { HALL, DOOR, WALLS, WALL_H, plant } from './shell.js';
+import { thing, paint, write, dotsOn, print, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK, MONO } from './look.js';
+import { HALL, DOOR, WALL_H, plant } from './shell.js';
 import { clamp, lerp, reduced, coarse, rng } from '../js/util.js';
 import { buildReader, screen } from './reader.js';
 
@@ -33,7 +33,7 @@ export function buildDecor(ws) {
       g.fillStyle = '#E3B505'; g.fillRect(0, 0, W, 300); write(g, 'How to get around', 70, 160, 190, { w: 900, wide: 'extra-condensed', max: 1580 }); write(g, '點樣行', 74, 268, 88, { w: 900, track: 18 });
       const mouse = (cx, cy, part, arrows) => { const a = 66, b = 100; g.lineWidth = 9; const body = () => { g.beginPath(); g.roundRect(cx - a, cy - b, a * 2, b * 2, a); }; body(); g.fillStyle = '#F2F2EE'; g.fill(); if (part === 'left' || part === 'right') { g.save(); body(); g.clip(); g.fillStyle = '#E3B505'; g.fillRect(part === 'left' ? cx - a : cx, cy - b, a, b * .92); g.restore(); } body(); g.stroke(); g.beginPath(); g.moveTo(cx - a, cy - b * .08); g.lineTo(cx + a, cy - b * .08); g.moveTo(cx, cy - b); g.lineTo(cx, cy - b * .08); g.stroke(); g.beginPath(); g.roundRect(cx - 14, cy - b * .74, 28, 52, 14); g.fillStyle = part === 'wheel' ? '#E3B505' : '#F2F2EE'; g.fill(); g.stroke();
         g.fillStyle = '#111'; const tri = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(0, -20); g.lineTo(24, 12); g.lineTo(-24, 12); g.fill(); g.restore(); }; if (arrows === 'v') { tri(cx + a + 40, cy - 52, 0); tri(cx + a + 40, cy + 8, PI); } if (arrows === 'h') { tri(cx - a - 40, cy, -PI / 2); tri(cx + a + 40, cy, PI / 2); } };
-      const say = (y, a, b, zh) => { write(g, a, 370, y - 24, 104, { w: 900, wide: 'extra-condensed' }); const n = g.measureText(''); write(g, b, 370, y + 46, 62, { w: 650, max: W - 430 }); write(g, zh, 370, y + 112, 48, { w: 700, color: '#47473F' }); g.fillStyle = '#C4C4BB'; g.fillRect(70, y + 146, W - 140, 5); g.fillStyle = '#111'; };
+      const say = (y, a, b, zh) => { write(g, a, 370, y - 24, 104, { w: 900, wide: 'extra-condensed' }); write(g, b, 370, y + 46, 62, { w: 650, max: W - 430 }); write(g, zh, 370, y + 112, 48, { w: 700, color: '#47473F' }); g.fillStyle = '#C4C4BB'; g.fillRect(70, y + 146, W - 140, 5); g.fillStyle = '#111'; };
       const rows = coarse ? [[0, 'Swipe up', 'walk along the yellow line', '跟住條黃線行'], [0, 'Tap', 'go closer. Tap again to use it', '行埋去，再㩒先用'], [0, 'Step back', 'the button at the top', '退返後'], [0, 'Drag a thing', 'pick it up, move it, throw it', '拎起、郁、掟出去'], [0, 'Swipe across', 'look round. Two fingers zoom', '左右望，兩隻手指放大']] : [['wheel', 'Scroll', 'walk along the yellow line', '跟住條黃線行', 'v'], ['left', 'Left click', 'go closer. Click again to use it', '行埋去，再㩒先用'], ['right', 'Right click', 'step back', '退返後'], ['left', 'Hold left', 'slide the view, or carry a thing', '拖個畫面，或者拎嘢', 'h'], ['wheel', 'Hold the wheel', 'turn your head', '擰轉頭', 'h']];
       rows.forEach(([m, a, b, zh, ar], i) => { const y = 440 + i * 294; if (m) mouse(200, y + 8, m, ar); else { g.lineWidth = 9; g.beginPath(); g.arc(200, y + 8, 74, 0, 7); g.fillStyle = '#E3B505'; g.fill(); g.stroke(); write(g, String(i + 1), 200, y + 50, 116, { w: 900, align: 'center' }); } say(y, a, b, zh); });
       if (!coarse) { let kx = 70; for (const [k, s] of [['← →', 'next stop'], ['Space', 'rev, spin, pour'], ['L', 'lights'], ['T', 'tidy up']]) { g.font = '800 50px "Archivo"'; const kw = g.measureText(k).width + 44; g.lineWidth = 7; g.beginPath(); g.roundRect(kx, 1916, kw, 80, 12); g.stroke(); write(g, k, kx + kw / 2, 1974, 50, { w: 800, wide: 'normal', align: 'center' }); kx += kw + 18; kx += write(g, s, kx, 1972, 50, { w: 650 }) + 46; } }
@@ -144,7 +144,6 @@ export function buildDecor(ws) {
 }
 const SCREEN = () => memo('screen', screen), BULB = print(0xffffff, { amb: 1, glow: 1 }), cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const NUM = i => memo('n' + i, () => paint(160, 90, g => { g.fillRect(0, 0, 160, 90); write(g, '0' + i, 80, 70, 74, { w: 800, font: MONO, align: 'center', color: '#F2F2EE' }); }));
-const LABEL = () => memo('label', () => paint(300, 200, g => { g.lineWidth = 6; g.strokeRect(6, 6, 288, 188); write(g, 'PARTS 零件', 24, 66, 46, { w: 800 }); for (let i = 0; i < 34; i++) g.fillRect(24 + i * 7.4, 96, i % 3 ? 3 : 5, 60); write(g, '↑↑', 236, 66, 46, { w: 800 }); }));
 function ART(kind, w, h) {
   return memo(kind + (w > h), () => { const W = w > h ? 1100 : 760, H = Math.round(W * h / w); return paint(W, H, g => {
     const gear = (x, y, r, n, fill) => { g.beginPath(); for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * Math.PI * 2, q = i % 4 < 2 ? r : r * .86; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = 6; g.strokeStyle = '#111'; g.stroke(); }; g.lineJoin = 'round';

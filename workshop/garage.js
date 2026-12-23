@@ -1,9 +1,8 @@
 // The last bay as a garage: a kart up on a jack, tools, tyres, helmets, start lights. And two basketball hoops:
 // click a ball to shoot, or carry it there and let go.
 import * as THREE from 'three';
-import { thing, paint, write, dotsOn, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK } from './look.js';
+import { thing, paint, write, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
 import { HALL } from './shell.js';
-import { reduced } from '../js/util.js';
 
 const PI = Math.PI, X = HALL.x, Z = HALL.back, glow = { m: { amb: .5, glow: 1 } };
 export function buildGarage(ws) {
