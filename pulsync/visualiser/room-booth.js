@@ -2,7 +2,7 @@
    the control screen on its wall, a lamp, and the door with its red light. Built by room-kit.js with the tools of
    room-band.js, in mm, so it is there in both pages that show the room; only the studio lets you walk into it. */
 window.pulsyncBooth = function* (THREE, K) { // (each `yield` is a place to pause, see pulsyncGently in room-kit.js)
-  const { M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ } = K, { V, tube, lathe, mBrass, mBlk, mChrome, mAlu } = band, { BOOTH: B, BDOOR: D } = sh, SG = "'Space Grotesk', Inter, sans-serif";
+  const { M, mesh, box, cyl, node, rbox, basic, canvasTex, canvasSteps, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ } = K, { V, tube, lathe, mBrass, mBlk, mChrome, mAlu } = band, { BOOTH: B, BDOOR: D } = sh, SG = "'Space Grotesk', Inter, sans-serif";
   const root = node(0, 0, 0), at = (x, z, ry = 0) => node(x, FLOOR, z, root, ry);
 
   /* ---------- the control screen, small sister of the one on the big wall ---------- */
@@ -36,7 +36,7 @@ window.pulsyncBooth = function* (THREE, K) { // (each `yield` is a place to paus
     g.fillStyle = '#4a463d'; g.font = `500 31px ${SG}`; ['It stays in this browser tab.', 'Nothing is sent, nothing is kept.'].forEach((s, i) => g.fillText(s, 56, 712 + i * 44)); g.font = "700 40px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif"; g.fillStyle = '#e5484d'; g.fillText('大聲啲，唔使怕醜。', 56, 868); g.strokeStyle = '#d7cfba'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
   });
   yield; const ms = at(4960, 720, .1); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, c = Math.cos(a), s = Math.sin(a), l = cyl(6, 6, 330, mBlk, c * 112, 78, s * 112, true, ms, 8); l.quaternion.setFromUnitVectors(V(0, 1, 0), V(-c * 224, 150, -s * 224).normalize()); } cyl(11, 11, 940, mBlk, 0, 570, 0, true, ms, 14); const ds = node(0, 1080, 0, ms); ds.rotation.x = -.42; rbox(470, 330, 5, 2, mBlk, 0, 60, 0, true, ds); box(470, 6, 46, mBlk, 0, -104, 22, true, ds); const sheet = mesh(new THREE.PlaneGeometry(264, 352), M(0xffffff, { map: note, roughness: .9, emissive: 0xffffff, emissiveMap: note, emissiveIntensity: .12 }), 0, 76, 4, ds);
-  const round = canvasTex(512, 512, (g, w) => { g.clearRect(0, 0, w, w); for (const [r, c] of [[1, '#23302b'], [.93, '#c9b88f'], [.9, '#2c3e37'], [.62, '#c9b88f'], [.6, '#38504a'], [.26, '#c9b88f'], [.24, '#23302b']]) { g.fillStyle = c; g.beginPath(); g.arc(w / 2, w / 2, w / 2 * r, 0, 7); g.fill(); } for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,250,230'},${rnd() * .13})`; g.fillRect(rnd() * w, rnd() * w, 3, 1.4); } });
+  const round = yield* canvasSteps(512, 512, function* (g, w) { g.clearRect(0, 0, w, w); for (const [r, c] of [[1, '#23302b'], [.93, '#c9b88f'], [.9, '#2c3e37'], [.62, '#c9b88f'], [.6, '#38504a'], [.26, '#c9b88f'], [.24, '#23302b']]) { g.fillStyle = c; g.beginPath(); g.arc(w / 2, w / 2, w / 2 * r, 0, 7); g.fill(); } for (let i = 0; i < 14000; i++) { if (i % 5000 === 0) yield; g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,250,230'},${rnd() * .13})`; g.fillRect(rnd() * w, rnd() * w, 3, 1.4); } });
   { const r = mesh(new THREE.CylinderGeometry(1080, 1080, 9, 72), M(0xffffff, { map: round, roughness: 1 }), 4620, FLOOR + 5, 560, root); sh.wear(r, 'b_floor'); }
   band.tripodLamp(5790, -330, 1560, 1.5); sh.light(1, [4400, B.top - 40, 300], .9, { c0: .5, c1: .97 });
   // a shelf of foam wedges on the wall behind the singer

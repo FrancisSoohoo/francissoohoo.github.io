@@ -130,7 +130,7 @@ const roof = (() => {
   const box = add(boxG(0.94, 0.29, 0.07), mFrame, 0, H - 0.27, -8.2, scene, false), litM = new THREE.MeshBasicMaterial({ map: lit }); const face = add(new THREE.PlaneGeometry(0.9, 0.2637), litM, 0, 0, 0.037, box, false); face.userData.door = 'roof'; for (const k of [-1, 1]) add(boxG(0.012, 0.14, 0.012), mFrame, k * 0.36, 0.2, 0, box, false);
   const glow = new THREE.PointLight(0xffb27a, 2, 6.5, 1.6); glow.position.set(0, 1.9, z + 1.15); scene.add(glow);
   return { id: 'roof', hits: [...pivot.children, way, face], pivot, u, eye: E, look: T, glow, litM, tex: [tex, lit], open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; !unseen() && t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
 const endTex = canvasTex(1200, 250, (g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#d9d9d2'; g.font = "900 190px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('YEAR 2 二年級', w / 2, 190, w - 40); });
 add(new THREE.PlaneGeometry(2.1, 0.4375), new THREE.MeshStandardMaterial({ map: endTex, transparent: true, roughness: 0.9 }), 0, 2.47, L1 + 0.01, scene, false);
@@ -161,7 +161,7 @@ const y1 = (() => {
   const plate = add(new THREE.PlaneGeometry(0.6, 0.33), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), lw / 2, 0.69, -0.032, pivot, false); plate.rotation.y = Math.PI; plate.userData.door = 'year1';
   const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z + 0.12, scene, false); way.rotation.y = Math.PI; way.userData.door = 'year1';
   return { id: 'year1', tex, hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; !unseen() && t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
 })();
 // skirting strips
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
@@ -266,13 +266,16 @@ function* furnish() {
   { // what the brass, chrome and copper in there reflect: the same few soft lights as in the studio
     const env = new THREE.Scene(), bx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial(m)); o.position.set(x, y, z); env.add(o); };
     bx(10, 6, 10, { color: 0x0e0e10, side: THREE.BackSide }); for (const [x, y, z, w, h, d, c] of [[0, 2.9, 1, 3, 0.1, 1, 0xffd9a8], [-4.9, 1.2, 1.5, 0.1, 2, 3, 0x5d6fc0], [0, 1.5, -4.9, 4, 2, 0.1, 0x6070d0], [3, 0.6, -2, 0.5, 0.5, 0.5, 0xff9a40]]) bx(w, h, d, { color: new THREE.Color().setHex(c, THREE.LinearSRGBColorSpace) }, z, y, -x); // (turned with the room; the studio takes these colours as they are)
-    const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.04).texture; pm.dispose(); room.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness > 0.3) { m.envMap = tex; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.4; } });
+    const pm = new THREE.PMREMGenerator(renderer); pm._setSize(256); const small = pm._allocateTargets(), blur = new THREE.Mesh(new THREE.PlaneGeometry(), pm._blurMaterial); env.add(blur);
+    yield ready(renderer, env, new THREE.PerspectiveCamera(), { target: small }); env.remove(blur); small.dispose(); // (its shaders first, or the picture would stand still for them)
+    const tex = pm.fromScene(env, 0.04).texture; pm.dispose(); room.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness > 0.3) { m.envMap = tex; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.4; } });
   }
   yield; room.visible = false; scene.add(once(room)); room.updateMatrixWorld(true); k.lamp.head.getWorldPosition(lampR.position); balls = k.balls; topLeds = leds; kit = k; // (balls: kick, snare, bass, hi-hat)
   k.laptop.fit(host.clientWidth, host.clientHeight); seqStep = -1; drawSeq(0); shade = true; warmAt = 6;
 }
 let furnishing = null, plain = false; const writeRoom = () => { furnishing?.done.then(() => window.pulsyncGently(kit.redrawSteps(), calm)); }, kitFonts = window.pulsyncFonts(1500, writeRoom);
 kitFonts.then(() => { if (plain) writeRoom(); plain = null; }); // plain: written before the web fonts were in, so once more with them
+const furnishSoon = () => kitFonts.then(() => furnishing ||= window.pulsyncGently(furnish(), () => unseen() || calm()));
 const haveRoom = () => { if (kit) return; if (plain === false) plain = true; furnishing ||= window.pulsyncGently(furnish()); furnishing.now(); };
 // Work that can wait (this room, and the studio's own page, which asks for this through its window) is done while you stand still,
 // or while you are on your way in and need it.
@@ -571,7 +574,7 @@ function embed() {
 if (!matchMedia('(pointer: coarse), (max-width: 760px)').matches && !navigator.connection?.saveData) {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
   const soon = () => setTimeout(() => idle(() => { if (kit && !warmAt && !toLoad.length && calm()) embed(); else soon(); }, { timeout: 3000 }), 500);
-  document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true });
+  seen(() => { document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true }); });
 }
 addEventListener('message', e => {
   if (e.origin !== ORIGIN || !e.data || !emb || e.source !== emb.contentWindow) return;
@@ -622,7 +625,8 @@ function goPage() {
   location.href = '../pulsync/';
 }
 function enter() {
-  if (entering || fly) return; entering = goingIn = true; setInside(); roomLit = false; lampOn = true; resetStudio();
+  if (entering || fly) return; prepare(''); entering = goingIn = true; setInside(); // (a room made ready elsewhere is let go of: the studio needs the memory)
+  roomLit = false; lampOn = true; resetStudio();
   embed();
   ui.dataset.view = 'entering';
   setMuffle(0.3, 0.75, 0.9);
@@ -710,7 +714,7 @@ function warmRoom() {
   }, true);
   // (and the wall behind you, for when you turn round)
   later(1, () => { const c = camera.clone(), was = renderer.getRenderTarget(); c.position.copy(TURN.p); c.lookAt(0, 1.3, L0); c.updateMatrixWorld(); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, c); renderer.setRenderTarget(was); }, true);
-  quietly(soundUp); setTimeout(() => quietly(() => y1.load()), 1800);
+  if (!made) quietly(soundUp); setTimeout(() => quietly(() => y1.load()), 1800);
 }
 const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false, drawn = 0;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
@@ -719,7 +723,7 @@ function frame() {
   if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
   const took = clock.getDelta(), dt = Math.min(0.05, took), t = clock.elapsedTime;
   if (!embLoading()) tune(took);
-  if (++drawn === 20) kitFonts.then(() => { furnishing ||= window.pulsyncGently(furnish(), calm); });
+  if (++drawn === 20) furnishSoon();
   if (warmAt && !--warmAt) warmRoom(); else if (toLoad.length && (calm() || openTarget)) loadSome();
   // beat
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
@@ -799,6 +803,8 @@ seen(() => {
 camera.position.copy(cam.p); camera.lookAt(cam.t);
 Promise.all([ready(renderer, scene, camera, { composer }), written]).then(() => {
   const root = document.documentElement; frame(); root.classList.add('ready3d');
+  // made ready out of sight, there is time for the studio behind the door as well: then nothing is left to do when you come in
+  if (unseen()) furnishSoon().then(f => f.done).then(() => { const turn = () => { if (!unseen()) return; if (warmAt) { warmAt = 0; warmRoom(); } loadSome(); if (toLoad.length) window.pulsyncIdle(turn); }; turn(); });
   // the studio's last frame covers the page until the corridor has drawn its first frame from the same spot
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('returned')));
 });

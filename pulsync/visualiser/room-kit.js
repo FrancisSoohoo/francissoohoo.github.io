@@ -61,13 +61,16 @@ window.pulsyncFuseSteps = function* (THREE, meshes, home, look, done) {
   }
 };
 /* Work written in steps (a generator that yields where it can pause). done resolves with the result: the work goes into the
-   gaps between the frames of whatever is on the screen, and runs at full speed when nothing is; it rests while may() says no.
-   now() does what is left at once. */
+   gaps between the frames of whatever is on the screen, and runs at full speed when nothing is; it rests while may() says no,
+   and when a step yields a promise, until that is kept. now() does what is left at once. */
 window.pulsyncIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 60 }) : setTimeout(() => f({ timeRemaining: () => 7 }), 6));
 window.pulsyncGently = function (steps, may = () => true) {
-  let r = { done: false }, over; const done = new Promise(y => { over = y; });
-  const run = until => { while (!r.done && performance.now() < until) r = steps.next(); if (r.done) over(r.value); };
-  const turn = d => { if (r.done) return; if (!may()) { setTimeout(() => window.pulsyncIdle(turn), 120); return; } run(performance.now() + Math.min(document.hidden ? 50 : 9, Math.max(2, d.timeRemaining() - 1))); if (!r.done) window.pulsyncIdle(turn); }; // (the browser offers up to 50 ms, and would be late for the next frame)
+  let r = { done: false }, over, wait = false; const done = new Promise(y => { over = y; });
+  const run = until => {
+    while (!r.done && performance.now() < until && (!wait || until === Infinity)) { r = steps.next(); if (!r.done && r.value?.then) { wait = true; r.value.then(() => { wait = false; }); } }
+    if (r.done) over(r.value);
+  };
+  const turn = d => { if (r.done) return; if (wait || !may()) { setTimeout(() => window.pulsyncIdle(turn), wait ? 20 : 120); return; } run(performance.now() + Math.min(document.hidden ? 50 : 9, Math.max(2, d.timeRemaining() - 1))); if (!r.done) window.pulsyncIdle(turn); }; // (the browser offers up to 50 ms, and would be late for the next frame)
   window.pulsyncIdle(turn); return { done, now() { run(Infinity); return r.value; } };
 };
 /* The web fonts its pictures are written in are asked for first, or every picture would be drawn twice. Without them (no network,
@@ -140,19 +143,24 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   }
   const redraws = [];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  function canvasTex(w, h, draw, repeat, k = 1) { // k: draw finer than the drawing's own units
+  function canvasTex(w, h, draw, repeat, k = 1, wait = false) { // k: draw finer than the drawing's own units
     const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
     const g = c.getContext('2d', { willReadFrequently: true }); const t = srgb(new THREE.CanvasTexture(c)); t.anisotropy = 8; // (drawn without the graphics card: it has the frames to draw meanwhile)
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
-    const run = () => { seed = 7 + redraws.indexOf(run) * 131; g.save(); g.scale(k, k); g.clearRect(0, 0, w, h); draw(g, w, h); g.restore(); t.needsUpdate = true; };
-    redraws.push(run); run(); t.userData = { canvas: c, ctx: g, redraw: run }; return t;
+    // (every drawing has its own dice. The first time they roll on into the room; drawn again later it leaves the room's dice alone)
+    let first = true; const run = () => { const was = seed; seed = 7 + redraws.indexOf(run) * 131; g.save(); g.scale(k, k); g.clearRect(0, 0, w, h); const steps = draw(g, w, h); if (steps?.next) for (const _ of steps); g.restore(); t.needsUpdate = true; if (!first) seed = was; first = false; };
+    redraws.push(run); t.userData = { canvas: c, ctx: g, redraw: run }; if (wait) first = false; else run(); return t;
+  }
+  // a big drawing, a few milliseconds at a time: draw is a generator that yields where it can pause
+  function* canvasSteps(w, h, draw, repeat, k = 1) {
+    const t = canvasTex(w, h, draw, repeat, k, true), g = t.userData.ctx; seed = 7 + redraws.indexOf(t.userData.redraw) * 131; g.save(); g.scale(k, k); yield* draw(g, w, h); g.restore(); t.needsUpdate = true; return t;
   }
   const basic = (o) => new THREE.MeshBasicMaterial(Object.assign({ toneMapped: false }, o));
   const noise = (g, w, h, n, a, light = 0.5) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${rnd() < light ? '255,255,255' : '0,0,0'},${rnd() * a})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } };
 
   /* ---------- shell: oak floor, slats and felt panels, and the recording room behind the glass (room-shell.js) ---------- */
-  const sh = yield* window.pulsyncShell(THREE, { group, M, basic, canvasTex, rnd, noise, glowTex, FLOOR, CEIL, WX, WZ, FZ, SHADOW, frontWall: !!opt.frontWall }), { bOak } = sh;
-  yield; const band = window.pulsyncBand(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, noise, glowTex, sh, FLOOR, TOP, WX, WZ, FZ, SHADOW, COLS });
+  const sh = yield* window.pulsyncShell(THREE, { group, M, basic, canvasTex, canvasSteps, rnd, noise, glowTex, FLOOR, CEIL, WX, WZ, FZ, SHADOW, frontWall: !!opt.frontWall }), { bOak } = sh;
+  yield; const band = window.pulsyncBand(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, canvasSteps, rnd, noise, glowTex, sh, FLOOR, TOP, WX, WZ, FZ, SHADOW, COLS });
   // front wall with the entrance (the studio only: in the corridor the corridor's own wall stands here)
   let spill = null;
   if (opt.frontWall) {
@@ -218,29 +226,29 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
       if (sg > 9) { g.fillStyle = `rgba(${r * .5},${G * .4},${b * .3},.55)`; const c = rnd(); if (c < .3) g.fillRect(xx, y, sg * .3, sg * 1.15); else if (c < .5) g.fillRect(xx, y, sg, sg * .4); else if (c < .58) { g.fillStyle = 'rgba(20,14,12,.8)'; g.beginPath(); g.arc(xx + sg * .55, y + sg * .62, sg * .16, 0, 7); g.fill(); g.fillRect(xx + sg * .36, y + sg * .76, sg * .38, sg * .4); } g.fillStyle = 'rgba(8,8,12,.8)'; g.fillRect(xx + sg * .47, y, sg * .06, sg * 1.15); }
     }
   }
-  yield; const bloomOver = (g, w, h, px, a) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.filter = `blur(${px}px)`; g.drawImage(g.canvas, 0, 0, g.canvas.width, g.canvas.height, 0, 0, w, h); g.restore(); };
-  yield; const farT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const bloomOver = (g, w, h, px, a) => { const c = document.createElement('canvas'), s = c.getContext('2d', { willReadFrequently: true }); c.width = w / 2; c.height = h / 2; s.filter = `blur(${px / 2}px)`; s.drawImage(g.canvas, 0, 0, w / 2, h / 2); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(c, 0, 0, w, h); g.restore(); }; // (blurred at half the size: a quarter of the work)
+  yield; const farT = raw(yield* canvasSteps(2048, 1024, function* (g, w, h) {
     const H = h * .5, sky = g.createLinearGradient(0, 0, 0, H); [[0, '#05070f'], [.55, '#0d1226'], [.85, '#231d3c'], [1, '#4a3044']].forEach(([a, c]) => sky.addColorStop(a, c)); g.fillStyle = sky; g.fillRect(0, 0, w, H);
     for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 60 + rnd() * 330, r = 90 + rnd() * 190; for (const o of [-w, 0, w]) { const c = g.createRadialGradient(x + o, y, 0, x + o, y, r); c.addColorStop(0, `rgba(96,78,120,${.05 + y / 5200})`); c.addColorStop(1, 'rgba(96,78,120,0)'); g.fillStyle = c; g.save(); g.translate(0, y); g.scale(1, .32); g.translate(0, -y); g.fillRect(x + o - r, y - r, r * 2, r * 2); g.restore(); } }
-    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .4})`; g.fillRect(rnd() * w, rnd() * 240, 1.2, 1.2); }
+    yield; for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .4})`; g.fillRect(rnd() * w, rnd() * 240, 1.2, 1.2); }
     const ridge = (y0, a, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= w; x += 8) { const u = x / w * 6.2832; g.lineTo(x, y0 - a * (.5 + .3 * Math.sin(u * 2 + 1) + .2 * Math.sin(u * 5) + .06 * Math.sin(u * 17) + .03 * Math.sin(u * 41))); } g.lineTo(w, H); g.fill(); };
     ridge(H - 30, 120, '#151530'); ridge(H - 8, 74, '#0f1024');
     for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,200,140,${rnd() * .7})`; g.fillRect(rnd() * w, H - 20 - rnd() * 46, 1.6, 1.6); }
-    for (let x = 0; x < w;) { const bw = 12 + rnd() * 26, tall = rnd() < .16, bh = tall ? 90 + rnd() * 80 : 24 + rnd() * 62; tower(g, x, H - bh, bw, H + 2, ['#171a30', '#0e1020'], 1.75, .4); if (tall) { g.fillStyle = ['#7fb8ff', '#ff6fa8', '#ffd28a', '#7dffd8'][Math.floor(rnd() * 4)]; g.globalAlpha = .75; g.fillRect(x, H - bh - 2, bw, 2.4); g.fillRect(x + bw / 2 - .8, H - bh - 16, 1.6, 14); g.globalAlpha = 1; } x += bw + rnd() * 5; }
+    yield; for (let x = 0; x < w;) { const bw = 12 + rnd() * 26, tall = rnd() < .16, bh = tall ? 90 + rnd() * 80 : 24 + rnd() * 62; tower(g, x, H - bh, bw, H + 2, ['#171a30', '#0e1020'], 1.75, .4); if (tall) { g.fillStyle = ['#7fb8ff', '#ff6fa8', '#ffd28a', '#7dffd8'][Math.floor(rnd() * 4)]; g.globalAlpha = .75; g.fillRect(x, H - bh - 2, bw, 2.4); g.fillRect(x + bw / 2 - .8, H - bh - 16, 1.6, 14); g.globalAlpha = 1; } x += bw + rnd() * 5; }
     // the harbour: the lights again, stretched down into the water
-    const water = g.createLinearGradient(0, H, 0, h); water.addColorStop(0, '#1a1a30'); water.addColorStop(.35, '#0b0d1b'); water.addColorStop(1, '#05060c'); g.fillStyle = water; g.fillRect(0, H, w, h - H);
+    yield; const water = g.createLinearGradient(0, H, 0, h); water.addColorStop(0, '#1a1a30'); water.addColorStop(.35, '#0b0d1b'); water.addColorStop(1, '#05060c'); g.fillStyle = water; g.fillRect(0, H, w, h - H);
     g.save(); g.globalAlpha = .5; g.filter = 'blur(2px)'; g.translate(0, H); g.scale(1, -1.7); g.drawImage(g.canvas, 0, H - 150, w, 150, 0, -150, w, 150); g.restore();
-    for (let i = 0; i < 900; i++) { const y = H + Math.pow(rnd(), 1.6) * 300; g.fillStyle = `rgba(5,7,14,${.25 + rnd() * .4})`; g.fillRect(rnd() * w, y, 14 + rnd() * 46, 1 + (y - H) / 120); }
+    yield; for (let i = 0; i < 900; i++) { const y = H + Math.pow(rnd(), 1.6) * 300; g.fillStyle = `rgba(5,7,14,${.25 + rnd() * .4})`; g.fillRect(rnd() * w, y, 14 + rnd() * 46, 1 + (y - H) / 120); }
     for (let i = 0; i < 9; i++) { const x = rnd() * w, y = H + 20 + rnd() * 120; g.fillStyle = 'rgba(255,220,160,.9)'; g.fillRect(x, y, 5, 1.6); g.fillStyle = 'rgba(255,220,160,.2)'; g.fillRect(x, y + 2, 5, 14); }
-    bloomOver(g, w, h, 5, .55);
+    yield; bloomOver(g, w, h, 5, .55);
   }));
-  yield; const midT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const midT = raw(yield* canvasSteps(2048, 1024, function* (g, w, h) {
     for (let x = 6; x < w - 40;) { const bw = 74 + rnd() * 96, top = 400 + rnd() * 330 - (rnd() < .2 ? 150 : 0); if (x + bw > w - 6) break; tower(g, x, top, bw, h, ['#161a2b', '#0a0c16'], 5.6, .27, 'rgba(150,140,190,.10)'); g.fillStyle = '#0b0d17'; g.fillRect(x + bw * .3, top - 12, bw * .3, 12); g.fillRect(x + bw * .7, top - 26, 2, 26); if (rnd() < .5) { g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(x + bw * .7 + 1, top - 27, 2.4, 0, 7); g.fill(); }
       if (rnd() < .3) { g.fillStyle = ['#ff4f86', '#ffb03a', '#4fd6ff', '#8f6bff'][Math.floor(rnd() * 4)]; g.globalAlpha = .9; g.fillRect(x + 4, top + 26, 7, 70 + rnd() * 60); g.globalAlpha = 1; } x += bw + (rnd() < .4 ? 40 + rnd() * 90 : 6 + rnd() * 14); }
-    bloomOver(g, w, h, 6, .4); // haze towards the street
+    yield; bloomOver(g, w, h, 6, .4); // haze towards the street
     const hz = g.createLinearGradient(0, 560, 0, h); hz.addColorStop(0, 'rgba(255,150,90,0)'); hz.addColorStop(1, 'rgba(255,150,90,.13)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hz; g.fillRect(0, 0, w, h);
   }));
-  yield; const nearT = raw(canvasTex(2048, 1024, (g, w, h) => {
+  yield; const nearT = raw(yield* canvasSteps(2048, 1024, function* (g, w, h) {
     // a block of flats across the street, and a lower roof with a tank, washing and a sign
     tower(g, 90, -20, 430, h, ['#1b1d2a', '#0c0d15'], 25, .3, 'rgba(255,190,130,.10)');
     for (let y = 20; y < h; y += 47.5) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(90, y + 34, 430, 3); } for (let i = 0; i < 26; i++) { const x = 108 + Math.floor(rnd() * 9) * 43.7, y = 38 + Math.floor(rnd() * 20) * 47.5; g.fillStyle = '#2c2e3b'; g.fillRect(x + 4, y + 16, 17, 11); g.fillStyle = '#15161e'; g.beginPath(); g.arc(x + 10, y + 21.5, 4, 0, 7); g.fill(); }
@@ -248,7 +256,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     g.fillStyle = '#0d0e16'; g.fillRect(1130, T - 92, 86, 60); for (const x of [1136, 1204]) g.fillRect(x, T - 34, 6, 24); g.fillRect(1560, T - 150, 4, 140); for (const y of [-140, -118, -96]) g.fillRect(1540, T + y, 44, 3);
     g.strokeStyle = '#20222e'; g.lineWidth = 2; g.beginPath(); g.moveTo(1240, T - 60); g.quadraticCurveTo(1330, T - 46, 1420, T - 62); g.stroke(); ['#3a4a7a', '#7a3a44', '#6a6a72', '#3a6a5a'].forEach((c, i) => { g.fillStyle = c; g.fillRect(1256 + i * 38, T - 54, 24, 32); }); g.fillStyle = '#12131c'; for (const x of [1238, 1418]) g.fillRect(x, T - 66, 4, 56);
     g.save(); g.font = `700 62px ${HAN}`; g.textAlign = 'center'; g.shadowColor = '#ff3d7f'; g.shadowBlur = 26; g.fillStyle = '#ffd0e0'; ['夜', '貓', '唱', '片'].forEach((c, i) => { g.fillText(c, 1700, T + 60 + i * 72); g.fillText(c, 1700, T + 60 + i * 72); }); g.shadowBlur = 0; g.strokeStyle = 'rgba(255,120,170,.8)'; g.lineWidth = 3; g.strokeRect(1660, T - 8, 80, 306); g.restore(); g.fillStyle = '#12131c'; g.fillRect(1640, T + 40, 20, 6); g.fillRect(1640, T + 230, 20, 6);
-    bloomOver(g, w, h, 9, .35);
+    yield; bloomOver(g, w, h, 9, .35);
   }));
   // rain on the glass: each drop bends the view (red, green: which way; blue: how much)
   const dropT = raw(canvasTex(512, 512, (g, w) => {
@@ -565,7 +573,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   const keysView = { p: new THREE.Vector3(0, 1900, 900).applyMatrix4(keys.matrixWorld), t: new THREE.Vector3(0, 880, 0).applyMatrix4(keys.matrixWorld) };
   const keyboards = [{ mesh: pianoKeys, n: 52, base: 36, kind: 'piano' }, { mesh: synthKeys, n: 36, base: 48, kind: 'synth' }];
   // the recording room and what is in it (room-booth.js)
-  yield; const booth = yield* window.pulsyncBooth(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ });
+  yield; const booth = yield* window.pulsyncBooth(THREE, { group, M, mesh, box, cyl, node, rbox, basic, canvasTex, canvasSteps, rnd, sh, band, lit, glowDisc, stex, FLOOR, WX, WZ });
   yield; instruments.push({ obj: booth.mic.obj, name: 'Mic', kind: 'mic' });
 
   /* ---------- on the desk ---------- */
@@ -796,8 +804,8 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   };
   yield; const plan = new Image(); // the wiring sheet's drawing
   const mClip = M(0xb7bcc6, { metalness: .9, roughness: .25 });
-  DOCS.forEach((d, i) => {
-    const grp = new THREE.Group(); grp.position.set(d.x, TOP + 1.2 + i * 0.5, d.z); grp.rotation.y = d.r; group.add(grp);
+  for (const [i, d] of DOCS.entries()) {
+    yield; const grp = new THREE.Group(); grp.position.set(d.x, TOP + 1.2 + i * 0.5, d.z); grp.rotation.y = d.r; group.add(grp);
     const DW = d.w || 240, DH = d.h || 320, tex = canvasTex(DW * 2, DH * 2, (g, w, h) => DRAW[d.id](g, d, w, h), null, 1.6);
     if (d.id === 'wiring') { plan.onload = tex.userData.redraw; plan.src = media + 'wiring/schematic.svg'; }
     const sheet = mesh(new THREE.PlaneGeometry(DW, DH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05, side: THREE.DoubleSide }), 0, 0, 0, grp);
@@ -829,7 +837,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
     const corners = [[-DW / 2, -DH / 2], [DW / 2, -DH / 2], [DW / 2, DH / 2], [-DW / 2, DH / 2]].map(([x, z]) => new THREE.Vector3(x, 0, z));
     Object.assign(d, { grp, sheet, parts, lift, corners, w: DW, h: DH, name: d.title });
     surfs.push({ mesh: sheet, tex, mm: DW }); sheets.push(d);
-  });
+  }
 
   /* ---------- more paper: things that have nothing to do with anything, and drawings nobody finished ---------- */
   yield; function sheetOf(name, w, h, x, z, r, draw, o = {}) { // draw works in mm
@@ -961,9 +969,9 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   yield; for (const s of [-1, 1]) { const r = box(430, 26, 16, M(0x7a4a24, { roughness: .5 }), 0, 16, s * 48, true, glock); r.rotation.y = s * .07; } ['#e5484d', '#f0762b', '#f0a20b', '#7fbf3a', '#12a58a', '#3a8fd0', '#5a5cf0', '#b04fd0'].forEach((c, i) => { const L = 190 - i * 11, b = rbox(40, 9, L, 2.5, M(c, { roughness: .22, metalness: .75 }), -182 + i * 52, 36, 0, true, glock); for (const s of [-1, 1]) cyl(4, 4, 4, mChrome, b.position.x, 42, s * (L / 2 - 26), false, glock, 8); glockBars.push(b); });
   instruments.push({ obj: glock, name: 'Glockenspiel', kind: 'glock', tip: 'Glockenspiel · play the bars', keys: glockBars });
   // what blows, rings and hums: each with a lamp of its own
-  yield; const sax = band.sax(-1560, 480, .5);
+  yield; const sax = yield* band.sax(-1560, 480, .5);
   yield; const recorder = band.recorder(-1490, 900, WZ + 34), triangle = band.triangle(1470, 900, WZ + 34);
-  yield; const handpan = band.handpan(-300, 1700, .35, RUG);
+  yield; const handpan = yield* band.handpan(-300, 1700, .35, RUG);
   instruments.push(Object.assign(sax, { tip: 'Saxophone · take it and play' }), Object.assign(recorder, { tip: 'Recorder · take it down and play' }), Object.assign(triangle, { tip: 'Triangle · hit it' }), Object.assign(handpan, { tip: 'Handpan · touch the dimples' }));
   yield; band.tripodLamp(-2230, -520, 1590, 1.7, 0); band.tripodLamp(980, FZ - 330, 1590, 1.5, 0); // two standing lamps that go on with the room lights
   /* ---------- a little lamp on every instrument (the drums, winds and the handpan bring their own) ---------- */

@@ -91,7 +91,7 @@ function flyTo(to, dur, done) { const from = [...cam]; to = [...to]; to[3] = nea
 function back(done) { boards.over(-1); if (!zoom) { done?.(); return; } zoom = null; view('moving'); flyTo(wayAt(s = S, pose), .95, () => { view('walk'); done?.(); }); }
 function down() { // back to the corridor
   if (leaving || busy()) return; const go = () => { leaving = true; view('leaving'); door.load(); door.to = 1; feet.play('open', .5); feet.play('creak', .16, { wait: .2 }); piano.fade(1.6); if (reduce) return leave(); setTimeout(() => { fly = { from: [...cam], to: [0, 1.62, -.02, near(Math.atan2(.05, -7.92), cam[3]), Math.atan2(-.22, 7.92)], h0: head.yaw, h1: head.pitch, t: 0, dur: 2, fov0: camera.fov, fov1: camera.aspect < .8 ? 72 : 55, even: true, done: leave }; head.ty = head.tp = 0; }, 420); };
-  if (Math.abs(S - at('door')) > .8) goTo('door', go); else go();
+  if (Math.abs(S - at('door')) > .8) { prepare('../year2/'); goTo('door', go); } else go();
 }
 let frozen = false;
 function leave() { let snap = null; if (!reduce) try { renderer.render(scene, camera); snap = renderer.domElement.toDataURL('image/jpeg', .82); } catch (e) {} frozen = true; try { sessionStorage.setItem('roof-back', '1'); if (snap) sessionStorage.setItem('roof-down-snap', snap); } catch (e) { try { sessionStorage.removeItem('roof-down-snap'); } catch (_) {} } location.href = '../year2/'; }
