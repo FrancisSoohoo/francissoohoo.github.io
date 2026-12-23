@@ -142,7 +142,7 @@ export function makeCourt({ renderer, scene, camera, A, say, hint, reduce, M, ui
   const floorP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = V();
   const setLevel = l => { level = l; try { localStorage.setItem('soohoo-roof-level', l); } catch (e) {} document.querySelectorAll('[data-level]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.level === l)); }; setLevel(level); document.querySelectorAll('[data-level]').forEach(x => { x.onclick = () => setLevel(+x.dataset.level); });
   const api = {
-    get playing() { return human; }, sounds, P, b, ball, score,
+    get playing() { return human; }, sounds, P, b, ball, score, setLevel, state: () => ({ now, due, phase, turn, who: who?.i, spot, isOut, blocked, aim, mine, isMine: myMoment() }),
     start() { if (human) return; human = true; score[0] = score[1] = 0; drawBoard(); for (const p of P) { p.act = null; p.cheer = 0; } bounce = null; server = 0; taught = { serve: 0, pass: 0, hit: 0 }; newRally(); nextT = now + 1.3; aim.set(CX + 1, 0, -12.6); touch = matchMedia('(hover: none)').matches; hint(`First to ${WIN}. You are in yellow 你着黃色`); renderer.domElement.focus?.(); },
     stop() { if (!human) return; human = false; hint(''); for (const m of [mark, close, aimM, airM, air0]) m.visible = false; score[0] = score[1] = 0; drawBoard(); nextT = Math.max(nextT, now + .5); },
     point(ray) { if (!ray.ray.intersectPlane(floorP, hitP)) { hitP.set(aim.x, 0, C.z0 + .6); } if (hitP.z < NET + .1) { aim.set(clamp(hitP.x, C.x0 - .7, C.x1 + .7), 0, clamp(hitP.z, C.z0 - .7, NET - .7)); mine.z = NET + .5; mine.x = clamp(hitP.x, C.x0, C.x1); } else { mine.x = clamp(hitP.x, C.x0 - .6, C.x1 + .6); mine.z = clamp(hitP.z, NET + .4, C.z1 + 1.4); } mine.on = true; },

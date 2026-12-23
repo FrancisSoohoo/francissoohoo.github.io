@@ -12,7 +12,7 @@ const LANES = ['d', 'f', 'j', 'k'], FLY = 2.3;
 
 export function makePiano({ renderer, scene, city, camera, A, say, hint, reduce, M, hits, mood }) {
   const $ = id => document.getElementById(id), G = new THREE.Group(); G.position.copy(AT); scene.add(G); const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, ...o });
-  const lacquer = std(0x08080b, { roughness: .09, metalness: .1, envMapIntensity: 1.5 }), gold = std(0xc79a45, { roughness: .32, metalness: .85 }), spruce = std(0xb98a52, { roughness: .55 }), felt = std(0x6e1420, { roughness: 1 });
+  const lacquer = std(0x0b0b10, { roughness: .16, metalness: .35, envMapIntensity: 2.4 }), gold = std(0xc79a45, { roughness: .32, metalness: .85 }), spruce = std(0xb98a52, { roughness: .55 }), felt = std(0x6e1420, { roughness: 1 });
   const add = (g, m, x = 0, y = 0, z = 0, p = G) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
   /* the case: straight on the bass side, curved on the treble side; drawn from above, front edge at 0 */
   const outline = (d = 0, z0 = d ? .3 : -.01) => { const s = new THREE.Shape(), w = .735 - d; s.moveTo(-w, z0); s.lineTo(-w, 1.86 - d * .4); s.bezierCurveTo(-w, 2.1 - d, -.5 + d * .4, 2.18 - d, -.33, 2.17 - d); s.bezierCurveTo(-.02 - d * .6, 2.16 - d, .02 - d, 1.86, .1 - d * .8, 1.56 - d * .3); s.bezierCurveTo(.19 - d * .7, 1.2 - d * .4, .46 - d * .5, 1.1 - d, .62 - d, .92 - d * .5); s.bezierCurveTo(.71 - d, .8, w, .66, w, .5); s.lineTo(w, z0); s.closePath(); return s; };

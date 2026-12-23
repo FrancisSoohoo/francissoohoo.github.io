@@ -18,7 +18,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 400); scene.fog = new THREE.FogExp2(0x2a2036, .0045);
 
 /* ---------- the evening ---------- */
-const city = makeCity(renderer); { const s = new THREE.Scene(); s.add(city.mesh); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; pm.dispose(); } scene.add(city.mesh);
+const city = makeCity(renderer); { // what shiny things reflect: the evening, the lit wall behind you and the lamps on their strings (seen from the piano)
+  const s = new THREE.Scene(), glow = (g, r, gr, b, x, y, z) => { const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gr, b), side: THREE.DoubleSide })); o.position.set(x, y, z); s.add(o); }; s.add(city.mesh);
+  glow(new THREE.PlaneGeometry(9, 1.7), .5, .36, .22, .6, 1.7, 7.8); glow(new THREE.PlaneGeometry(9, 1.2), .03, .1, .07, .6, .2, 7.8); for (let i = 0; i < 3; i++) glow(new THREE.PlaneGeometry(.9, .5), 7, 4.4, 2.2, -1.6 + i * 2.2, 2.1, 7.7); const bulb = new THREE.SphereGeometry(.13, 8, 6); for (let i = 0; i < 26; i++) glow(bulb, 26, 15, 7, -9 + i * .72, 2.6 + .5 * Math.cos(i * .75), (i % 2 ? 3.4 : -2.6) - .1 * i); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; pm.dispose(); } scene.add(city.mesh);
 const sky = new THREE.HemisphereLight(0x8f9ae0, 0x54465a, 1.3); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffab78, 2.3); sun.position.set(17, 7.2, -30); sun.target.position.set(-1, 0, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 70 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
 
@@ -41,7 +43,7 @@ document.addEventListener('visibilitychange', () => { if (!started) return; if (
 /* ---------- what is up here ---------- */
 const set = buildSet({ renderer, scene }), hits = [];
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
-const lamps = [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 6.5, 9, [2.9, 3, -7]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]].map(([c, i, d, p]) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); return l; });
+const lamps = [[0xffa45c, 5.2, 7, set.lampAt[0]], [0xffc58a, 7.5, 6.5, [5.1, 2.62, FRONT - .95]], [0xffb878, 3.6, 9, [2.7, 3.3, -6.6]], [0xffb070, 8, 10, [-4.8, 3, -4.4]]].map(([c, i, d, p]) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); return l; });
 const evening = { sun: 1, moon: .55 }, stage = { renderer, scene, city, camera, A, say, hint, reduce, M: set.M, ui, hits, mood(a, b) { evening.sun = a; evening.moon = b; } }; // every piece brings its own evening
 const piano = makePiano(stage), court = makeCourt(stage);
 
@@ -57,7 +59,7 @@ const door = (() => {
 
 /* ---------- walking: one way round, in the order you meet things ---------- */
 // yaw 0 looks at the harbour, right is positive. Between the points every number runs on a curve that never overshoots.
-const WAY = [['start', 0, 1.62, -1.35, .6, 1.42, -9], [0, -2.9, 1.7, -1.55, -4.7, 1.3, -9], ['court', -6, 2.3, -.95, -6, 1.2, -9], [0, -2.1, 1.68, -2.1, 1.7, 1.3, -10], [0, 2.3, 1.64, -3.7, 3.9, 1.1, -10], ['piano', 4.2, 1.72, -5.9, 4.2, 1, -10.4], [0, 5.9, 1.66, -5.2, 12.4, 1.5, -5.4], ['wall', 5.1, 1.62, -4.05, 5.1, 1.55, 0], ['door', 0, 1.62, -2.6, 0, 1.4, 0]]
+const WAY = [['start', 0, 1.62, -1.35, .6, 1.42, -9], [0, -2.9, 1.7, -1.55, -4.7, 1.3, -9], ['court', -6, 2.3, -.95, -6, 1.2, -9], [0, -2.1, 1.68, -2.1, 1.7, 1.3, -10], [0, 2.3, 1.64, -3.7, 3.9, 1.1, -10], ['piano', 4.2, 1.76, -5.3, 4.2, 1.03, -10.4], [0, 5.9, 1.66, -5.2, 12.4, 1.5, -5.4], ['wall', 5.1, 1.62, -4.05, 5.1, 1.55, 0], ['door', 0, 1.62, -2.6, 0, 1.4, 0]]
   .map(([id, x, y, z, tx, ty, tz]) => ({ id, v: [x, y, z, Math.atan2(tx - x, -(tz - z)), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))] }));
 { let s = 0; WAY.forEach((w, i) => { if (i) { const a = WAY[i - 1].v; s += Math.hypot(w.v[0] - a[0], w.v[2] - a[2], 1.5 * (w.v[3] - a[3])); } w.s = s; }); }
 const LEN = WAY.at(-1).s, at = id => WAY.find(w => w.id === id).s;
