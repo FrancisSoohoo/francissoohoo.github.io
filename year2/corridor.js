@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
-import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
+import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
 
 const host = document.getElementById('corridor');
@@ -260,7 +260,12 @@ const TX = -5.0, TZ = PZ; // the table
 const balls = kit.balls; // kick, snare, bass, hi-hat
 const prodC = new THREE.Group(); prodC.scale.setScalar(1.6); prodC.position.z = kit.PROD_Z; room.add(prodC); balls.forEach(b => prodC.add(b)); const topLeds = kit.productLeds(prodC); // the machine, larger than life as in the studio
 window.loadPulsyncModel?.(THREE, '../pulsync/visualiser/model/', { linearColors: true }).then(parts => { parts.forEach(({ mesh }) => prodC.add(mesh)); window.pulsyncFuse(THREE, parts.map(p => p.mesh), m => m.parent, m => m.material.uuid); shade = true; }).catch(() => {});
-kit.fuse(); room.updateMatrixWorld(true);
+kit.fuse(); room.updateMatrixWorld(true); kit.shell.U.uMm.value = 1; // (the world is in metres here)
+{ // what the brass, chrome and copper in there reflect: the same few soft lights as in the studio
+  const env = new THREE.Scene(), bx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial(m)); o.position.set(x, y, z); env.add(o); };
+  bx(10, 6, 10, { color: 0x0e0e10, side: THREE.BackSide }); for (const [x, y, z, w, h, d, c] of [[0, 2.9, 1, 3, 0.1, 1, 0xffd9a8], [-4.9, 1.2, 1.5, 0.1, 2, 3, 0x5d6fc0], [0, 1.5, -4.9, 4, 2, 0.1, 0x6070d0], [3, 0.6, -2, 0.5, 0.5, 0.5, 0xff9a40]]) bx(w, h, d, { color: new THREE.Color().setHex(c, THREE.LinearSRGBColorSpace) }, z, y, -x); // (turned with the room; the studio takes these colours as they are)
+  const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.04).texture; pm.dispose(); room.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness > 0.3) { m.envMap = tex; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.4; } });
+}
 // lights for the room (physical units here)
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
@@ -306,11 +311,8 @@ const VIEWS = {
   roof: { p: new THREE.Vector3(0.08, 1.58, L1 + 2.55), t: new THREE.Vector3(0, 1.36, L1) },
 };
 // where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
-const insideFov = () => (camera.aspect < 1 ? 58 : 50);
-function setInside() {
-  const tall = camera.aspect < 1;
-  VIEWS.inside.p.copy(tall ? S2C(-450, 1300, 3050) : S2C(-650, 1150, 2950)); VIEWS.inside.t.copy(tall ? S2C(0, 650, -300) : S2C(0, 620, -300));
-}
+const insideFov = () => kit.home(camera.aspect).fov;
+function setInside() { const h = kit.home(camera.aspect); VIEWS.inside.p.copy(S2C(...h.p)); VIEWS.inside.t.copy(S2C(...h.t)); }
 setInside();
 const cam = { p: VIEWS.hall.p.clone(), t: VIEWS.hall.t.clone() };
 let fly = null, view = 'hall';
@@ -528,7 +530,7 @@ let fetched = false;
 function prefetch() {
   if (fetched) return; fetched = true;
   const v = '../pulsync/visualiser/';
-  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin.gz',
+  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-shell.js', v + 'room-band.js', v + 'room-booth.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin.gz',
    v + 'audio/room.mp3', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3']
     .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); });
 }
@@ -703,13 +705,14 @@ function frame() {
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
   screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
   key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru); kit.group.visible = pul.open > 0.002;
+  kit.shell.set(roomLit ? D + dark : 0, D + dark, pulse.color, reduce ? 0.25 : 0.12 + 0.9 * env, renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
   drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
   balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
-  if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
+  if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); if (ins.move) ins.move(ins.voice === kv ? env : 0, t); else ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });
   if (!reduce) kit.speakers.forEach(sp => { const k = (kv === 2 ? 1 : 0.55) * env; sp.cab.scale.setScalar(1 + k * 0.03); sp.woofer.position.z = 141 + k * 18; sp.woofer.scale.set(1 + k * 0.06, 1 + k * 0.06, 1); sp.led.set(0.18 + k * 1.3, kit.COLS[kv]); });
   topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + (i === kv ? 1.2 * env : 0)));
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;

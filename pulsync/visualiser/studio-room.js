@@ -67,7 +67,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
 
   /* ---------- the set ---------- */
   const BG = new THREE.Color(0x050507);
-  scene.background = BG; scene.fog = new THREE.Fog(0x050507, 5200, 11000);
+  scene.background = BG; scene.fog = new THREE.Fog(0x050507, 8500, 20000);
   controls.maxDistance = 3400; controls.minDistance = 120; controls.maxPolarAngle = Math.PI * 0.6;
   // the machine, a bit larger than life so it holds its own on the desk
   const PS = 1.6, prod = new THREE.Group(); prod.name = 'pulsync-product';
@@ -87,49 +87,39 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
   cv.addEventListener('contextmenu', e => e.preventDefault());
 
-  /* ---------- lights: a dark room. The desk lamp, candles, the screen and the LED strip; the switch by the door does the rest ---------- */
-  const amb = [];
-  scene.traverse(o => { if (o.isHemisphereLight || o.isDirectionalLight) { amb.push([o, o.isHemisphereLight ? 0.25 : o.castShadow ? 0.32 : 0.06]); o.intensity = o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0.0; } });
-  const TOP = kit.TOP, WZ = kit.WZ;
-  // the LED strip's colour spills onto the walls: one light per voice up at the cove
-  const wash = VOICES.map((v, i) => { const l = new THREE.PointLight(v.col, 0, 2600, 1.6); l.position.set([-2200, -700, 700, 2200][i], kit.CEIL - 450, WZ + 250); scene.add(l); return l; });
-  const sideWash = [-1, 1].map(sx => { const l = new THREE.PointLight(0x8a5cf6, 0, 2600, 1.6); l.position.set(sx * (kit.WX - 250), kit.CEIL - 450, 1300); scene.add(l); return l; });
-  const moon = new THREE.PointLight(0x5a6bc0, 0.5, 3200, 1.6); moon.position.set(-kit.WX + 400, 1500, 1750); scene.add(moon);
-  const neonLight = new THREE.PointLight(0xffffff, 0.25, 2000, 1.7); neonLight.position.set(0, 2500, WZ + 300); scene.add(neonLight);
-  const glow = new THREE.PointLight(0x6d7cff, 0.55, 2400, 1.7); glow.position.set(0, SC.y - 200, WZ + 500); scene.add(glow);
+  /* ---------- lights: a dark room. The desk lamp, candles, the screen and the LED strip; the switch by the door does the rest ----------
+     Walls, floor and what hangs on them are lit from the room's own light picture (room-shell.js): the downlights, the instruments'
+     little lamps and the LED strip cost nothing there. The real lights here are for what stands free. Their number never changes:
+     one that is off is only dark, because taking it away would make every material compile again. */
+  let hemi = null; scene.traverse(o => { if (o.isHemisphereLight) hemi = o; else if (o.isDirectionalLight) { o.visible = false; o.castShadow = false; } });
+  hemi.color.set(0xffe6c8); hemi.groundColor.set(0x5a4230);
+  const TOP = kit.TOP, WZ = kit.WZ, sh = kit.shell;
+  const point = (col, I, x, y, z, dist, decay = 1.7) => { const l = new THREE.PointLight(col, I, dist, decay); l.position.set(x, y, z); l.userData.I = I; scene.add(l); return l; };
+  const moon = point(0x5a6bc0, .5, -kit.WX + 400, 1500, 1750, 3200, 1.6), neonLight = point(0xffffff, .25, 0, 2500, WZ + 300, 2000), glow = point(0x6d7cff, .55, 0, SC.y - 200, WZ + 500, 2400);
   const spot = (col, I, from, to, angle = 0.5, shadow = false, dist = 5200) => {
-    const s = new THREE.SpotLight(col, I, dist, angle, 0.7, 1.4); s.position.copy(from); s.target.position.copy(to);
+    const s = new THREE.SpotLight(col, I, dist, angle, 0.7, 1.4); s.position.copy(from); s.target.position.copy(to); s.userData.I = I;
     if (shadow) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0006; s.shadow.camera.near = 200; s.shadow.camera.far = 5000; }
     scene.add(s, s.target); return s;
   };
   // the light the corridor walk leaves you in: the beat's colour washing over the room, and a soft warm pool on the desk
-  const beatL = new THREE.PointLight(0x8a5cf6, 0.3, 7000, 1.3); beatL.position.set(-300, 1630, 1800); scene.add(beatL);
+  const beatL = point(0x8a5cf6, .3, -300, 1630, 1800, 7000, 1.3);
   const pool = spot(0xfff1d6, 0.42, new THREE.Vector3(380, 2900, 900), new THREE.Vector3(0, 0, 0), 0.44);
-  // the room lights (off until you flip the switch): track lights over the desk and picture lights
-  const roomLights = [
-    spot(0xffd2a0, 1.15, new THREE.Vector3(-380, kit.CEIL - 260, 1250), new THREE.Vector3(-150, TOP, -150), 0.42, true),
-    spot(0xffd2a0, 0.8, new THREE.Vector3(380, kit.CEIL - 260, 1250), new THREE.Vector3(350, TOP, -250), 0.42),
-    spot(0xffe0b8, 0.55, new THREE.Vector3(-2400, kit.CEIL - 200, 300), new THREE.Vector3(-2350, 1400, WZ), 0.5),
-    spot(0xffe0b8, 0.55, new THREE.Vector3(2450, kit.CEIL - 200, 300), new THREE.Vector3(2450, 1400, WZ), 0.5),
-    spot(0xffd2a0, 0.5, new THREE.Vector3(-2400, kit.CEIL - 200, -100), new THREE.Vector3(-kit.WX, 1500, -100), 0.6),
-    spot(0xffd2a0, 0.55, new THREE.Vector3(2300, kit.CEIL - 200, 900), new THREE.Vector3(1980, kit.FLOOR, 880), 0.55),
-    spot(0xffd2a0, 0.45, new THREE.Vector3(2400, kit.CEIL - 200, 2400), new THREE.Vector3(kit.WX, 1300, 2500), 0.65),
-  ];
-  let lightsOn = false; const sun = amb.map(a => a[0]).find(o => o.castShadow);
-  roomLights.forEach(l => { l.userData.I = l.intensity; l.visible = false; });
-  const lampLight = new THREE.SpotLight(0xffc27a, 1.6, 2600, 0.85, 0.55, 1.35);
-  lampLight.castShadow = true; lampLight.shadow.mapSize.set(1024, 1024); lampLight.shadow.bias = -0.0008; lampLight.shadow.camera.near = 50; lampLight.shadow.camera.far = 2600;
+  // the room lights, off until you flip the switch: one over the desk that throws shadows, and warm light from the ceiling on both sides
+  const roomLights = [spot(0xffd2a0, 1.3, new THREE.Vector3(-380, kit.CEIL - 360, 1250), new THREE.Vector3(-100, TOP, -150), .46, true), point(0xffcf98, .72, 1900, 2350, 1500, 5600, 1.2), point(0xffcf98, .62, -1900, 2350, 1500, 5600, 1.2)];
+  let lightsOn = false, roomK = 0;
+  const lampLight = spot(0xffc27a, 1.6, new THREE.Vector3(), new THREE.Vector3(), .85, true, 2600); lampLight.penumbra = .55; lampLight.decay = 1.35; lampLight.shadow.bias = -.0008; lampLight.shadow.camera.near = 50; lampLight.shadow.camera.far = 2600;
   kit.group.updateMatrixWorld(true); kit.lamp.head.getWorldPosition(lampLight.position); lampLight.target.position.copy(kit.lamp.aim);
-  scene.add(lampLight, lampLight.target);
-  const lampFill = new THREE.PointLight(0xffb870, 0.35, 1600, 2); lampFill.position.copy(lampLight.position).add(new THREE.Vector3(150, -150, 150)); scene.add(lampFill);
+  const lampFill = point(0xffb870, .35, lampLight.position.x + 150, lampLight.position.y - 150, lampLight.position.z + 150, 1600, 2);
+  const setLamp = () => { for (const l of [lampLight, lampFill]) l.intensity = kit.lamp.on ? l.userData.I : 0; lampLight.shadow.autoUpdate = kit.lamp.on; };
   // candle light flickers
-  const candleL = [[-1130, -630], [1420, -640], [-760, 420]].map(([x, z], i) => { const l = new THREE.PointLight(0xff9a40, 0.75, 1500, 2); l.position.set(x, TOP + 220, z); l.userData.ph = i * 1.7; scene.add(l); return l; });
+  const candleL = [[-1130, -630], [1420, -640], [-760, 420]].map(([x, z], i) => { const l = point(0xff9a40, .75, x, TOP + 220, z, 1500, 2); l.userData.ph = i * 1.7; return l; });
+  function roomTo(k) { // 0 dark .. 1 every lamp in the ceiling on
+    roomK = k; roomLights.forEach(l => { l.intensity = l.userData.I * k; }); roomLights[0].shadow.autoUpdate = k > 0; hemi.intensity = .035 + .25 * k; for (const sw of kit.lightSwitches) sw.glow(1 - k); moon.intensity = .5 + .1 * k; renderer.shadowMap.needsUpdate = true;
+  }
+  roomTo(0);
   function setLights(on) {
-    lightsOn = on;
-    roomLights.forEach(l => { l.visible = on; }); if (sun) { sun.shadow.autoUpdate = on; sun.shadow.needsUpdate = true; } renderer.shadowMap.needsUpdate = true;
-    amb.forEach(([o, I]) => { o.intensity = on ? I : (o.isHemisphereLight ? 0.035 : o.castShadow ? 0.04 : 0); });
-    moon.intensity = on ? 0.6 : 0.5;
-    kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; sw.led.material.color.set(on ? 0x332211 : 0xff8a3a).convertSRGBToLinear(); });
+    lightsOn = on; if (reduce) roomTo(on ? 1 : 0);
+    kit.lightSwitches.forEach(sw => { sw.rocker.rotation.x = on ? -0.25 : 0.25; });
   }
 
   /* ---------- realism: colour-managed output, filmic tone mapping, soft reflections ---------- */
@@ -159,8 +149,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   BG.convertSRGBToLinear(); scene.fog.color.convertSRGBToLinear();
   linearise();
-  // Shadows are drawn again at most 60 times a second, 30 when nobody is moving anything; the sun's (the largest) only with the lights on
-  let shadeAt = 0; if (sun) sun.shadow.autoUpdate = false; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  // Shadows are drawn again at most 60 times a second, 30 when nobody is moving anything
+  let shadeAt = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const shade = now => { if (now - shadeAt > (hand || slide || walk || play ? .0155 : .032)) { shadeAt = now; renderer.shadowMap.needsUpdate = true; } };
   const fullRes = Math.min(devicePixelRatio, 2), tune = window.pulsyncTuner(k => { renderer.setPixelRatio(Math.max(.75, fullRes * k)); });
 
@@ -423,9 +413,9 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const PRODUCT_T = new THREE.Vector3(0, 165 * PS, kit.PROD_Z);
   const targets = new Map(); // mesh -> what a click does
   const tag = (root, act) => root.traverse(o => { if (o.isMesh) targets.set(o, act); });
-  kit.drum.group.traverse(o => { if (o.isMesh) targets.set(o, { kind: 'drum', name: 'Drum kit · sit down and play' }); });
+  tag(kit.drum.group, { kind: 'drum', name: 'Drum kit · sit down and play' });
   const INS_NAME = { guitar: 'Guitar · strum it', keys: 'Keyboards · play them', amp: null, pedal: null, mic: 'Mic · check, one, two' };
-  kit.instruments.forEach(ins => tag(ins.obj, ins.voice != null ? { kind: 'drum', name: ins.name + ' · plays ' + VOICES[ins.voice].name.toLowerCase(), ins }
+  kit.instruments.forEach(ins => tag(ins.obj, ins.kind === 'drum' ? { kind: 'drum', name: ins.name + (ins.voice != null ? ' · plays ' + VOICES[ins.voice].name.toLowerCase() : ''), ins }
     : { kind: ins.kind, name: ins.tip || INS_NAME[ins.kind] || ins.name + ' · on / off', ins }));
   kit.instruments.forEach(ins => ins.keys?.forEach((m, n) => targets.set(m, { kind: ins.kind, name: ins.tip, ins, n })));
   kit.sheets.forEach(q => { if (!q.id) tag(q.grp, { kind: 'sheet', name: (q.name || 'Paper') + ' · draw on it, or slide it', sheet: q }); });
@@ -450,13 +440,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   /* ---------- camera moves, with a history for right-click ---------- */
   const hist = [];
   const here = () => [camera.position.clone(), controls.target.clone(), camera.fov];
-  const roomHome = () => camera.aspect < 1
-    ? [new THREE.Vector3(-450, 1300, 3050), new THREE.Vector3(0, 650, -300)]
-    : [new THREE.Vector3(-650, 1150, 2950), new THREE.Vector3(0, 620, -300)];
+  const roomHome = () => { const h = kit.home(camera.aspect); return [new THREE.Vector3(...h.p), new THREE.Vector3(...h.t)]; };
   let walk = null, mode = 'room', drawOnce = 0;
   let hand = null, press = null, slide = null; // what you are holding, what the button went down on, a sheet being slid about
   // the corridor's walk ends exactly on the home view, and picks you up again wherever you stand when you leave
-  const roomFov = () => camera.aspect < 1 ? 58 : 50;
+  const roomFov = () => kit.home(camera.aspect).fov;
   const setFov = f => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
   function walkTo(p, t, dur, after, bob = false, fov = null) {
     if (reduce) { camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); if (fov) setFov(fov); after?.(); return; }
@@ -572,7 +560,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   /* ---------- the lamp ---------- */
   const bulbOn = new THREE.Color(0xffe7c2).convertSRGBToLinear(), bulbOff = new THREE.Color(0x2a2622).convertSRGBToLinear();
   function toggleLamp() {
-    kit.lamp.on = !kit.lamp.on; lampLight.visible = lampFill.visible = kit.lamp.on; sfx('click');
+    kit.lamp.on = !kit.lamp.on; setLamp(); renderer.shadowMap.needsUpdate = true; sfx('click');
     kit.lamp.bulbMat.color.copy(kit.lamp.on ? bulbOn : bulbOff);
     toast(kit.lamp.on ? 'Lamp on' : 'Lamp off', 900);
   }
@@ -1047,6 +1035,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     for (const h of ray.intersectObjects(scene.children, true)) {
       const o = h.object, m = o.material;
       if (o === screen) return targets.get(screen);
+      if (o.userData.hit) { let on = true; for (let a = o.parent; a; a = a.parent) if (!a.visible) on = false; const act = on && targets.get(o); if (act && !(hand && act === hand.pr.act)) { hitAt = h.point; return act; } continue; }
       if (!o.visible || !m || m.visible === false || o.isLine || o.isPoints || m.isShadowMaterial || o === kit.neon) continue;
       let hidden = false; for (let a = o.parent; a; a = a.parent) if (!a.visible) { hidden = true; break; }
       if (hidden || (m.transparent && m.opacity < 0.3)) continue;
@@ -1230,18 +1219,16 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // While held nothing is drawn: the canvas keeps its last picture and the corridor has the graphics card to itself.
   let begun = window.__pvBegun = false; // no picture before the first shaders are there
   window.__pvSkip = () => { if (!begun || reading() || gone) return true; if (mode !== 'held') return false; if (drawOnce > 0) { drawOnce--; return false; } return true; };
-  // Have the shaders for one lighting built in the background, so the page never stops for them (on a first visit they take
+  // Have the shaders built in the background, so the page never stops for them (on a first visit they take
   // seconds). Three asks each new shader for its inputs at once, and that question is what makes the page wait: while they are
   // being ordered it gets an empty answer, and every material asks again the next time it is drawn. (r128 insides)
-  function build(on, lamp) {
+  function build() {
     const gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return Promise.resolve();
-    const was = lightsOn, wasLamp = lampLight.visible, list = renderer.info.programs, made = [], none = { seq: [], map: {} }, check = renderer.debug.checkShaderErrors;
-    setLights(on); lampLight.visible = lampFill.visible = lamp;
+    const list = renderer.info.programs, made = [], none = { seq: [], map: {} }, check = renderer.debug.checkShaderErrors;
     renderer.debug.checkShaderErrors = false;
     list.push = p => { made.push([p, p.getUniforms]); p.getUniforms = () => none; return Array.prototype.push.call(list, p); };
     try { renderer.compile(scene, camera); } catch (e) { }
     delete list.push; renderer.debug.checkShaderErrors = check;
-    setLights(was); lampLight.visible = lampFill.visible = wasLamp;
     for (const [p, ask] of made) p.getUniforms = ask;
     scene.traverse(o => { for (const m of [].concat(o.material || [])) { const p = renderer.properties.get(m); p.currentProgram = undefined; p.__version = -1; } });
     return new Promise(done => {
@@ -1251,17 +1238,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       }; look();
     });
   }
-  // Draw the room once in each lighting it can have, so no shader is left to build when you walk in or flip a switch.
-  async function warm() {
-    const lamp = kit.lamp.on;
-    for (const [on, lit] of [[false, true], [false, false], [true, true], [true, false]]) {
-      await build(on, lit); if (begun) continue; // (the room is on screen: the rest is a matter of milliseconds when a switch is flipped)
-      setLights(on); lampLight.visible = lampFill.visible = lit;
-      try { renderer.render(scene, camera); } catch (e) { }
-      setLights(false); lampLight.visible = lampFill.visible = lamp;
-      await new Promise(r => setTimeout(r, 60));
-    }
-  }
+  // One lighting for everything, so once these are there no switch ever makes the room stop; drawn once while nobody is looking
+  async function warm() { await build(); if (begun) return; try { renderer.render(scene, camera); } catch (e) { } await new Promise(r => setTimeout(r, 60)); }
 
   /* ---------- per frame ---------- */
   let dawAt = 0, ledAt = 0, top = 2; // top: the voice you hear most right now, it colours the room
@@ -1291,9 +1269,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     const maxF = Math.max(...st.flash); st.flash.forEach((f, i) => { if (f > 0.35 && f >= st.flash[top] - 0.02) top = i; });
     topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + 1.2 * st.flash[i] ** 1.3));
     leds.forEach((set, i) => set(0.22 + (reduce ? 0.2 : 1.25) * st.flash[i] ** 1.5));
-    st.flash.forEach((f, i) => { wash[i].intensity = reduce ? 0.12 : 0.06 + f * 1.5; });
-    if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); let bi = 0; st.flash.forEach((f, i) => { if (f > st.flash[bi]) bi = i; }); sideWash.forEach(l => { l.color.set(VOICES[bi].col).convertSRGBToLinear(); l.intensity = reduce ? 0.1 : 0.05 + maxF * 0.9; }); }
+    if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); }
     glow.intensity = 0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = reduce ? 0.35 : 0.2 + 0.95 * maxF;
+    const want = lightsOn ? 1 : 0; if (roomK !== want) { const k = roomK + (want - roomK) * (1 - Math.exp(-dt * 4.5)); roomTo(Math.abs(want - k) < .004 ? want : k); }
+    sh.set(roomK, 1, beatL.color, reduce ? .25 : .12 + .9 * maxF);
     kit.neonMat.opacity = reduce ? 0.9 : 0.72 + 0.28 * maxF + (st.playing ? 0 : 0.1 * Math.sin(now * 2.2));
     neonLight.intensity = 0.35 + 0.5 * maxF;
     kit.pane.value = reduce ? 0 : now % 3600; const lit = [kit.candles[0].lit || kit.candles[1].lit, kit.candles[2].lit, kit.candles[3].lit];
@@ -1303,7 +1282,8 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     kit.instruments.forEach(ins => { // instruments jolt when their voice fires, or when you play them
       const f = Math.max(ins.voice != null ? st.flash[ins.voice] : 0, ins.kick || 0); ins.kick = Math.max(0, (ins.kick || 0) - dt * 5);
       if (!ins.base) ins.base = ins.obj.scale.clone();
-      if (!reduce && ins !== play?.ins) ins.obj.scale.copy(ins.base).multiplyScalar(1 + f * (ins.kind === 'keys' ? 0.004 : 0.035));
+      if (ins.move) { ins.ring = Math.max(f, (ins.ring || 0) * Math.exp(-dt * 1.5)); if (!reduce) ins.move(ins.voice != null ? f : ins.ring, now); }
+      else if (!reduce && ins !== play?.ins) ins.obj.scale.copy(ins.base).multiplyScalar(1 + f * (ins.kind === 'keys' ? 0.004 : 0.035));
     });
     keyHi.forEach(h => { h.k = Math.max(0, h.k - dt * 3); h.m.material.opacity = h.k * 0.7; });
     belaFlash = Math.max(0, belaFlash - dt * .8); kit.belaLeds.forEach((m, i) => { const b = i === 0 ? (now % 1.2 < .09 || (now % 1.2 > .22 && now % 1.2 < .31) ? 1 : .12) : i === 1 ? (st.playing && Math.sin(now * 37 + Math.sin(now * 11) * 4) > .2 ? .9 : .1) : .1; m.material.color.setRGB(.02, .12, 1).multiplyScalar(reduce ? .6 : Math.max(b, belaFlash > 0 && Math.floor(now * 14) % 4 === i ? 1.6 : 0)); });
@@ -1360,7 +1340,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     window.dispatchEvent(new Event('pv-room-ready'));
     const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ pulsyncRoom: 'ready' })));
     if (params.has('hold')) { hold(); warm().then(() => { begun = window.__pvBegun = true; drawOnce = 2; ready(); }); return; }
-    await build(false, kit.lamp.on); begun = window.__pvBegun = true; ready(); setTimeout(warm, 1500);
+    await build(); begun = window.__pvBegun = true; ready();
     const [hp, ht] = roomHome();
     const settle = () => setMode('room');
     if (params.has('arrive')) settle();

@@ -366,7 +366,7 @@ try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:new URLSear
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(35,1,5,8000);
+const camera=new THREE.PerspectiveCamera(35,1,5,14000);
 camera.position.set(-560,420,640);
 const controls=new THREE.OrbitControls(camera,cv);
 controls.target.set(0,165,0);controls.enableDamping=true;controls.dampingFactor=.09;
@@ -1513,7 +1513,7 @@ if(new URLSearchParams(location.search).has('room')){
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-kit.js'),load('room-physics.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }
