@@ -112,5 +112,5 @@ const SIZE = { six: [720, 1020], eight: [720, 1020], gp: [720, 1020], bones: [64
 export const isArt = k => k in DRAW;
 const cache = new Map(), todo = [];
 // blank paper first; the pictures are drawn one at a time as you get near, so none of this slows the start
-export function art(kind) { if (!cache.has(kind)) { const t = paint(...SIZE[kind], () => { }, { bg: '#EDE6D7' }); cache.set(kind, t); todo.push(() => { t.userData.redraw(g => { g.save(); DRAW[kind](g, ...SIZE[kind]); g.restore(); }); return t; }); } return cache.get(kind); }
+export function art(kind) { if (!cache.has(kind)) { const t = paint(...SIZE[kind], () => { }, { bg: '#EDE6D7', plain: true }); cache.set(kind, t); todo.push(() => { t.userData.redraw(g => { g.save(); DRAW[kind](g, ...SIZE[kind]); g.restore(); }); return t; }); } return cache.get(kind); }
 export const drawNext = done => { const f = todo.shift(); if (f) done(f()); return todo.length > 0; };

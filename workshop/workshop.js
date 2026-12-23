@@ -20,7 +20,7 @@ import { buildHand } from './hand.js';
 import { buildLoose } from './loose.js';
 import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
-import { liveCtx } from '../js/sound.js';
+import { liveCtx, warmAudio } from '../js/sound.js';
 import { ready } from '../js/shaders.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
@@ -297,7 +297,7 @@ export async function start() {
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer); if (out === 1 && !gone) handOver();
     if (!shown++) root.classList.add('ready3d');
     if (!lifted) { // in from Year 2, its last picture is held until the table is built and the frames run evenly
-      dirty = true; if (coming && shown === 2) { ws.race.ready(); if (mayPlay() && !early) soon[early++](); } even = now - was < 26 ? even + 1 : 0;
+      dirty = true; if (coming && shown === 2) { ws.race.ready(true); if (mayPlay() && !early) soon[early++](); } even = now - was < 26 ? even + 1 : 0;
       if (shown > 5 && (!coming || even > 8 && !ws.hanging && document.fonts.status === 'loaded' || now > heldTo)) { lifted = true; root.classList.add('returned'); }
     }
   }
@@ -312,7 +312,8 @@ export async function start() {
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size);
   const set = () => { if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; }; set();
   if (made) for (const f of soon.splice(1)) f(); // what waits for a quiet moment otherwise (all but the sound)
-  ready(renderer, scene, camera, { target }).then(() => {
+  const there = ready(renderer, scene, camera, { target }); if (!made) warmAudio(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
+  there.then(() => {
     if (!made) { requestAnimationFrame(frame); return; }
     frame(performance.now()); // drawn once, unseen, so that all of it is on the graphics card
     seen(() => { arrive(); if (!coming) { camera.clearViewOffset(); shell.exit.set(0); } set(); last = performance.now(); heldTo = last + 4500; lifted = !document.querySelector('.ret-cover'); dirty = true; setTimeout(soon[early++], 60); }); // (the sound while the two pictures still melt)

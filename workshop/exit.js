@@ -2,7 +2,7 @@
 // corridor is a plain box with a picture of the real page laid on it from the very spot where Year 2 begins, so the last
 // frame here and the first frame there are the same.
 import * as THREE from 'three';
-import { unseen } from '../js/next.js';
+import { picture } from '../js/picture.js';
 import { thing, paint, write, ink, flat, FINE, INK, RULE, ZINC } from './look.js';
 
 const PI = Math.PI, PALEINK = ink(2, 0x7B7D86), DARK = 0x24262E, DEEP = 0x15161B, FRAME = 0x3A3C44;
@@ -43,11 +43,11 @@ export function buildExit(S, scene, out, EXIT, HALL) {
   }); leaf.position.set(4, 4, 0); pivot.add(leaf);
   const pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, 80), flat(INK)); pick.visible = false; pick.position.set(w / 2, h / 2, 0); pivot.add(pick);
   // the corridor
-  const F = look.clone().sub(eye).normalize(), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F), u = { map: { value: null }, on: { value: 0 }, E: { value: eye }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(TAN * WIDE, TAN) } };
+  let asked = false; const F = look.clone().sub(eye).normalize(), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F), u = { map: { value: null }, on: { value: 0 }, E: { value: eye }, F: { value: F }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(TAN * WIDE, TAN) } };
   const hall = new THREE.Mesh(new THREE.BoxGeometry(3200, 3000, LONG * 1000), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u,
     vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'uniform sampler2D map; uniform float on; uniform vec3 E, F, R, U; uniform vec2 k; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, 1.) * k); vec3 c = texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb; gl_FragColor = vec4(mix(vec3(.035, .037, .052), c, on * smoothstep(-120., 420., w)), 1.); }' }));
   hall.position.set(x, 1500, z - 202 - LONG * 500); hall.userData.far = z; scene.add(hall);
   out.exit = { pivot, pick, eye, look, open: 0, set(k) { this.open = k; pivot.rotation.y = k * 1.72; },
-    load(done) { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load(new URL('./img/year2.webp', import.meta.url).href, t => { const go = () => { done?.(t); u.on.value = 1; }; unseen() || !t.image.decode ? go() : t.image.decode().then(go, go); }); u.map.value.generateMipmaps = false; u.map.value.minFilter = THREE.LinearFilter; } };
+    load(done) { if (asked) return; asked = true; picture(new URL('./img/year2.webp', import.meta.url).href).then(t => { done?.(t); u.map.value = t; u.on.value = 1; }, () => { asked = false; }); } };
 }

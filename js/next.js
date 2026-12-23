@@ -14,7 +14,8 @@ addEventListener('pageshow', e => { if (!e.persisted || !at) return; const h = a
 export const unseen = () => !!document.prerendering;
 /** f runs when somebody is looking: now, or as soon as the door is opened. */
 export const seen = f => { if (document.prerendering) document.addEventListener('prerenderingchange', f, { once: true }); else f(); };
-/** What to draw a picture with. Made ready beforehand it is drawn without the graphics card, which is busy with the room you are in. */
-export const pen = c => c.getContext('2d', document.prerendering ? { willReadFrequently: true } : undefined);
+/** What to draw a picture with. plain: without the graphics card, which stops for every new kind of brush; for what is drawn while
+    somebody is looking, or made ready beforehand while the card is busy with the room you are in. */
+export const pen = (c, plain = document.prerendering) => c.getContext('2d', plain ? { willReadFrequently: true } : undefined);
 /** True once the visitor has clicked or typed anywhere on this site: then sound may go on from one room to the next by itself. */
 export const mayPlay = () => !!navigator.userActivation?.hasBeenActive;

@@ -106,21 +106,23 @@ export class Build {
   }
   ring(r, x, y, z, m = this.line, n = 40, ax = 'z') { const a = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; a.push(...(ax === 'z' ? [x + c, y + s, z] : ax === 'y' ? [x + c, y, z + s] : [x, y + c, z + s])); } return this.stroke(a, m); }
   bin(m, z) { const id = m.uuid + z; let s = this.lines.get(id); if (!s) this.lines.set(id, s = Object.assign([], { m, z })); return s; }
-  done(parent = new THREE.Group()) {
+  done(parent) { return whole(this.steps(parent)); }
+  *steps(parent = new THREE.Group()) { // the same a little at a time, for what is built while somebody is looking
     const far = (o, z) => { if (this.zone) o.userData.far = z * this.zone + this.zone; return o; };
-    for (const s of this.sets.values()) { const me = new THREE.Mesh(join(s.list, s.one), s.m); me.castShadow = s.cast; me.receiveShadow = s.recv; parent.add(far(me, s.z)); }
-    for (const l of this.lines.values()) if (l.length) parent.add(far(lineObj(l, l.m), l.z));
+    for (const s of this.sets.values()) { const me = new THREE.Mesh(yield* join(s.list, s.one), s.m); me.castShadow = s.cast; me.receiveShadow = s.recv; parent.add(far(me, s.z)); yield; }
+    for (const l of this.lines.values()) if (l.length) { parent.add(far(lineObj(l, l.m), l.z)); yield; }
     this.sets.clear(); this.lines.clear(); return parent;
   }
 }
-function join(list, one) {
+export function whole(steps) { let r; do r = steps.next(); while (!r.done); return r.value; } // all the steps at once
+function* join(list, one) {
   let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += (g.index || g.attributes.position).count; }
-  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), n3 = new THREE.Matrix3(), C = one && new Float32Array(nv * 3), K = one && new Float32Array(nv * 2); let a = 0, b = 0;
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), T = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), n3 = new THREE.Matrix3(), C = one && new Float32Array(nv * 3), K = one && new Float32Array(nv * 2); let a = 0, b = 0, far = 0;
   for (const [g, M, mt] of list) {
     const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, x = g.index, c = (x || p).count; n3.getNormalMatrix(M);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize().toArray(N, (a + i) * 3); if (t) { T[(a + i) * 2] = t.getX(i); T[(a + i) * 2 + 1] = t.getY(i); } if (one) { g.attributes.color ? C.set([g.attributes.color.getX(i), g.attributes.color.getY(i), g.attributes.color.getZ(i)], (a + i) * 3) : mt.color.toArray(C, (a + i) * 3); K[(a + i) * 2] = mt.userData.k[0]; K[(a + i) * 2 + 1] = mt.userData.k[1]; } }
     for (let i = 0; i < c; i++) I[b + i] = a + (x ? x.getX(i) : i);
-    a += p.count; b += c;
+    a += p.count; b += c; if ((far += p.count) > 4000) { far = 0; yield; }
   }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(T, 2)); out.setIndex(new THREE.BufferAttribute(I, 1)); if (one) { out.setAttribute('color', new THREE.BufferAttribute(C, 3)); out.setAttribute('aK', new THREE.BufferAttribute(K, 2)); } return out;
 }
@@ -131,7 +133,7 @@ export function thing(fn, parent, only) { const b = new Build(); if (only) b.lin
 export const SANS = '"Archivo","Noto Sans TC",sans-serif', MONO = '"JetBrains Mono",monospace', SEAL = '"Noto Serif TC","Noto Sans TC",serif';
 let aniso = 4; export const setAniso = a => { aniso = a; };
 export function paint(w, h, draw, o = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = pen(c); g.fillStyle = o.bg || '#F2F2EE'; if (o.bg !== 'none') g.fillRect(0, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = pen(c, o.plain); g.fillStyle = o.bg || '#F2F2EE'; if (o.bg !== 'none') g.fillRect(0, 0, w, h);
   g.fillStyle = g.strokeStyle = '#111'; g.textBaseline = 'alphabetic'; draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.anisotropy = aniso; t.userData = { g, redraw(fn) { fn(g, w, h); t.needsUpdate = true; } }; return t;
 }

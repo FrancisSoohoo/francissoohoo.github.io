@@ -3,13 +3,14 @@
 // and the point of it all: your laps are a time series. From the second lap on, the forecast of your next lap drives beside you as an outlined car.
 import * as THREE from 'three';
 import { thing, paint, shape, raw, FINE, PAPER, INK, GREY, RULE, ZINC, OAK } from './look.js';
-import { CIRCUITS, MODEL, buildModel } from './circuits.js';
+import { CIRCUITS, MODEL, modelSteps } from './circuits.js';
 import { CARS, RIVALS, LEVELS, YOU, U, carShape, ghostShape, tag } from './cars.js';
 import { roadAhead, turnsOf } from './roadmap.js';
 import { holt, chart, board, clock } from './forecast.js';
 import { panel, button } from './panel.js';
 import { HALL } from './shell.js';
 import { clamp, lerp, reduced } from '../js/util.js';
+import { unseen } from '../js/next.js';
 import { EngineSound } from '../js/sound.js';
 
 const PI = Math.PI, K = 1.3, TW = 5700, TD = 3880, TY = 780, UP = MODEL.UP * K; // K: how much bigger than the model as drawn
@@ -23,15 +24,15 @@ export function buildRace(ws) {
   const S = ws.still, hall = new THREE.Group(); hall.position.set(TX, TY + UP, TZ); hall.scale.setScalar(K); ws.scene.add(hall);
   S.at([TX, 0, TZ], [0, 0, 0], b => { b.box(TW, 60, TD, 0, TY - 30, 0, OAK, { m: { amb: .45 } }); b.box(TW - 60, 120, TD - 60, 0, TY - 120, 0, PAPER, { line: FINE }); for (const x of [-1, 0, 1]) for (const z of [-1, 1]) b.box(90, TY - 180, 90, x * (TW / 2 - 130), (TY - 180) / 2, z * (TD / 2 - 130), RULE); for (const z of [-1, 1]) b.box(TW - 260, 50, 50, 0, 200, z * (TD / 2 - 130), RULE, { line: FINE }); });
   ws.solid([TX, TY - 90, TZ], [TW / 2, 90, TD / 2]); for (const x of [-1, 0, 1]) for (const z of [-1, 1]) ws.solid([TX + x * (TW / 2 - 130), (TY - 180) / 2, TZ + z * (TD / 2 - 130)], [45, (TY - 180) / 2, 45]);
-  const $ = q => document.querySelector(q), hud = $('#race'), q = s => hud?.querySelector(s), put = (s, t) => { const e = q(s); if (e && e.textContent !== t) e.textContent = t; }, keys = {}, camP = new THREE.Vector3(), camT = new THREE.Vector3(), models = {};
+  const $ = q => document.querySelector(q), hud = $('#race'), q = s => hud?.querySelector(s), put = (s, t) => { const e = q(s); if (e && e.textContent !== t) e.textContent = t; }, keys = {}, camP = new THREE.Vector3(), camT = new THREE.Vector3(), models = {}, works = {};
   const spot = ws.snd.spot(new THREE.Vector3(TX, TY, TZ)), snd = [0, 1].map(i => new EngineSound('gp', { gain: .4, to: c => spot.node(c) })); // yours, and the nearest of the others
   let level = 1, taught = false; try { const v = localStorage.getItem('soohoo-race-level'); if (v !== null && LEVELS[+v]) level = +v; taught = localStorage.getItem('soohoo-race-taught') === '1'; } catch { /* storage blocked */ }
   let at = 0, kind = 0, M = null, L = null, on = false, rise = 1, next = null, view = 0;
 
   /* ---------- the model on the table ---------- */
-  const get = i => models[i] ||= buildModel(CIRCUITS[i]);
-  function show(i) { if (M) hall.remove(M.G); at = i; M = get(i); L = M.L; hall.add(M.G); survey(); prepare(); parade(); drawMap(); dress(); ws.wake(); mark(); }
-  function pick(i) { i = (i + CIRCUITS.length) % CIRCUITS.length; if (on) stop(); if (i === at && M) return; at = i; mark(); ws.snd.paper('turn', .5); if (reduced || !M) { show(i); return; } next = i; ws.wake(); } // the old one sinks into the table, the new one comes up
+  function build(i, ms) { const t = performance.now(); works[i] ||= modelSteps(CIRCUITS[i]); while (!models[i]) { const r = works[i].next(); if (r.done) models[i] = r.value; else if (performance.now() - t > ms) return false; } return true; } // a few milliseconds of it in each frame; true once it is there
+  function show(i) { build(i, Infinity); if (M) hall.remove(M.G); at = i; M = models[i]; L = M.L; hall.add(M.G); survey(); prepare(); parade(); drawMap(); dress(); ws.wake(); mark(); }
+  function pick(i) { i = (i + CIRCUITS.length) % CIRCUITS.length; if (on) stop(); if (i === at && M) return; at = i; mark(); ws.snd.paper('turn', .5); if (reduced) { show(i); return; } next = i; ws.wake(); } // the old one sinks into the table, the new one comes up
   function survey() { if (L.turns) return; for (const p of L.P) { p.up = (L.w(p.i + 3).y - L.w(p.i - 3).y) / (6 * L.ds); p.dir = Math.atan2(p.tz, p.tx); let t = 0; for (let j = -3; j <= 3; j++) t += L.w(p.i + j).k; p.bend = Math.abs(t / 7); } L.turns = turnsOf(L, CIRCUITS[at].names); }
   // The quickest way round: a line that bends as little as it can between the edges, then how fast each part of it can be taken
   let way = null; const ways = {};
@@ -153,8 +154,8 @@ export function buildRace(ws) {
   function idle(dt) { since += dt; if (drone(lead, dt, lead.who.pace, [lead, ...them])) { if (!fresh) { calm.push(since); if (calm.length > 9) calm.shift(); if (!yours) { show0 = calm.slice(); screen(); } } fresh = false; since = 0; lead.who.pace = mood(); } ride(mine, lead); them.forEach((c, k) => { drone(c, dt, .585 - k * .006, [lead, ...them]); ride(shapes[k], c); }); }
   let tick = 0, wedged = 0, mapT = 0;
   function step(dt, close) {
-    if (!close && !on) return false; if (!M) show(at);
-    if (next !== null || rise < 1) { if (next !== null) { rise -= dt * 3.4; if (rise <= .02) { show(next); next = null; rise = .02; } } else rise = Math.min(1, rise + dt * 2.6); hall.scale.y = K * Math.max(.02, rise); }
+    if (!close && !on) return false; if (!M) { if (reduced) show(at); else { next ??= at; rise = 0; } }
+    if (next !== null) { const there = build(next, 5); rise = Math.max(.02, rise - dt * 3.4); if (there && rise === .02) { show(next); next = null; } hall.scale.y = K * rise; if (!M) return true; } else if (rise < 1) { rise = Math.min(1, rise + dt * 2.6); hall.scale.y = K * rise; }
     if (!on) { if (reduced) { ride(mine, lead); them.forEach((c, k) => ride(shapes[k], c)); M.step(0); return false; } idle(dt); M.step(dt); return true; }
     if (phase === 'lesson' && paused) { M.step(0); snd.forEach(s => s.update(1200, 0, 'running')); return true; }
     if (phase === 'lights') { lit += dt; const n = clamp(Math.floor((lit - .5) / .75) + 1, 0, 5), have = q('.race-lights')?.querySelectorAll('i.on').length || 0; if (n > have) { q('.race-lights').children[n - 1]?.classList.add('on'); ws.lights?.(n); ws.snd.click(); } if (lit > hold + .5) { phase = 'race'; time = t0 = 0; q('.race-lights')?.classList.remove('on'); ws.lights?.(0); flash('Go!', 900); } }
@@ -203,7 +204,7 @@ export function buildRace(ws) {
 
   /* ---------- the desk, at the side of the table ---------- */
   const DW = 1180, rows = i => -78 + i * 47, crow = i => -78 + i * 59, lx = i => -84 + [0, 88, 200][i], P = panel(ws, { x: 1270, z: TZ, ry: PI / 2, w: DW, h: 930, id: 'race desk', name: 'Pick a circuit and race it: go closer', half: [400, 400, 660], print(w) {
-    w.line(-108); w.line(212); w.g.fillRect(w.px(-104), w.py(96), w.px(208) - w.px(-104), 4); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '揀賽道', -566); h(2, 'PICK A CAR', '揀車', -84); { const a = w.t('3  PICK THE RIVALS', -84, 124, 28, { w: 850, wide: 'extra-condensed' }); w.t('揀對手', -84 + a / 2 + 10, 123, 18, { w: 800 }); LEVELS.forEach((l, i) => w.t(`${l.name} ${l.zh}`, lx(i) + 19, 158, 18, { w: 800, wide: 'condensed' })); } { const a = w.t('4  DRIVE IT', 366, 118, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('揸車', 366 + a / 2 / 2 + 14, 117, 25, { w: 800 }); }
+    w.line(-108); w.line(212); w.g.fillRect(w.px(-104), w.py(85), w.px(208) - w.px(-104), 4); const h = (n, t, zh, x) => { const a = w.t(`${n}  ${t}`, x, -122, 32, { w: 850, wide: 'extra-condensed' }); w.t(zh, x + a / 2 + 10, -123, 20, { w: 800 }); }; h(1, 'PICK A CIRCUIT', '揀賽道', -566); h(2, 'PICK A CAR', '揀車', -84); { const a = w.t('3  PICK THE RIVALS', -84, 113, 28, { w: 850, wide: 'extra-condensed' }); w.t('揀對手', -84 + a / 2 + 10, 112, 18, { w: 800 }); LEVELS.forEach((l, i) => w.t(`${l.name} ${l.zh}`, lx(i) + 19, 158, 18, { w: 800, wide: 'condensed' })); } { const a = w.t('4  DRIVE IT', 366, 118, 40, { w: 850, wide: 'extra-condensed', align: 'center' }); w.t('揸車', 366 + a / 2 / 2 + 14, 117, 25, { w: 800 }); }
     CIRCUITS.forEach((c, i) => { const a = w.t(c.name, -498, rows(i) + 9, 30, { w: 800, wide: 'condensed' }); w.t(`${c.zh}  ${c.where}`, -498 + a / 2 + 12, rows(i) + 8, 17, { w: 600 }); w.t(c.km, -124, rows(i) + 8, 16, { w: 600, align: 'right' }); });
     CARS.forEach((c, i) => { const a = w.t(c.name, -30, crow(i) + 2, 27, { w: 850, wide: 'condensed', max: 160 }); w.t(c.zh, -30 + a / 2 + 8, crow(i) + 1, 14, { w: 700, max: 238 - a / 2 - 8 }); w.t(c.note, -30, crow(i) + 21, 14, { w: 600, max: 234 }); });
     w.t('Click the wheel. Then beat your own forecast', 398, 143, 17, { w: 700, align: 'center', max: 340 }); w.t('㩒個軚盤，贏自己個預測', 398, 163, 16, { w: 700, align: 'center' });
@@ -212,18 +213,25 @@ export function buildRace(ws) {
   const tr = CIRCUITS.map((c, i) => { P.control([-580, -112, rows(i) - 23, rows(i) + 23], [-538, rows(i), 42, 36, 36], { hint: () => i === at ? `${c.full}: on the table now` : `Put ${c.full} on the table`, click: () => pick(i) }); return pair(-538, rows(i), 15); }), cr = CARS.map((c, i) => { P.control([-104, 208, crow(i) - 28, crow(i) + 28], [-66, crow(i), 48, 40, 48], { hint: () => i === kind ? `${c.name}: yours` : `Take the ${c.name}`, click: () => take(i) }); return pair(-66, crow(i), 17); }), lr = LEVELS.map((l, i) => { P.control([lx(i) - 22, i < 2 ? lx(i + 1) - 24 : 210, 130, 170], [lx(i), 152, 30, 30, 30], { hint: () => `${l.name} ${l.zh}: ${l.note}`, click: () => { hard(i); ws.snd.click(); } }); return pair(lx(i), 152, 9); });
   const wheel = P.put(new THREE.Group(), 400, -8); thing(b => { b.rod(17, 120, 0, 60, -20, GREY, { r: [-.35, 0, 0], line: FINE }); }, wheel); const rim = new THREE.Group(); rim.position.set(0, 128, 4); rim.rotation.x = -.82; wheel.add(rim); const spin = thing(b => { b.geo(new THREE.TorusGeometry(116, 15, 10, 44), [0, 0, 0], INK, { line: 0 }); b.ring(131, 0, 0, 0, FINE, 44); b.ring(101, 0, 0, 0, FINE, 44); b.box(206, 34, 12, 0, 0, 0, GREY, { line: FINE }); b.box(34, 104, 12, 0, -54, 0, GREY, { line: FINE }); b.cyl(32, 32, 24, 0, 0, 0, ZINC, { r: [PI / 2, 0, 0], m: { amb: .6, glow: 1 }, n: 24 }); b.box(22, 12, 34, 0, 116, 0, ZINC, { line: FINE }); }, rim);
   P.control([216, 580], [400, 2, 270, 260, 210], { hint: () => `Race ${CIRCUITS[at].name} in the ${CARS[kind].name}, ${LEVELS[level].name.toLowerCase()} rivals`, click: () => start(), over: h => { if (h && !reduced) { spinT = 1; ws.wake(); } } }); let spinT = 0; ws.ticks.push(dt => { if (spinT <= 0) return false; spinT = Math.max(0, spinT - dt * 1.3); spin.rotation.z = Math.sin(spinT * PI * 2) * .5; return true; });
-  function take(i) { if (i === kind || on) return; kind = i; if (M) { prepare(); dress(); parade(); } mark(); ws.snd.click(); ws.wake(); }
+  function take(i) { if (i === kind || on) return; kind = i; if (M && next === null) { prepare(); dress(); parade(); } mark(); ws.snd.click(); ws.wake(); }
   // the table itself: go close, then click to drive
   const table = ws.station({ at: [TX, TY + 120, TZ], half: [TW / 2, 320, TD / 2], name: 'The circuit: go closer', id: 'circuit', p: [TX, TY + 2650, TZ + 2700], t: [TX, TY - 60, TZ - 60], tall: () => [[TX, TY + 3150, TZ + 2750], [TX, TY - 420, TZ + 60]] });
   { const m = new THREE.Mesh(new THREE.BoxGeometry(TW, 170, TD)); m.visible = false; m.position.set(TX, TY + 70, TZ); ws.scene.add(m); ws.hot(m, { hint: () => `Click to race ${CIRCUITS[at].name}`, click: () => start() }); }
+
+  // built, and handed to the graphics card, before anyone walks up to it: one piece in every frame, or all at once when nobody is looking
+  function ready(now = unseen()) {
+    if (M) return; const hid = []; let n = 0;
+    const measure = (...e) => { if (hud && !on) { hud.style.visibility = 'hidden'; e.forEach(x => { x.hidden = false; }); hud.offsetHeight; e.forEach(x => { x.hidden = true; }); hud.style.visibility = ''; } return true; }; // (the letters are measured now, not when the race opens)
+    const jobs = [() => build(at, now ? Infinity : 4), () => { dress(); return true; }, () => { if (!M) show(at); hall.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; hid.push(o); } }); ws.wake(); return true; }, () => measure(hud), () => measure(hud, card), () => ++n > 3, () => { for (const o of hid) o.frustumCulled = true; return true; }];
+    const go = () => { while (jobs.length && jobs[0]()) { jobs.shift(); if (!now) break; } if (jobs.length) requestAnimationFrame(go); }; go();
+  }
 
   /* ---------- the same by buttons, for keyboard and touch ---------- */
   const bar = $('#bar-track'), pt = bar?.querySelector('.pick-track'), pc = bar?.querySelector('.pick-car'), pl = bar?.querySelector('.pick-level'), ls = card ? [...card.querySelectorAll('.rl-level button')] : [], back = fn => () => { fn(); ws.canvas.focus({ preventScroll: true }); ws.wake(); }, turnView = () => { view = (view + 1) % 3; }; if (bar) { pt.innerHTML = CIRCUITS.map((c, i) => `<option value="${i}">${c.name}</option>`).join(''); pc.innerHTML = CARS.map((c, i) => `<option value="${i}">${c.name}</option>`).join(''); pl.innerHTML = LEVELS.map((l, i) => `<option value="${i}">${l.name} ${l.zh}</option>`).join(''); pl.onchange = () => hard(+pl.value); pt.onchange = () => pick(+pt.value); pc.onchange = () => take(+pc.value); bar.querySelector('.race-go').onclick = () => start(); } if (hud) { q('.race-x').onclick = () => stop(); q('.race-r').onclick = back(again); q('.race-c').onclick = back(turnView); q('.race-b').onclick = back(rewind); q('.race-h').onclick = teach; q('.race-up').onclick = back(() => { hard(level + 1); again(); }); card.querySelector('.rl-go').onclick = begin; card.querySelector('.rl-x').onclick = () => { if (paused) { paused = null; phase = 'race'; } stop(); }; ls.forEach((b, i) => { b.onclick = () => { hard(i); card.focus({ preventScroll: true }); }; }); }
   function mark() { tr.forEach((f, i) => f(i === at)); cr.forEach((f, i) => f(i === kind)); lr.forEach((f, i) => f(i === level)); if (pt) { pt.value = at; pc.value = kind; pl.value = level; } ls.forEach((b, i) => b.setAttribute('aria-checked', String(i === level))); const n = card?.querySelector('.rl-note'); if (n) n.innerHTML = `${LEVELS[level].note} <span lang="zh-Hant">${LEVELS[level].say}</span>`; } mark();
   return {
     get driving() { return on; }, keys, me, them, laps, CIRCUITS, start, stop, pick, take, step, drone, rewind, place, lay, get L() { return L; }, get way() { return way; }, get model() { return M; }, get phase() { return phase; }, get forecast() { return F; }, get mine() { return mine; }, get shapes() { return shapes; }, set view(v) { view = v; }, get level() { return level; }, set level(v) { hard(v); }, teach, begin, skipLesson() { if (phase === 'lesson') begin(); }, cam, chase,
-    drive(v) { v ? start() : stop(true); }, ready() { if (M) return; show(at); if (hud && !on) { hud.style.visibility = 'hidden'; hud.hidden = card.hidden = false; hud.offsetHeight; hud.hidden = card.hidden = true; hud.style.visibility = ''; } // (the card's letters are measured once, now, not when the race opens)
-      const all = []; hall.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; all.push(o); } }); ws.wake(); let n = 0; const f = () => { if (++n < 3) return requestAnimationFrame(f); all.forEach(o => o.frustumCulled = true); }; requestAnimationFrame(f); }, // built, and handed to the graphics card, before anyone walks up to it
+    drive(v) { v ? start() : stop(true); }, ready,
     key(e, dn) { const k = e.key.toLowerCase(), n = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', ' ': 'hand', shift: 'boost' }[k], open = phase === 'lesson'; if (open) card.querySelector(`[data-k="${n || k}"]`)?.classList.toggle('is-down', dn); if (n) { keys[n] = dn; return true; } if (!on || !dn || e.repeat) return false; if (open) { if (k === 'enter') begin(); return k !== 'tab'; } const f = { r: again, c: turnView, b: rewind, h: teach, g: () => { guide = !guide; } }[k]; if (f) f(); return !!f; },
   };
 }

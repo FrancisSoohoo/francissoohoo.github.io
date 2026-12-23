@@ -9,7 +9,8 @@ import { makePiano } from './piano.js';
 import { makeCourt } from './court.js';
 import { foley } from '../js/foley.js';
 import { ready } from '../js/shaders.js';
-import { prepare, seen, mayPlay } from '../js/next.js';
+import { picture } from '../js/picture.js';
+import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { facts, piece } from './content.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
@@ -51,12 +52,12 @@ const piano = makePiano(stage), court = makeCourt(stage);
 
 /* the door down: the corridor is a picture taken on its doorstep, laid over a box */
 const door = (() => {
-  const E = new V3(0, 1.62, -.02), T = new V3(.05, 1.4, 7.9), Fw = T.clone().sub(E).normalize(), R = new V3().crossVectors(Fw, new V3(0, 1, 0)).normalize(), U = new V3().crossVectors(R, Fw), u = { map: { value: null }, on: { value: 0 }, dim: { value: 1 }, E: { value: E }, F: { value: Fw }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, .77) } };
+  let asked = false; const E = new V3(0, 1.62, -.02), T = new V3(.05, 1.4, 7.9), Fw = T.clone().sub(E).normalize(), R = new V3().crossVectors(Fw, new V3(0, 1, 0)).normalize(), U = new V3().crossVectors(R, Fw), u = { map: { value: null }, on: { value: 0 }, dim: { value: 1 }, E: { value: E }, F: { value: Fw }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, .77) } };
   const box = new THREE.Mesh(new THREE.BoxGeometry(3.3, 3, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u, toneMapped: false, vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform sampler2D map; uniform float on, dim; uniform vec3 E, F, R, U; uniform vec2 k; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, .001) * k); vec3 c = mix(vec3(.05, .05, .065), texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb, on * smoothstep(-.1, .4, w)); gl_FragColor = vec4(c * dim, 1.);\n#include <colorspace_fragment>\n}' })); box.position.set(0, 1.5, 8); scene.add(box);
   const pivot = new THREE.Group(); pivot.position.set(.496, .004, -.16); scene.add(pivot); const lw = .992, lh = 2.094, part = (a, b, c, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(-x, y, z); o.userData.go = 'door'; pivot.add(o); hits.push(o); o.castShadow = true; return o; }, g0 = 1.2, g1 = 1.86, P = set.M.green;
   part(.2, lh, .05, P, .1, lh / 2, 0); part(lw - .72, lh, .05, P, lw / 2, lh / 2, 0); part(.2, lh, .05, P, lw - .1, lh / 2, 0); for (const c of [.28, lw - .28]) { part(.16, g0, .05, P, c, g0 / 2, 0); part(.16, lh - g1, .05, P, c, (lh + g1) / 2, 0); part(.16, g1 - g0, .006, new THREE.MeshStandardMaterial({ color: 0x9fb0b0, roughness: .1, metalness: .2, transparent: true, opacity: .32 }), c, (g0 + g1) / 2, 0); }
   part(lw - .08, .2, .004, set.M.steel, lw / 2, .14, -.028); part(.05, .16, .05, set.M.steel, lw - .1, 1.02, -.05); part(.13, .028, .03, set.M.steel, lw - .15, 1.05, -.075);
-  return { pivot, u, open: 0, to: 0, load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/corridor.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; t.image.decode ? t.image.decode().then(go, go) : go(); }); for (const h of ['', 'year2.css', 'corridor.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '../year2/' + h })); }, E, T };
+  return { pivot, u, open: 0, to: 0, load() { if (asked) return; asked = true; picture('img/corridor.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); u.map.value = t; u.on.value = 1; }, () => { asked = false; }); for (const h of ['', 'year2.css', 'corridor.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '../year2/' + h })); }, E, T };
 })();
 
 /* ---------- walking: one way round, in the order you meet things ---------- */
@@ -157,12 +158,14 @@ function frame() {
 /* ---------- coming up through the door ---------- */
 function stand(from) { const p = toPose([0, 1.62, -.1], [.6, 1.5, -9]); door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(from); if (!reduce) { mode = 'arrive'; for (let k = 0; k < 5; k++) cam[k] = p[k]; } }
 stand(true); // (made ready behind the door: this is what the first picture shows)
+const made = unseen();
 seen(() => {
-  const from = window.door.from === 'roof-walk'; heard(); showMute(); clock.getDelta(); resize(); stand(from); const up = from && mayPlay(); setTimeout(() => up ? A.start() : A.open(), up ? 60 : 1200); if (reduce) return; // (in from the corridor, the sound comes with you)
+  const from = window.door.from === 'roof-walk'; heard(); showMute(); clock.getDelta(); resize(); stand(from); const up = from && mayPlay(); if (up || made) setTimeout(up ? A.start : A.open, 60); if (reduce) return; // (in from the corridor, the sound comes with you)
   setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); told = true; setTimeout(untell, 5200); }); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
 });
 // the browser's own back button brings this very page back: you stand inside the door again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = zoom = glide = null; mode = 'walk'; s = S = LEN; wayAt(S, cam); head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; resize(); if (started) ac.resume().catch(() => {}); });
 renderer.shadowMap.needsUpdate = true;
-ready(renderer, scene, camera).then(() => { frame(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
+const there = ready(renderer, scene, camera); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
+there.then(() => { frame(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, court, door, WAY, at, get s() { return S; }, set s(v) { s = S = v; glide = null; }, cam, head, goTo, zoomTo, down, A, look(p, t) { mode = 'held'; const q = toPose(p, t); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'walk'; } };

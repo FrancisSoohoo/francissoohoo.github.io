@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
 import { ready, once } from '../js/shaders.js';
+import { picture } from '../js/picture.js';
 import { prepare, seen, unseen, pen, mayPlay } from '../js/next.js';
 import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
@@ -107,6 +108,8 @@ const boardFace = (() => {
 // The view out there is a picture taken on the roof from the doorstep, laid over a box like the workshop at the other end.
 const DUSK = 'vec3 dusk(vec3 d) { float y = d.y; return mix(mix(vec3(1., .5, .2), vec3(.62, .3, .42), smoothstep(-.02, .2, y)), vec3(.1, .13, .34), smoothstep(.12, .62, y)); }';
 const curveOff = { iIn: { value: new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert() }, iOut: { value: new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert() } };
+// what is through a door: fetched once, when somebody comes near it
+const beyond = (u, url) => { let asked = false; return () => { if (asked) return; asked = true; picture(url).then(t => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); u.map.value = t; u.on.value = 1; }, () => { asked = false; }); }; };
 const roof = (() => {
   const w = 1, h = 2.1, z = L1, E = new THREE.Vector3(0, 1.62, z - 0.1), T = new THREE.Vector3(0.6, 1.5, z - 9), G = new THREE.Group(); scene.add(G);
   for (const k of [-1, 1]) { add(boxG(W / 2 + 0.2 - w / 2, H + 0.4, 0.2), mWall, k * (w / 2 + (W / 2 + 0.2 - w / 2) / 2), H / 2, z - 0.1, scene, false); add(boxG(0.086, h + 0.086, 0.3), mFrame, k * (w / 2 + 0.043), (h + 0.086) / 2, z - 0.1, scene, false); }
@@ -130,7 +133,7 @@ const roof = (() => {
   const box = add(boxG(0.94, 0.29, 0.07), mFrame, 0, H - 0.27, -8.2, scene, false), litM = new THREE.MeshBasicMaterial({ map: lit }); const face = add(new THREE.PlaneGeometry(0.9, 0.2637), litM, 0, 0, 0.037, box, false); face.userData.door = 'roof'; for (const k of [-1, 1]) add(boxG(0.012, 0.14, 0.012), mFrame, k * 0.36, 0.2, 0, box, false);
   const glow = new THREE.PointLight(0xffb27a, 2, 6.5, 1.6); glow.position.set(0, 1.9, z + 1.15); scene.add(glow);
   return { id: 'roof', hits: [...pivot.children, way, face], pivot, u, eye: E, look: T, glow, litM, tex: [tex, lit], open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/roof.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; !unseen() && t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load: beyond(u, 'img/roof.webp') };
 })();
 const endTex = canvasTex(1200, 250, (g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#d9d9d2'; g.font = "900 190px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('YEAR 2 二年級', w / 2, 190, w - 40); });
 add(new THREE.PlaneGeometry(2.1, 0.4375), new THREE.MeshStandardMaterial({ map: endTex, transparent: true, roughness: 0.9 }), 0, 2.47, L1 + 0.01, scene, false);
@@ -161,7 +164,7 @@ const y1 = (() => {
   const plate = add(new THREE.PlaneGeometry(0.6, 0.33), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28 }), lw / 2, 0.69, -0.032, pivot, false); plate.rotation.y = Math.PI; plate.userData.door = 'year1';
   const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z + 0.12, scene, false); way.rotation.y = Math.PI; way.userData.door = 'year1';
   return { id: 'year1', tex, hits: [...pivot.children, way], pivot, u, eye: E, look: T, open: 0, to: 0, thru: 0,
-    load() { if (u.map.value) return; u.map.value = new THREE.TextureLoader().load('img/year1.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const go = () => { renderer.initTexture(t); u.on.value = 1; }; !unseen() && t.image.decode ? t.image.decode().then(go, go) : go(); }); } };
+    load: beyond(u, 'img/year1.webp') };
 })();
 // skirting strips
 for (const x of [-W / 2 + 0.01, W / 2 - 0.01]) add(boxG(0.02, 0.1, L0 - L1), mFrame, x, 0.05, (L0 + L1) / 2, scene, false);
@@ -367,8 +370,8 @@ function startLoop(barMs) { // barMs: when a bar started, in absolute ms (the st
   const at = ac.currentTime + 0.03, off = (((performance.now() / 1000 + 0.03 - p0) % BAR) + BAR) % BAR;
   src = ac.createBufferSource(); src.buffer = bar; src.loop = true; src.connect(lp); src.start(at, off); loopT0 = at - off;
 }
-// Opening the sound device can stop everything for a fifth of a second, so that is done early, while the visitor stands in
-// the hall (warmRoom); it stays silent until they click something.
+// Opening the sound device can stop everything for a fifth of a second, so that is done before the first picture, while the
+// graphics card is busy with it; it stays silent until they click something.
 let mixed = null, soundOn = false;
 function audioReady() {
   if (ac || !vol) return;
@@ -705,7 +708,7 @@ function warmRoom() {
   }, true);
   // (and the wall behind you, for when you turn round)
   later(1, () => { const c = camera.clone(), was = renderer.getRenderTarget(); c.position.copy(TURN.p); c.lookAt(0, 1.3, L0); c.updateMatrixWorld(); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, c); renderer.setRenderTarget(was); }, true);
-  if (!made) quietly(soundUp); setTimeout(() => quietly(() => y1.load()), 1800);
+  setTimeout(() => quietly(() => y1.load()), 1800);
 }
 const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false, drawn = 0;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
@@ -792,7 +795,8 @@ seen(() => {
   else if (from === 'roof-back') returnFromRoof();
 });
 camera.position.copy(cam.p); camera.lookAt(cam.t);
-Promise.all([ready(renderer, scene, camera, { composer }), written]).then(() => {
+const there = ready(renderer, scene, camera, { composer }); if (!made) soundUp(); // (while the graphics card builds its shaders there is nothing else to do)
+Promise.all([there, written]).then(() => {
   const root = document.documentElement; frame(); root.classList.add('ready3d');
   // made ready out of sight, there is time for the studio behind the door as well: then nothing is left to do when you come in
   if (unseen()) furnishSoon().then(f => f.done).then(() => { const turn = () => { if (!unseen()) return; if (warmAt) { warmAt = 0; warmRoom(); } loadSome(); if (toLoad.length) window.pulsyncIdle(turn); }; turn(); });
