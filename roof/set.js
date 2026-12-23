@@ -23,10 +23,12 @@ export class Kit {
 
 /* ---------- surfaces drawn where they are looked at, so they stay sharp however close you stand ---------- */
 const NOISE = 'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); } float fbm(vec2 p) { return vn(p) * .5 + vn(p * 2.1 + 3.7) * .27 + vn(p * 4.3 + 9.1) * .15 + vn(p * 9.1) * .08; } float line(float d, float w) { float a = fwidth(d) + 1e-5; return 1. - smoothstep(w - a, w + a, abs(d)); } float inside(float d) { float a = fwidth(d) + 1e-5; return smoothstep(-a, a, d); }';
+const gap = { value: 0 }, GAP = 'if (uGap > .5 && abs(wp.x) < 1.68 && wp.z > 0.) discard;'; // while the door stands open the corridor is there, not the back of the roof
 function drawn(mat, code, key, shine = 1) { // code sets: vec3 col, float rough, from vec3 wp (where in the room) and vec3 wn. shine: how much of a lamp shows as a glare on it
   mat.onBeforeCompile = s => {
+    s.uniforms.uGap = gap;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position, 1.)).xyz; vWn = mat3(modelMatrix) * normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 col = diffuseColor.rgb; float rough = roughness; { vec3 wp = vWp, wn = vWn;\n' + code + '\n} diffuseColor.rgb = col;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= ' + shine.toFixed(2) + ';');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGap; varying vec3 vWp; varying vec3 vWn;\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 col = diffuseColor.rgb; float rough = roughness; { vec3 wp = vWp, wn = vWn;\n' + code + '\n} diffuseColor.rgb = col;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= ' + shine.toFixed(2) + ';');
   }; mat.customProgramCacheKey = () => key; return mat;
 }
 const srgb = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
@@ -38,7 +40,7 @@ export function buildSet({ renderer, scene, words }) {
     steel: std(0x8d949c, { roughness: .42, metalness: .75 }), dark: std(0x24272c, { roughness: .6 }), white: std(0xe9e6dd, { roughness: .7 }), cap: std(0x9a968c), green: std(0x3f6a58, { roughness: .5 }), red: std(0xb8352b, { roughness: .45 }), blue: std(0x2c5f95, { roughness: .5 }), wood: std(0x8a5f3c, { roughness: .7 }), leaf: std(0x4f7a3c, { roughness: .8, side: THREE.DoubleSide }), pot: std(0xa3573a), foam: std(0xe8e9ea), tank: std(0xc9ccd1, { roughness: .35, metalness: .7 }), ac: std(0xcfcfc8, { roughness: .7 }), zinc: std(0xe3b505, { roughness: .55 }), black: std(0x0c0d10, { roughness: .3 }), cloth: std(0xd9d4c8, { side: THREE.DoubleSide }),
   };
   /* the floor: square clay tiles as on every roof here, and the painted court */
-  const C = COURT, floorM = drawn(std(0xffffff, { roughness: .9 }), `
+  const C = COURT, floorM = drawn(std(0xffffff, { roughness: .9 }), `${GAP}
     vec2 p = wp.xz; float wear = fbm(p * 1.3), fine = fbm(p * 9.), far = clamp(length(fwidth(p)) * 9., 0., 1.);
     vec2 t = p / .3, ti = floor(t), tf = abs(fract(t) - .5); float grout = max(line(tf.x - .5, .022), line(tf.y - .5, .022)) * (1. - far);
     vec3 tile = mix(${srgb(0x7a5448)}, ${srgb(0x8b6555)}, h21(ti)) * (.82 + .3 * fine); col = mix(tile, ${srgb(0x4a3a35)}, grout * .75); rough = .86;
@@ -71,8 +73,8 @@ export function buildSet({ renderer, scene, words }) {
   const E = ROOF, rail = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.9); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; K.box(.045, 1.02, .045, M.steel, x, .69, z); } for (const y of [.46, .82, 1.2]) K.tube([x0, y, z0], [x1, y, z1], y > 1 ? .028 : .012, M.steel, 6); };
   K.box(E.x1 - E.x0, .2, .24, M.cap, (E.x0 + E.x1) / 2, .1, E.z0 + .12); rail(E.x0 + .1, E.z0 + .12, E.x1 - .1, E.z0 + .12);
   K.box(.24, .2, 9.2, M.cap, E.x1 - .12, .1, E.z0 + 4.6); rail(E.x1 - .12, E.z0 + .12, E.x1 - .12, E.z0 + 9.2);
-  { const low = new Kit(), wallM = drawn(std(0xffffff), `float s = fbm(wp.xy * 1.1 + wp.z), f = fbm((wp.xy + wp.zz) * 8.); col = mix(${srgb(0x9d968a)}, ${srgb(0xb9b2a3)}, s) * (.86 + .24 * f) * (1. - .28 * smoothstep(.5, .85, vn(vec2((wp.x + wp.z) * 4., wp.y * .5)))); rough = .9;`, 'roof-render'); low.box(.2, 1.12, 7, wallM, E.x1 - .1, .56, E.z1 - 3.5 - .1); low.box(.2, 1.12, E.z1 - E.z0, wallM, E.x0 + .1, .56, (E.z0 + E.z1) / 2); low.box(E.x1 - E.x0, 1.12, .2, wallM, (E.x0 + E.x1) / 2, .56, E.z1 - .1); low.done(G); M.render = wallM; }
-  K.box(.3, .06, E.z1 - E.z0, M.cap, E.x0 + .1, 1.15, (E.z0 + E.z1) / 2); K.box(.3, .06, 7, M.cap, E.x1 - .1, 1.15, E.z1 - 3.6); K.box(E.x1 - E.x0, .06, .3, M.cap, (E.x0 + E.x1) / 2, 1.15, E.z1 - .1);
+  { const low = new Kit(), wallM = drawn(std(0xffffff), `${GAP} float s = fbm(wp.xy * 1.1 + wp.z), f = fbm((wp.xy + wp.zz) * 8.); col = mix(${srgb(0x9d968a)}, ${srgb(0xb9b2a3)}, s) * (.86 + .24 * f) * (1. - .28 * smoothstep(.5, .85, vn(vec2((wp.x + wp.z) * 4., wp.y * .5)))); rough = .9;`, 'roof-render'); low.box(.2, 1.12, 7, wallM, E.x1 - .1, .56, E.z1 - 3.5 - .1); low.box(.2, 1.12, E.z1 - E.z0, wallM, E.x0 + .1, .56, (E.z0 + E.z1) / 2); low.box(E.x1 - E.x0, 1.12, .2, wallM, (E.x0 + E.x1) / 2, .56, E.z1 - .1); low.done(G); M.render = wallM; }
+  K.box(.3, .06, E.z1 - E.z0, M.cap, E.x0 + .1, 1.15, (E.z0 + E.z1) / 2); K.box(.3, .06, 7, M.cap, E.x1 - .1, 1.15, E.z1 - 3.6); const capB = new THREE.Mesh(new THREE.BoxGeometry(E.x1 - E.x0, .06, .3), M.cap); capB.position.set((E.x0 + E.x1) / 2, 1.15, E.z1 - .1); capB.receiveShadow = true; G.add(capB);
 
   /* the fence behind the court and along its side, so the ball stays up here */
   const mesh = picture(renderer, 128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = '#8fa89b'; g.lineWidth = 9; g.beginPath(); for (const k of [-1, 0, 1]) { g.moveTo(k * w, 0); g.lineTo(k * w + w, w); g.moveTo(k * w + w, 0); g.lineTo(k * w, w); } g.stroke(); }, { repeat: true });
@@ -120,5 +122,5 @@ export function buildSet({ renderer, scene, words }) {
   facade(-24, 3, 14, 25, -40, 24, 11, .62); facade(23, 6, 12, 20, -40, 31, 22, .55); facade(-4, 23, 24, 12, -40, 27, 33, .5); facade(17, 27, 13, 14, -40, 16, 44, .5);
 
   K.done(G); M.leaf.side = THREE.DoubleSide;
-  return { group: G, M, K, glow, bulbM, lampAt, posts, floor };
+  return { doorOpen(v) { gap.value = v ? 1 : 0; capB.visible = !v; }, group: G, M, K, glow, bulbM, lampAt, posts, floor };
 }

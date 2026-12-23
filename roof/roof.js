@@ -135,7 +135,7 @@ $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.but
 function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; if (!leaving) camera.fov = lens(); camera.updateProjectionMatrix(); if (zoom && !fly) { const v = boards.view(zoom, camera.aspect, camera.fov), q = toPose(v.p, v.t); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } }
 new ResizeObserver(resize).observe(host); resize();
 const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), soft = k => k * k * (3 - 2 * k), clock = new THREE.Clock(), dir = new V3();
-let dip = 0, playK = 0;
+let dip = 0, playK = 0, told = false; const untell = () => { if (told) { told = false; hint(''); } };
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), now = clock.elapsedTime;
   if (glide) { glide.t = Math.min(1, glide.t + dt / glide.dur); s = S = glide.a + (glide.b - glide.a) * soft(glide.t); if (glide.t >= 1) { const g = glide; glide = null; g.done?.(); } } else if (S !== s) { S += (s - S) * (1 - Math.exp(-dt * 4.6)); if (Math.abs(s - S) < .001) S = s; const w = Math.exp(-dt * 1.6); if (!drag?.on) { head.ty *= w; head.tp *= w; } } // (walking on brings your head round to the way again)
@@ -145,8 +145,8 @@ function frame() {
   if (!fly) { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; }
   dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'hard', zoom || fly?.even ? .12 : .22);
   const yaw = cam[3] + head.yaw, pitch = clamp(cam[4] + head.pitch, -1.45, 1.45); camera.position.set(cam[0], cam[1] - (reduce ? 0 : dip * .016), cam[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
-  if (!busy() && !zoom) { const dc = Math.abs(S - at('court')), dp = Math.abs(S - at('piano')); piano.near = dp < 1.1; const v = court.playing || piano.playing ? 'play' : dc < 1.1 ? 'court' : dp < 1.1 ? 'piano' : Math.abs(S - LEN) < .6 ? 'door' : 'walk'; view(v); }
-  if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; } if (S > at('wall') - 3) door.load();
+  if (told && S > 1.2) untell(); if (!busy() && !zoom) { const dc = Math.abs(S - at('court')), dp = Math.abs(S - at('piano')); piano.near = dp < 1.1; const v = court.playing || piano.playing ? 'play' : dc < 1.1 ? 'court' : dp < 1.1 ? 'piano' : Math.abs(S - LEN) < .6 ? 'door' : 'walk'; view(v); }
+  if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(door.open > 0); } if (S > at('wall') - 3) door.load();
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; sun.intensity = 2.3 * (.18 + .82 * Math.min(1, u.sun.value)); sky.intensity = 1.05 + .25 * u.sun.value + .12 * u.moon.value; }
   piano.tick(dt, now, cam); court.tick(dt, now, cam); boards.tick(dt); city.tick(dt, now); const flick = .92 + .08 * Math.sin(now * 1.7); set.glow.material.opacity = .8 * flick;
   renderer.render(scene, camera);
@@ -155,8 +155,8 @@ function frame() {
 /* ---------- coming up through the door ---------- */
 {
   let from = false; try { from = !!sessionStorage.getItem('roof-walk'); sessionStorage.removeItem('roof-walk'); } catch (e) {}
-  const E = [0, 1.62, -.1], T = [.6, 1.5, -9]; door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7;
-  if (!reduce) { mode = 'arrive'; const p = toPose(E, T); for (let k = 0; k < 5; k++) cam[k] = p[k]; setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); setTimeout(() => hint(''), 5200); }); door.to = 0; if (from) feet.play('creak', .1, { wait: .8 }); }, from ? 260 : 350); }
+  const E = [0, 1.62, -.1], T = [.6, 1.5, -9]; door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7; set.doorOpen(from);
+  if (!reduce) { mode = 'arrive'; const p = toPose(E, T); for (let k = 0; k < 5; k++) cam[k] = p[k]; setTimeout(() => { flyTo(wayAt(0, pose), 1.9, () => { mode = 'walk'; hint(matchMedia('(hover: none)').matches ? 'Swipe up to walk · sideways to turn your head' : 'Scroll to look round · drag to turn your head'); told = true; setTimeout(untell, 5200); }); door.to = 0; if (from) feet.play('creak', .1, { wait: .8 }); }, from ? 260 : 350); }
 }
 // the browser's own back button brings this very page back: you stand inside the door again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = zoom = glide = null; mode = 'walk'; s = S = LEN; wayAt(S, cam); head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; resize(); if (started) ac.resume().catch(() => {}); });
