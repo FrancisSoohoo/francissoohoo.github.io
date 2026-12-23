@@ -115,7 +115,7 @@ button { font: inherit; color: inherit; }
 }
 .seg button:last-child { border-right: 0; }
 .seg button:hover { background: var(--tint); }
-.seg button[aria-checked="true"] { background: var(--zinc); }
+.seg button[aria-checked="true"], .seg button[aria-pressed="true"] { background: var(--zinc); }
 .seg button:focus-visible { outline-offset: -4px; }
 
 /* range */

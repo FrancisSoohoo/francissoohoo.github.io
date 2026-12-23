@@ -26,7 +26,7 @@ d.classList.add('has3d');
 try{var ss=sessionStorage;if(ss.getItem('year2-walk')){ss.removeItem('year2-walk');var sn=ss.getItem('year2-snap');ss.removeItem('year2-snap');d.classList.add('returning');if(sn){d.classList.add('leaving');d.style.setProperty('--ret-img','url("'+sn+'")')}}}catch(e){}/* back through the door from Year 2: its last frame is held until the workshop is drawn from the same spot */
 setTimeout(function(){if(!d.classList.contains('ready3d')){d.classList.remove('returning','leaving');d.classList.remove('has3d');window.dispatchEvent(new Event('list-view'))}},12000);
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'flywheel.js',w+'fx.js',w+'panel.js',w+'race.js',w+'cars.js',w+'forecast.js',w+'reader.js',w+'exit.js',w+'circuits.js',w+'track.js',w+'floor.js','js/foley.js',w+'paper.js',w+'decor.js',w+'prints.js',w+'gears.js',w+'gallery.js',w+'art.js',w+'lathe.js',w+'hand.js',w+'loose.js',w+'garage.js',w+'rig.js',w+'pipe.js',w+'data.js',w+'wall.js',w+'studs.js',w+'sound.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'twin.js',w+'flywheel.js',w+'fx.js',w+'panel.js',w+'race.js',w+'cars.js',w+'forecast.js',w+'reader.js',w+'exit.js',w+'circuits.js',w+'track.js',w+'floor.js','js/foley.js',w+'paper.js',w+'decor.js',w+'prints.js',w+'gears.js',w+'gallery.js',w+'art.js',w+'lathe.js',w+'hand.js',w+'loose.js',w+'garage.js',w+'rig.js',w+'pipe.js',w+'data.js',w+'wall.js',w+'studs.js',w+'sound.js','js/flywheel.js','js/sound.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>
@@ -102,7 +102,7 @@ var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w=
   <div class="ws-bar" id="bar-engineer" role="group" aria-label="Engine" data-at="engineer">
     <button class="btn btn--zinc btn--hold go" type="button"><span class="hold-fill" aria-hidden="true"></span><b>Hold to start</b> <span lang="zh-Hant">㩒住起動</span></button>
     <button class="btn stop" type="button" disabled>Stop <span lang="zh-Hant">熄火</span></button>
-    <button class="btn apart" type="button" aria-pressed="false">Take apart <span lang="zh-Hant">拆開</span></button>
+    <span class="seg" role="group" aria-label="How the engine is shown"><button type="button" aria-pressed="false">Whole <span lang="zh-Hant">成部</span></button><button type="button" aria-pressed="true">Cut open <span lang="zh-Hant">剖開</span></button><button type="button" aria-pressed="false">Apart <span lang="zh-Hant">拆開</span></button></span>
     <span class="ws-tach mono"><span class="tach-digits">00000</span> rpm</span>
   </div>
   <div class="ws-bar" id="bar-powertrain" role="group" aria-label="Flywheel" data-at="powertrain">

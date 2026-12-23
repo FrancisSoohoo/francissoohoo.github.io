@@ -234,7 +234,7 @@ export async function start() {
   ws.onKey = e => ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
   addEventListener('keyup', e => { ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
-  let push = 0, out = 0, early = 0, calm = 0, even = 0; const heldTo = performance.now() + 4500; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
+  const soon = [() => ws.engine.hang(), () => ws.race.ready(), () => shell.exit.load(t => { renderer.initTexture(t); ws.wake(); })]; let push = 0, out = 0, early = 0, calm = 0, even = 0; const heldTo = performance.now() + 4500; let from = null, gone = false; // from: how the picture sat on the page before it took the whole window
   function leave() { if (out) return; try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
     wide(); size(); from[2] = Math.tan(camera.fov * Math.PI / 360) * Hh / from[3]; dirty = true; }
   function wide() { root.classList.remove('leaving'); const r = host.getBoundingClientRect(); root.classList.add('leaving'); from = [innerWidth / 2 - r.left - r.width / 2, innerHeight / 2 - r.top - r.height / 2, Math.tan(lensFor(r.width / r.height) * Math.PI / 360) * innerHeight / r.height, r.height]; }
@@ -247,7 +247,7 @@ export async function start() {
   /* ---------- the introduction, lettered on the street wall: real text, bent to the wall's perspective ---------- */
   const baseT = V(); let joltClock = 0; const corner = [V(), V(), V(), V()]; let introOn = null;
   function placeIntro() {
-    const on = s < 2.2; if (on !== introOn) { introOn = on; intro.hidden = !on; } if (!on) return;
+    const on = s < 2.2 && camera.position.z > 2; if (on !== introOn) { introOn = on; intro.hidden = !on; } if (!on) return;
     const { x0, y1, w } = front, h = w * intro.offsetHeight / intro.offsetWidth;
     [[x0, y1], [x0 + w, y1], [x0 + w, y1 - h], [x0, y1 - h]].forEach(([x, y], i) => corner[i].set(x, y, 2).project(camera)); if (corner.some(c => c.z > 1)) { intro.style.visibility = 'hidden'; return; } intro.style.visibility = '';
     intro.style.transform = quad(intro.offsetWidth, intro.offsetHeight, corner.map(c => [(c.x + 1) / 2 * W, (1 - c.y) / 2 * Hh]));
@@ -270,8 +270,8 @@ export async function start() {
     if (phys.step(dt, now / 1000)) { renderer.shadowMap.needsUpdate = true; moved = true; } for (const f of ws.ticks) moved = f(dt, now) || moved;
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
     if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / tw.len); moved = true; }
-    // the two heavy things at the far end are made ready while the visitor stands still, never during a walk
-    if (early < 2 && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !down && !out && !coming ? calm + 1 : 0; if (calm > 50) { calm = 0; if (early++) shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }); else ws.race.ready(); } }
+    // the heavy things are made ready while the visitor stands still, never during a walk: the blueprint, the race table, the picture of Year 2
+    if (early < soon.length && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !down && !out && !coming ? calm + 1 : 0; if (calm > (early ? 50 : 10)) { calm = 0; soon[early++](); } }
     if (moved) { dirty = true; shell.outside(dt); } // the cranes outside only move while something else is being drawn
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one
@@ -290,7 +290,7 @@ export async function start() {
     renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); post.draw(renderer); if (out === 1 && !gone) handOver();
     if (!shown++) root.classList.add('ready3d');
     if (!lifted) { // in from Year 2, its last picture is held until the table is built and the frames run evenly
-      dirty = true; if (coming && shown === 2) { early = Math.max(early, 1); ws.race.ready(); } even = now - was < 26 ? even + 1 : 0;
+      dirty = true; if (coming && shown === 2) ws.race.ready(); even = now - was < 26 ? even + 1 : 0;
       if (shown > 5 && (!coming || even > 8 && !ws.hanging && document.fonts.status === 'loaded' || now > heldTo)) { lifted = true; root.classList.add('returned'); }
     }
   }

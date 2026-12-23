@@ -5,6 +5,7 @@ import { blueprint, isPrint } from './prints.js';
 import { buildGears } from './gears.js';
 import { buildLathe } from './lathe.js';
 import { buildGallery } from './gallery.js';
+import { art, isArt } from './art.js';
 import { thing, paint, write, dotsOn, print, ext, shape, raw, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, MID, RULE, PALE, ZINC, OAK, MONO, SEAL } from './look.js';
 import { HALL, DOOR, WALLS, WALL_H, plant } from './shell.js';
 import { clamp, lerp, reduced, coarse, rng } from '../js/util.js';
@@ -120,7 +121,7 @@ export function buildDecor(ws) {
   wallAt(1, BAY(2), b => radiator(b, 500, 1200));
 
   /* ---------- the street wall from the inside, and the backs of the partitions ---------- */
-  S.at([0, 0, -242], [0, PI, 0], b => { poster(b, 2300, 1650, 1000, 1360, 'engine'); poster(b, 3700, 1650, 1000, 1360, 'grid'); for (let i = 0; i < 6; i++) { b.box(16, 60, 70, 150 - i * 90 - 60, 1700, 35, ZINC, { line: FINE, m: { amb: .6 } }); } b.box(620, 90, 24, -135, 1720, 12, OAK); b.box(190, 640, 90, -90, 1370, 80, PAPER, { m: { amb: .5 } }); });
+  S.at([0, 0, -242], [0, PI, 0], b => { poster(b, 2300, 1650, 1000, 1360, 'wanted'); poster(b, 3700, 1650, 1000, 1360, 'grid'); for (let i = 0; i < 6; i++) { b.box(16, 60, 70, 150 - i * 90 - 60, 1700, 35, ZINC, { line: FINE, m: { amb: .6 } }); } b.box(620, 90, 24, -135, 1720, 12, OAK); b.box(190, 640, 90, -90, 1370, 80, PAPER, { m: { amb: .5 } }); });
   // sprayed on the wall by someone who watched the bolts go: clear of the stress boards, and what drips, drips below the words
   S.at([-1290, 0, -12398], [0, 0, 0], b => { const t = paint(1500, 1330, g => { const RED = '#E11919', k = { w: 900, wide: 'condensed', color: '#111', max: 1380 }, Q = rng(9); g.save(); g.translate(50, 70); g.rotate(-.05);
       const spray = (s, x, y, size, o) => { g.shadowColor = o.color; g.shadowBlur = 30; write(g, s, x, y, size, o); g.shadowBlur = 6; const w = write(g, s, x, y, size, o); g.shadowBlur = 0; g.fillStyle = o.color; for (let i = 0; i < 190; i++) { const u = Q() * w, v = (Q() + Q() - 1) * size * .62, r = 1 + Q() * Q() * 5; g.globalAlpha = .25 + Q() * .5; g.beginPath(); g.arc(x + u, y - size * .36 + v, r, 0, 7); g.fill(); } g.globalAlpha = 1; };
@@ -131,7 +132,7 @@ export function buildDecor(ws) {
   S.at([2900, 0, -7552], [0, PI, 0], b => { poster(b, -900, 1500, 1000, 1360, 'piston'); radiator(b, 1600, 1100); }); T.push(buildGears(ws, [-2750, 0, -12552], PI)); S.at([2750, 0, -17552], [0, PI, 0], b => { poster(b, 0, 1560, 960, 1306, 'exit'); });
   // sockets along the skirting, and plants where a corner looks empty
   for (const [x, z] of [[2100, -7398], [5250, -7398], [-1900, -12398], [4900, -17398], [-5300, -21398], [-900, HALL.back + 2]]) S.at([x, 340, z], [0, 0, 0], b => { b.box(150, 90, 14, 0, 0, 7, PAPER, { line: FINE }); for (const k of [-36, 36]) { b.ring(24, k, 0, 15, FINE, 14); b.box(6, 12, 2, k, 8, 15, INK, { line: 0 }); } });
-  pot(S, 3600, 0, -7000, 1.1); pot(S, -5120, 0, -12000, .8); pot(S, 5080, 0, -16900, 1.1); pot(S, -2500, 0, HALL.back + 420, 1.3); pot(S, -4900, 0, -700, 1.4); pot(S, 5080, 0, HALL.back + 420, 1.15);
+  pot(S, 2240, 0, -7050, .95); pot(S, -5120, 0, -12000, .8); pot(S, 5080, 0, -16900, 1.1); pot(S, -2500, 0, HALL.back + 420, 1.3); pot(S, -4900, 0, -700, 1.4); pot(S, 5080, 0, HALL.back + 420, 1.15);
   S.at([5020, 0, -21000], [0, 0, 0], () => { });
   ws.ticks.push((dt, now) => { let live = false; for (const f of T) live = f(dt, now) || live; return live; });
   return { rockers };
@@ -139,7 +140,7 @@ export function buildDecor(ws) {
   /* ---------- pieces ---------- */
   function radiator(b, x, w) { const c = new THREE.Vector3(x, 420, 80).applyMatrix4(b.M), flat = Math.abs(new THREE.Vector3(1, 0, 0).transformDirection(b.M).x) > .5; ws.solid(c.toArray(), flat ? [w / 2, 285, 48] : [48, 285, w / 2]); for (let i = 0; i < w / 74; i++) b.box(58, 560, 90, x - w / 2 + 37 + i * 74, 420, 80, PAPER, { line: FINE, m: { amb: .45 } }); b.rod(18, w + 120, x, 165, 80, PAPER, { axis: 'x', n: 10, line: FINE }); b.cyl(30, 30, 60, x + w / 2 + 50, 190, 80, ZINC, { line: FINE, n: 12 }); }
   function extinguisher(b, x) { b.cyl(76, 76, 430, x, 330, 110, ZINC, { m: { amb: .45 } }); b.cyl(30, 74, 70, x, 578, 110, ZINC, { m: { amb: .45 } }); b.box(40, 60, 40, x, 640, 110, INK, { line: FINE }); b.box(150, 16, 26, x + 40, 680, 110, INK, { line: FINE }); b.stroke([x - 20, 640, 120, x - 110, 560, 150, x - 104, 330, 160], LINE); b.sign(paint(200, 240, g => { g.lineWidth = 8; g.strokeRect(6, 6, 188, 228); write(g, '滅火筒', 100, 90, 54, { w: 900, align: 'center' }); write(g, 'FIRE', 100, 160, 60, { w: 900, align: 'center', wide: 'extra-condensed' }); }), 100, 120, x, 340, 187.4, { m: { amb: .8 } }); b.sign(paint(300, 300, g => { g.fillStyle = '#E3B505'; g.fillRect(0, 0, 300, 300); write(g, '滅火筒', 150, 130, 78, { w: 900, align: 'center' }); write(g, 'Extinguisher', 150, 210, 50, { w: 800, align: 'center' }); }), 230, 230, x, 1180, 3, { m: { amb: .85, glow: 1 } }); }
-  function poster(b, x, y, w, h, kind) { const c = new THREE.Vector3(x, y, 20).applyMatrix4(b.M), n = new THREE.Vector3(0, 0, 1).transformDirection(b.M), d = Math.max(h * 1.32, w * .86), side = Math.abs(n.x) > .5; ws.station({ id: 'poster', at: c.toArray(), half: side ? [90, h / 2 + 30, w / 2 + 30] : [w / 2 + 30, h / 2 + 30, 90], name: 'Look at the poster', p: [c.x + n.x * d, y, c.z + n.z * d], t: [c.x, y, c.z] }); b.box(w + 60, h + 60, 28, x, y, 14, INK); b.sign(isPrint(kind) ? blueprint(kind, w, h) : ART(kind, w, h), w, h, x, y, 29, { m: { amb: isPrint(kind) ? .85 : .7 } }); }
+  function poster(b, x, y, w, h, kind) { const c = new THREE.Vector3(x, y, 20).applyMatrix4(b.M), n = new THREE.Vector3(0, 0, 1).transformDirection(b.M), d = Math.max(h * 1.32, w * .86), side = Math.abs(n.x) > .5; ws.station({ id: 'poster', at: c.toArray(), half: side ? [90, h / 2 + 30, w / 2 + 30] : [w / 2 + 30, h / 2 + 30, 90], name: 'Look at the poster', p: [c.x + n.x * d, y, c.z + n.z * d], t: [c.x, y, c.z] }); b.box(w + 60, h + 60, 28, x, y, 14, INK); b.sign(isArt(kind) ? art(kind) : isPrint(kind) ? blueprint(kind, w, h) : ART(kind, w, h), w, h, x, y, 29, { m: { amb: isPrint(kind) ? .85 : .7 } }); }
 }
 const SCREEN = () => memo('screen', screen), BULB = print(0xffffff, { amb: 1, glow: 1 }), cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const NUM = i => memo('n' + i, () => paint(160, 90, g => { g.fillRect(0, 0, 160, 90); write(g, '0' + i, 80, 70, 74, { w: 800, font: MONO, align: 'center', color: '#F2F2EE' }); }));

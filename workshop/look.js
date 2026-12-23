@@ -67,7 +67,7 @@ export function sizeInk(w, h, dpr) { sized = [w, h]; inks.forEach(fit); U.uDot.v
 
 const edgeCache = new WeakMap();
 function edgePts(geo, thr) { let e = edgeCache.get(geo); if (!e || e.thr !== thr) edgeCache.set(geo, e = { thr, a: new THREE.EdgesGeometry(geo, thr).attributes.position.array }); return e.a; }
-function lineObj(pts, mat) { const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), mat); if (mat.dashed) l.computeLineDistances(); l.raycast = () => {}; l.userData.ink = true; return l; }
+export function lineObj(pts, mat) { const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), mat); if (mat.dashed) l.computeLineDistances(); l.raycast = () => {}; l.userData.ink = true; return l; }
 
 /* ---------- builder ---------- */
 const v = new THREE.Vector3(), E = new THREE.Euler(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
