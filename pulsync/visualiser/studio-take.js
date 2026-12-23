@@ -12,9 +12,9 @@ window.PulsyncTake = R => {
 
   /* ---------- playing it: the sequencer calls step() for every step it lays down ---------- */
   function wire(ac) {
-    if (out) return; const { master } = P.audio(); out = ac.createGain(); out.connect(master);
+    if (out) return; const { band } = P.audio(); out = ac.createGain(); out.connect(band); // (with the music: a shut door muffles it too)
     const n = Math.floor(ac.sampleRate * .8), ir = ac.createBuffer(2, n, ac.sampleRate), wet = ac.createGain(), room = ac.createConvolver(); // a little of the room's own ring
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.4); } room.buffer = ir; wet.gain.value = .1; out.connect(room); room.connect(wet); wet.connect(master);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.4); } room.buffer = ir; wet.gain.value = .1; out.connect(room); room.connect(wet); wet.connect(band);
   }
   function step(n, t) {
     if (rec && rec.ph == null && Math.abs(t - rec.r0) < .05) rec.ph = n % STEPS;

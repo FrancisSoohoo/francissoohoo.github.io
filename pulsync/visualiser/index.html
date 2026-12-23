@@ -562,7 +562,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
    Feel plays feel_track.wav only; events.csv animates the model but adds no sound. Synth drums are only a fallback. */
 const AUTH_BPM=PULSYNC.bpm; // the team plays the tracks at 90 BPM on the Bela (a beat every 0.667 s in events.csv); 129.33 s = 48.5 bars
 const A={create:null,feel:null,smp:[null,null,null,null]};
-let ac=null,compressor=null,master=null,trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null,duckK=1;
+let ac=null,compressor=null,master=null,band=null,walls=[],wallAt=[20000,1],trackOut=null,noise=null,muted=false,unlocked=false,trackSrc=null,duckK=1;
 /* portfolio copy: levels sit well under full scale, and everything that turns the sound up or down (mute, the
    reader's duck, sleeping behind the corridor door) goes through setLevels, so none of them undoes another */
 const LV={master:.34,track:.4};let trackIn=null,fadeK=1,asleep=/[?&]hold=1/.test(location.search);
@@ -576,8 +576,10 @@ function setLevels(tc=0){if(!ac||!master||native)return;const k=muted?0:duckK*fa
 function makeAC(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  makeOutputs();if(asleep)ac.suspend().catch(()=>{});
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-function makeOutputs(){
- trackOut=ac.createGain();trackOut.connect(ac.destination);trackIn=ac.createGain();trackIn.connect(trackOut);master=ac.createGain();setLevels();compressor=ac.createDynamicsCompressor();master.connect(compressor);compressor.connect(ac.destination);}
+/* the music's own way out: the track and the pattern each go through a low-pass and a level, so that a shut door can muffle the music and nothing else */
+function wall(to){const f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=wallAt[0];g.gain.value=wallAt[1];f.Q.value=.4;f.connect(g);g.connect(to);walls.push({f,g});return f}
+function makeOutputs(){walls=[];
+ trackOut=ac.createGain();trackOut.connect(wall(ac.destination));trackIn=ac.createGain();trackIn.connect(trackOut);master=ac.createGain();band=wall(master);setLevels();compressor=ac.createDynamicsCompressor();master.connect(compressor);compressor.connect(ac.destination);}
 function initAudio(){if(native||asleep)return;makeAC();if(!ac||unlocked)return;const go=()=>{if(native||unlocked)return;unlocked=true;sndLabel();if(!trackSrc)restartTrack()};
  if(ac.state==='running')go();else ac.resume().then(go,()=>{})}
 function sndLabel(){$('#snd').textContent=!unlocked?'Sound on':muted?'Unmute':'Mute'}
@@ -594,7 +596,7 @@ const at=t=>Math.max(ac.currentTime+.002,t+acOff+.01);
 function env(g,t,peak,dec,a=.002){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
 function osc(type,f,t,dur,dest){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(t+dur);return o}
 function nz(t,dur,dest){const s=ac.createBufferSource();s.buffer=noise;s.connect(dest);s.start(t);s.stop(t+dur)}
-function gain(dest){const g=ac.createGain();g.connect(dest||master);return g}
+function gain(dest){const g=ac.createGain();g.connect(dest||band);return g}
 function filt(type,f,dest,q=.7){const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(dest);return b}
 function sound(vi,vel,T){if(!live())return;const t=at(T);
  if(A.smp[vi]){const s=ac.createBufferSource(),g=gain();s.buffer=A.smp[vi];g.gain.value=vel;s.connect(g);s.start(t);return}
@@ -781,11 +783,11 @@ function redo(){if(!redoS.length)return;undoS.push(stSnapStr());stRestore(redoS.
 
 /* audio: channel strips -> studio bus -> filter -> master, with reverb and delay sends */
 let stBus=null,stLP=null,chN=[],revG=null,dlyG=null,dlyN=null;
-function makeFX(){if(stBus||!ac)return;stBus=ac.createGain();stLP=ac.createBiquadFilter();stLP.type='lowpass';stBus.connect(stLP);stLP.connect(master);
+function makeFX(){if(stBus||!ac)return;stBus=ac.createGain();stLP=ac.createBiquadFilter();stLP.type='lowpass';stBus.connect(stLP);stLP.connect(band);
  const conv=ac.createConvolver(),n=Math.floor(ac.sampleRate*2.2),ir=ac.createBuffer(2,n,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}conv.buffer=ir;
- revG=ac.createGain();stLP.connect(revG);revG.connect(conv);conv.connect(master);
- dlyN=ac.createDelay(2);const fb=ac.createGain();fb.gain.value=.35;dlyG=ac.createGain();stLP.connect(dlyG);dlyG.connect(dlyN);dlyN.connect(fb);fb.connect(dlyN);dlyN.connect(master);
+ revG=ac.createGain();stLP.connect(revG);revG.connect(conv);conv.connect(band);
+ dlyN=ac.createDelay(2);const fb=ac.createGain();fb.gain.value=.35;dlyG=ac.createGain();stLP.connect(dlyG);dlyG.connect(dlyN);dlyN.connect(fb);fb.connect(dlyN);dlyN.connect(band);
  chN=CHS.map(()=>{const g=ac.createGain(),p=ac.createStereoPanner();g.connect(p);p.connect(stBus);return {g,p}});stMix()}
 function audible(ci){const anyS=ST.ch.some(c=>c.s),c=ST.ch[ci];return !c.m&&(!anyS||c.s)}
 function stMix(){if(!stBus)return;ST.ch.forEach((c,i)=>{chN[i].g.gain.value=audible(i)?c.vol:0;chN[i].p.pan.value=c.pan});
@@ -1514,7 +1516,8 @@ if(new URLSearchParams(location.search).has('room')){
   fly:(p,t)=>{if(reduce){camera.position.copy(p);controls.target.copy(t);return}tween={f:camera.position.clone(),to:p.clone(),tf:controls.target.clone(),tt:t.clone(),t:0}},
   flying:()=>!!tween,home:()=>viewPos('iso'),grid:()=>grid,closeInfo:()=>{info.hidden=true;disposeSelection()},hit:i=>{initAudio();hit(i)},setScale:(k,z=0)=>{pScale=k;pZ=z},duck:(k,tc=.12)=>{if(k===duckK)return;duckK=k;setLevels(tc)},sleep:sleepAudio,wake:wakeAudio,bar:barStart,asleep:()=>asleep,/* for checks: the levels, and how far the pattern sits from the track (seconds) */
   level:()=>({master:master?.gain.value,track:trackOut?.gain.value,ctx:ac?.state,playing,absStep,slip:trackSrc&&S.mode==='create'?((nextT+acOff+.01-trackSrc.t0-absStep*stepDur()+BAR*1.5)%BAR+BAR)%BAR-BAR/2:trackSrc?feelStart+acOff+.01-trackSrc.t0:null,bar:barStart()}),
-  audio:()=>{initAudio();return ac&&master?{ac,master,muted:()=>muted}:null},
+  audio:()=>{initAudio();return ac&&master?{ac,master,band,muted:()=>muted}:null},
+  wall:(hz,k,tc=.3)=>{wallAt=[hz,k];const t=ac?.currentTime;for(const {f,g} of ac?walls:[]){f.frequency.setTargetAtTime(hz,t,tc);g.gain.setTargetAtTime(k,t,tc)}},
   /* for the recording room (studio-take.js): the next step still to be laid down and when it sounds; create() makes sure the pattern runs */
   seq:{stepDur,bpm:()=>S.bpm,next:()=>({n:absStep,t:at(nextT)}),create(){if(native)return;if(S.mode!=='create')setMode('create');if(!playing){absStep=Math.floor(absStep/16)*16;stPos=absStep%ST.len;play(nowS()+.35)}}},
   explodeT:()=>explodeT,loadCad,/* only if the newer model cannot load */

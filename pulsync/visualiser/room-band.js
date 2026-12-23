@@ -269,7 +269,7 @@ window.pulsyncBand = function (THREE, K) {
   }
 
   /* ---------- a handpan resting in a ring of rope: a dome in the middle, eight notes round it, each with its dimple ---------- */
-  function* handpan(x, z, ry, y = FLOOR + 10) {
+  function* handpan(x, z, ry, y = FLOOR + 10, lamp = [x - 420, z - 170]) {
     const root = node(x, y, z, group, ry), R = 268, H = 118, Y = 150, ring = 8, F = [{ x: 0, z: 0, a: 74, b: 74, n: 0 }]; for (let i = 0; i < ring; i++) { const k = i + 1, side = k % 2 ? -1 : 1, st = Math.floor((k - 1) / 2), a = side * (.42 + st * .78), s = 60 - k * 2.6; F.push({ x: Math.sin(a) * 178, z: Math.cos(a) * 178, a: s, b: s * .8, n: k, t: a }); }
     const local = (f, px, pz) => { const dx = px - f.x, dz = pz - f.z, c = Math.cos(f.t || 0), s = Math.sin(f.t || 0); return Math.hypot((dx * c - dz * s) / f.a, (dx * s + dz * c) / f.b); }, sm = (a, b, v) => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
     const lens = r => H * Math.pow(Math.max(0, 1 - (r / R) ** 2.35), .92), topY = (px, pz) => { const r = Math.hypot(px, pz); let h = lens(r); for (const f of F) { const d = local(f, px, pz); if (d > 1.3) continue; if (f.n) { h -= 7 * (1 - sm(.7, 1.15, d)); h -= 7.5 * (1 - sm(0, .42, d)); } else { h -= 5 * (1 - sm(.86, 1.12, d)) * sm(.5, .86, d); h += 24 * (1 - sm(0, .62, d)); } } return h; };
@@ -282,7 +282,7 @@ window.pulsyncBand = function (THREE, K) {
     for (let k = 0; k < 3; k++) { const pts = []; for (let i = 0; i < 180; i++) { const a = i / 180 * 6.2832, tw = a * 22 + k * 2.0944, rr = 172 + Math.cos(tw) * 12; pts.push(V(Math.sin(a) * rr, 24 + Math.sin(tw) * 12, Math.cos(a) * rr)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 260, 12.6, 7, true), mR, 0, 0, 0, root, true); }
     // two soft mallets beside it, and its lamp
     for (const k of [0, 1]) { const m = node(330 + k * 44, 12, 60 - k * 30, root, .3 + k * .22); cyl(5, 5, 250, M(0xd9b98a, { roughness: .6 }), 0, 0, 0, true, m, 10).rotation.x = Math.PI / 2; const b = mesh(new THREE.SphereGeometry(18, 18, 12), M(0x8a2f2c, { roughness: 1 }), 0, 6, 130, m, true); b.scale.z = .8; }
-    const p = floorSpot(x - 420, z - 170, [x, y + 190, z], .42, y); sh.own(root, { p, I: .4 });
+    const p = floorSpot(...lamp, [x, y + 190, z], .42); sh.own(root, { p, I: .4 });
     return { obj: root, top, fields: F.map(f => ({ n: f.n, x: f.x, z: f.z, near: (px, pz) => local(f, px, pz) })), R, name: 'Handpan', kind: 'handpan', tilt };
   }
 

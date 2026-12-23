@@ -47,6 +47,11 @@ body.roomview.onscreen #roomBack{display:block}
 body.roomview.onscreen #roomHint,body.roomview.onscreen .tools,body.roomview.onscreen #info,body.roomview.onscreen #roomTip,body.roomview.onscreen #labels{display:none}
 @media(min-width:761px){body.roomview.inframe .tools{top:62px}}
 body.roomview.drawing #cv{cursor:crosshair!important}
+#boothBar{display:none;position:fixed;right:12px;top:60px;z-index:5;flex-direction:column;gap:8px}
+body.inbooth.roomview:not(.onscreen) #boothBar{display:flex}
+body.roomview:not(.inframe) #boothBar{top:12px}
+#boothBar button{height:38px;padding:0 14px;border-radius:9px;border:1px solid #3a3d46;background:rgba(14,15,19,.88);color:#eceef2;font:600 14px Inter,sans-serif;cursor:pointer}
+#boothBar button:hover{border-color:#8b8f98}
 #roomBackT{display:none;position:fixed;left:10px;top:60px;z-index:6;height:36px;padding:0 14px;border-radius:9px;border:1px solid #3a3d46;background:rgba(14,15,19,.85);color:#eceef2;font:600 14px Inter,sans-serif}
 @media(hover:none){body.roomview:not(.onscreen) #roomBackT{display:block}}
 body.roomview:not(.inframe) #roomBackT{top:10px}
@@ -55,7 +60,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   document.head.appendChild(css);
   const hint = document.createElement('div'); hint.id = 'roomHint'; stage.appendChild(hint);
   const touch = matchMedia('(hover: none)').matches;
-  const HINT_BOOTH = (touch ? 'Tap' : 'Click') + ' the microphone to record your own sound onto the track · the screen runs the sequencer · ' + (touch ? 'Back' : 'right-click') + ' to go out again';
+  const HINT_BOOTH = (touch ? 'Tap' : 'Click') + ' the microphone to record your own sound onto the track · shut the door and the music stays outside, until you put the headphones on · ' + (touch ? 'Back' : 'right-click') + ' to go out again';
   const HINT_ROOM = touch ? 'Tap things to go to them · drag things to move or throw them · two fingers to turn and zoom'
     : 'Click things to go to them · drag things to move them (scroll to lift) · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up · <kbd>L</kbd> lights</span>';
   const LETTERS = '<span class="k"><kbd>A</kbd>–<kbd>K</kbd></span> and <span class="k"><kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd></span>'; // the piano on a keyboard
@@ -69,7 +74,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const backT = document.createElement('button'); backT.id = 'roomBackT'; backT.type = 'button'; backT.textContent = '← Back'; document.body.appendChild(backT);
   // keyboard route to the same places (each shows only while focused)
   const sr = document.createElement('div'); sr.id = 'roomSr';
-  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'booth:Go into the recording room', 'record:Record your own sound onto the track', 'window:Go to the window and hear the rain', 'art:Go to the drawing in acrylic, and pull it apart', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
+  sr.innerHTML = ['screen:Use the control screen', 'product:Look at the machine', 'drums:Sit at the drums', 'keys:Play the keyboards', 'guitar:Pick up the guitar', 'board:Go to the whiteboard', 'lamp:Switch the desk lamp', 'lights:Switch the room lights', 'violin:Take down the violin and play it', 'cello:Play the cello by the window', 'uke:Take down the ukulele and play it', 'glock:Play the glockenspiel', 'cajon:Play the cajón', 'sax:Play the saxophone', 'recorder:Take down the recorder and play it', 'triangle:Strike the triangle', 'handpan:Play the handpan', 'booth:Go into the recording room', 'record:Record your own sound onto the track', 'leaf:Open or close the door of the recording room', 'ears:Put the headphones in the recording room on, or take them off', 'window:Go to the window and hear the rain', 'art:Go to the drawing in acrylic, and pull it apart', 'blinds:Raise or lower the blinds', 'tidy:Tidy the desk', 'read:Read the full write-up', 'back:Go back']
     .map(s => { const [k, t] = s.split(':'); return `<button type="button" data-go="${k}">${t}</button>`; }).join('');
   document.body.appendChild(sr);
 
@@ -468,7 +473,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   tag(kit.chair, { kind: 'chair', name: 'Chair · give it a spin' });
   tag(kit.bin.obj, { kind: 'bin', name: 'Bin · throw the paper balls in' });
   SCRS.forEach(s => targets.set(s.mesh, { kind: 'screen', name: 'Control screen · step up to use it', s }));
-  const DOOR = { kind: 'bdoor', get name() { return inside ? 'Back out to the studio' : 'Recording room · step inside'; } }; tag(BO.door, DOOR); tag(BO.note.group, { kind: 'note', name: 'How to record · read it' });
+  const DOOR = { kind: 'bdoor', get name() { return inside ? 'Back out to the studio' : 'Recording room · step inside'; } }; const LEAF = { kind: 'leaf', get name() { return !inside ? DOOR.name : doorTo === 0 ? 'Open the door' : 'Close the door · the music stays outside'; } }; tag(BO.door, LEAF); tag(BO.phones, { kind: 'ears', get name() { return ears ? 'Hang the headphones back up' : 'Headphones · put them on'; } }); tag(BO.note.group, { kind: 'note', name: 'How to record · read it' });
   kit.docs.forEach(d => d.parts.forEach(p => targets.set(p, { kind: 'doc', name: d.title, doc: d })));
   tag(kit.lamp.group, { kind: 'lamp', name: 'Desk lamp · click to switch' });
   tag(kit.board.group, { kind: 'board', name: 'Whiteboard · draw on it' });
@@ -551,7 +556,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   }
   /* ---------- the recording room behind the glass: in and out through its door ---------- */
   const OPEN = -1.5, AJAR = -1.18, SIDE = kit.WX + 20, BZ = (sh.BDOOR.z0 + sh.BDOOR.z1) / 2, at3 = l => l.map(q => q.map(v => new THREE.Vector3(...v))); let doorTo = AJAR, outHist = [], tk = null;
-  const boothHome = () => at3([camera.aspect < .9 ? [[4060, 900, 2010], [4500, 640, 100]] : [[4080, 860, 1780], [4560, 720, -100]]])[0], micView = () => at3([camera.aspect < .9 ? [[4400, 800, 1330], [4430, 600, 210]] : [[4620, 800, 1060], [4640, 700, 210]]])[0];
+  const boothHome = () => at3([camera.aspect < .9 ? [[4060, 900, 2010], [4500, 640, 100]] : [[5760, 940, 2180], [4060, 620, 730]]])[0], micView = () => at3([camera.aspect < .9 ? [[4400, 800, 1330], [4430, 600, 210]] : [[4620, 800, 1060], [4640, 700, 210]]])[0];
   const DOORWAY = at3([[[2480, 880, BZ], [1200, 700, BZ - 500]]])[0];
   // a walk along a line of points ([where you are, what you look at]), at an even pace
   function stroll(pts, after, into = null) {
@@ -562,14 +567,22 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function pass(into, to, m = 'room', after) {
     if (walk || inside === into) return; P.closeInfo(); tip.style.opacity = 0; if (BO.door.rotation.y > -.4) feet?.play('open', .12, { len: .5, lp: 2600 }); doorTo = OPEN; const a = here(); let end = to;
     if (into) { outHist = [...hist, a]; hist.length = 0; if (to) hist.push([...boothHome(), roomFov()]); end ||= boothHome(); } else { hist.length = 0; if (!to) end = outHist.pop() || roomHome(); hist.push(...outHist); outHist = []; }
-    const line = at3(into ? [[[2480, 880, BZ], [3700, 820, BZ - 130]], [[3330, 860, BZ], [4260, 780, 900]], [[3930, 860, BZ - 200], [4480, 730, 100]]] : [[[3930, 860, BZ - 200], [3000, 820, BZ]], [[3330, 860, BZ], [2300, 780, BZ - 40]], DOORWAY.map(v => v.toArray())]);
-    if (into && a[0].x > 2100) line.shift(); if (!into && to === DOORWAY) line.pop();
+    const line = at3(into ? [[[2480, 880, BZ], [3700, 820, BZ - 130]], [[3330, 860, BZ], [4260, 780, 900]], [[4300, 880, BZ - 20], [4600, 730, 500]]] : [[[3930, 860, BZ - 200], [3000, 820, BZ]], [[3330, 860, BZ], [2300, 780, BZ - 40]], DOORWAY.map(v => v.toArray())]);
+    if (into && a[0].x > 2100) line.shift(); if (into && to) line[line.length - 1] = at3([[[3930, 860, BZ - 200], [4480, 730, 100]]])[0]; if (!into && to === DOORWAY) line.pop();
     stroll([...line, end], () => { setMode(m); after?.(); }, into);
   }
-  function setZone(z) { if (inside === z) return; inside = z; scr.mesh.material = PICTURE; scr = SCRS[z ? 1 : 0]; scr.mesh.material = HOLE; scrPts = corners(scr); dockShown = null; if (!z) doorTo = AJAR; }
+  function setZone(z) { if (inside === z) return; inside = z; scr.mesh.material = PICTURE; scr = SCRS[z ? 1 : 0]; scr.mesh.material = HOLE; scrPts = corners(scr); dockShown = null; if (!z) { doorTo = AJAR; ears = false; } listen(); }
+  // The door shut, the music stays outside: hardly more than its lowest notes come through. The headphones on the stand bring it back.
+  let ears = false, earsK = 0; const PHONES = BO.phones, HOOK = PHONES.position.clone(), HANG = PHONES.quaternion.clone(), earAt = new THREE.Vector3(), earQ = new THREE.Quaternion();
+  function listen(tc = .3) { P.wall?.(...(!inside || worn || ears ? [20000, 1] : doorTo === 0 ? [210, .12] : [7000, .85]), tc); duck(1); paintBooth(); }
+  function leaf(shut = doorTo !== 0) { if (!inside || tk.busy()) return; audio(); if (shut) feet?.play('open', .1, { len: .4, lp: 1800 }); else feet?.play('open', .16, { lp: 2600 }); doorTo = shut ? 0 : OPEN; listen(shut ? .28 : .4); if (!ears && !worn) toast(shut ? 'Door shut: the music stays outside' : 'Door open', 1700); }
+  function wear(on = !ears) { if (ears === on) return; audio(); ears = on; sfx('click'); listen(on ? .12 : .3); toast(on ? 'Headphones on' : 'Headphones off', 1300); }
+  const boothBar = document.createElement('div'); boothBar.id = 'boothBar'; boothBar.setAttribute('role', 'group'); boothBar.setAttribute('aria-label', 'Recording room'); boothBar.innerHTML = '<button type="button"></button><button type="button"></button>'; document.body.appendChild(boothBar); const [leafB, earsB] = boothBar.children; leafB.onclick = () => { leaf(); leafB.blur(); }; earsB.onclick = () => { wear(); earsB.blur(); };
+  function paintBooth() { document.body.classList.toggle('inbooth', !!inside); leafB.textContent = doorTo === 0 ? 'Open the door' : 'Close the door'; earsB.textContent = ears ? 'Take the headphones off' : 'Put the headphones on'; }
   function toMic(rec) { const go = () => { audio(); if (rec) tk.record(); }; if (!inside) pass(true, micView(), 'mic', go); else fly(...micView(), 1.1, 'mic', go); }
   function doorTick(dt) {
     const d = BO.door.rotation, was = d.y; if (Math.abs(doorTo - was) > .002) { d.y = reduce ? doorTo : was + (doorTo - was) * (1 - Math.exp(-dt * 4.2)); if (doorTo === 0 && d.y > -.02) { d.y = 0; AU?.hit('wood', .4); } }
+    if (earsK !== +ears) { earsK = reduce ? +ears : Math.max(0, Math.min(1, earsK + (ears ? dt : -dt) / .55)); const k = earsK * earsK * (3 - 2 * earsK); PHONES.visible = earsK < 1; camera.updateMatrixWorld(); earAt.set(0, 95, -40).applyMatrix4(camera.matrixWorld); PHONES.parent.worldToLocal(earAt); PHONES.position.lerpVectors(HOOK, earAt, k); PHONES.quaternion.copy(HANG).slerp(earQ.copy(camera.quaternion), k); } // off the hook and over your head
     const s = tk.state(), on = s === 'rec' || s === 'count' && performance.now() % 660 < 330; if (on !== doorTick.on) { doorTick.on = on; BO.rec.set(on ? 1 : .04); }
     micK += (micTo - micK) * Math.min(1, dt * (micTo > micK ? 30 : 7)); BO.mic.led.set(.2 + 1.3 * micK, s === 'rec' || s === 'count' ? '#ff3b30' : '#12a58a');
   }
@@ -583,7 +596,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // It is the same page all the way, so there is no change-over: scroll on and you are reading, scroll back up
   // at the top and it shrinks into the laptop again.
   let lap = null, lapA = 0; // lap: { c, n, d0, d1, k: where the scroll wants it, s: where it is (0 on the desk .. 1 the whole window), phase }
-  const duck = (k, tc) => { try { P.duck?.(k * (worn ? 1.5 : 1), tc); } catch (e) { } }; // (with the headphones on everything is louder)
+  const duck = (k, tc) => { try { P.duck?.(k * (worn ? 1.5 : ears ? 1.15 : 1), tc); } catch (e) { } }; // (with the headphones on everything is louder)
   const page = () => { try { return parent.pulsyncLap; } catch (e) { return null; } };
   const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const lapPts = () => { const { hw, hh } = kit.laptop.page; return [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]].map(([x, y]) => new THREE.Vector3(x, y, 0)); };
@@ -693,7 +706,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     for (const d of kit.drawers) { const to = d.open ? 1 : 0; if (d.k !== to) { d.k = reduce ? to : d.k + (to - d.k) * Math.min(1, dt * 7); if (Math.abs(d.k - to) < .002) d.k = to; d.obj.position.z = d.k * 300; } }
     if (Math.abs(spin) > .01) { kit.chair.rotation.y += (reduce ? 0 : spin) * dt; spin *= Math.exp(-dt * 1.1); }
   }
-  const DOWN = { glock: [-1180, -736, 1568, .42, 430, 640, 'Click the bars, long ones are low'], cajon: [-1800, -540, 1230, .55, 860, 430, 'Click the front: low in the middle, sharp at the top'] }; // on the floor: x y z, which way it faces, how far in front and above you crouch
+  const DOWN = { glock: [-2940, -334, 1620, Math.PI / 2, 430, 520, 'Click the bars, long ones are low'], cajon: [-2830, -540, 1090, 1.2, 860, 430, 'Click the front: low in the middle, sharp at the top'] }; // on the floor: x y z, which way it faces, how far in front and above you crouch
   function playIns(ins, n) {
     const d = DOWN[ins.kind]; if (d && mode === 'room' && !walk) { const t = new THREE.Vector3(...d); const k = camera.aspect < .9 ? 1.5 : 1, p = new THREE.Vector3(d[0] + Math.sin(d[3]) * d[4] * k, d[1] + d[5] * k, d[2] + Math.cos(d[3]) * d[4] * k); if (camera.position.distanceTo(p) > 600 || controls.target.distanceTo(t) > 500) { audio(); go(p, t, 1.2, () => toast(d[6], 2200)); return; } } // go down to it first; the next click plays it
     const a = audio(); if (!ins.str) ins.kick = 1;
@@ -1002,7 +1015,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function useProp(pr) {
     audio(); const b = pr.body;
     if (pr.id === 'harmonica') return AU?.harp(); if (pr.id === 'kalimba') return AU?.kalimba();
-    if (pr.id === 'phones') { worn = !worn; duck(1); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
+    if (pr.id === 'phones') { worn = !worn; listen(); sfx('click'); return toast(worn ? 'Headphones on: louder' : 'Headphones off', 1300); }
     if (pr.shake) AU?.shake(pr.shake, .8);
     if (pr.id === 'die') return rollDice();
     if (pr.id === 'bela') { belaFlash = 1; toast('Bela reads every sensor and plays every sound. Its handbook is beside it', 3000); }
@@ -1180,9 +1193,10 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'guitar') { if (t && INSTR[t.kind]) playIns(t.ins); return true; }
     if (mode === 'art') { if (t?.kind === 'art') pullArt(); return true; }
     if (mode === 'window') { if (t?.kind === 'window') slideWindow(); else if (t?.kind === 'blinds') roomThing(t); return true; }
+    if (t === LEAF && inside && (mode === 'mic' || mode === 'room')) { leaf(); return true; } if (t?.kind === 'ears' && inside && (mode === 'mic' || mode === 'room')) { wear(); return true; }
     if (mode === 'mic') { if (t?.kind === 'mic') tk.record(); else if (t?.kind === 'screen' && !tk.busy()) toScreen(); return true; }
     if (!t) return false;
-    if (t === DOOR) { pass(!inside); return true; }
+    if (t === DOOR || t === LEAF) { pass(!inside); return true; }
     const there = hitAt.x > SIDE; if (there !== inside && t.kind !== 'mic') { pass(there, there ? null : DOORWAY, 'room', () => act(t)); return true; } // through the door first
     if (t.kind === 'product' && productNear()) return false;
     act(t); return true;
@@ -1190,6 +1204,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   function act(t) {
     if (t.kind === 'product') zoomProduct();
     else if (t.kind === 'mic') toMic();
+    else if (t.kind === 'ears') wear();
     else if (t.kind === 'note') toPanel(BO.note.mesh, 264, 352);
     else if (t.kind === 'screen') toScreen();
     else if (t.kind === 'doc') openDoc(t.doc);
@@ -1288,13 +1303,13 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   backBtn.onclick = toRoom; backT.onclick = back;
   sr.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const k = b.dataset.go, need = k === 'cello' || k === 'record' ? true : ['screen', 'lights', 'tidy', 'back', 'booth'].includes(k) ? inside : false;
+    const k = b.dataset.go, need = ['record', 'leaf', 'ears'].includes(k) ? true : ['screen', 'lights', 'tidy', 'back', 'booth'].includes(k) ? inside : false;
     const now = () => { if (need !== inside && k !== 'record') pass(need, need ? null : DOORWAY, 'room', () => goThere(k)); else goThere(k); };
     const once = (n = 0) => { if (mode === 'room' && !walk) return now(); if (!walk && mode !== 'flying') back(); if (n < 60) setTimeout(once, 90, n + 1); }; // from a close-up: step back first
     if ({ art: 'art', window: 'window', record: 'mic' }[k] === mode || need === inside && ['lamp', 'lights', 'blinds', 'tidy', 'back'].includes(k)) goThere(k); else once();
   });
   function goThere(k) {
-    ({ booth: () => { if (mode === 'room') pass(!inside); }, record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, art: () => { if (mode === 'art') pullArt(); else if (mode === 'room' && !walk) toArt(); }, window: () => { if (mode === 'window') slideWindow(); else if (mode === 'room' && !walk) toWindow(); }, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
+    ({ booth: () => { if (mode === 'room') pass(!inside); }, leaf: () => leaf(), ears: () => wear(), record: () => { if (mode === 'mic') tk.record(); else if (mode === 'room') toMic(true); }, screen: toScreen, product: zoomProduct, drums: toDrums, keys: toKeys, guitar: toGuitar, board: toBoard, art: () => { if (mode === 'art') pullArt(); else if (mode === 'room' && !walk) toArt(); }, window: () => { if (mode === 'window') slideWindow(); else if (mode === 'room' && !walk) toWindow(); }, lamp: toggleLamp, lights: () => { setLights(!lightsOn); sfx('click'); }, read: openReader, blinds: () => { audio(); toggleBlinds(); }, tidy, back })[k]?.(); const ins = kit.instruments.find(i => PLAYS[i.kind] && i.kind === k); if (ins) playIns(ins); else if (solo.kinds[k] && mode === 'room' && !walk) solo.open(k);
   }
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -1345,7 +1360,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (lap) { lap = null; duck(1); page()?.close(); }
     walk = null; hist.length = 0; document.body.classList.remove('onscreen');
     letGo();
-    controls.maxDistance = FARTHEST; setZone(false); BO.door.rotation.y = doorTo = AJAR; toHome();
+    controls.maxDistance = FARTHEST; setZone(false); BO.door.rotation.y = doorTo = AJAR; ears = false; listen(); toHome();
     P.closeInfo(); setMode('held'); controls.enabled = false; P.sleep(); drawOnce = 2;
   }
   function enter(bar) {
@@ -1468,7 +1483,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   };
 
   /* ---------- your own sound (studio-take.js) ---------- */
-  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); } fitDock(true); hover = null; } });
+  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); if (!worn && !ears) wear(true); else listen(); } fitDock(true); hover = null; } });
   addEventListener('keydown', e => { // L: the room lights, from anywhere but the control screen
     if (e.key.toLowerCase() !== 'l' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select') || !['room', 'mic', 'window', 'art', 'drums', 'guitar', 'board'].includes(mode)) return; e.preventDefault(); setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900);
   });

@@ -80,13 +80,14 @@ const VIEWS = {
 }, READ = ['record', 'plate', 'panel'];
 const toPose = ({ p, t }) => [p[0], p[1], p[2], Math.atan2(t[0] - p[0], -(t[2] - p[2])), Math.atan2(t[1] - p[1], Math.hypot(t[0] - p[0], t[2] - p[2]))];
 let place = 'home', mode = 'stand', fly = null, leaving = false, push = 0, still = 0;
-const head = { yaw: 0, pitch: 0, ty: 0, tp: 0 }, cam = toPose(VIEWS.home()), eye = [...cam];
+const head = { yaw: 0, pitch: 0, ty: 0, tp: 0, at: [0, 0, 0], to: [0, 0, 0] }, // how far you have turned your head, and slid to the side
+  OPEN = [[-4.6, 4.6], [.45, 2.7], [-7.4, -.75]], cam = toPose(VIEWS.home()), eye = [...cam];
 const lens = () => { const a = camera.aspect, k = Math.tan(25 * Math.PI / 180); return clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 50, 74); };
 const near = (a, b) => { while (a - b > Math.PI) a -= 2 * Math.PI; while (a - b < -Math.PI) a += 2 * Math.PI; return a; };
 const view = v => { if (ui.dataset.view !== v) ui.dataset.view = v; }, busy = () => fly || leaving || mode === 'arrive' || corner.open;
 const now = () => ({ piano, ball: corner, ...games })[place] || null, playing = () => !!now()?.playing;
 function flyTo(to, dur, done) { // (your head goes with it: wherever you had turned it to, it ends up looking at the thing)
-  const from = [...cam]; from[3] += head.yaw; from[4] += head.pitch; to = [...to]; to[3] = near(to[3], from[3]); head.yaw = head.pitch = head.ty = head.tp = 0; if (reduce) { for (let k = 0; k < 5; k++) cam[k] = to[k]; done?.(); return; } fly = { from, to, t: 0, dur, done };
+  const from = [...cam]; for (let k = 0; k < 3; k++) { from[k] += head.at[k]; head.at[k] = head.to[k] = 0; } from[3] += head.yaw; from[4] += head.pitch; to = [...to]; to[3] = near(to[3], from[3]); head.yaw = head.pitch = head.ty = head.tp = 0; if (reduce) { for (let k = 0; k < 5; k++) cam[k] = to[k]; done?.(); return; } fly = { from, to, t: 0, dur, done };
 }
 function go(id, done) { // straight there, from wherever you are
   A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); }
@@ -117,15 +118,15 @@ const ray = new THREE.Raycaster(), ptr = stage.ptr.set(9, 9), el = renderer.domE
 const aim = e => { const r = el.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ptr, camera); return ray; };
 const pick = () => ray.intersectObjects(hits, false).find(q => q.object.visible !== false) || null;
 el.addEventListener('pointermove', e => {
-  aim(e); if (drag && !drag.used) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 6) drag.on = true; if (drag.on) { const k = camera.fov / 57.3 / el.clientHeight * (drag.touch ? 1.5 : 1.15); head.ty = drag.yaw - dx * k; head.tp = clamp(drag.pitch + dy * k, -1.25, 1.25); return; } }
+  aim(e); if (drag && !drag.used) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 6) drag.on = true; if (drag.on) { const k = camera.fov / 57.3 / el.clientHeight * (drag.touch ? 1.5 : 1.15); if (drag.turn) { head.ty = drag.yaw - dx * k; head.tp = clamp(drag.pitch + dy * k, -1.25, 1.25); } else { const m = k * drag.far, y = eye[3], v = [drag.at[0] - Math.cos(y) * dx * m, drag.at[1] + dy * m, drag.at[2] - Math.sin(y) * dx * m]; for (let i = 0; i < 3; i++) head.to[i] = clamp(cam[i] + v[i], Math.min(cam[i], OPEN[i][0]), Math.max(cam[i], OPEN[i][1])) - cam[i]; } return; } }
   if (playing() && now().move) { now().move(ray, ptr, e); if (now().own) return; } if (busy()) return;
   const h = pick(), d = h?.object.userData || null; el.style.cursor = d ? 'pointer' : 'grab'; if (place === 'panel') boards.over(d?.way ?? -1); piano.over(h);
 });
 el.addEventListener('pointerdown', e => {
-  A.start(); aim(e); if (drag) return; if (corner.open) { if (!e.button) corner.enter(); return; } const g = playing() ? now() : null; if (g?.own) { g.down(ray, ptr, e, pick()); try { el.setPointerCapture(e.pointerId); } catch (_) {} return; } if (e.button) return;
-  const h = busy() ? null : pick(); drag = { x: e.clientX, y: e.clientY, yaw: head.ty, pitch: head.tp, touch: e.pointerType === 'touch', on: false, used: false, hit: h }; if (h && piano.near && piano.down(h)) drag.used = true; try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  A.start(); aim(e); if (drag) return; if (corner.open) { if (!e.button) corner.enter(); return; } const g = playing() ? now() : null; if (g?.own) { g.down(ray, ptr, e, pick()); try { el.setPointerCapture(e.pointerId); } catch (_) {} return; } if (e.button > 1) return; if (e.button === 1) e.preventDefault();
+  const h = busy() ? null : pick(), touching = e.pointerType === 'touch'; drag = { x: e.clientX, y: e.clientY, yaw: head.ty, pitch: head.tp, at: [...head.to], far: clamp(h ? h.distance : 3, .8, 4), turn: touching || e.button === 1, mid: e.button === 1, touch: touching, on: false, used: false, hit: e.button ? null : h }; if (!e.button && h && piano.near && piano.down(h)) drag.used = true; try { el.setPointerCapture(e.pointerId); } catch (_) {}
 });
-const up = e => { const g = playing() ? now() : null; if (g?.own && !drag) { g.up?.(e); return; } const d = drag; drag = null; piano.up(); if (!d || d.used || d.on || busy() || e.type === 'pointercancel') return; const u = d.hit?.object.userData; if (!u) { if (READ.includes(place)) home(); return; } click(u, d.hit); };
+const up = e => { const g = playing() ? now() : null; if (g?.own && !drag) { g.up?.(e); return; } const d = drag; drag = null; piano.up(); if (!d || d.used || d.on || d.mid || busy() || e.type === 'pointercancel') return; const u = d.hit?.object.userData; if (!u) { if (READ.includes(place)) home(); return; } click(u, d.hit); };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 function click(u, h) {
   if (u.go === 'door') { down(); return; } if (u.go !== place) { go(u.go); return; }
@@ -149,7 +150,7 @@ for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { cons
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => stepBack();
 $('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = () => { A.start(); const g = games[place]; if (!g || busy() || !g.bay.ready) return; view('moving'); flyTo(toPose(g.inside(camera.aspect)), 1.25, () => { view('play'); g.start(); renderer.domElement.focus?.({ preventScroll: true }); }); }; // (through the doorway)
 $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
-const outside = () => { for (let k = 0; k < 5; k++) cam[k] = eye[k] - (k === 3 ? head.yaw : k === 4 ? head.pitch : 0); now().stop(); view('moving'); hint(''); flyTo(toPose(VIEWS[place]()), 1.1, arrive); }; stage.over = outside; // a game is over, or you have had enough: back out through the doorway, where its card is
+const outside = () => { for (let k = 0; k < 5; k++) cam[k] = eye[k] - (k === 3 ? head.yaw : k === 4 ? head.pitch : head.at[k]); now().stop(); view('moving'); hint(''); flyTo(toPose(VIEWS[place]()), 1.1, arrive); }; stage.over = outside; // a game is over, or you have had enough: back out through the doorway, where its card is
 $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); if (busy()) return; down(); };
 
 /* ---------- every frame ---------- */
@@ -160,8 +161,8 @@ let dip = 0, told = false, zoomed = 1; const untell = () => { if (told) { told =
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), t = clock.elapsedTime;
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
-  else { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; }
-  for (let k = 0; k < 5; k++) eye[k] = cam[k]; eye[3] += head.yaw; eye[4] += head.pitch; if (!fly) now()?.sway?.(eye, dt);
+  else { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; for (let i = 0; i < 3; i++) head.at[i] += (head.to[i] - head.at[i]) * k; }
+  for (let k = 0; k < 5; k++) eye[k] = cam[k]; for (let k = 0; k < 3; k++) eye[k] += head.at[k]; eye[3] += head.yaw; eye[4] += head.pitch; if (!fly) now()?.sway?.(eye, dt);
   if (mode !== 'held') dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'wood', .16);
   const yaw = eye[3], pitch = clamp(eye[4], -1.45, 1.45); if (Math.abs(stage.zoom - zoomed) > .001) { zoomed += (stage.zoom - zoomed) * Math.min(1, dt * 18); camera.fov = lens() * zoomed; camera.updateProjectionMatrix(); } camera.position.set(eye[0], eye[1] - (reduce ? 0 : dip * .016), eye[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
   if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; }
@@ -184,10 +185,10 @@ stand(true); // (made ready behind the door: this is what the first picture show
 const made = unseen();
 seen(() => {
   const from = window.door.from === 'roof-walk'; heard(); showMute(); clock.getDelta(); resize(); stand(from); const up = from && mayPlay(); if (up || made) setTimeout(up ? A.start : A.open, 60); if (reduce) { city.show(true); return; } // (in from the corridor, the sound comes with you)
-  setTimeout(() => { flyTo(toPose(VIEWS.home()), 1.7, () => { mode = 'stand'; hint(touch ? 'Drag to look round · tap a thing to go there' : 'Drag to look round · click a thing to go there'); told = true; setTimeout(untell, 6500); }); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
+  setTimeout(() => { flyTo(toPose(VIEWS.home()), 1.7, () => { mode = 'stand'; hint(touch ? 'Drag to look round · tap a thing to go there' : 'Hold the middle button to look round, the left one to slide · click a thing to go there'); told = true; setTimeout(untell, 6500); }); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
 });
 // the browser's own back button brings this very page back: you stand in the middle again
-addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; door.to = 0; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
+addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); door.to = 0; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
 async function openBays() { for (const k in games) { const g = games[k]; if (!g.build) continue; await new Promise(r => setTimeout(r, 60)); try { await g.bay.open(g.build(), camera); } catch (e) { console.error(e); } if (reduce) g.bay.unroll(); } } // the places behind the doorways, one after the other, while you look at the harbour
 let on = false; const seenIt = photo.then(ok => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
 const there = Promise.all([ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)

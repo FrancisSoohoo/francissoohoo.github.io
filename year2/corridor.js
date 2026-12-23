@@ -339,6 +339,17 @@ function flyTo(k, dur = 1.6, done) {
 }
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 const look = new THREE.Vector2(), lookS = new THREE.Vector2();
+// Hold the middle button and your head turns, as in the other rooms; walking on, or stepping up to something, brings it back.
+const head = { y: 0, p: 0, ty: 0, tp: 0, by: null, wk: 0 };
+{ const el = renderer.domElement, up = () => { head.by = null; };
+  el.addEventListener('pointerdown', e => { if (e.button !== 1) return; e.preventDefault(); if (fly || walk || entering || glide) return; head.by = { x: e.clientX, y: e.clientY, ty: head.ty, tp: head.tp }; head.wk = wk; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  el.addEventListener('pointermove', e => { const b = head.by; if (!b) return; const k = camera.fov / 57.3 / el.clientHeight * 1.15; head.ty = b.ty + (e.clientX - b.x) * k; head.tp = Math.max(-1.2, Math.min(1.2, b.tp + (e.clientY - b.y) * k)); });
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); }
+function turnHead(dt) {
+  if (fly || walk || entering || glide || Math.abs(wk - head.wk) > .02) { head.by = null; head.wk = wk; head.ty = head.tp = 0; head.y -= Math.round(head.y / 6.2832) * 6.2832; }
+  const k = 1 - Math.exp(-dt * 9); head.y += (head.ty - head.y) * k; head.p += (head.tp - head.p) * k; if (Math.abs(head.y) + Math.abs(head.p) < 1e-4) return; camera.rotateX(head.p); camera.rotateOnWorldAxis(UP, head.y);
+}
+const UP = new THREE.Vector3(0, 1, 0);
 addEventListener('pointermove', e => { moved = performance.now(); look.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
 
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
@@ -779,7 +790,7 @@ function frame() {
   const par = reduce || walk || entering ? 0 : (view === 'hall' ? 0.5 : 0.18);
   const turned = wkS < 0 ? -Math.cos(TURN.a0 + (TURN.a1 - TURN.a0) * wkS * wkS * (3 + 2 * wkS)) : 1; // facing the other way, right is left
   camera.position.x += lookS.x * 0.25 * par * turned; camera.position.y -= lookS.y * 0.12 * par;
-  camera.lookAt(cam.t.x + lookS.x * 1.2 * par * turned, cam.t.y - lookS.y * 0.6 * par, cam.t.z);
+  camera.lookAt(cam.t.x + lookS.x * 1.2 * par * turned, cam.t.y - lookS.y * 0.6 * par, cam.t.z); turnHead(dt);
   composer.render();
   requestAnimationFrame(frame);
 }
