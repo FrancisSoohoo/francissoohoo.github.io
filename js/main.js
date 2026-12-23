@@ -132,6 +132,7 @@ const INDEX = [
   { pn: '07-03', title: 'Community', sub: 'Youth leader, 60-person summer camp', id: 'offspec', k: 'church youth leader camp community volunteering leadership' },
   { pn: '2-01', title: 'PULSYNC rhythm instrument', sub: 'Year 2 Physical Computing. Play it in 3D', href: 'year2/', k: 'pulsync year 2 physical computing bela rhythm instrument music haptic launcher joystick fsr solenoid c++ real-time 3d visualiser three.js chine chinemerem' },
   { pn: 'Vol.2', title: 'Year 2 projects', sub: 'The next volume', href: 'year2/', k: 'year 2 second year 2026 2027 projects physical computing' },
+  { pn: '天台', title: 'The roof', sub: 'Playable piano, volleyball court, the record', href: 'roof/', k: 'roof rooftop 天台 piano volleyball game harbour play clair de lune moonlight rachmaninoff liebestraum record summary off-spec' },
   { pn: '08', title: 'Contact', sub: 'Email, LinkedIn, Instagram', id: 'contact', k: 'contact email linkedin instagram phone hire internship summer 2027 placement quote' },
 ];
 

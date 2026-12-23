@@ -65,7 +65,7 @@ a{color:inherit}
 .soon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
 .soon{border:1px dashed var(--rule);padding:28px;color:var(--mute)}
 .soon h3{margin:6px 0 4px;color:var(--ink);font-weight:900;font-variation-settings:'wdth' 66;font-size:1.9rem;text-transform:uppercase}
-.soon p{margin:0}
+.soon p{margin:0}.soon--roof{border-style:solid;border-color:#f2b27a;position:relative}.soon--roof a{color:#f2b27a;text-decoration:none}.soon--roof a::after{content:'';position:absolute;inset:0}.soon--roof:hover{background:rgba(242,178,122,.08)}
 
 .foot{display:flex;gap:24px;padding:28px var(--gut) 48px;border-top:2px solid var(--ink);font-weight:800;font-variation-settings:'wdth' 78;text-transform:uppercase;font-size:.92rem}
 .foot a{text-decoration:none}.foot a:hover{color:var(--zinc)}

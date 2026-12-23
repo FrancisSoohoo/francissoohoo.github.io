@@ -420,6 +420,7 @@ main { display: block; }
 .grades b { font-size: 2rem; font-weight: 900; font-stretch: 70%; line-height: 1; color: var(--ink); }
 
 /* ---------- 06 off-spec ---------- */
+.off-roof{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 28px}.off-roof span{max-width:56ch}
 .off-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px 56px; }
 .off-grid > article > p { color: var(--ink-2); max-width: 56ch; }
 .off-list { margin-top: 18px; }
