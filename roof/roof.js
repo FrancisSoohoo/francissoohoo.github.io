@@ -38,8 +38,8 @@ const A = { // everything that sounds goes through here
   ding() { if (!A.on) return; const t = ac.currentTime; for (const [f, w, v] of [[1318.5, 0, .1], [1046.5, .16, .09]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + w); g.gain.linearRampToValueAtTime(v, t + w + .005); g.gain.exponentialRampToValueAtTime(.0005, t + w + .9); o.connect(g).connect(master); o.start(t + w); o.stop(t + w + 1); } },
 };
 const feet = foley(() => (A.on ? { c: ac, to: master } : null));
-const showMute = () => { const b = $('mute'); b.textContent = muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', muted); }; showMute();
-$('mute').onclick = () => { muted = !muted; try { localStorage.setItem('soohoo-volume-muted', muted ? '1' : '0'); } catch (e) {} if (!muted && vol === 0) vol = .5; A.start(); if (master) master.gain.setTargetAtTime(muted ? 0 : vol * 1.5, ac.currentTime, .06); showMute(); };
+const showMute = () => { const b = $('mute'), off = muted || !vol; b.textContent = off ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', off); }; showMute();
+$('mute').onclick = () => { const off = muted || !vol, none = off && !vol; muted = !off; if (none) vol = .55; try { localStorage.setItem('soohoo-volume-muted', muted ? '1' : '0'); if (none) localStorage.setItem('soohoo-volume', '55'); } catch (e) {} A.start(); if (master) master.gain.setTargetAtTime(muted ? 0 : vol * 1.5, ac.currentTime, .06); showMute(); };
 document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden) { piano.rest(true); ac.suspend().catch(() => {}); } else ac.resume().then(() => piano.rest(false)).catch(() => {}); });
 
 /* ---------- what is up here ---------- */

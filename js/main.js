@@ -18,7 +18,7 @@ document.documentElement.classList.add('js');
     paint(getVolume(), isMuted());
     onVolume(paint);
     range.addEventListener('input', () => setVolume(+range.value, false));
-    btn.addEventListener('click', () => setVolume(getVolume() || 55, !isMuted()));
+    btn.addEventListener('click', () => setVolume(getVolume() || 55, !isMuted() && getVolume() > 0)); // (turned all the way down counts as off: one click and you hear it again)
   }
 }
 
