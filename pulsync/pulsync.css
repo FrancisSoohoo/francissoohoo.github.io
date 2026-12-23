@@ -92,6 +92,8 @@ kbd{font:600 12px Inter,sans-serif;min-width:26px;height:24px;padding:0 6px;disp
 .mode li{margin:.35em 0}
 .mode ol{margin:0;padding-left:1.3em;color:var(--mute)}
 .mode ul+p{margin:14px 0 0}
+.hb-fig{display:block;width:100%;max-width:420px;height:auto;margin:0 0 14px;color:var(--ink)}
+.bela a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .pins{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
 .pins dt{font:600 14px/1.5 'JetBrains Mono',monospace;color:var(--ink)}
 .pins dd{margin:0;color:var(--mute)}
@@ -202,6 +204,8 @@ main>section.studio{position:relative;height:100svh;min-height:520px;padding:0;b
 .studio .hero-title{justify-content:center;font-size:clamp(3.4rem,12vw,10rem);background:linear-gradient(90deg,var(--kick),var(--snare),var(--bass),var(--hihat));-webkit-background-clip:text;background-clip:text;color:transparent}
 .studio .hero-title span{color:transparent}
 .studio .viz-boot .studio-sub{max-width:none;margin:0;color:var(--ink2,#d6d5cf);font-size:clamp(1rem,1.6vw,1.2rem)}
+.studio-best{display:flex;align-items:center;gap:10px;margin:0;color:var(--ink);font-size:16px;line-height:1.3;font-weight:600;text-align:left}
+.studio-best svg{height:28px;width:auto;flex:none;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.studio-best svg .f{fill:var(--snare)}.studio-best svg .b{stroke-width:5}.studio-best span span{display:block;font-weight:500;color:var(--mute)}
 .studio-note{margin:0;color:var(--mute);font-size:14px;max-width:44ch}
 .studio-docs{display:none!important;position:absolute;z-index:3;left:12px;top:12px;right:200px;display:flex;flex-wrap:wrap;gap:6px}
 .studio-docs button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(11,12,15,.78);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}

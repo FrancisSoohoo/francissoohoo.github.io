@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
-import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
+import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
 
 const host = document.getElementById('corridor');
@@ -251,7 +251,7 @@ const AJAR = 0.8; // radians: half open, once you have come up to it. Until then
 /* ---------- the studio behind PULSYNC's door: the same set as the studio page ---------- */
 // room-kit.js works in mm with the entrance in its front wall (z = +3300) at x = 0. Here that wall is
 // the corridor's left wall, so the kit is turned a quarter, scaled to metres and slid behind the door.
-const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/' });
+const kit = window.buildPulsyncRoom(THREE, { product: true, media: '../pulsync/media/', blueprints: '../pulsync/visualiser/model/blueprints/', room: '../pulsync/visualiser/room/' });
 const room = kit.group;
 room.scale.setScalar(0.001); room.rotation.y = Math.PI / 2; room.position.set(-5.0, 0.77, PZ);
 scene.add(room);
@@ -530,7 +530,7 @@ let fetched = false;
 function prefetch() {
   if (fetched) return; fetched = true;
   const v = '../pulsync/visualiser/';
-  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-shell.js', v + 'room-band.js', v + 'room-booth.js', v + 'room-kit.js', v + 'room-physics.js', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin.gz',
+  ['../pulsync/', '../pulsync/pulsync.css', '../pulsync/pulsync.js', v + '?theme=dark&room=1&arrive=1', v + 'vendor/three.min.js', v + 'vendor/OrbitControls.js', v + 'patterns.js', v + 'studio-project.js', v + 'live-bela.js', v + 'studio-room.js', v + 'room-shell.js', v + 'room-band.js', v + 'room-booth.js', v + 'room-art.js', v + 'room-signs.js', v + 'room-kit.js', v + 'room-physics.js', v + 'studio-voices.js', v + 'studio-solo.js', v + 'studio-take.js', v + 'room/hall.webp', v + 'model/load.js', v + 'model/pulsync.json', v + 'model/pulsync.bin.gz',
    v + 'audio/room.mp3', v + 'audio/Kick.wav', v + 'audio/Snare.wav', v + 'audio/Bass.wav', v + 'audio/HiHat.wav', v + 'audio/events.csv', v + 'audio/create_backing.mp3']
     .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); });
 }

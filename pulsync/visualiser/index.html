@@ -1516,7 +1516,7 @@ if(new URLSearchParams(location.search).has('room')){
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-art.js'),load('room-signs.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

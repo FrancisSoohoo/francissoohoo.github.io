@@ -145,7 +145,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     quad([X1, FLOOR, Z1], [X0, FLOOR, Z1], [X1, FLOOR, Z0], [X0, FLOOR, Z0], 0, 1500, 1600, 320); quad([X0, Y1, Z1], [X1, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], 0, 1820, 1600, 320);
     quad([X1, Y1, Z0], [X1, Y1, Z1], [X1, FLOOR, Z0], [X1, FLOOR, Z1], 0, 2140, 400, 375); quad([X0, Y1, Z1], [X0, Y1, Z0], [X0, FLOOR, Z1], [X0, FLOOR, Z0], 400, 2140, 400, 375);
     const gHall = new THREE.BufferGeometry(); gHall.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gHall.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); gHall.computeVertexNormals();
-    const tHall = srgb(new THREE.TextureLoader().load(opt.hall || 'room/hall.webp')); tHall.anisotropy = 8; mesh(gHall, basic({ map: tHall, side: THREE.DoubleSide }), 0, 0, 0).receiveShadow = false;
+    const tHall = srgb(new THREE.TextureLoader().load((opt.room || 'room/') + 'hall.webp')); tHall.anisotropy = 8; mesh(gHall, basic({ map: tHall, side: THREE.DoubleSide }), 0, 0, 0).receiveShadow = false;
     box(DOOR_W, 10, 110, M(0x8b8f98, { metalness: .8, roughness: .42 }), 0, FLOOR + 4, FZ + 45); // the sill between the two floors
     spill = basic({ map: canvasTex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.filter = 'blur(5px)'; const r = g.createLinearGradient(0, w, 0, 0); r.addColorStop(0, '#fff'); r.addColorStop(.55, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * .33, w + 6); g.lineTo(w * .67, w + 6); g.lineTo(w * .9, 6); g.lineTo(w * .1, 6); g.fill(); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); // light from the room on the corridor's floor
     const onFloor = mesh(new THREE.PlaneGeometry(2900, 2600), spill, 0, FLOOR + 3, FZ + 1380); onFloor.rotation.set(-Math.PI / 2, 0, Math.PI); onFloor.receiveShadow = false;
@@ -381,13 +381,14 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     return g;
   }
   const txt = (g, s, x, y, font, col, align = 'center') => { g.font = font; g.fillStyle = col; g.textAlign = align; g.fillText(s, x, y); g.textAlign = 'left'; };
+  const CT = window.CONTACT || {}; // (the small print on three of them is mine: js/contact.js)
   const POSTERS = {
     classical: (g, w, h) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.strokeStyle = `rgba(150,110,40,${.25 + i * .04})`; g.lineWidth = 2; g.beginPath(); g.arc(w / 2, h * .42, 30 + i * 14, 0, 7); g.stroke(); } g.fillStyle = '#1c1a17'; g.beginPath(); g.ellipse(w / 2, h * .42, 34, 46, 0, 0, 7); g.fill(); txt(g, 'SYMPHONY', w / 2, h * .78, "700 56px Georgia, serif", '#1c1a17'); txt(g, 'NIGHTS', w / 2, h * .85, "italic 400 40px Georgia, serif", '#8a6a2a'); txt(g, 'Beethoven · Chopin · Debussy', w / 2, h * .92, "400 22px Georgia, serif", '#4a443a'); },
-    rap: (g, w, h) => { g.fillStyle = '#f5d000'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let y = 0; y < h * .55; y += 16) for (let x = (y / 16 % 2) * 8; x < w; x += 16) { g.beginPath(); g.arc(x, y, 3 + 4 * (1 - y / (h * .55)), 0, 7); g.fill(); } g.fillRect(w / 2 - 30, h * .2, 60, 150); g.beginPath(); g.arc(w / 2, h * .2, 52, 0, 7); g.fill(); txt(g, 'MIC', w / 2, h * .68, "900 130px Archivo, Impact, sans-serif", '#111'); txt(g, 'CHECK', w / 2, h * .82, "900 110px Archivo, Impact, sans-serif", '#111'); txt(g, 'RAP LIVE · ONE NIGHT ONLY', w / 2, h * .92, "700 24px Archivo, sans-serif", '#111'); },
+    rap: (g, w, h) => { g.fillStyle = '#f5d000'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let y = 0; y < h * .55; y += 16) for (let x = (y / 16 % 2) * 8; x < w; x += 16) { g.beginPath(); g.arc(x, y, 3 + 4 * (1 - y / (h * .55)), 0, 7); g.fill(); } g.fillRect(w / 2 - 30, h * .2, 60, 150); g.beginPath(); g.arc(w / 2, h * .2, 52, 0, 7); g.fill(); txt(g, 'MIC', w / 2, h * .68, "900 130px Archivo, Impact, sans-serif", '#111'); txt(g, 'CHECK', w / 2, h * .82, "900 110px Archivo, Impact, sans-serif", '#111'); txt(g, 'RAP LIVE · ONE NIGHT ONLY', w / 2, h * .915, "700 24px Archivo, sans-serif", '#111'); txt(g, 'bookings: @' + CT.instagram, w / 2, h * .955, "700 22px Archivo, sans-serif", '#111'); },
     hiphop: (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ff5fa2'); gr.addColorStop(1, '#2f5bff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.fillRect(w * .18, h * .22, w * .64, h * .24); g.fillStyle = '#f2f2ee'; for (const cx of [w * .33, w * .67]) { g.beginPath(); g.arc(cx, h * .34, 52, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(cx, h * .34, 24, 0, 7); g.fill(); g.fillStyle = '#f2f2ee'; } g.fillRect(w * .3, h * .16, w * .4, 14); txt(g, 'BOOM', w / 2, h * .66, "900 118px Archivo, Impact, sans-serif", '#fff'); txt(g, 'BAP', w / 2, h * .8, "900 118px Archivo, Impact, sans-serif", '#111'); txt(g, 'HIP-HOP BLOCK PARTY · 90 BPM', w / 2, h * .92, "700 22px Archivo, sans-serif", '#fff'); },
     pop: (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b0b3f'); gr.addColorStop(1, '#ff4fa0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd1ec'; g.beginPath(); const cx = w / 2, cy = h * .36, s = 120; g.moveTo(cx, cy + s * .9); g.bezierCurveTo(cx - s * 1.6, cy - s * .2, cx - s * .6, cy - s * 1.2, cx, cy - s * .35); g.bezierCurveTo(cx + s * .6, cy - s * 1.2, cx + s * 1.6, cy - s * .2, cx, cy + s * .9); g.fill(); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${rnd()})`; g.fillRect(rnd() * w, rnd() * h * .6, 3, 3); } txt(g, 'NEON', w / 2, h * .72, "800 110px 'Space Grotesk', sans-serif", '#fff'); txt(g, 'HEART', w / 2, h * .84, "800 92px 'Space Grotesk', sans-serif", '#ffd1ec'); txt(g, 'POP · WORLD TOUR', w / 2, h * .93, "600 24px 'Space Grotesk', sans-serif", '#fff'); },
-    canto: (g, w, h) => { g.fillStyle = '#7a0d12'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f3c14b'; g.lineWidth = 6; g.strokeRect(22, 22, w - 44, h - 44); for (let i = 0; i < 9; i++) { g.strokeStyle = ['#ff4f9a', '#4fd6ff', '#f3c14b'][i % 3]; g.globalAlpha = .7; g.lineWidth = 4; g.beginPath(); g.moveTo(40, h * .52 - i * 12); g.lineTo(w - 40, h * .52 - i * 12); g.stroke(); } g.globalAlpha = 1; txt(g, '廣東歌', w / 2, h * .3, `900 120px ${HAN}`, '#f3c14b'); txt(g, '之夜', w / 2, h * .44, `900 90px ${HAN}`, '#ffe9b0'); txt(g, 'CANTOPOP', w / 2, h * .68, "900 84px Archivo, Impact, sans-serif", '#fff'); txt(g, 'NIGHT', w / 2, h * .79, "900 84px Archivo, Impact, sans-serif", '#ff4f9a'); txt(g, '香港 · HONG KONG', w / 2, h * .9, `700 26px ${HAN}`, '#f3c14b'); },
-    jazz: (g, w, h) => { g.fillStyle = '#123a6b'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9e2cf'; g.beginPath(); g.arc(w * .62, h * .3, 110, 0, 7); g.fill(); g.fillStyle = '#0b1526'; g.save(); g.translate(w * .4, h * .42); g.rotate(-.5); g.fillRect(-14, -170, 28, 300); g.beginPath(); g.ellipse(0, 150, 60, 34, 0, 0, 7); g.fill(); g.restore(); txt(g, 'LATE', 40, h * .72, "italic 700 92px Georgia, serif", '#e9e2cf', 'left'); txt(g, 'SET', 40, h * .83, "italic 700 92px Georgia, serif", '#f0a20b', 'left'); txt(g, 'JAZZ TRIO · AT MIDNIGHT', 40, h * .92, "600 22px Inter, sans-serif", '#e9e2cf', 'left'); },
+    canto: (g, w, h) => { g.fillStyle = '#7a0d12'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f3c14b'; g.lineWidth = 6; g.strokeRect(22, 22, w - 44, h - 44); for (let i = 0; i < 9; i++) { g.strokeStyle = ['#ff4f9a', '#4fd6ff', '#f3c14b'][i % 3]; g.globalAlpha = .7; g.lineWidth = 4; g.beginPath(); g.moveTo(40, h * .52 - i * 12); g.lineTo(w - 40, h * .52 - i * 12); g.stroke(); } g.globalAlpha = 1; txt(g, '廣東歌', w / 2, h * .3, `900 120px ${HAN}`, '#f3c14b'); txt(g, '之夜', w / 2, h * .44, `900 90px ${HAN}`, '#ffe9b0'); txt(g, 'CANTOPOP', w / 2, h * .68, "900 84px Archivo, Impact, sans-serif", '#fff'); txt(g, 'NIGHT', w / 2, h * .79, "900 84px Archivo, Impact, sans-serif", '#ff4f9a'); txt(g, '香港 · HONG KONG', w / 2, h * .885, `700 26px ${HAN}`, '#f3c14b'); txt(g, '訂位 @' + CT.instagram, w / 2, h * .93, `700 22px ${HAN}`, '#ffe9b0'); },
+    jazz: (g, w, h) => { g.fillStyle = '#123a6b'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9e2cf'; g.beginPath(); g.arc(w * .62, h * .3, 110, 0, 7); g.fill(); g.fillStyle = '#0b1526'; g.save(); g.translate(w * .4, h * .42); g.rotate(-.5); g.fillRect(-14, -170, 28, 300); g.beginPath(); g.ellipse(0, 150, 60, 34, 0, 0, 7); g.fill(); g.restore(); txt(g, 'LATE', 40, h * .72, "italic 700 92px Georgia, serif", '#e9e2cf', 'left'); txt(g, 'SET', 40, h * .83, "italic 700 92px Georgia, serif", '#f0a20b', 'left'); txt(g, 'JAZZ TRIO · AT MIDNIGHT', 40, h * .91, "600 22px Inter, sans-serif", '#e9e2cf', 'left'); txt(g, 'tables: ' + CT.email, 40, h * .95, "600 20px Inter, sans-serif", '#f0a20b', 'left'); },
     rock: (g, w, h) => { g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(w * .55, h * .06); g.lineTo(w * .3, h * .38); g.lineTo(w * .5, h * .38); g.lineTo(w * .38, h * .6); g.lineTo(w * .72, h * .28); g.lineTo(w * .52, h * .28); g.closePath(); g.fill(); txt(g, 'AMPLI', w / 2, h * .74, "900 116px Archivo, Impact, sans-serif", '#f2f2ee'); txt(g, 'FIED', w / 2, h * .86, "900 116px Archivo, Impact, sans-serif", '#e5484d'); txt(g, 'ROCK · LOUD SINCE 1969', w / 2, h * .94, "700 22px Archivo, sans-serif", '#999'); },
     electronic: (g, w, h) => { g.fillStyle = '#0a0a0f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 18; i++) { g.strokeStyle = `hsl(${170 + i * 6},90%,${40 + i * 2}%)`; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * .12 + i * 18 + Math.sin(x / 40 + i * .6) * 20); g.stroke(); } txt(g, 'WARE', 40, h * .7, "800 120px 'Space Grotesk', sans-serif", '#12e5b0', 'left'); txt(g, 'HOUSE', 40, h * .82, "800 120px 'Space Grotesk', sans-serif", '#fff', 'left'); txt(g, '128 BPM · ALL NIGHT', 40, h * .92, "600 24px 'Space Grotesk', sans-serif", '#12e5b0', 'left'); },
   };
@@ -430,38 +431,15 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     for (const [px, py] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) mesh(new THREE.SphereGeometry(11, 10, 8), M(COLS[(px + 1 + py + 1) % 4], { roughness: .35 }), px * (w / 2 - 25), py * (h / 2 - 25), 10, g);
     return g;
   }
-  blueprint(1040, 735, -2730, 1560, WZ + HANG, 0, { title: 'LAUNCHER, RACK + PINION', no: '1 / 3',
+  blueprint(1040, 735, -2730, 1560, WZ + HANG, 0, { title: 'LAUNCHER, RACK + PINION', no: '1 / 1',
     views: (W, H, tbY) => [['launcher-assembled', 60, 60, W * .45, tbY - 80], ['launcher-exploded', W * .5, 60, W * .46, H - 120]],
     notes: ['1  PLUNGER RACK m1', '2  PINION m1 22T, 4 TEETH CUT', '3  SPRING 8 x 50', '4  TT GEAR MOTOR + MOTOR BOX', '5  LIMIT SWITCH', 'STROKE 12.6 mm'] });
-  blueprint(500, 707, 2440, 1560, WZ + HANG, 0, { title: 'EXPLODED', no: '2 / 3',
-    views: (W, H, tbY) => [['product-exploded', 60, 60, W - 120, tbY - 90]],
-    notes: ['LID v2, MDF 6 · TUBES x4 OD 50.5', 'L1 SHELF 6.5 · L0 BASE 8.5', 'BASE 401.5 x 210'] });
-  blueprint(500, 707, 2990, 1560, WZ + HANG, 0, { title: 'HAPTIC MODULE', no: '3 / 3',
-    views: (W, H, tbY) => [['haptic-exploded', 60, 60, W - 120, tbY - 90]],
-    notes: ['PAD v2 + CLOTH · SPEAKER 50 mm', 'SOLENOIDS x3 JF-0530B', 'PRINTED HAPTIC BOX'] });
+  const art = window.pulsyncArt(THREE, { group, node, box, rbox, mesh, M, canvasTex, sh, COLS, WZ, base: opt.room || 'room/' }); // and the drawing on six sheets of acrylic (room-art.js)
 
   /* ---------- front wall, left of the door: whiteboard you can draw on ---------- */
   const BOARD_BG = '#f1f1ec';
-  const sketch = canvasTex(1400, 800, (g, w, h) => {
-    g.fillStyle = BOARD_BG; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round';
-    const pen = (c, lw = 5) => { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = lw; };
-    const wob = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x + (rnd() - .5) * 3, y + (rnd() - .5) * 3) : g.moveTo(x, y)); g.stroke(); };
-    pen('#1b3a8a'); g.font = `700 54px ${SG}`; g.fillText('PULSYNC v3', 60, 90); pen('#1b3a8a', 3); wob([[60, 108], [440, 112]]);
-    pen('#222', 5); wob([[160, 160], [160, 520]]); wob([[230, 160], [230, 520]]); g.beginPath(); g.arc(195, 300, 30, 0, 7); g.stroke();
-    wob([[175, 520], [175, 700]]); wob([[215, 520], [215, 700]]); for (let y = 530; y < 690; y += 20) wob([[215, y], [235, y + 10]]);
-    g.beginPath(); g.arc(285, 610, 48, 0, 7); g.stroke();
-    for (let a = 0; a < 6.28; a += .52) wob([[285 + Math.cos(a) * 48, 610 + Math.sin(a) * 48], [285 + Math.cos(a) * 62, 610 + Math.sin(a) * 62]]);
-    pen('#e5484d', 4); wob([[340, 600], [470, 560]]); g.font = `500 34px ${SG}`; g.fillText('pinion cocks', 380, 540);
-    wob([[110, 300], [40, 240]]); g.fillText('ball', 20, 225);
-    pen('#12a58a', 4); g.fillText('spring!', 60, 760); wob([[150, 740], [170, 690]]);
-    pen('#222', 3); const P = pattern();
-    for (let v = 0; v < 4; v++) for (let s = 0; s < 16; s++) { const x = 620 + s * 44, y = 200 + v * 54; g.strokeRect(x, y, 36, 42); if (P[v][s]) { g.fillStyle = COLS[v]; g.fillRect(x + 4, y + 4, 28, 34); } }
-    pen('#1b3a8a'); g.font = `600 36px ${SG}`; g.fillText('16 steps · 90 BPM · 4 voices', 620, 180);
-    pen('#8a5cf6'); g.font = `500 32px ${SG}`; g.fillText('bass = 180 Hz into the palm', 620, 470);
-    pen('#f0a20b'); g.fillText('tap ≤ 50 ms or it sticks', 620, 520);
-    pen('#e5484d', 4); g.beginPath(); g.ellipse(990, 660, 300, 70, 0, 0, 7); g.stroke();
-    pen('#e5484d'); g.font = `700 38px ${SG}`; g.fillText('DEMO DAY: does it FEEL like music?', 720, 673);
-  });
+  const sketch = canvasTex(1750, 1000, (g, w, h) => window.pulsyncSigns.sketch(g, w, h, { COLS, pattern, bg: BOARD_BG, launcher: bpImg('launcher-assembled') })); // (room-signs.js)
+  bpImg('launcher-assembled').addEventListener('load', () => { if (!sketch.userData.inked) sketch.userData.redraw(); });
   const wb = node(-1780, 1180, FZ - 66, group, Math.PI); wb.visible = !!opt.frontWall; // (from the corridor the wall it hangs on is the corridor's own)
   const mAluB = M(0xbfc2c8, { metalness: .6, roughness: .3 });
   box(2300, 1340, 30, mAluB, 0, 0, -10, false, wb);
@@ -474,6 +452,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   });
   const eraser = node(-120, -640, 45, wb);
   rbox(130, 40, 55, 8, M(0x2a2c31, { roughness: .8 }), 0, 0, 0, false, eraser); box(126, 12, 50, M(0xd8d0bd, { roughness: 1 }), 0, -24, 0, false, eraser);
+  window.pulsyncSigns.build(THREE, { group, node, mesh, M, canvasTex, sh, FZ, WX, WZ, FLOOR, front: !!opt.frontWall }); if (opt.frontWall) band.picture(-1780, 2330, FZ - 40, Math.PI, 760, 1, 270);
   const board = { sheet: boardSheet, tex: sketch, canvas: sketch.userData.canvas, ctx: sketch.userData.ctx, bg: BOARD_BG, markers, eraser, group: wb, w: 2240, h: 1280 };
 
   /* ---------- carpets, cables, plant ---------- */
@@ -1006,7 +985,7 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
   // the studio hands over where everything was left, so the corridor's copy of the room matches as you walk out
   function placeThings(t) {
     if (!t) return;
-    if (t.blinds != null) setBlinds(t.blinds); if (t.win != null) setWindow(t.win); t.drawers?.forEach((v, i) => { drawers[i].obj.position.z = v * 300; }); t.candles?.forEach((v, i) => { candles[i].flame.visible = !!v; }); if (t.chair != null) chair.rotation.y = t.chair;
+    if (t.blinds != null) setBlinds(t.blinds); if (t.win != null) setWindow(t.win); t.art?.forEach((v, i) => art.set(i, v)); t.drawers?.forEach((v, i) => { drawers[i].obj.position.z = v * 300; }); t.candles?.forEach((v, i) => { candles[i].flame.visible = !!v; }); if (t.chair != null) chair.rotation.y = t.chair;
     t.props?.forEach((v, i) => { const p = props[i]; if (p) { p.obj.position.fromArray(v); p.obj.quaternion.fromArray(v, 3); } });
     t.sheets?.forEach(([i, , , , , gone]) => { const s = sheetIds[i]; if (s && s.ball) { s.grp.visible = !gone; s.ball.obj.visible = !!gone; } });
     t.sheets?.forEach(([i, x, y, z, r]) => { const s = sheetIds[i]; if (s) { s.grp.position.set(x, y, z); s.grp.rotation.y = r; } });
@@ -1045,9 +1024,9 @@ window.buildPulsyncRoom = function (THREE, opt = {}) {
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },
-    views: { guitar: guitarView, keys: keysView, window: { p: new THREE.Vector3(-1640, 930, WMID + 130), t: new THREE.Vector3(-WX, 1080, WMID - 40) } },
+    views: { guitar: guitarView, keys: keysView, art: { p: new THREE.Vector3(2540, 1580, WZ + 1840), t: new THREE.Vector3(2730, 1670, WZ + 130) }, window: { p: new THREE.Vector3(-1640, 930, WMID + 130), t: new THREE.Vector3(-WX, 1080, WMID - 40) } },
     board, scribble, laptop: { screen: lapScreen, group: lap, lid, page: lapPage, fit: fitLaptop }, chair, desk: DESK,
-    sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, at: [-WX, 1150, WMID] }, spill,
+    art, sash: { obj: sashObj, pane: winPlane, set: setWindow, get k() { return winK; }, wet: paneMat.uniforms.wet, at: [-WX, 1150, WMID] }, spill,
     window: WIN, FLOOR, TOP, WX, WZ, CEIL, FZ,
     redraw: () => redraws.forEach(f => f()),
   };

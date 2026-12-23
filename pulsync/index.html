@@ -34,7 +34,8 @@
     <p class="studio-sub">A multisensory experience · Francis Soo-Hoo &amp; Chinemerem Afoka</p>
     <button class="btn btn--glow btn--xl" id="viz-start" type="button">Step into the studio</button>
     <button class="btn btn--ghost" id="read-btn" type="button">Or just read the write-up</button>
-    <p class="studio-note">Loads the 3D model and the team's music (about 6&nbsp;MB). Best on a laptop in Chrome.</p>
+    <p class="studio-best"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M7 26v-4a17 17 0 0 1 34 0v4"/><rect x="3.500" y="23" width="9" height="14" rx="3.500" class="f"/><rect x="35.500" y="23" width="9" height="14" rx="3.500" class="f"/></svg><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="10" y="5" width="36" height="24" rx="2.500"/><path d="M4 34.500h48" class="b"/></svg><span>Best with headphones, on a laptop <span lang="zh-Hant">戴耳機、用電腦睇最正</span></span></p>
+    <p class="studio-note">Loads the 3D model and the team's music, about 6&nbsp;MB.</p>
   </div>
   <nav class="studio-docs" aria-label="Documents on the table">
     <button type="button" data-doc="intro">Introduction</button><button type="button" data-doc="howto">How to play</button><button type="button" data-doc="system">How it works</button><button type="button" data-doc="wiring">Wiring</button><button type="button" data-doc="bela">Bela</button><button type="button" data-doc="build">Build</button><button type="button" data-doc="team">Team</button>
@@ -151,38 +152,55 @@
 <section class="bela" id="bela" aria-labelledby="bela-title">
   <div class="sec-head">
     <h2 id="bela-title">Bela handbook</h2>
-    <p>The small computer inside PULSYNC. It reads every sensor and makes every sound, sixteen audio samples at a time.</p>
+    <p>The official tutorials in three minutes, in my own words. The full course, with every example, is at <a href="https://learn.bela.io/tutorials/" target="_blank" rel="noopener">learn.bela.io/tutorials</a>.</p>
   </div>
-  <div class="mode-grid">
+  <div class="mode-grid hb">
     <article class="mode">
-      <h3>The board</h3>
+      <h3>What it is</h3>
+      <p>A small computer that plays sound and reads sensors in the same breath. Your code runs ahead of the operating system, so nothing else on the board can make it late.</p>
       <ul>
-        <li>Bela Gem Stereo, sitting on a PocketBeagle&nbsp;2</li>
-        <li>Stereo audio, 8 analogue inputs, 16 digital pins</li>
-        <li>44,100 samples a second, in blocks of 16: a new block about every 0.36&nbsp;ms</li>
-        <li>3.3&nbsp;V only. Anything at 5&nbsp;V on a pin can kill it</li>
+        <li>Stereo sound in and out, 44,100 samples a second</li>
+        <li>Analogue inputs for knobs and pressure, digital pins for buttons and motors</li>
+        <li>C++, Pure Data, SuperCollider or Csound</li>
       </ul>
     </article>
     <article class="mode">
-      <h3>First run</h3>
+      <h3>First ten minutes</h3>
       <ol>
-        <li>Plug it into a laptop with a USB cable that carries data, not only power</li>
-        <li>Open <code>bela.local</code> in the browser. The editor lives on the board</li>
-        <li>Make a new project, or drop one in as a ZIP</li>
-        <li>Press Run and watch the console. Press Stop before you unplug it</li>
+        <li>Plug it into a laptop. Wait about a minute, until the blue light beats like a heart</li>
+        <li>Headphones into OUT, volume low</li>
+        <li>Open <code>bela.local</code> in Chrome. The editor lives on the board</li>
+        <li>Pick an example, press Run, turn on the scope and watch the wave</li>
       </ol>
     </article>
     <article class="mode">
-      <h3>How the code runs</h3>
-      <ul>
-        <li><code>setup()</code> runs once: load the samples, set up the pins</li>
-        <li><code>render()</code> runs for every block: read the pins, move the sequencer on, write the sound</li>
-        <li><code>cleanup()</code> runs when you press Stop</li>
-      </ul>
-      <p>One rule inside <code>render()</code>: never wait, never ask for memory, never open a file. A late block is a click in the sound.</p>
+      <h3>How a program runs</h3>
+      <svg class="hb-fig" viewBox="0 0 420 96" role="img" aria-label="setup runs once, then render runs again and again, one block of 16 samples every 0.36 milliseconds, then cleanup"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M8 62h72M344 62h68"/><path d="M96 38h50v48H96zM154 38h50v48h-50zM212 38h50v48h-50zM270 38h50v48h-50z"/><path d="M102 62c8-22 12-22 19 0s11 22 19 0M160 62c8-22 12-22 19 0s11 22 19 0M218 62c8-22 12-22 19 0s11 22 19 0M276 62c8-22 12-22 19 0s11 22 19 0"/><path d="M96 26v-6h50v6"/></g><g fill="currentColor" font-family="'JetBrains Mono',monospace" font-size="14" font-weight="600"><text x="8" y="52">setup()</text><text x="336" y="52">cleanup()</text><text x="156" y="25">0.36 ms each</text></g></svg>
+      <p><code>setup()</code> once. Then <code>render()</code> for every block of samples: read the pins, work out the sound, write it. <code>cleanup()</code> at the end. Inside <code>render()</code> never wait, never print, never open a file: a late block is a click in the sound.</p>
     </article>
     <article class="mode">
-      <h3>What goes where</h3>
+      <h3>Wire a sensor</h3>
+      <svg class="hb-fig" viewBox="0 0 420 96" role="img" aria-label="A pressure pad and a fixed resistor in a row between 3.3 volts and ground; the analogue input reads the point between them"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M46 62h54M160 62h100M320 62h50"/><path d="M100 48h60v28h-60zM112 84l36-44"/><path d="M260 62l5-12 10 24 10-24 10 24 10-24 10 24 5-12"/><path d="M210 62V34M370 50v24M378 55v14M386 59v6"/></g><circle cx="210" cy="62" r="5" fill="currentColor"/><g fill="currentColor" font-family="'JetBrains Mono',monospace" font-size="14" font-weight="600"><text x="2" y="67">3.3V</text><text x="98" y="34">pad</text><text x="164" y="26">read here</text><text x="262" y="40">resistor</text></g></svg>
+      <ul>
+        <li>Pressure pad: two resistors share the voltage, read the middle</li>
+        <li>Knob: outer legs to power and ground, middle leg to an analogue input</li>
+        <li>Button: 10&nbsp;k&#8486; to ground holds it at 0 until you press. Wait a few ms before you believe it</li>
+        <li>Never more than 3.3&nbsp;V on a digital pin</li>
+      </ul>
+    </article>
+    <article class="mode">
+      <h3>What to learn, in order</h3>
+      <ol>
+        <li>A sine wave you can change while it plays</li>
+        <li>Samples and filters</li>
+        <li>Counting samples: a metronome, then a step sequencer. That is the heart of CREATE</li>
+        <li>A buffer that runs in a circle: echo</li>
+        <li>Envelopes, MIDI, and in the end the phase vocoder</li>
+      </ol>
+      <p>No fingers for wires? Trill sensors turn a bar, a square or anything that conducts into a touch surface, over four wires.</p>
+    </article>
+    <article class="mode">
+      <h3>In PULSYNC</h3>
       <dl class="pins">
         <dt>A0, A1</dt><dd>Joystick, across and up</dd>
         <dt>A2</dt><dd>Palm pressure</dd>
@@ -194,6 +212,7 @@
       </dl>
     </article>
   </div>
+  <p class="note">Read on at the source: <a href="https://learn.bela.io/get-started-guide/bela-gem-get-started/" target="_blank" rel="noopener">getting started</a>, <a href="https://learn.bela.io/tutorials/c-plus-plus-for-real-time-audio-programming/course-introduction/" target="_blank" rel="noopener">the C++ course (23 lessons)</a>, <a href="https://learn.bela.io/tutorials/pure-data/connecting/digital-input/" target="_blank" rel="noopener">Pure Data</a>, <a href="https://learn.bela.io/tutorials/trill-sensors/working-with-trill-craft/" target="_blank" rel="noopener">Trill</a>.</p>
 </section>
 
 <section class="build" id="build" aria-labelledby="build-title">
