@@ -68,7 +68,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
 
   const redraw = () => fresh.forEach(f => f());
   facts().then(d => { data = d; record.redraw(); plate.redraw(); }).catch(() => {});
-  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '三缺一司徒兆浚天台'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
+  document.fonts.load("900 100px Archivo").then(() => Promise.all([document.fonts.load("500 40px Archivo"), document.fonts.load("900 60px 'Noto Sans TC'", '三缺一司徒兆浚天台黑風山'), document.fonts.load("700 40px 'JetBrains Mono'")])).catch(() => {}).then(() => { redraw(); shown = ''; show(text); });
   return {
     G, hits, tex, record, plate, panel, ways,
     /** where to stand to read it, for this shape of window */
