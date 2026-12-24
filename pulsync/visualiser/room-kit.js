@@ -988,7 +988,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   yield; const recorder = band.recorder(-1490, 900, WZ + 34), triangle = band.triangle(1470, 900, WZ + 34);
   yield; const handpan = yield* band.handpan(-2490, 1990, 1.1, FLOOR + 8, [-2110, 1560]);
   instruments.push(Object.assign(sax, { tip: 'Saxophone · take it and play' }), Object.assign(recorder, { tip: 'Recorder · take it down and play' }), Object.assign(triangle, { tip: 'Triangle · hit it' }), Object.assign(handpan, { tip: 'Handpan · touch the dimples' }));
-  yield; band.tripodLamp(-2230, -520, 1590, 1.7, 0); band.tripodLamp(980, FZ - 330, 1590, 1.5, 0); // two standing lamps that go on with the room lights
+  yield; band.tripodLamp(-2230, -520, 1590, 1.7, 0); band.tripodLamp(1724, FZ - 300, 1370, 1.5, 0, 240, -Math.PI / 2); // two standing lamps that go on with the room lights; this one between the open door and the guitar, clear of both
   /* ---------- a little lamp on every instrument (the drums, winds and the handpan bring their own) ---------- */
   { const lampOn = (o, p, I) => sh.own(o, { p, I }), up = o => { o.updateWorldMatrix(true, true); return o; };
     lampOn(violin, band.picture(-1450, 2010, WZ + 34, 0, 250, .62, 165), .5); lampOn(uke, band.picture(1490, 1985, WZ + 34, 0, 230, .6, 165), .5);

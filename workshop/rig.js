@@ -1,5 +1,5 @@
 // Section 02-02, under its own name on the wall: two identical one-cylinder engines on one bench, one with stock bolts, one with head studs.
-// Rev it. Every hard rev takes the bolts past yield and they stay a little longer; after about ten there is no clamp left
+// Rev it. Every hard rev takes the bolts past yield and they stay a little longer; after five there is no clamp left
 // and the head comes off. The studs only ever stretch and spring back. The sums are in js/clamp.js.
 import * as THREE from 'three';
 import { thing, print, paint, write, ext, shape, raw, FINE, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
@@ -10,7 +10,7 @@ import { panel, button } from './panel.js';
 import { buildPipe, bandAt } from './pipe.js';
 
 export const AT = new THREE.Vector3(-3560, 0, -11560), RY = .1; // on the same wall as its papers
-const BH = 480, YC = BH + 200, THROW = 130, ROD = 310, TOP = BH + 700, HEAD = 254, UX = 430, MAX = 11600, FX = 185, FZ = 150, TIMES = 10;
+const BH = 480, YC = BH + 200, THROW = 130, ROD = 310, TOP = BH + 700, HEAD = 254, UX = 430, MAX = 11600, FX = 185, FZ = 150, TIMES = 5, EACH = 10 / TIMES; // (EACH: how much of the bolts' ten steps of wear one hard rev takes)
 const FEET = [[-FX, FZ], [FX, FZ], [-FX, -FZ], [FX, -FZ]], SIDES = [{ kind: 'bolt', x: -UX, en: 'STOCK BOLTS' }, { kind: 'stud', x: UX, en: 'HEAD STUDS' }];
 
 export function buildRig(ws) {
@@ -46,9 +46,9 @@ export function buildRig(ws) {
     return u;
   });
   const [B, T] = U, pq = W(0, -250), press = buildPipe(ws, { x: pq.x, z: pq.z, y: BH, foot: 110, ry: RY, h: 1010, max: 200, limit: 200, step: 50, lim: '', name: 'PRESSURE', unit: 'bar' });
-  // ten lamps along the edge of the bench: one for each hard rev
-  const dark = new THREE.MeshBasicMaterial({ color: raw(0x3a3a34) }), lit = new THREE.MeshBasicMaterial({ color: raw(ZINC) }), red = new THREE.MeshBasicMaterial({ color: raw(0xE11919) }), lamps = Array.from({ length: TIMES }, (_, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 10, 20).rotateX(Math.PI / 2), dark); m.position.set(-810 + i * 180, BH - 30, 384); m.raycast = () => { }; G.add(m); return m; });
-  { const t = paint(2060, 60, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 2060, 60); for (let i = 0; i < TIMES; i++) write(g, String(i + 1), 1030 - 810 + i * 180 + 36, 45, 42, { w: 800, font: MONO, color: '#F2F2EE' }); }); S.at([AT.x, 0, AT.z], [0, RY, 0], b => b.sign(t, 2060, 60, 0, BH - 30, 381, { m: { amb: 1, glow: 1 } })); }
+  // lamps along the edge of the bench: one for each hard rev
+  const GAP = 1620 / (TIMES - 1), dark = new THREE.MeshBasicMaterial({ color: raw(0x3a3a34) }), lit = new THREE.MeshBasicMaterial({ color: raw(ZINC) }), red = new THREE.MeshBasicMaterial({ color: raw(0xE11919) }), lamps = Array.from({ length: TIMES }, (_, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 10, 20).rotateX(Math.PI / 2), dark); m.position.set(-810 + i * GAP, BH - 30, 384); m.raycast = () => { }; G.add(m); return m; });
+  { const t = paint(2060, 60, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 2060, 60); for (let i = 0; i < TIMES; i++) write(g, String(i + 1), 1030 - 810 + i * GAP + 36, 45, 42, { w: 800, font: MONO, color: '#F2F2EE' }); }); S.at([AT.x, 0, AT.z], [0, RY, 0], b => b.sign(t, 2060, 60, 0, BH - 30, 381, { m: { amb: 1, glow: 1 } })); }
   // little clouds where the gasket lets go
   const puffT = paint(128, 128, g => { g.fillStyle = '#F2F2EE'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; g.moveTo(64 + Math.cos(a) * 30 + 26, 64 + Math.sin(a) * 30); g.arc(64 + Math.cos(a) * 30, 64 + Math.sin(a) * 30, 26, 0, 7); } g.stroke(); g.fill(); g.beginPath(); g.arc(64, 64, 34, 0, 7); g.fill(); }, { bg: 'none' }), puffs = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ map: puffT, transparent: true, depthWrite: false })); m.visible = false; m.raycast = () => { }; m.userData.t = 1; G.add(m); return m; });
   const puff = () => { const m = puffs.find(q => q.userData.t >= 1); if (!m || reduced) return; const a = Math.random() * 6.283; m.userData.t = 0; m.userData.v = [Math.cos(a), Math.sin(a)]; m.position.set(B.x + Math.cos(a) * 230, TOP + 6, Math.sin(a) * 210); };
@@ -95,8 +95,8 @@ export function buildRig(ws) {
     // peak pressure in the cylinder follows the throttle; the fasteners feel every firing
     const want = rpm > 400 && crank <= 0 ? 22 + (JOINT.PMAX - 22) * thr * clamp(rpm / 8500, .25, 1) : 0; peak += (want - peak) * (1 - Math.exp(-dt * 12)); press.set(peak);
     if (rpm > 9000) { top += dt; if (armed) { armed = false; count++; ws.tick?.(.5); label(); } } else if (rpm < 6000) { armed = true; top = 0; }
-    for (const u of U) { if (u.gone) { u.pipe.set(0); continue; } u.r = u.j.at(peak, warm); if (u.kind === 'bolt' && !u.gone && rpm > 8500 && u.r.past | u.wear > 0) u.wear = Math.min(TIMES + .2, Math.max(u.wear, Math.min(count, u.wear + dt * 2.2)) + (top > 2 ? dt * .22 : 0)); u.j.worn = u.wear; u.pipe.set(u.r.stress); const c = bandAt(clamp(u.r.stress / u.r.limit, 0, 1)); if (c !== u.c) { u.c = c; u.mat.color.copy(raw(parseInt(c.slice(1), 16))); } }
-    B.pipe.lamp.set(B.gone || B.wear > 5); if (!B.gone && !back && B.r?.open && rpm > 7000 && (openT += dt) > .3) letGo();
+    for (const u of U) { if (u.gone) { u.pipe.set(0); continue; } u.r = u.j.at(peak, warm); if (u.kind === 'bolt' && !u.gone && rpm > 8500 && u.r.past | u.wear > 0) u.wear = Math.min(10.2, Math.max(u.wear, Math.min(count * EACH, u.wear + dt * 2.2 * EACH * (count >= TIMES ? 4 : 1))) + (top > 2 ? dt * .22 * EACH : 0)); u.j.worn = u.wear; u.pipe.set(u.r.stress); const c = bandAt(clamp(u.r.stress / u.r.limit, 0, 1)); if (c !== u.c) { u.c = c; u.mat.color.copy(raw(parseInt(c.slice(1), 16))); } }
+    B.pipe.lamp.set(B.gone || B.wear > 5); if (!B.gone && !back && B.r?.open && rpm > 7000 && (openT += dt) > .1) letGo();
     let hot = 0; for (const u of U) hot = Math.max(hot, pose(u) || 0); if (B.wear > 7 && !B.gone && hot > .7 && thr > .5 && (puffAt -= dt) < 0) { puffAt = .16; puff(); }
     let live = false; for (const m of puffs) { const k = m.userData; if (k.t >= 1) { m.visible = false; continue; } k.t += dt / .7; live = m.visible = true; m.position.x += k.v[0] * 420 * dt; m.position.z += k.v[1] * 420 * dt; m.position.y += 160 * dt; m.scale.setScalar(.35 + k.t * .9); m.material.opacity = 1 - k.t * k.t; m.quaternion.copy(G.quaternion).invert().multiply(ws.camera.quaternion); }
     lamps.forEach((m, i) => { m.material = i < count ? B.gone && i >= TIMES - 1 ? red : lit : dark; });

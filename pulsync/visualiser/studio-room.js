@@ -33,12 +33,12 @@ body.roomview .brand,body.roomview .hint{display:none}
 body.roomview .tools,body.roomview #labels{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 body.roomview.nearprod .tools,body.roomview.nearprod #labels{opacity:1;visibility:visible;transition:opacity .35s}
 body.roomview:not(.nearprod) #info{display:none}
-#roomHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font:500 13px/1.55 Inter,sans-serif;color:#d3d6dd;pointer-events:none;width:max-content;max-width:min(calc(100% - 24px),760px);box-sizing:border-box;padding:6px 14px;border-radius:10px;background:rgba(9,10,13,.58);text-align:center;text-wrap:balance}
+#roomHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font:550 17px/1.6 Inter,sans-serif;color:#eef0f4;pointer-events:none;width:max-content;max-width:min(calc(100% - 24px),700px);box-sizing:border-box;padding:10px 20px;border-radius:12px;background:rgba(9,10,13,.76);text-align:center;text-wrap:balance}
 #roomHint .k{white-space:nowrap}
-#roomHint kbd{font:600 12px Inter,sans-serif;padding:1px 6px;border:1px solid #5a5e69;border-radius:4px;color:#f3f4f7}
+#roomHint kbd{font:650 15px Inter,sans-serif;padding:1px 6px;border:1px solid #5a5e69;border-radius:4px;color:#f3f4f7}
 #roomBack{display:none;position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;height:34px;padding:0 14px;border-radius:8px;border:1px solid #3a3d46;background:#0e0f13;color:#eceef2}
-#roomTip{position:absolute;left:0;top:0;pointer-events:none;font:600 13px Inter,sans-serif;padding:5px 9px;border-radius:7px;background:#eceef2;color:#0b0c10;white-space:nowrap;opacity:0;transition:opacity .15s;transform:translate(-50%,-140%)}
-#roomToast{position:absolute;left:50%;top:64px;transform:translate(-50%,-6px);pointer-events:none;font:600 14px Inter,sans-serif;padding:8px 14px;border-radius:9px;background:rgba(14,15,19,.9);border:1px solid #3a3d46;color:#eceef2;opacity:0;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px);text-align:center}
+#roomTip{position:absolute;left:0;top:0;pointer-events:none;font:650 21px/1.25 Inter,sans-serif;padding:11px 18px;border-radius:11px;background:#f4f5f8;color:#0b0c10;box-shadow:0 6px 26px rgba(0,0,0,.5);width:max-content;max-width:min(520px,calc(100% - 20px));box-sizing:border-box;text-align:center;text-wrap:balance;opacity:0;transition:opacity .15s;transform:translate(-50%,calc(-100% - 22px))}
+#roomToast{position:absolute;left:50%;top:64px;transform:translate(-50%,-6px);pointer-events:none;font:650 20px/1.3 Inter,sans-serif;padding:12px 20px;border-radius:12px;background:rgba(14,15,19,.94);border:1px solid #3a3d46;color:#eceef2;opacity:0;transition:opacity .25s,transform .25s;max-width:calc(100% - 24px);text-align:center}
 #roomToast.on{opacity:1;transform:translate(-50%,0)}
 #roomSr{position:fixed;left:8px;top:60px;z-index:7}
 #roomSr button{position:absolute;left:0;top:0;opacity:0;pointer-events:none;height:32px;padding:0 12px;border-radius:8px;border:1px solid #3a3d46;background:#0e0f13;color:#eceef2;white-space:nowrap}
@@ -55,7 +55,7 @@ body.roomview:not(.inframe) #boothBar{top:12px}
 #roomBackT{display:none;position:fixed;left:10px;top:60px;z-index:6;height:36px;padding:0 14px;border-radius:9px;border:1px solid #3a3d46;background:rgba(14,15,19,.85);color:#eceef2;font:600 14px Inter,sans-serif}
 @media(hover:none){body.roomview:not(.onscreen) #roomBackT{display:block}}
 body.roomview:not(.inframe) #roomBackT{top:10px}
-@media(max-width:760px){body.roomview.nearprod #roomHint{bottom:150px}#roomHint .long{display:none}
+@media(max-width:760px){#roomHint{font-size:14px;padding:7px 14px}#roomHint kbd{font-size:13px}#roomTip,#roomToast{font-size:17px;padding:9px 14px}body.roomview.nearprod #roomHint{bottom:150px}#roomHint .long{display:none}
  body.roomview.onscreen #dock{transform:none!important;left:6px!important;top:52px!important;width:calc(100% - 12px)!important;height:calc(100% - 104px)!important;padding:10px!important;border-radius:6px}}`;
   document.head.appendChild(css);
   const hint = document.createElement('div'); hint.id = 'roomHint'; stage.appendChild(hint);
@@ -1464,7 +1464,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'keys') cv.style.cursor = 'pointer';
     if (hover && (tipMode || onKeys) && !walk) {
       if (tip.textContent !== hover.name) tip.textContent = hover.name;
-      const hw = tip.offsetWidth / 2 + 8; tip.style.left = Math.min(stage.clientWidth - hw, Math.max(hw, hoverXY[0])) + 'px'; tip.style.top = Math.max(tip.offsetHeight * 1.4 + 8, hoverXY[1]) + 'px'; tip.style.opacity = 1;
+      const hw = tip.offsetWidth / 2 + 8; tip.style.left = Math.min(stage.clientWidth - hw, Math.max(hw, hoverXY[0])) + 'px'; tip.style.top = Math.max(tip.offsetHeight + 30, hoverXY[1]) + 'px'; tip.style.opacity = 1;
     } else tip.style.opacity = 0;
     for (const d of kit.sheets) {
       if (docOpen === d) continue;

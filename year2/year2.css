@@ -126,7 +126,7 @@ a{color:inherit}
 .cor-ui[data-view=pulsync] .cor-door{transform:translate(0,-50%)}
 .cor-ui:not([data-view=hall]) .cor-hall{opacity:0;transform:translate(-50%,12px);pointer-events:none;visibility:hidden}
 .cor-ui[data-view=entering] .cor-top{opacity:0;transition:opacity .4s}
-.cor-toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);margin:0;padding:.7em 1.1em;background:rgba(8,8,10,.8);border:1px solid #2c2c29;font-size:.95rem;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
+.cor-toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);margin:0;padding:.75em 1.2em;background:rgba(8,8,10,.9);border:1px solid #4a4a44;font-size:1.32rem;font-weight:650;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
 .cor-toast.on{opacity:1;transform:translate(-50%,0)}
 @media (hover:none){.cor-door-tip{display:none}}
 @media (max-width:700px){.cor-door{left:12px;right:12px;top:auto;bottom:12px;transform:translateY(20px);max-width:none;padding:20px}.cor-ui[data-view=pulsync] .cor-door{transform:none}.cor-toast{white-space:normal;width:calc(100vw - 32px);text-align:center}}

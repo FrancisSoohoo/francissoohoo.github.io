@@ -52,8 +52,8 @@ export function buildLoose(ws) {
   for (let i = 0; i < 7; i++) put('cube', -4350 + (i % 4) * 96 + (i > 3 ? 46 : 0), i > 3 ? 80 : 0, -19900 + (i % 3) * 9, (i % 3 - 1) * .08); put('marker', -3600, 0, -19500, .7); put('marker', -3480, 0, -19440, 2);
   // the test track: things to steer round, or into
   [[2820, -23300], [2900, -24300], [1010, -22000], [3640, -20400], [1720, -20480]].forEach(([x, z], i) => put('cone', x, 0, z, i)); put('tyre', 3760, 0, -25820, 0); put('tyre', 3770, 91, -25825, .4); put('tyre', 3760, 182, -25815, .9); put('carton', 3420, 0, -30560, .2); put('carton', 3830, 0, -30590, -.06); put('carton', 3630, 300, -30570, .1); put('ball', 3300, 0, -29300);
-  // small things a long way off are not drawn
-  const at = ws.camera.position; let lx = 1e9, lz = 0; ws.ticks.push(() => { if (Math.abs(at.x - lx) + Math.abs(at.z - lz) < 260) return false; lx = at.x; lz = at.z; for (const { b, g } of all) g.visible = b.p.distanceTo(at) < 5200 + b.R * 32; return false; });
+  // everything lies there from the start; only what is a whole hall away, behind the walls, is not drawn
+  const at = ws.camera.position; let lx = 1e9, lz = 0; ws.ticks.push(() => { if (Math.abs(at.x - lx) + Math.abs(at.z - lz) < 260) return false; lx = at.x; lz = at.z; for (const { b, g } of all) g.visible = b.p.distanceTo(at) < 24000; return false; });
   function tidy() { if (!reduced) ws.jolt(.9); for (const { b } of all) home(b); for (const q of ws.made || []) if (!q.body.off) home(q.body); ws.snd.bump(.3, 1.3, 1800); ws.track.home?.(); ws.shadows(); ws.say('Tidy again'); setTimeout(() => ws.say(''), 1400); }
   return { all, tidy, put };
 }

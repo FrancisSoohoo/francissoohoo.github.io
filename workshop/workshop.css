@@ -28,7 +28,7 @@
 .ws-best svg { height: 32px; width: auto; flex: none; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } .ws-best svg .f { fill: var(--zinc); } .ws-best svg .b { stroke-width: 5; } .ws-best svg .n { stroke: var(--zinc); stroke-width: 3; } .ws-best span span { display: block; font-weight: 700; opacity: .72; }
 .is-phone .ws-or { display: none; } .is-phone .ws-best { margin-left: 0; padding-left: 14px; font-size: 14.5px; }
 .ws-intro.is-phone { width: 470px; } .is-phone .ws-cells { display: none; } .is-phone .ws-name { font-size: 62px; } .is-phone .ws-name span { display: block; margin: 8px 0 0; font-size: 50px; }
-.ws-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 7px 14px; background: var(--ink); color: var(--paper); font-size: .92rem; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+.ws-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 13px 24px 14px 20px; background: var(--ink); color: var(--paper); border-left: 10px solid var(--zinc); font-size: 1.42rem; line-height: 1.2; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; width: max-content; max-width: min(900px, calc(100vw - 340px)); box-sizing: border-box; text-align: center; text-wrap: balance; }
 .ws-hint.on { opacity: 1; }
 .ws-back { position: absolute; left: 14px; top: 14px; visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
 .close-up .ws-back { visibility: visible; opacity: 1; transform: none; transition: opacity .25s .25s, transform .25s .25s; } .paper-open .ws-back { visibility: hidden; }
@@ -81,7 +81,7 @@
 .paper-body.pad { padding: clamp(16px, 2.4vw, 30px) clamp(16px, 3vw, 38px) 40px; }
 @media (max-width: 900px) { [data-stop="front"] .ws-side { top: auto; bottom: 10px; } }
 .ws-walk { display: none; } .can3d:not(.has3d) .ws-walk { display: inline-flex; justify-self: start; background: var(--ink); color: var(--paper); } @media (min-width: 901px) { .can3d:not(.has3d) .masthead { grid-template-columns: auto auto 1fr auto auto auto; } } @media (max-width: 900px) { .can3d:not(.has3d) .ws-walk { position: fixed; z-index: 60; left: 8px; bottom: 62px; border-color: var(--paper); } }
-@media (max-width: 900px) { .ws-hint { max-width: calc(100vw - 24px); white-space: normal; text-align: center; width: max-content; box-sizing: border-box; } .driving .ws-bar { flex-wrap: nowrap; } .driving .ws-bar .race-go, .driving .ws-bar .ws-pick { display: none; } .driving .ws-bar.on ~ .ws-hint { bottom: 156px; } }
+@media (max-width: 900px) { .ws-hint { max-width: calc(100vw - 24px); font-size: 1.12rem; padding: 10px 16px 11px 13px; border-left-width: 7px; } .driving .ws-bar { flex-wrap: nowrap; } .driving .ws-bar .race-go, .driving .ws-bar .ws-pick { display: none; } .driving .ws-bar.on ~ .ws-hint { bottom: 156px; } }
 
 /* ---------- racing on the table ---------- */
 .ws-pick { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 650; padding: 0 4px; white-space: nowrap; } .ws-pick select { font: 650 .82rem var(--f-sans); padding: .55em .5em; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; } .ws-pick select:focus-visible { outline: 3px solid var(--zinc); outline-offset: 2px; }

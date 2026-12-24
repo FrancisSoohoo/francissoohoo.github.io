@@ -14,9 +14,9 @@
 .roof-level .cor-btn,.roof-songs .cor-btn{font-size:.92rem;padding:.7em .95em;text-transform:none;font-weight:800}
 .roof-card{padding:12px 14px 12px 20px;background:rgba(10,9,16,.84)}
 .roof-how{margin:0 10px 0 0;max-width:56ch;color:#ece7e0;font-size:1rem;line-height:1.35}.roof-how strong{display:block;font-weight:900;font-variation-settings:'wdth' 78;font-size:1.12rem;color:#fff}
-.roof-hint{position:absolute;left:50%;bottom:calc(3.4vh + 70px);transform:translateX(-50%);margin:0;color:#fff;font-weight:650;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.roof-hint{position:absolute;left:50%;bottom:calc(3.4vh + 70px);transform:translateX(-50%);margin:0;padding:.55em 1em;border-radius:10px;background:rgba(10,9,16,.74);box-sizing:border-box;color:#fff;font-size:1.32rem;line-height:1.3;font-weight:700;text-align:center;text-wrap:balance;opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:min(800px,calc(100vw - 32px))}
 .roof-hint.on{opacity:1}
-.cor-ui[data-view=home] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:66px;padding:.45em .85em;background:rgba(10,9,16,.74);text-shadow:none}
+.cor-ui[data-view=home] .roof-hint{bottom:3.4vh}.cor-ui[data-view=play] .roof-hint{bottom:auto;top:66px}
 #row-play{left:auto;right:16px;transform:none;bottom:auto;top:14px;z-index:4}#row-play .cor-btn{font-size:.88rem;padding:.6em .85em}.cor-ui[data-view=play] .cor-top{opacity:0;visibility:hidden}
 /* going into a little stage, and what the games write over the picture */
 .roof-veil{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .2s linear,visibility 0s .2s;pointer-events:none;z-index:3}.roof-veil.on{opacity:1;visibility:visible;transition:opacity .2s linear}
@@ -98,5 +98,5 @@
 :is(.roof-part,#sheet-in) .skill-line{display:block;margin:0 0 .5em}
 :is(.roof-part,#sheet-in) .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .has3d main.plain{display:none}
-@media (max-width:700px){#roof .cor-top{gap:14px;padding:12px 14px}.roof-row{bottom:12px;gap:8px}.roof-row .cor-btn{font-size:.92rem;padding:.7em .85em}.roof-hint{font-size:.95rem;bottom:calc(12px + 116px)}#roof .cor-top a[href="?plain"] span{display:none}.cor-ui[data-view=play] .roof-hint{top:100px}.roof-credit{left:14px;right:14px;bottom:auto;top:56px;text-align:center}
+@media (max-width:700px){#roof .cor-top{gap:14px;padding:12px 14px}.roof-row{bottom:12px;gap:8px}.roof-row .cor-btn{font-size:.92rem;padding:.7em .85em}.roof-hint{font-size:1.05rem;bottom:calc(12px + 116px)}#roof .cor-top a[href="?plain"] span{display:none}.cor-ui[data-view=play] .roof-hint{top:100px}.roof-credit{left:14px;right:14px;bottom:auto;top:56px;text-align:center}
   :is(.roof-part,#sheet-in) .bom :is(thead){display:none}:is(.roof-part,#sheet-in) .bom tr{display:block;border-top:1px solid #8886;padding:.5em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail{border-top:0;padding:0}:is(.roof-part,#sheet-in) .bom :is(td,th){display:inline-block;border:0;padding:0 .7em 0 0}:is(.roof-part,#sheet-in) .bom .bom-detail td:first-child{display:none}:is(.roof-part,#sheet-in) .bom .bom-detail td{display:block}}

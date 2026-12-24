@@ -49,9 +49,9 @@ window.pulsyncBand = function (THREE, K) {
     const p = inKit(g, [0, 150 * s, 0]); sh.light(1, p, I, { omni: true }); return p;
   }
   // a tripod lamp with a big cream shade, like the ones in recording rooms (ch 0: with the room lights, 1: always on)
-  function tripodLamp(x, z, h = 1520, I = 1.1, ch = 1) {
-    const g = node(x, FLOOR, z, fit, rnd() * 2), mW = M(0xffffff, { map: sh.oakT, roughness: .5 }), top = h - 330;
-    for (let i = 0; i < 3; i++) { const a = i * 2.094, l = cyl(13, 9, Math.hypot(top, 330) + 20, mW, Math.cos(a) * 172, top / 2, Math.sin(a) * 172, true, g, 10); l.quaternion.setFromUnitVectors(V(0, 1, 0), V(-Math.cos(a) * 330, top, -Math.sin(a) * 330).normalize()); }
+  function tripodLamp(x, z, h = 1520, I = 1.1, ch = 1, F = 330, turn = 0) { // (F: how far out the feet stand, turn: which way they point, left to chance otherwise)
+    const by = rnd() * 2, g = node(x, FLOOR, z, fit, turn || by), mW = M(0xffffff, { map: sh.oakT, roughness: .5 }), top = h - 330;
+    for (let i = 0; i < 3; i++) { const a = i * 2.094, l = cyl(13, 9, Math.hypot(top, F) + 20, mW, Math.cos(a) * (F / 2 + 7), top / 2, Math.sin(a) * (F / 2 + 7), true, g, 10); l.quaternion.setFromUnitVectors(V(0, 1, 0), V(-Math.cos(a) * F, top, -Math.sin(a) * F).normalize()); }
     cyl(40, 40, 46, mBrass, 0, top - 4, 0, true, g, 24); cyl(8, 8, 150, mBrass, 0, top + 90, 0, false, g, 10); const sm = ch ? cream : cream.clone(); lathe([[190, 0], [230, 0], [196, 300], [194, 300], [228, 2]], sm, 0, top + 40, 0, g, 40);
     const e = mesh(new THREE.SphereGeometry(42, 18, 12), ch ? bulb : bulb.clone(), 0, top + 170, 0, g); e.receiveShadow = false; const p = [x, FLOOR + top + 180, z]; sh.light(ch, p, I, { omni: true }); const hm = ch ? haze : haze.clone(), hz = mesh(new THREE.PlaneGeometry(900, 900), hm, 0, top + 190, 0, g); hz.receiveShadow = false; hz.rotation.y = -g.rotation.y + Math.atan2(-x, 1500 - z); if (!ch) sh.big.push({ shade: sm, bulb: e.material, halo: hm }); return { p, shade: sm, bulb: e.material };
   }
