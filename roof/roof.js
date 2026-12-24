@@ -15,6 +15,7 @@ import { ready } from '../js/shaders.js';
 import { picture } from '../js/picture.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { facts, piece } from './content.js';
+import { left, makeArrival } from './arrival.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches, V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -52,7 +53,7 @@ const A = { // everything that sounds goes through here
   /** one short breath of noise through a filter. o: type, q, to, at, rise */
   puff(f, len, v, o = {}) { if (!A.on) return; if (!A.hiss) { A.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = A.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const t = ac.currentTime + (o.at || 0), n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = A.hiss; n.loop = true; b.type = o.type || 'bandpass'; b.Q.value = o.q ?? 1; b.frequency.setValueAtTime(f, t); if (o.to) b.frequency.exponentialRampToValueAtTime(o.to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.rise || .003)); g.gain.exponentialRampToValueAtTime(.0004, t + len); n.connect(b).connect(g).connect(A.out(o)); n.start(t, Math.random() * .8); n.stop(t + len + .05); },
 };
-const feet = foley(() => (A.on ? { c: ac, to: master } : null));
+const feet = foley(() => (A.on ? { c: ac, to: master } : null)); try { feet.warm(new OfflineAudioContext(1, 1, 48000), 'open'); } catch (e) {} // (unpacked now, so that the door is heard the moment it opens)
 const showMute = () => { const b = $('mute'), off = muted || !vol; b.textContent = off ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', off); }; showMute();
 $('mute').onclick = () => { const off = muted || !vol, none = off && !vol; muted = !off; if (none) vol = .55; try { localStorage.setItem('soohoo-volume-muted', muted ? '1' : '0'); if (none) localStorage.setItem('soohoo-volume', '55'); } catch (e) {} A.start(); if (master) master.gain.setTargetAtTime(muted ? 0 : vol * 1.5, ac.currentTime, .06); showMute(); };
 document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden) { piano.rest(true); ac.suspend().catch(() => {}); } else ac.resume().then(() => piano.rest(false)).catch(() => {}); });
@@ -74,13 +75,14 @@ const GAMES = {
 const bring = (id, hurry) => { const G = GAMES[id]; G.coming ||= import(G.file).then(m => (games[id] = m.default(stage))).catch(e => { G.coming = null; throw e; }); return G.coming.then(g => { if (hurry) g.place.hurry = true; return g.place.open(g.build, camera).then(() => g); }); };
 
 /* the door down: the corridor is a picture taken on its doorstep, laid over a box */
+const bag = left(window.door.pic);
 const door = (() => {
   let asked = false; const E = new V3(0, 1.62, -.02), T = new V3(.05, 1.4, 7.9), Fw = T.clone().sub(E).normalize(), R = new V3().crossVectors(Fw, new V3(0, 1, 0)).normalize(), U = new V3().crossVectors(R, Fw), u = { map: { value: null }, on: { value: 0 }, dim: { value: 1 }, E: { value: E }, F: { value: Fw }, R: { value: R }, U: { value: U }, k: { value: new THREE.Vector2(1.2, .77) } };
   const box = new THREE.Mesh(new THREE.BoxGeometry(3.3, 3, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u, toneMapped: false, vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform sampler2D map; uniform float on, dim; uniform vec3 E, F, R, U; uniform vec2 k; varying vec3 vP; void main() { vec3 d = vP - E; float w = dot(d, F); vec2 q = vec2(dot(d, R), dot(d, U)) / (max(w, .001) * k); vec3 c = mix(vec3(.05, .05, .065), texture2D(map, clamp(q * .5 + .5, .002, .998)).rgb, on * smoothstep(-.1, .4, w)); gl_FragColor = vec4(c * dim, 1.);\n#include <colorspace_fragment>\n}' })); box.position.set(0, 1.5, 8.01); scene.add(box);
   const pivot = new THREE.Group(); pivot.position.set(.496, .004, -.16); scene.add(pivot); const lw = .992, lh = 2.094, part = (a, b, c, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(-x, y, z); o.userData.go = 'door'; pivot.add(o); hits.push(o); return o; }, g0 = 1.2, g1 = 1.86, P = set.M.green;
   part(.2, lh, .05, P, .1, lh / 2, 0); part(lw - .72, lh, .05, P, lw / 2, lh / 2, 0); part(.2, lh, .05, P, lw - .1, lh / 2, 0); for (const c of [.28, lw - .28]) { part(.16, g0, .05, P, c, g0 / 2, 0); part(.16, lh - g1, .05, P, c, (lh + g1) / 2, 0); part(.16, g1 - g0, .006, new THREE.MeshStandardMaterial({ color: 0x9fb0b0, roughness: .1, metalness: .2, transparent: true, opacity: .32 }), c, (g0 + g1) / 2, 0); }
   part(lw - .08, .2, .004, set.M.steel, lw / 2, .14, -.028); part(.05, .16, .05, set.M.steel, lw - .1, 1.02, -.05); part(.13, .028, .03, set.M.steel, lw - .15, 1.05, -.075);
-  return { pivot, u, open: 0, to: 0, load() { if (asked) return; asked = true; picture('img/corridor.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); u.map.value = t; u.on.value = 1; }, () => { asked = false; }); for (const h of ['', 'year2.css', 'corridor.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '../year2/' + h })); }, E, T };
+  return { pivot, u, box, open: 0, to: 0, goal: 0, a: 0, k: 1, set(v) { this.open = this.to = this.goal = v; this.k = 1; pivot.rotation.y = -v * 1.7; }, tick(dt) { if (this.to !== this.goal) { this.goal = this.to; this.a = this.open; this.k = 0; } if (this.k >= 1) return; this.k = Math.min(1, this.k + dt / (this.to ? 1.35 : 1.5)); this.open = this.a + (this.to - this.a) * this.k * this.k * (3 - 2 * this.k); pivot.rotation.y = -this.open * 1.7; }, load() { if (asked) return; asked = true; picture('img/corridor.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); u.map.value = t; u.on.value = 1; }, () => { asked = false; }); for (const h of ['', 'year2.css', 'corridor.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '../year2/' + h })); }, E, T };
 })();
 
 /* ---------- where you can stand ---------- */
@@ -119,7 +121,8 @@ const home = done => go('home', done);
 function down() { // back to the corridor
   if (leaving || busy()) return; go('door', () => { leaving = true; view('leaving'); door.load(); door.to = 1; feet.play('open', .5); feet.play('creak', .16, { wait: .2 }); piano.fade(1.6); if (reduce) return leave(); setTimeout(() => { fly = { from: [...cam], to: [0, 1.62, -.02, near(Math.atan2(.05, -7.92), cam[3]), Math.atan2(-.22, 7.92)], t: 0, dur: 1.9, fov0: camera.fov, fov1: camera.aspect < .8 ? 72 : 55, even: true, done: leave }; fly.from[3] += head.yaw; fly.from[4] += head.pitch; head.yaw = head.pitch = head.ty = head.tp = 0; }, 420); });
 }
-let frozen = false;
+let frozen = false, wantDown = false; // (you asked to go back down: as soon as whatever is moving has come to rest)
+function downSoon() { if (leaving) { wantDown = false; return; } if (corner.open) { corner.back(); return; } if (inside) { if (!diving) outside(); return; } if (busy()) return; wantDown = false; down(); }
 function leave() { let snap = null; if (!reduce) try { renderer.render(scene, camera); snap = renderer.domElement.toDataURL('image/jpeg', .82); } catch (e) {} frozen = true; try { sessionStorage.setItem('roof-back', '1'); if (snap) sessionStorage.setItem('roof-down-snap', snap); } catch (e) { try { sessionStorage.removeItem('roof-down-snap'); } catch (_) {} } location.href = '../year2/'; }
 
 /* ---------- the record as text ---------- */
@@ -169,22 +172,22 @@ for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => step
 $('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = dive; $('moto-go').onclick = () => { A.start(); den.bike.rev(); };
 $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
 const outside = async () => { if (diving || !inside) return; diving = true; const id = inside; stage.lock(false); veil.style.background = GAMES[id].veil; veil.classList.add('on'); await wait(210); games[id].stop(); stage.hud.clear(); hint(''); inside = null; diving = false; renderer.domElement.style.cursor = ''; camera.far = 400; camera.near = .01; camera.fov = lens(); camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); place = id; const q = toPose(den.dive(id)); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); view('moving'); flyTo(toPose(VIEWS[id]()), 1.05, () => { camera.near = .05; camera.updateProjectionMatrix(); arrive(); }); requestAnimationFrame(() => veil.classList.remove('on')); }; stage.over = outside; // a game is over, or you have had enough: back up from the table, where its card is
-$('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); if (busy()) return; down(); };
+$('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); wantDown = true; };
 
 /* ---------- every frame ---------- */
-function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; stage.hud.size(w, h); if (!leaving && !inside) camera.fov = lens(); camera.updateProjectionMatrix(); if (!fly && mode === 'stand' && !inside) { const q = toPose(VIEWS[place]()); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } corner.resize?.(); }
+function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; stage.hud.size(w, h); if (!leaving && !inside && mode !== 'arrive') camera.fov = lens(); camera.updateProjectionMatrix(); if (!fly && mode === 'stand' && !inside) { const q = toPose(VIEWS[place]()); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } corner.resize?.(); }
 new ResizeObserver(resize).observe(host); resize();
 const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), soft = k => k * k * (3 - 2 * k), near01 = k => 1 - Math.exp(-k), clock = new THREE.Clock(), dir = new V3();
 let dip = 0, told = false; const untell = () => { if (told) { told = false; hint(''); } };
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), t = clock.elapsedTime;
-  if (inside) { piano.duck += (0 - piano.duck) * near01(dt * 3); piano.tick(dt, t, cam); stage.hud.tick(dt, camera); games[inside].tick(dt, t, camera); if (inside) { const g = games[inside]; if (g.draw) g.draw(renderer, camera); else renderer.render(g.place.scene, camera); } return; }
-  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; if (fly.veil && fly.t > .8) veil.classList.add('on'); if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
+  if (inside && wantDown) downSoon(); if (inside) { piano.duck += (0 - piano.duck) * near01(dt * 3); piano.tick(dt, t, cam); stage.hud.tick(dt, camera); games[inside].tick(dt, t, camera); if (inside) { const g = games[inside]; if (g.draw) g.draw(renderer, camera); else renderer.render(g.place.scene, camera); } return; }
+  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; if (fly.path) { fly.path.getPointAt(k, dir); cam[0] = dir.x; cam[1] = dir.y; cam[2] = dir.z; } if (fly.veil && fly.t > .8) veil.classList.add('on'); if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
   else { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; for (let i = 0; i < 3; i++) head.at[i] += (head.to[i] - head.at[i]) * k; }
   for (let k = 0; k < 5; k++) eye[k] = cam[k]; for (let k = 0; k < 3; k++) eye[k] += head.at[k]; eye[3] += head.yaw; eye[4] += head.pitch; if (!fly) now()?.sway?.(eye, dt);
   if (mode !== 'held') dip = feet.walk(dt, cam[0] * 1000, cam[2] * 1000, 'wood', .16);
   const yaw = eye[3], pitch = clamp(eye[4], -1.45, 1.45); camera.position.set(eye[0], eye[1] - (reduce ? 0 : dip * .016), eye[2]); dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position); camera.lookAt(dir);
-  if (door.open !== door.to) { door.open += (door.to - door.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(door.to - door.open) < .001) door.open = door.to; door.pivot.rotation.y = door.open * 1.7; }
+  door.tick(dt); if (coming) come(dt); if (wantDown) downSoon();
   if (!busy() && place === 'home' && !drag) { if ((still += dt) > 1.2 && Math.cos(yaw) < -.35 && !door.asked) { door.asked = true; door.load(); prepare('../year2/'); } } // you have turned round to the door: the corridor gets ready behind it
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; const s = Math.min(1, u.sun.value); dusk.intensity = .22 + .33 * s; sky.intensity = .48 + .27 * s; scene.environmentIntensity = .7 + .3 * s; }
   piano.duck += ((place !== 'piano' && now() && corner.open ? 0 : 1) - piano.duck) * (1 - Math.exp(-dt * 3)); // (a game has the room to itself)
@@ -196,17 +199,30 @@ function frame() {
 function draw() { den.broadcast(1 / 60, camera); renderer.render(scene, camera); }
 
 /* ---------- coming up through the door ---------- */
-function stand(from) { const p = toPose({ p: [0, 1.62, -.1], t: [.6, 1.5, -9] }); door.open = door.to = from ? 1 : 0; door.pivot.rotation.y = door.open * 1.7; if (!reduce) { mode = 'arrive'; for (let k = 0; k < 5; k++) cam[k] = p[k]; } }
+const arrival = bag && makeArrival({ scene, renderer, pivot: door.pivot, bag }); let coming = null;
+function stand(from) { // in the corridor, in front of the door that is still shut; without its picture, on the doorstep
+  const real = from && arrival && !reduce, p = toPose({ p: [0, 1.62, -.1], t: [.6, 1.5, -9] }); door.set(from && !real ? 1 : 0); arrival?.show(!!real); door.box.visible = !real; if (reduce) return; mode = 'arrive'; for (let k = 0; k < 5; k++) cam[k] = p[k];
+  if (real) { let at = arrival.at; try { at = JSON.parse(sessionStorage.getItem('roof-from')) || at; } catch (e) {} const { p: e, d } = at; cam[0] = e[0]; cam[1] = e[1]; cam[2] = e[2]; cam[3] = Math.atan2(d[0], -d[2]); cam[4] = Math.asin(d[1]); camera.fov = at.fov; camera.updateProjectionMatrix(); arrival.tick(0, 0); }
+}
 stand(true); // (made ready behind the door: this is what the first picture shows)
-const made = unseen();
+const made = unseen(), welcome = () => { mode = 'stand'; hint(touch ? 'Drag to look round · tap a thing to go there · the door behind you: Year 2' : 'Hold the middle button to look round, the left one to slide · click a thing to go there · the door behind you leads back to Year 2'); told = true; setTimeout(untell, 6500); };
+/** the bar goes in, the door swings out, you walk through, and it falls shut behind you */
+function come(dt) {
+  const c = coming; if (c.up && !A.on && c.t > .05 && (c.held += dt) < .7) return; c.t += dt; if (c.was < .1 && c.t >= .1) { feet.play('open', .55); feet.play('creak', .16, { wait: .3 }); }
+  if (c.was < .3 && c.t >= .3) door.to = 1;
+  if (c.was < .75 && c.t >= .75) { const to = toPose(VIEWS.home()); to[3] = near(to[3], cam[3]); fly = { from: [...cam], to, t: 0, dur: 3.1, fov0: camera.fov, fov1: lens(), even: true, path: new THREE.CatmullRomCurve3([[cam[0], cam[1], cam[2]], [.03, 1.62, .9], [-.04, 1.64, -.7], to].map(p => new V3(...p))), done: welcome }; }
+  if (!c.shut && c.t > 1 && cam[2] < -1.55) { c.shut = c.t; door.to = 0; feet.play('creak', .1, { wait: .2 }); feet.play('open', .3, { wait: 1.25, len: .5 }); }
+  arrival.tick(door.open, Math.min(1, c.t / .28)); if (c.shut && door.open === 0 && c.t > c.shut + .5) { coming = null; arrival.show(false); door.box.visible = true; } c.was = c.t;
+}
 seen(() => {
   const from = window.door.from === 'roof-walk'; heard(); showMute(); clock.getDelta(); resize(); stand(from); const up = from && mayPlay(); if (up || made) setTimeout(up ? A.start : A.open, 60); if (reduce) { city.show(true); return; } // (in from the corridor, the sound comes with you)
-  setTimeout(() => { flyTo(toPose(VIEWS.home()), 1.7, () => { mode = 'stand'; hint(touch ? 'Drag to look round · tap a thing to go there' : 'Hold the middle button to look round, the left one to slide · click a thing to go there'); told = true; setTimeout(untell, 6500); }); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
+  if (from && arrival) { coming = { t: made ? -.05 : -.4, was: -1, shut: 0, up, held: 0 }; return; }
+  setTimeout(() => { flyTo(toPose(VIEWS.home()), 1.7, welcome); door.to = 0; if (from) { setTimeout(() => feet.play('creak', .1), 800); setTimeout(() => feet.play('open', .3, { len: .5 }), 1500); } }, from ? 260 : 350);
 });
 // the browser's own back button brings this very page back: you stand in the middle again
-addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); door.to = 0; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
+addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); door.to = 0; coming = null; arrival?.show(false); door.box.visible = true; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
 async function openStages() { await den.load(); if (touch || navigator.connection?.saveData) return; for (const k in GAMES) { await wait(120); await bring(k).catch(e => console.error(e)); } } // the figures on the table, then the three places, one after the other, while you look at the harbour (on a phone each only when you stand in front of it)
 let on = false; const seenIt = photo.then(ok => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
-const there = Promise.all([ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
+const there = Promise.all([arrival?.ready, ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
 there.then(() => { on = true; frame(); openStages(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, corner, den, dive, bring, stage, get inside() { return inside; }, outside: () => outside(), games, door, VIEWS, get place() { return place; }, eye, get busy() { return !!busy(); }, cam, head, go, home, down, A, hits, look(p, t) { mode = 'held'; fly = null; const q = toPose({ p, t }); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'stand'; } };

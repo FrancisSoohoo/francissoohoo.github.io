@@ -337,6 +337,11 @@ function flyTo(k, dur = 1.6, done) {
   if (reduce) { cam.p.copy(VIEWS[k].p); cam.t.copy(VIEWS[k].t); done?.(); return; }
   fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: VIEWS[k].p, tt: VIEWS[k].t, t: 0, dur, done };
 }
+/** walks one way and turns about on the last steps */
+function turnRound({ fp, ft, tp, tt, t }) {
+  const s = k => k * k * (3 - 2 * k), k = s(Math.min(1, t / 0.86)), q = s(Math.min(1, Math.max(0, (t - 0.46) / 0.54))), a0 = Math.atan2(ft.x - fp.x, ft.z - fp.z), a1 = Math.atan2(tt.x - tp.x, tt.z - tp.z), a = a0 + (a1 - a0) * q, b0 = (ft.y - fp.y) / 8, b1 = (tt.y - tp.y) / 8.4, n = 8.4;
+  cam.p.lerpVectors(fp, tp, k); cam.t.set(cam.p.x + Math.sin(a) * n, cam.p.y + (b0 + (b1 - b0) * q) * n, cam.p.z + Math.cos(a) * n);
+}
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 const look = new THREE.Vector2(), lookS = new THREE.Vector2();
 // Hold the middle button and your head turns, as in the other rooms; walking on, or stepping up to something, brings it back.
@@ -461,22 +466,23 @@ function closeBoard() { if (!fly && view === 'board') backToHall(1.4, 'cor-board
 { const row = document.getElementById('cor-contact'); for (const [k, v, copy] of window.CONTACT?.lines || []) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cor-btn cor-btn--ghost', textContent: v, title: `Copy: ${k}` }); b.onclick = () => navigator.clipboard?.writeText(copy).then(() => say(`${k} copied`), () => say(v)); row.prepend(b); } }
 document.getElementById('cor-board').onclick = openBoard; document.getElementById('cor-board-back').onclick = closeBoard;
 // the far end: down the corridor to the fire door, and out onto the roof
-let leftForRoof = false; const roofFiles = ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'corner.js', 'matchpage.js', 'match.js', 'players.js', 'den.js', 'figures.js', 'body.js', 'bay.js', 'hud.js', 'holds.js', 'wukong.js', 'range.js', 'arena.js', 'content.js', 'notes.json'].map(h => '../roof/' + h); // asked for once, on the way to its door
+let leftForRoof = false; const roofFiles = ['', 'roof.css', 'roof.js', 'city.js', 'set.js', 'boards.js', 'piano.js', 'corner.js', 'matchpage.js', 'match.js', 'players.js', 'den.js', 'figures.js', 'body.js', 'bay.js', 'hud.js', 'holds.js', 'wukong.js', 'range.js', 'arena.js', 'content.js', 'arrival.js', 'notes.json'].map(h => '../roof/' + h); // asked for once, on the way to its door
 function toRoof() {
   if (fly || walk || glide || entering || embIn || view !== 'hall') return; audioOn(); hover = null; roof.load(); ui.dataset.view = 'moving'; for (const h of roofFiles.splice(0)) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
-  setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; prepare('../roof/'); document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
+  setMuffle(0, 0, 1.2); flyTo('roof', 3.6, () => { ui.dataset.view = 'roof'; handOver(); prepare('../roof/'); document.getElementById('cor-roof-go').focus({ preventScroll: true }); });
 }
 function leaveRoof() { if (fly || walk || view !== 'roof') return; if (met) setMuffle(...LEVEL.hall, 1.5); backToHall(3, 'cor-roof'); }
 function goUp() {
   if (fly || walk || entering || view !== 'roof') return; entering = true; if (reduce) { gone('roof'); return; }
-  roof.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.55); feet.play('creak', 0.16, { wait: 0.2 });
-  const a = camera.aspect, k = Math.tan(25 * Math.PI / 180), lens = Math.min(74, Math.max(50, 2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI)); // the roof's own
-  walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.02, 1.62, L1 + 1), roof.eye.clone()]), even: true, ft: cam.t.clone(), tt: roof.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.5, each: k => { roof.thru = k; }, done: () => gone('roof') };
+  gone('roof'); // (the door opens over there, where what is behind it is real)
 }
-// back down from it: along the corridor, to where the door to Year 1 is in front of you and PULSYNC's beside you
+/** For the roof's page: this very picture, and where it was taken from, so that it can go on from here (roof/arrival.js). */
+const eyeNow = () => { const d = camera.getWorldDirection(new THREE.Vector3()); return JSON.stringify({ p: [camera.position.x, camera.position.y, camera.position.z - L1], d: d.toArray(), fov: camera.fov, aspect: camera.aspect }); };
+function handOver() { if (reduce) return; try { sessionStorage.setItem('roof-snap', snapshot()); sessionStorage.setItem('roof-at', eyeNow()); } catch (e) { try { sessionStorage.removeItem('roof-snap'); } catch (_) {} } }
+// back down from it: along the corridor, and round again, so that you stand where you always stand and all the doors are in front of you
 function returnFromRoof() {
-  view = 'hall'; wk = wkS = -1; pose(); const p = cam.p.clone(), t = cam.t.clone(); y1.load(); if (reduce) return; roof.open = roof.to = 1; // (it falls shut once you are through)
-  cam.p.set(0, 1.62, L1 - 0.02); cam.t.set(0.05, 1.4, L1 + 7.9); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.4 };
+  view = 'hall'; wk = wkS = 0; const p = VIEWS.hall.p.clone(), t = VIEWS.hall.t.clone(), here = () => { ui.dataset.view = 'hall'; }; if (reduce) { pose(); here(); return; } y1.load(); roof.open = roof.to = 1; // (it falls shut once you are through)
+  cam.p.set(0, 1.62, L1 - 0.02); cam.t.set(0.05, 1.4, L1 + 7.9); ui.dataset.view = 'moving'; fly = { fp: cam.p.clone(), ft: cam.t.clone(), tp: p, tt: t, t: 0, dur: 4.9, round: true, done: here };
 }
 document.getElementById('cor-roof').onclick = toRoof; document.getElementById('cor-roof-go').onclick = goUp; document.getElementById('cor-roof-back').onclick = leaveRoof;
 // The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
@@ -518,7 +524,7 @@ function through() {
 }
 let leftFor1 = false;
 function gone(to) { // the last frame goes along, and covers the next page until it stands there itself
-  if (to === 'roof') leftForRoof = true; else leftFor1 = true; const key = to === 'roof' ? 'roof' : 'year2'; let snap = null; if (!reduce) try { snap = snapshot(); } catch (e) {} frozen = true;
+  if (to === 'roof') { leftForRoof = true; handOver(); try { sessionStorage.setItem('roof-from', eyeNow()); } catch (e) {} } else leftFor1 = true; const key = to === 'roof' ? 'roof' : 'year2'; let snap = null; if (!reduce) try { if (to !== 'roof') snap = snapshot(); } catch (e) {} frozen = true;
   try { sessionStorage.setItem(key + '-walk', '1'); if (snap) sessionStorage.setItem(key + '-snap', snap); } catch (e) { try { sessionStorage.removeItem(key + '-snap'); } catch (_) {} }
   location.href = to === 'roof' ? '../roof/' : '../';
 }
@@ -759,7 +765,7 @@ function frame() {
   if (signFace) signFace.material.emissiveIntensity = 0.5 + 0.12 * env;
   const seen = (view === 'board' || hover === board ? 0.8 : 0.5) * D0; boardFace.material.color.setScalar(boardFace.material.color.r + (seen - boardFace.material.color.r) * Math.min(1, dt * 6)); // it lights itself, so the light from the door never washes over the words
   if (roof.to === 1 && view === 'hall' && cam.p.z > L1 + 1.2) { roof.to = 0; feet.play('creak', 0.08); feet.play('open', 0.3, { wait: 0.8, len: 0.5 }); }
-  if (roof.open !== roof.to) { roof.open += (roof.to - roof.open) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(roof.to - roof.open) < 0.001) roof.open = roof.to; } roof.pivot.rotation.y = roof.open * 1.7; roof.u.dim.value = 0.75 + 0.1 * roof.open + 0.15 * roof.thru; roof.glow.intensity = (hover === roof ? 2.6 : 1.7) * D0 * (1 + 3 * roof.open); roof.litM.color.setScalar((hover === roof ? 1.05 : 0.8) * D0);
+  if (roof.open !== roof.to) { roof.open += (roof.to - roof.open) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(roof.to - roof.open) < 0.001) roof.open = roof.to; } roof.pivot.rotation.y = -roof.open * 1.7; roof.u.dim.value = 0.75 + 0.1 * roof.open + 0.15 * roof.thru; roof.glow.intensity = (hover === roof ? 2.6 : 1.7) * D0 * (1 + 3 * roof.open); roof.litM.color.setScalar((hover === roof ? 1.05 : 0.8) * D0);
   // doors
   pul.open += (openTarget - pul.open) * Math.min(1, dt * (openTarget > 1 ? 2.2 : openTarget > pul.open ? 1.7 : 4));
   if (!reduce && met) pul.open += Math.sin(t * 0.9) * 0.0006; // draught
@@ -776,7 +782,7 @@ function frame() {
   far.l.intensity *= fl; far.panel.material.emissiveIntensity = 1.2 * fl;
   // camera
   if (walk) stepWalk(dt);
-  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
+  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); if (fly.round) turnRound(fly); else { cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
   if (!met && !fly && view === 'pulsync' && !entering) { stood += dt; if (stood > 1.35) meet(); } else if (!met && soundOn && !fly && !shutOn && wkS > 0.45) { shutOn = true; setMuffle(...LEVEL.shut, 0.9); } // first the thud through the shut door, then it opens
   if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {
     if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }

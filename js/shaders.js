@@ -40,3 +40,10 @@ export async function ready(renderer, scene, camera, { composer = null, target =
   const t0 = performance.now(), look = done => { for (const m of left) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) left.delete(m); } if (!left.size || performance.now() - t0 > most) done(); else setTimeout(look, 10, done); };
   await new Promise(look);
 }
+/** For one thing that joins a scene later: its shaders are built before it is added, so that the frame it appears in has nothing to wait for.
+    targets: where it will be drawn (null is the screen); a picture inside the scene, such as a television, needs shaders of its own. */
+export async function joining(renderer, thing, camera, scene, targets = [null], most = 5000) {
+  once(thing); upload(renderer, thing); renderer.debug.checkShaderErrors = false; const was = renderer.getRenderTarget(), left = new Set();
+  for (const t of targets) { renderer.setRenderTarget(t); for (const m of renderer.compile(thing, camera, scene)) { const p = renderer.properties.get(m).currentProgram; if (p) left.add(p); } } renderer.setRenderTarget(was);
+  const t0 = performance.now(); return new Promise(done => { const look = () => { for (const p of left) if (p.isReady()) left.delete(p); if (!left.size || performance.now() - t0 > most) done(); else setTimeout(look, 10); }; look(); });
+}

@@ -6,6 +6,7 @@ import { Kit, picture, drawn, ROOM } from './set.js';
 import { figure, skin, Rig, freeze } from './figures.js';
 import { Fighter, Stride, carry } from './body.js';
 import { block, rock, seeded } from './bay.js';
+import { joining } from '../js/shaders.js';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X = ROOM.x1, TOP = .76, S = 1 / 14; // S: how small the figures are
 export const STAGES = { lane: -4.86, range: -3.62, wukong: -2.38 }, MOTO = [4.28, -7.06, -1.32];
@@ -78,14 +79,14 @@ export function makeDen(stage) {
   const heads = {}, calm = async () => { while (!stage.calm()) await new Promise(r => setTimeout(r, 90)); };
   const load = async () => {
     const side = -Math.PI / 2, rest = [['moto', at(MOTO[0], .012, MOTO[1], MOTO[2] + Math.PI, .075, 0), 'moto'], ['chair', at(3.62, .004, pz + .02, Math.PI / 2 + .35), 'wukong'], ['headset', at(tx + .06, TOP, pz + .47, side + .3), 0], ['mouse', at(tx - .14, TOP + .004, pz + .2, side - .1), 0], ['console', at(X - .13, 1.216, -5.02, side), 0], ['pad', at(X - .14, 1.24, -4.68, side, 1.15), 0], ['pad', at(X - .14, 1.24, -4.47, side, 1.15), 0], ['pad', at(tx - .2, TOP + .001, -1.72, side + .5), 0]];
-    for (const [n, m, go] of rest) { try { const o = await thing(n, m); await calm(); G.add(o); if (go === 'moto') mark(o, go); } catch (e) { console.warn(e); } } fresh();
+    for (const [n, m, go] of rest) { try { const o = await thing(n, m); await joining(renderer, o, stage.camera, scene); await calm(); G.add(o); if (go === 'moto') mark(o, go); } catch (e) { console.warn(e); } } fresh();
     for (const id of ['wukong', 'range', 'lane']) for (const [n, w, [x, z, ry], pose, size] of CAST[id]) try {
       const F = await figure(n + '-s'), W = await figure(w + '-s'); await calm(); const rig = new Rig(F, figM), pole = new THREE.Object3D(); rig.g.add(pole);
       if (pose.v) { const s = new Stride(rig); for (let i = 0; i < 40; i++) s.tick(.03, ...pose.v, pose.crouch || 0); if (pose.u !== undefined) { s.u = pose.u; s.tick(0, ...pose.v, pose.crouch || 0); } carry(rig, s.out, pole, { ready: pose.aim }); } else { const f = new Fighter(rig, { poses: { idle: pose }, grip: n === 'bear' ? .42 : n === 'fire' ? .16 : .2, one: n === 'rain', lead: n === 'fire' ? -1 : undefined }); f.pole = pole; f.tick(0); if (n === 'fire') pole.translateX(-.1); }
       for (const b of F.bones) if (/tail|plume|hair/.test(b)) { const s = F.seg[rig.i[b]], p = rig.b[rig.i[/plume|hair/.test(b) && n !== 'fire' ? 'head' : 'hips']].matrixWorld; rig.set(b, new V3(...s.slice(0, 3)).applyMatrix4(p), new V3(...s.slice(3, 6)).applyMatrix4(p), new V3(0, 0, 1)); } if (rig.i.jaw !== undefined) rig.b[rig.i.jaw].matrixWorld.multiplyMatrices(rig.b[rig.i.head].matrixWorld, new THREE.Matrix4());
-      const k = S * size * (id === 'range' ? 1.08 : 1.24), o = new THREE.Mesh(freeze(rig, k), figM); o.position.set(x, .044, z); o.rotation.y = ry; pole.updateMatrix(); const h = new THREE.Mesh(still(W.geometry, pole.matrix), figM); h.scale.setScalar(k); o.add(h); const s = new THREE.Mesh(new THREE.PlaneGeometry(.15 * (n === 'bear' ? 1.7 : 1), .13 * (n === 'bear' ? 1.6 : 1)).rotateX(-Math.PI / 2), spotM); s.position.y = .0014; o.add(s); stages[id].g.add(o); (heads[id] ||= []).push(o); fresh();
+      const k = S * size * (id === 'range' ? 1.08 : 1.24), o = new THREE.Mesh(freeze(rig, k), figM); o.position.set(x, .044, z); o.rotation.y = ry; pole.updateMatrix(); const h = new THREE.Mesh(still(W.geometry, pole.matrix), figM); h.scale.setScalar(k); o.add(h); const s = new THREE.Mesh(new THREE.PlaneGeometry(.15 * (n === 'bear' ? 1.7 : 1), .13 * (n === 'bear' ? 1.6 : 1)).rotateX(-Math.PI / 2), spotM); s.position.y = .0014; o.add(s); await joining(renderer, o, stage.camera, scene); stages[id].g.add(o); (heads[id] ||= []).push(o); fresh();
     } catch (e) { console.warn(e); }
-    for (const id in stages) stages[id].g.traverse(o => o.layers.enable(1)); scene.traverse(o => { if (o.isLight) o.layers.enable(1); }); ready = true;
+    for (const id in stages) stages[id].g.traverse(o => o.layers.enable(1)); scene.traverse(o => { if (o.isLight) o.layers.enable(1); }); for (const id in stages) await joining(renderer, stages[id].g, film, scene, [rt]); ready = true; // (the television needs shaders of its own)
   }; let ready = false; const fresh = () => { stage.shade?.(); };
 
   /* the light over the table: it catches the stages, not the room */

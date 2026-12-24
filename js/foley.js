@@ -5,9 +5,9 @@ const CUTS = {
   wood: [4.661, 5.067, 5.473, 5.879].map((t) => [t, 0.346]),
   open: [[6.285, 1.53]], creak: [[7.875, 2.62]], knob: [[0.02, 0.7]],
 };
-const FROM = { knob: '../year2/audio/knob.mp3' }, files = {}, decoded = new WeakMap();
+const FROM = { knob: '../year2/audio/knob.mp3' }, files = {}, have = {}; // (once unpacked, a sound plays in any audio context)
 function load(c, kind) {
-  const src = FROM[kind] || '../workshop/audio/steps.mp3'; if (!decoded.has(c)) decoded.set(c, {}); const have = decoded.get(c);
+  const src = FROM[kind] || '../workshop/audio/steps.mp3';
   if (!(src in have)) { have[src] = null; (files[src] ||= fetch(new URL(src, import.meta.url)).then((r) => r.arrayBuffer())).then((b) => c.decodeAudioData(b.slice(0))).then((b) => { have[src] = b; }).catch(() => {}); } return have[src];
 }
 
