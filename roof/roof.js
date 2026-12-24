@@ -89,7 +89,7 @@ const door = (() => {
 // p: where the eye is, t: what it looks at, for this shape of window. yaw 0 looks at the harbour, right is positive.
 const VIEWS = {
   home: () => ({ p: [-.35, 1.66, -2.2], t: [.3, 1.3, -9] }), door: () => ({ p: [0, 1.62, -2.15], t: [0, 1.4, 0] }), piano: () => ({ p: [.95, 1.76, -3.35], t: [.95, 1.03, -8.45] }),
-  ball: () => corner.view(camera.aspect, camera.fov), ...Object.fromEntries([...Object.keys(GAMES), 'moto'].map(k => [k, () => den.view(k, camera.aspect)])), ...Object.fromEntries(['record', 'plate', 'panel'].map(k => [k, () => boards.view(k, camera.aspect, camera.fov)])),
+  ball: () => corner.view(camera.aspect, camera.fov), ...Object.fromEntries([...Object.keys(GAMES), 'moto', 'sofa'].map(k => [k, () => den.view(k, camera.aspect)])), ...Object.fromEntries(['record', 'plate', 'panel'].map(k => [k, () => boards.view(k, camera.aspect, camera.fov)])),
 }, READ = ['record', 'plate', 'panel'];
 const toPose = ({ p, t }) => [p[0], p[1], p[2], Math.atan2(t[0] - p[0], -(t[2] - p[2])), Math.atan2(t[1] - p[1], Math.hypot(t[0] - p[0], t[2] - p[2]))];
 let diving = false, place = 'home', mode = 'stand', fly = null, leaving = false, push = 0, still = 0;
@@ -191,7 +191,7 @@ function frame() {
   if (!busy() && place === 'home' && !drag) { if ((still += dt) > 1.2 && Math.cos(yaw) < -.35 && !door.asked) { door.asked = true; door.load(); prepare('../year2/'); } } // you have turned round to the door: the corridor gets ready behind it
   { const k = 1 - Math.exp(-dt * .7), u = city.u; u.sun.value += (evening.sun - u.sun.value) * k; u.moon.value += (evening.moon - u.moon.value) * k; const s = Math.min(1, u.sun.value); dusk.intensity = .22 + .33 * s; sky.intensity = .48 + .27 * s; scene.environmentIntensity = .7 + .3 * s; }
   piano.duck += ((place !== 'piano' && now() && corner.open ? 0 : 1) - piano.duck) * (1 - Math.exp(-dt * 3)); // (a game has the room to itself)
-  piano.tick(dt, t, cam); corner.tick(dt, t, cam, place); den.tick(dt, place); boards.tick(dt); city.tick(dt, t);
+  piano.tick(dt, t, cam); corner.tick(dt, t, cam, place); den.tick(dt, place, t); boards.tick(dt); city.tick(dt, t);
   if (!corner.full) draw();
 }
 

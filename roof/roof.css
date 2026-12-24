@@ -9,7 +9,7 @@
 .roof-row .cor-btn{backdrop-filter:none}.roof-row .cor-btn--ghost{background:rgba(12,11,20,.82)}
 .roof-row .cor-btn[aria-pressed=true]{background:#f3b27a;border-color:#f3b27a;color:#1b1420}
 .roof-row .cor-btn span{font-size:.8em}
-.cor-ui:not([data-view=ball]) #row-ball,.cor-ui:not([data-view=moto]) #row-moto,.cor-ui:not([data-view=game]) #row-game,.cor-ui:not([data-view=piano]) #row-piano,.cor-ui:not([data-view=read]) #row-read,.cor-ui:not([data-view=play]) #row-play,.cor-ui:not([data-view=panel]) #row-panel,.cor-ui:not([data-view=door]) #row-door{opacity:0;visibility:hidden;pointer-events:none}
+.cor-ui:not([data-view=ball]) #row-ball,.cor-ui:not([data-view=moto]) #row-moto,.cor-ui:not([data-view=sofa]) #row-sofa,.cor-ui:not([data-view=game]) #row-game,.cor-ui:not([data-view=piano]) #row-piano,.cor-ui:not([data-view=read]) #row-read,.cor-ui:not([data-view=play]) #row-play,.cor-ui:not([data-view=panel]) #row-panel,.cor-ui:not([data-view=door]) #row-door{opacity:0;visibility:hidden;pointer-events:none}
 .roof-level,.roof-songs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .roof-level .cor-btn,.roof-songs .cor-btn{font-size:.92rem;padding:.7em .95em;text-transform:none;font-weight:800}
 .roof-card{padding:12px 14px 12px 20px;background:rgba(10,9,16,.84)}

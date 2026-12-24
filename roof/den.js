@@ -6,11 +6,12 @@ import { Kit, picture, drawn, ROOM } from './set.js';
 import { figure, skin, Rig, freeze } from './figures.js';
 import { Fighter, Stride, carry } from './body.js';
 import { block, rock, seeded } from './bay.js';
+import { buildCave, FEET as caveFeet, SOFA, BEAN, TABLE } from './cave.js';
 import { joining } from '../js/shaders.js';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X = ROOM.x1, TOP = .76, S = 1 / 14; // S: how small the figures are
-export const STAGES = { lane: -4.86, range: -3.62, wukong: -2.38 }, MOTO = [4.28, -7.06, -1.32];
-export const FEET = [[4.76, -2.95, .32, 2.4, .3, .5], [3.62, -1.08, .22, .22, .2, .5], [MOTO[0] + .17, MOTO[1] + .68, .03, .09, .14, .72], [MOTO[0] - .17, MOTO[1] - .7, .03, .09, .14, .72], [MOTO[0], MOTO[1], .14, .5, .34, .42]];
+export const STAGES = { lane: -4.62, range: -3.5, wukong: -2.38 }, MOTO = [4.28, -7.06, -1.32];
+export const FEET = [...caveFeet, [4.76, -2.82, .32, 2.3, .3, .5], [MOTO[0] + .17, MOTO[1] + .68, .03, .09, .14, .72], [MOTO[0] - .17, MOTO[1] - .7, .03, .09, .14, .72], [MOTO[0], MOTO[1], .14, .5, .34, .42]];
 /** what the frozen figures do: name, weapon, where [x, z, turned], and the pose */
 const H = (hip, b, look, c, d, l, r) => ({ hip, b, look, c, d, l, r, w: [1, 0, 0] });
 const CAST = {
@@ -21,12 +22,12 @@ const CAST = {
 
 export function makeDen(stage) {
   const { renderer, scene, A, M, hits, reduce } = stage, G = new THREE.Group(), K = new Kit(); scene.add(G); const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), lit = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false }), mark = (o, go, extra) => { o.userData.go = go; Object.assign(o.userData, extra); hits.push(o); return o; };
-  const cyan = lit(.12, 1.5, 1.6), rose = lit(1.9, .16, .5), z0 = -5.5, z1 = -.44, tx = X - .43, L = z1 - z0, zm = (z0 + z1) / 2;
+  const cyan = lit(.12, 1.5, 1.6), rose = lit(1.9, .16, .5), z0 = -5.2, z1 = -.44, tx = X - .43, L = z1 - z0, zm = (z0 + z1) / 2;
 
   /* the table: a dark top with a light under its edge, a shelf on the wall behind it */
   const topM = drawn(std(0xffffff), 'vec2 p = wp.zx; float g = fbm(vec2(p.x * 2.2, p.y * 60.)), k = fbm(p * vec2(.8, 14.) + 4.); col = mix(vec3(.028, .024, .024), vec3(.10, .075, .062), clamp(g * .8 + k * .5 - .2, 0., 1.)); rough = .42 + .2 * g;', 'den-top', .5);
   K.box(.7, .042, L, topM, tx, TOP - .021, zm); K.box(.012, .01, L - .04, cyan, tx - .338, TOP - .048, zm); for (const z of [z0 + .16, zm, z1 - .16]) { K.box(.05, TOP - .05, .05, M.dark, tx - .28, (TOP - .05) / 2, z); K.box(.05, TOP - .05, .05, M.dark, tx + .28, (TOP - .05) / 2, z); K.box(.6, .05, .05, M.dark, tx, .03, z); }
-  const sz0 = -5.3, sz1 = -1.95; K.box(.24, .03, sz1 - sz0, topM, X - .12, 1.2, (sz0 + sz1) / 2); K.box(.012, .008, sz1 - sz0 - .06, rose, X - .03, 1.18, (sz0 + sz1) / 2); for (const z of [sz0 + .3, sz1 - .3]) K.box(.2, .1, .02, M.dark, X - .1, 1.14, z);
+  const sz0 = -5.08, sz1 = -1.9; K.box(.24, .03, sz1 - sz0, topM, X - .12, 1.2, (sz0 + sz1) / 2); K.box(.012, .008, sz1 - sz0 - .06, rose, X - .03, 1.18, (sz0 + sz1) / 2); for (const z of [sz0 + .3, sz1 - .3]) K.box(.2, .1, .02, M.dark, X - .1, 1.14, z);
   // games on the shelf: spines without names, a few lying down
   { const r = seeded(5), cols = [0x1f6f8b, 0xb8442e, 0x2d2f3a, 0xd9b44a, 0x4d6b3c, 0x8a2f4f, 0xe5e0d4, 0x35507a].map(c => std(c, { roughness: .45 })); let z = sz1 - .08; for (let i = 0; i < 17; i++) { const h = .17 + r() * .004, w = .0145; K.box(.135, h, w, cols[r() * 8 | 0], X - .1, 1.215 + h / 2, z, 0, 0, 0); z -= w + .0015; } for (let i = 0; i < 4; i++) K.box(.135, .0145, .17, cols[(i * 3 + 1) % 8], X - .11, 1.223 + i * .0152, z - .14, 0, (r() - .5) * .3, 0); }
 
@@ -45,7 +46,7 @@ export function makeDen(stage) {
   const names = Object.fromEntries([['wukong', 'BLACK MYTH: WUKONG', '#e9c98a'], ['range', 'VALORANT', '#ff9d86'], ['lane', 'LEAGUE OF LEGENDS', '#86d8f2']].map(([k, s, c]) => [k, picture(renderer, 1024, 190, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 22, 14, 146); g.textBaseline = 'middle'; let px = 88; do g.font = `900 ${px}px Archivo, sans-serif`; while (g.measureText(s).width > w - 60 && --px > 30); g.fillStyle = '#fff'; g.fillText(s, 44, 74); g.font = '700 46px Archivo, sans-serif'; g.fillStyle = c; g.fillText('on the table in front of you', 46, 142); })])); tvU.name.value = names.range; mark(tv.s, 'range'); mark(tv.b, 'range');
   // a word in light over the seat
   const neonT = picture(renderer, 1024, 360, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const line = (s, y, size, c, c2) => { g.font = `800 ${size}px Archivo, sans-serif`; for (const [b, a, l] of [[46, .5, 12], [20, .8, 9], [6, 1, 7]]) { g.shadowColor = c; g.shadowBlur = b; g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = l; g.strokeText(s, w / 2, y); } g.shadowBlur = 0; g.globalAlpha = 1; g.strokeStyle = c2; g.lineWidth = 3.4; g.strokeText(s, w / 2, y); }; line('ONE MORE', 112, 138, '#ff2f6d', '#ffe3ec'); line('GAME', 258, 138, '#19d3e6', '#e0fcff'); }); const neon = new THREE.Mesh(new THREE.PlaneGeometry(1.06, .373), new THREE.MeshBasicMaterial({ map: neonT, transparent: true, toneMapped: false, depthWrite: false, color: new THREE.Color(1.35, 1.35, 1.35) })); neon.position.set(X - .02, 2.02, pz); neon.rotation.y = -Math.PI / 2; G.add(neon);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.9).rotateX(-Math.PI / 2), drawn(std(0xffffff), 'vec2 p = (wp.xz - vec2(3.55, -2.95)) / vec2(.75, 2.45); vec2 e = 1. - abs(p); float d = min(e.x * .75, e.y * 2.45), f = fbm(wp.xz * 140.); col = vec3(.035, .036, .05); vec2 q = wp.xz * 5.; float w = abs(fract(q.x + .35 * sin(q.y * 1.5)) - .5); col = mix(col, vec3(.16, .035, .07), smoothstep(.2, .16, w)); col = mix(col, vec3(.05, .22, .24), smoothstep(.05, .03, w)); col = mix(col, vec3(.02, .02, .028), 1. - inside(d - .05)); col = mix(col, vec3(.35, .3, .27), line(d - .06, .008)); col *= .75 + .5 * f; rough = .98;', 'den-rug', .1)); rug.position.set(3.55, .006, -2.95); rug.receiveShadow = true; G.add(rug);
+  const cave = buildCave({ renderer, G, K, M, X, TOP, tz: STAGES.range, std, lit, cyan, rose });
 
   /* ================================================== the three stages ================================================== */
   const spotT = picture(renderer, 64, 64, (g, w) => { const q = g.createRadialGradient(32, 32, 1, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(.45, 'rgba(0,0,0,.36)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), spotM = new THREE.MeshBasicMaterial({ map: spotT, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), figM = skin({ still: true, env: 1.25, rim: [.2, .24, .34], glow: 1.8 }), base = std(0x15161a, { roughness: .3, metalness: .2 }), brass = std(0xb08d4a, { roughness: .35, metalness: .85 });
@@ -78,8 +79,8 @@ export function makeDen(stage) {
   const thing = async (n, m) => { const o = new THREE.Mesh(still((await figure(n)).geometry, m), figM); o.castShadow = o.receiveShadow = true; return o; }, at = (x, y, z, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(1, 1, 1));
   const heads = {}, calm = async () => { while (!stage.calm()) await new Promise(r => setTimeout(r, 90)); };
   const load = async () => {
-    const side = -Math.PI / 2, rest = [['moto', at(MOTO[0], 0, MOTO[1], MOTO[2] + Math.PI), 'moto'], ['chair', at(3.62, .004, pz + .02, Math.PI / 2 + .35), 'wukong'], ['headset', at(tx + .06, TOP, pz + .47, side + .3), 0], ['mouse', at(tx - .14, TOP + .004, pz + .2, side - .1), 0], ['console', at(X - .13, 1.216, -5.02, side), 0], ['pad', at(X - .14, 1.24, -4.68, side, 1.15), 0], ['pad', at(X - .14, 1.24, -4.47, side, 1.15), 0], ['pad', at(tx - .2, TOP + .001, -1.72, side + .5), 0]];
-    for (const [n, m, go] of rest) { try { const o = await thing(n, m); await joining(renderer, o, stage.camera, scene); await calm(); G.add(o); if (go === 'moto') mark(o, go); } catch (e) { console.warn(e); } } fresh();
+    const side = -Math.PI / 2, rest = [['moto', at(MOTO[0], 0, MOTO[1], MOTO[2] + Math.PI), 'moto'], ['chair', at(3.62, .022, pz + .02, Math.PI / 2 + .35), 'wukong'], ['headset', at(tx + .06, TOP, pz + .47, side + .3), 0], ['mouse', at(tx - .14, TOP + .004, pz + .2, side - .1), 0], ['console', at(X - .13, 1.216, -4.86, side), 0], ['pad', at(X - .14, 1.24, -4.6, side, 1.15), 0], ['pad', at(X - .14, 1.24, -4.41, side, 1.15), 0], ['sofa', at(SOFA[0], .02, SOFA[1], -side), 'sofa'], ['bean', at(BEAN[0], .02, BEAN[1], -side + .5), 0], ['pad', at(TABLE[0] + .08, .381, TABLE[1] - .22, side + .4), 0], ['pad', at(TABLE[0] - .1, .381, TABLE[1] - .32, side - .5), 0], ['pad', at(tx - .2, TOP + .001, -1.72, side + .5), 0]];
+    for (const [n, m, go] of rest) { try { const o = await thing(n, m); await joining(renderer, o, stage.camera, scene); await calm(); G.add(o); if (go === 'moto' || go === 'sofa') mark(o, go); } catch (e) { console.warn(e); } } fresh();
     for (const id of ['wukong', 'range', 'lane']) for (const [n, w, [x, z, ry], pose, size] of CAST[id]) try {
       const F = await figure(n + '-s'), W = await figure(w + '-s'); await calm(); const rig = new Rig(F, figM), pole = new THREE.Object3D(); rig.g.add(pole);
       if (pose.v) { const s = new Stride(rig); for (let i = 0; i < 40; i++) s.tick(.03, ...pose.v, pose.crouch || 0); if (pose.u !== undefined) { s.u = pose.u; s.tick(0, ...pose.v, pose.crouch || 0); } carry(rig, s.out, pole, { ready: pose.aim }); } else { const f = new Fighter(rig, { poses: { idle: pose }, grip: n === 'bear' ? .42 : n === 'fire' ? .16 : .2, one: n === 'rain', lead: n === 'fire' ? -1 : undefined }); f.pole = pole; f.tick(0); if (n === 'fire') pole.translateX(-.1); }
@@ -109,9 +110,9 @@ export function makeDen(stage) {
   return {
     G, stages, boxes, bike, broadcast, load, fresh, get ready() { return ready; }, S,
     /** where to stand in front of a stage, for this shape of window */
-    view(id, aspect) { const f = aspect < 1 ? 1.75 : Math.max(1, 1.5 / aspect); return id === 'moto' ? { p: [2.75, 1.22, -5.75 - (aspect < 1 ? -.5 : 0)], t: [4.2, .56, -7.0] } : V(id, [0, .5 * f, .92 * f], [0, aspect < 1 ? .02 : .055, -.02]); },
+    view(id, aspect) { const f = aspect < 1 ? 1.75 : Math.max(1, 1.5 / aspect); return id === 'moto' ? { p: [aspect < 1 ? 1.5 : 2.3, 1.2, -6.35], t: [4.2, .56, -7.04] } : id === 'sofa' ? { p: [SOFA[0] + .12, 1.08, SOFA[1] + .1], t: [X, 1.42, STAGES.range] } : V(id, [0, .5 * f, .92 * f], [0, aspect < 1 ? .02 : .055, -.02]); },
     /** where the dive ends: just behind the one you will be */
     dive: id => ({ wukong: () => V(id, [-.36, .2, .26], [.1, .13, -.02]), range: () => V(id, [-.235, .165, .135], [.3, .12, -.06]), lane: () => V(id, [0, .55, .3], [0, .04, -.01]) }[id]()),
-    tick(dt, place) { bike.tick(dt, place === 'moto'); },
+    tick(dt, place, t) { bike.tick(dt, place === 'moto'); cave.tick(t); },
   };
 }
