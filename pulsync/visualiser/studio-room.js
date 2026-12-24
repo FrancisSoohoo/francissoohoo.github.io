@@ -60,7 +60,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   document.head.appendChild(css);
   const hint = document.createElement('div'); hint.id = 'roomHint'; stage.appendChild(hint);
   const touch = matchMedia('(hover: none)').matches;
-  const HINT_BOOTH = (touch ? 'Tap' : 'Click') + ' the microphone to record your own sound onto the track · shut the door and the music stays outside, until you put the headphones on · ' + (touch ? 'Back' : 'right-click') + ' to go out again';
+  const HINT_BOOTH = (touch ? 'Tap' : 'Click') + ' the microphone to record your own part C, then put it on the bar · shut the door and the music stays outside, until you put the headphones on · ' + (touch ? 'Back' : 'right-click') + ' to go out again';
   const HINT_ROOM = touch ? 'Tap things to go to them · drag things to move or throw them · two fingers to turn and zoom'
     : 'Click things to go to them · drag things to move them (scroll to lift) · drag the room to pan · middle-drag to turn · right-click to go back<span class="long"> · <kbd>T</kbd> tidy up · <kbd>L</kbd> lights</span>';
   const LETTERS = '<span class="k"><kbd>A</kbd>–<kbd>K</kbd></span> and <span class="k"><kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd></span>'; // the piano on a keyboard
@@ -522,7 +522,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
               : m === 'laptop' ? (touch ? 'Swipe up to read on' : 'Scroll to read on') + ' · ' + bk + ' to sit back'
               : m === 'art' ? (touch ? 'Drag to look round it · tap' : 'Move the mouse to look round it · click') + ' to ' + (artTo ? 'push the sheets back' : 'pull the sheets apart') + ' · ' + bk + ' to step back'
               : m === 'window' ? ck + ' the window to ' + (winTo ? 'shut it' : 'open it') + ' · left open, you hear the rain in the whole room · ' + bk + ' to step back'
-              : m === 'mic' ? ck + ' the microphone' + (touch ? '' : ' or press <kbd>R</kbd>') + ' to record two bars · it stays in this page · ' + bk + ' to step back'
+              : m === 'mic' ? (touch ? 'Tap the microphone to record part C · it stays in this page' : 'Click the microphone or press <kbd>R</kbd> to record part C · right-click to step back')
               : inside ? HINT_BOOTH : HINT_ROOM);
   }
   function back() {
@@ -1483,7 +1483,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   };
 
   /* ---------- your own sound (studio-take.js) ---------- */
-  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); if (!worn && !ears) wear(true); else listen(); } fitDock(true); hover = null; } });
+  tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, toBar: () => { if (mode === 'mic' && !tk.busy()) toScreen(); }, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); if (!worn && !ears) wear(true); else listen(); } fitDock(true); hover = null; } });
   addEventListener('keydown', e => { // L: the room lights, from anywhere but the control screen
     if (e.key.toLowerCase() !== 'l' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select') || !['room', 'mic', 'window', 'art', 'drums', 'guitar', 'board'].includes(mode)) return; e.preventDefault(); setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900);
   });

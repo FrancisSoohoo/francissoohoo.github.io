@@ -9,6 +9,7 @@ import { buildBoards } from './boards.js';
 import { makePiano, FEET as pianoFeet } from './piano.js';
 import { makeCorner, FEET as cornerFeet } from './corner.js';
 import { makeDen, FEET as denFeet } from './den.js';
+import { NOOK } from './cave.js';
 import { makeHud } from './hud.js';
 import { foley } from '../js/foley.js';
 import { ready } from '../js/shaders.js';
@@ -70,7 +71,7 @@ for (const [c, i, d, p] of [[0xffd2a2, 6.4, 6, [1.6, 2.5, FRONT - 1.15]], [0xffd
 
 /* the three games: each comes with its own file, scene and rules, and is made ready while you look at the harbour */
 const GAMES = {
-  wukong: { file: './wukong.js', veil: '#1a1712', name: 'Black Myth: Wukong', how: 'W A S D to move, Space to roll out of the way, click to strike. A late roll fills the three rings on your staff; right click spends them on one heavy blow. E freezes him, R is a drink.', touch: 'Left thumb moves. Strike, roll, smash and freeze with the buttons. A late roll fills your staff for the smash.' },
+  wukong: { file: './wukong.js', veil: '#1a1712', name: 'Black Myth: Wukong', how: 'W A S D to move, Space to roll out of the way, click to strike. A roll at the last moment slows time and fills a ring on your staff; right click spends them on one heavy blow. E freezes him, R is a drink.', touch: 'Left thumb moves. Strike, roll, smash and freeze with the buttons. A late roll fills your staff for the smash.' },
   range: { file: './range.js', wide: true, veil: '#d9e4ea', name: 'Valorant', how: 'The mouse turns your head, W A S D to move, click to shoot, right click to aim, R to reload, Ctrl to crouch, Q to dash, E to see them through the walls. Nine agents hold the yard; then hold F beside the device.', touch: 'Left thumb moves, right thumb looks round; the rifle fires when an agent is in the cross. Clear the yard, then hold the button beside the device.' },
   lane: { file: './arena.js', veil: '#16242a', name: 'League of Legends', how: 'Right click to walk and to hit. Hold Q, W, E or R to see where it will go, move the mouse to aim, let go to cast. The first to three wins.', touch: 'Left thumb moves. Hold an ability and drag to aim it, let go to cast. The first to three wins.' },
 }, games = {}; let inside = null;
@@ -101,8 +102,15 @@ const lens = () => { const a = camera.aspect, k = Math.tan(25 * Math.PI / 180); 
 const near = (a, b) => { while (a - b > Math.PI) a -= 2 * Math.PI; while (a - b < -Math.PI) a += 2 * Math.PI; return a; };
 const view = v => { if (ui.dataset.view !== v) ui.dataset.view = v; }, busy = () => fly || leaving || mode === 'arrive' || corner.open || diving;
 const now = () => ({ piano, ball: corner })[place] || null, playing = () => !!inside;
+// the game room has walls: you go in and out at its door, and round its corner to the motorcycle
+const within = (x, z) => x > NOOK.w && z > NOOK.z0 - .05, atDoor = z => z > NOOK.door[0] && z < NOOK.door[1];
+function way(a, b) {
+  const A = within(a[0], a[2]), B = within(b[0], b[2]), y = (a[1] + b[1]) / 2, IN = [2.62, y, -1.12], OUT = [1.45, y, -1.25], ROUND = [1.5, y, -6.3], far = q => !within(q[0], q[2]) && q[0] > 1.5 && q[2] < NOOK.z0; let l;
+  if (A && B) return null; if (A !== B) l = A ? [IN, OUT, ...(far(b) ? [ROUND] : [])] : [...(far(a) ? [ROUND] : []), OUT, IN]; else if (far(a) !== far(b) && Math.max(a[2], b[2]) > -5) l = [ROUND]; else return null;
+  const c = new THREE.CatmullRomCurve3([a, ...l, b].map(q => new V3(q[0], q[1], q[2]))); c.len = c.getLength(); return c;
+}
 function flyTo(to, dur, done) { // (your head goes with it: wherever you had turned it to, it ends up looking at the thing)
-  const from = [...cam]; for (let k = 0; k < 3; k++) { from[k] += head.at[k]; head.at[k] = head.to[k] = 0; } from[3] += head.yaw; from[4] += head.pitch; to = [...to]; to[3] = near(to[3], from[3]); head.yaw = head.pitch = head.ty = head.tp = 0; if (reduce) { for (let k = 0; k < 5; k++) cam[k] = to[k]; done?.(); return; } fly = { from, to, t: 0, dur, done };
+  const from = [...cam]; for (let k = 0; k < 3; k++) { from[k] += head.at[k]; head.at[k] = head.to[k] = 0; } from[3] += head.yaw; from[4] += head.pitch; to = [...to]; to[3] = near(to[3], from[3]); head.yaw = head.pitch = head.ty = head.tp = 0; if (reduce) { for (let k = 0; k < 5; k++) cam[k] = to[k]; done?.(); return; } const path = way(from, to); if (path) dur = clamp(.6 + path.len * .24, dur, 2.6); fly = { from, to, t: 0, dur, done, path, even: !!path };
 }
 function go(id, done) { // straight there, from wherever you are
   A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); }
@@ -138,9 +146,13 @@ for (const [i, [k, , v]] of boards.ways.entries()) { const b = Object.assign(doc
 /* ---------- pointer, wheel, keys ---------- */
 const ray = new THREE.Raycaster(), ptr = stage.ptr.set(9, 9), el = renderer.domElement; let drag = null;
 const aim = e => { const r = el.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ptr, camera); return ray; };
+function keepOut(x, z) { // sliding along, you stay on your side of its walls; the door is open. x, z: where you were a moment ago
+  const A = within(x, z), X = cam[0] + head.to[0], Z = cam[2] + head.to[2]; if (A === within(X, Z) || (atDoor(z) && atDoor(Z) && Math.abs(X - x) < 1.5)) return;
+  if (A) { head.to[0] = Math.max(X, NOOK.w + .22) - cam[0]; head.to[2] = Math.max(Z, NOOK.z0 + .22) - cam[2]; } else if (x <= NOOK.w) head.to[0] = NOOK.w - .3 - cam[0]; else head.to[2] = NOOK.z0 - .3 - cam[2];
+}
 const pick = () => ray.intersectObjects(hits, false).find(q => q.object.visible !== false) || null;
 el.addEventListener('pointermove', e => {
-  aim(e); if (drag && !drag.used) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 6) drag.on = true; if (drag.on) { const k = camera.fov / 57.3 / el.clientHeight * (drag.touch ? 1.5 : 1.15); if (drag.turn) { head.ty = drag.yaw - dx * k; head.tp = clamp(drag.pitch + dy * k, -1.25, 1.25); } else { const m = k * drag.far, y = eye[3], v = [drag.at[0] - Math.cos(y) * dx * m, drag.at[1] + dy * m, drag.at[2] - Math.sin(y) * dx * m]; for (let i = 0; i < 3; i++) head.to[i] = clamp(cam[i] + v[i], Math.min(cam[i], OPEN[i][0]), Math.max(cam[i], OPEN[i][1])) - cam[i]; } return; } }
+  aim(e); if (drag && !drag.used) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 6) drag.on = true; if (drag.on) { const k = camera.fov / 57.3 / el.clientHeight * (drag.touch ? 1.5 : 1.15); if (drag.turn) { head.ty = drag.yaw - dx * k; head.tp = clamp(drag.pitch + dy * k, -1.25, 1.25); } else { const m = k * drag.far, y = eye[3], v = [drag.at[0] - Math.cos(y) * dx * m, drag.at[1] + dy * m, drag.at[2] - Math.sin(y) * dx * m]; const was = [cam[0] + head.to[0], cam[2] + head.to[2]]; for (let i = 0; i < 3; i++) head.to[i] = clamp(cam[i] + v[i], Math.min(cam[i], OPEN[i][0]), Math.max(cam[i], OPEN[i][1])) - cam[i]; keepOut(...was); } return; } }
   if (inside) { games[inside].move?.(ray, ptr, e); return; } if (busy()) return;
   const h = pick(), d = h?.object.userData || null; el.style.cursor = d ? 'pointer' : 'grab'; if (place === 'panel') boards.over(d?.way ?? -1); piano.over(h);
 });

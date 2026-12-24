@@ -21,6 +21,7 @@ Then open http://127.0.0.1:8791/. Libraries and fonts are bundled locally.
   - 8 channels with simulated motion for the first four,
   - patterns A–H and per-step velocity, pitch and chance;
   - an arrangement timeline with the backing waveform and a loop brace;
+  - parts dragged onto its tracks by their letter; in the room version two bars from the microphone are a part of their own (C by default, kept in the page only);
   - a mixer and effects;
   - export of the arrangement as `events.csv`.
 - **Feel**: plays `feel_track.wav` exactly as recorded. Each line of `events.csv` animates its channel and the pad, with no sound added.

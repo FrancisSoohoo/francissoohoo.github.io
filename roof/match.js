@@ -1,27 +1,29 @@
 // The volleyball match on the laptop: three against three, seen from the side, first to seven. You are the one with the mark over
 // their head; the other five play by themselves. Three touches a side, nobody twice in a row: a pass, a set, an attack. The rules,
 // the ball and the players' heads are the class Match, which knows nothing of the screen; under it the drawing.
-//   Jump and smash are wound up: the longer you hold, the higher and the harder. In the air you keep the speed you took off with for
+//   Jump, smash and set are wound up: the longer you hold, the higher, the harder, the quicker. While you set, on the floor or in
+// the air, time runs slower. In the air you keep the speed you took off with for
 // as long as you hold that way. A ball can only be played on your own side of the net; hands may go through, a block may meet an attack.
 import { makePlayer, movePlayer, drawPlayer, REACH } from './players.js';
 
 const NET = 500, HALF = 620, TOP = 200, R = 12, G = 1250, GP = 1560, LEFT = NET - HALF, RIGHT = NET + HALF, WIN = 7, RUN = 465, MATE = 420; // 82 of these to the metre; heights are up from the floor; HALF: from the net to the back line
 const far = d => d < 100 ? d : 100 + (d - 100) * (HALF - 100) / 340; // a place on the court: near the net as it is, farther back with the size of the court
 const LOW = 66, HANDS = 172, HAND = REACH.hit[1], FRONT = REACH.hit[0], HOP = 58, SKY = 182; // where a ball is played: on the forearms, over the head, by the hitting hand above the feet; the lowest and the highest jump
-const WIND = .55, WINDNET = .34, ARM = .36; // seconds to wind up a jump, a block, a smash
+const WIND = .55, WINDNET = .34, ARM = .36, SET = .5, SLOW = .3; // seconds to wind up a jump, a block, a smash, a quick set (these by the clock on your wall); how fast time runs while you set
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a), soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const LEVELS = [{ name: 'Friendly', speed: 318, q: .5, wide: .3, block: .22, late: .09, react: .34, power: .5, sky: .35, sees: 1, help: .62 }, { name: 'Club', speed: 384, q: .68, wide: .22, block: .55, late: .06, react: .2, power: .72, sky: .6, sees: 2, help: .4 }, { name: 'League', speed: 408, q: .8, wide: .16, block: .8, late: .035, react: .1, power: .92, sky: .85, sees: 3, help: 0 }];
+const press = k => clamp((k - .16) / .84, 0, 1); // a tap is a tap, even if the finger is slow
 const act = (p, a) => { if (p.act !== a) { p.act = a; p.actT = 0; } }, again = (p, a) => { p.act = a; p.actT = 0; p.cur = ''; }, rise = k => Math.sqrt(2 * GP * (HOP + (SKY - HOP) * k)), BUSY = ['land', 'bump', 'set', 'cheer', 'sorry', 'hips', 'hold', 'charge', 'guard'];
 
 export class Match {
   constructor({ level = 1, demo = false, on = () => {} } = {}) {
     this.on = on; this.demo = demo; this.L = LEVELS[level]; this.ps = [0, 1, 2].map(i => makePlayer(-1, i, 'gold', i, [7, 4, 11][i])).concat([0, 1, 2].map(i => makePlayer(1, i, 'blue', 3 + i, [9, 2, 5][i])));
     for (const p of this.ps) { p.lane = [.5, -.52, -.05][p.i]; p.z = p.lane; p.x = NET + p.side * far([250, 110, 370][p.i]); p.jc = p.sc = p.hitT = p.push = p.cool = p.busy = 0; p.v0 = p.carry = 0; }
-    this.dir = 0; this.want = 0; this.aim = null; this.clock = 0; this.stop = 0; this.ball = { x: 0, h: 0, vx: 0, vh: 0, rot: 0, spin: 0, sq: 0, sa: 0 }; this.fresh();
+    this.dir = 0; this.want = 0; this.aim = null; this.clock = 0; this.stop = 0; this.pace = 1; this.setting = null; this.ball = { x: 0, h: 0, vx: 0, vh: 0, rot: 0, spin: 0, sq: 0, sa: 0 }; this.fresh();
   }
   get you() { return this.demo ? null : this.ps[0]; }
   fresh(level) { if (level !== undefined) this.L = LEVELS[level]; this.score = [0, 0]; this.turn = [0, 0]; this.over = false; this.label = null; this.setup(-1); }
-  setup(side) { this.phase = 'wait'; this.since = 0; this.serving = side; const t = side < 0 ? 0 : 1; this.server = this.ps[t * 3 + this.turn[t] % 3]; this.side = side; this.n = 0; this.last = this.next = this.meant = this.hot = null; this.rally = 0; this.winding = this.arming = this.down = false; for (const p of this.ps) { act(p, ''); p.busy = p.jc = p.sc = p.hitT = 0; } this.on('serve', 0, NET); }
+  setup(side) { this.phase = 'wait'; this.since = 0; this.serving = side; const t = side < 0 ? 0 : 1; this.server = this.ps[t * 3 + this.turn[t] % 3]; this.side = side; this.n = 0; this.last = this.next = this.meant = this.hot = null; this.rally = 0; this.winding = this.arming = this.down = false; this.setting = null; for (const p of this.ps) { act(p, ''); p.busy = p.jc = p.sc = p.hitT = 0; } this.on('serve', 0, NET); }
   mates(p) { return this.ps.filter(q => q.side === p.side && q !== p); }
   off(p) { return (p.x - NET) * p.side; } // how far from the net
 
@@ -36,20 +38,21 @@ export class Match {
 
   /* ---------- who plays it next, where and when ---------- */
   plan(noJump) {
-    const b = this.ball, t0 = this.timeTo(R); this.next = null; if (t0 < 0) return; const lx = b.x + b.vx * t0, side = lx < NET ? -1 : 1, n = side === this.side ? this.n : 0; if (n >= 3 || lx < LEFT - 190 || lx > RIGHT + 190) return;
-    const top = b.h + Math.max(0, b.vh) ** 2 / (2 * G), M = n === 2 && this.meant?.who.side === side && this.meant.who !== this.last ? this.meant : null, HIT = M ? M.h : 310; let kind = n === 2 && top > HIT + 6 && !noJump ? 'hit' : top > HANDS + 14 && (n > 0 || Math.hypot(b.vx, b.vh) < 640) ? 'hands' : 'low'; if (kind === 'hit') { const x = b.x + b.vx * this.timeTo(HIT); if ((x - NET) * side > 300 || (x - NET) * side < 16) kind = 'hands'; }
-    const h = kind === 'hit' ? HIT : kind === 'hands' ? HANDS : LOW, t = this.timeTo(h), x = b.x + b.vx * t, far = kind === 'hit' ? 70 : kind === 'low' ? 50 : 14, setter = n === 0 ? .14 : n === 1 ? -.3 : .1, who = kind === 'hit' && M ? M.who : this.ps.filter(p => p.side === side && !(n > 0 && p === this.last)).map(p => [p, Math.max(0, Math.abs(x + side * far - p.x) - 20) / (p === this.you ? RUN : MATE) + p.busy + (p.ground ? 0 : .25) + (p.i === 1 ? setter : 0) - (p === this.you && n === 0 ? .05 : 0)]).sort((a, c) => a[1] - c[1])[0]?.[0];
-    this.next = { side, n, h, kind, at: this.clock + t, x, who, land: lx };
+    const b = this.ball, t0 = this.timeTo(R); this.next = null; if (t0 < 0) return; const lx = b.x + b.vx * t0, W = this.meant, side = W?.T && !noJump && W.who !== this.last && W.who.side === this.side && (b.x - NET) * W.who.side > 0 ? W.who.side : lx < NET ? -1 : 1, /* a flat set is for its hitter, even if it would come down behind the net */ n = side === this.side ? this.n : 0; if (n >= 3 || lx < LEFT - 190 || lx > RIGHT + 190) return;
+    const top = b.h + Math.max(0, b.vh) ** 2 / (2 * G), M = n > 0 && this.meant?.who.side === side && this.meant.who !== this.last ? this.meant : null, HIT = M ? M.h : 310; let kind = (n === 2 || M) && top > HIT + (M?.T ? 1 : 6) && !noJump ? 'hit' : top > HANDS + 14 && (n > 0 || Math.hypot(b.vx, b.vh) < 640) ? 'hands' : 'low'; if (kind === 'hit') { const x = b.x + b.vx * this.timeTo(HIT); if ((x - NET) * side > 300 || (x - NET) * side < 16) kind = 'hands'; }
+    const h = kind === 'hit' ? HIT : kind === 'hands' ? HANDS : LOW, t = this.timeTo(h), x = b.x + b.vx * t, far = kind === 'hit' ? 70 : kind === 'low' ? 50 : 14, setter = n === 0 ? .14 : n === 1 ? -.3 : .1, who = kind === 'hit' && M ? M.who : this.ps.filter(p => p.side === side && !(n > 0 && p === this.last)).map(p => [p, Math.max(0, Math.abs(x + side * far - p.x) - 20) / (p === this.you ? RUN : MATE) + p.busy + (p.ground ? 0 : .25) + (p.i === 1 ? setter : 0) - (p === this.you ? (this.setting && Math.abs(x - 14 - p.x) < 60 + RUN * t ? 1 : n === 0 ? .05 : 0) : 0)]).sort((a, c) => a[1] - c[1])[0]?.[0];
+    this.next = { side, n, h, kind, at: this.clock + t, x, who, land: lx, T: M?.T };
   }
   quality(p) { if (p.side < 0) return clamp((this.demo ? this.L.q + .04 : .8) + rnd(-.16, .16), 0, 1); return clamp(this.L.q + rnd(-this.L.wide, this.L.wide), 0, 1); }
 
   /* ---------- playing it ---------- */
   /** q: how well it was met, 0 to 1; tip: laid off softly; pow: how far the arm was wound up. */
-  contact(p, q, tip, pow = .7) {
-    const b = this.ball, side = p.side, f = p.face, speed = Math.hypot(b.vx, b.vh), serve = this.phase === 'toss', mine = p === this.you, to = -side; if (this.side !== side) { this.side = side; this.n = 0; this.meant = null; } if (!serve) this.n++; this.last = p; this.rally++; this.want = 0; this.hot = null; p.cool = .3; p.hitT = 0; p.met = .12; if (this.n > 3) { this.point(-side, 'four touches'); return; } b.spin = f * 7;
+  contact(p, q, tip, pow = .7, set = null) {
+    const b = this.ball, side = p.side, f = p.face, speed = Math.hypot(b.vx, b.vh), serve = this.phase === 'toss', mine = p === this.you, to = -side; if (this.side !== side) { this.side = side; this.n = 0; this.meant = null; } if (!serve) this.n++; this.last = p; this.rally++; this.want = 0; this.hot = null; if (mine || this.setting && !this.setting.on) this.setting = null; p.cool = .3; p.hitT = 0; p.met = .12; if (this.n > 3) { this.point(-side, 'four touches'); return; } b.spin = f * 7;
     const heavy = serve ? 0 : clamp((speed - 700) / 700, 0, 1); if (!serve && p.ground && p.act !== 'dive') q = clamp(q - clamp((speed - 640) / 1700, 0, .4), .05, 1); // a hard ball comes off the arms less true
     const struck = v => { this.squash(.35 + v * .5); this.stop = Math.max(this.stop, .03 + .05 * v + (q > .82 ? .025 : 0)); };
     if (serve) { this.phase = 'rally'; this.n = 0; const jump = !p.ground, x = this.spot(p, q, 210), v = (jump ? 840 : 740) + (jump ? 560 : 300) * pow; this.send(x, jump ? .5 : 1, v * (.9 + .1 * q), 14); act(p, 'swing'); p.actT = Math.max(p.actT, .07); b.spin = f * 14; struck(jump ? .4 + .5 * pow : .3); this.on('spike', jump ? .6 + .4 * pow : .55, b.x); if (mine) this.tell(q > .82 ? 'Perfect' : jump ? 'Jump serve' : 'Serve', p); if (jump) this.hop(to); }
+    else if (set !== null) { this.dish(p, q, set); again(p, b.h - p.y > 128 ? 'set' : 'bump'); p.actT = .03; if (p.ground) p.busy = .16; this.squash(speed / 1500 + set * .3); this.stop = Math.max(this.stop, .012); this.on('set', .7 + .4 * set, b.x); }
     else if (!p.ground && !tip && pow >= .22 && b.h > TOP + 6) { const v = (760 + 860 * pow) * (.86 + .14 * q), got = this.steep(this.spot(p, q, 110), v, to), k = clamp(got / 1200, .5, 1.25); act(p, 'swing'); p.actT = Math.max(p.actT, .07); b.spin = f * 24; struck(clamp((got - 600) / 800, 0, 1)); this.on('spike', k, b.x); this.hot = { p, q, v: got }; this.hop(to); if (mine) this.tell(q > .82 && pow > .85 ? 'Perfect' : q > .5 ? 'Spike' : 'Mistimed', p); }
     else if (!p.ground) { const x = NET + to * (tip ? rnd(70, 130) : far(rnd(190, 330))); this.send(mine && this.aim !== null ? clamp(this.aim, NET + 50, tip ? NET + 300 : RIGHT - 20) : x, tip ? .74 : .95, tip ? 760 : 860, tip ? 22 : 40); act(p, tip ? 'tip' : 'swing'); p.actT = Math.max(p.actT, tip ? .1 : .07); this.stop = Math.max(this.stop, .02); this.on('set', .8, b.x); this.hot = { p, q, v: 0 }; if (mine) this.tell(tip ? 'Tip' : 'Roll shot', p); }
     else {
@@ -63,6 +66,20 @@ export class Match {
     const side = p.side, two = this.mates(p).filter(m => m.ground && m.act !== 'dive' && m.act !== 'rise' && this.off(m) < HALF), me = two.includes(this.you) ? this.you : null, wide = side < 0 && !this.demo ? .7 : this.L.sees / 3; let who = two.length ? two[Math.random() * two.length | 0] : null; if (me && (this.winding || (this.off(me) > 40 && Math.random() < .82))) who = me;
     let kind = 'open'; if (who && who !== me && q > .5 && Math.random() < wide * .7) kind = this.off(who) > far(240) ? 'pipe' : 'quick'; if (p === this.you && this.dir) kind = this.dir > 0 ? 'quick' : 'pipe';
     const [x, top, h] = kind === 'quick' ? [62, 432, 334] : kind === 'pipe' ? [205, 510, 346] : [78, who === me && me ? 560 : 530, 352]; this.meant = who ? { who, h: who === me ? 340 : h - (who.side > 0 || this.demo ? (1 - this.L.sky) * 48 : 8), kind } : null; this.loft(NET + side * x + off * 120, top + off * 50, h);
+  }
+  /** Where your own set goes, and in how many seconds: to whoever can be there first, forward to the net or back for the run keys. k: how long it was held. */
+  option(p, k) {
+    const b = this.ball, side = p.side; let best = null;
+    for (const m of this.mates(p)) if (m.act !== 'dive' && m.act !== 'rise') for (const [x, kind] of [[72, 'quick'], [205, 'pipe']]) {
+      const h = 344 - 22 * k, up = Math.sqrt(2 * (h - HAND) / GP), run = Math.max(0, Math.abs(this.off(m) - x - FRONT) - 100) / 430, need = up + .1 + (run ? run + .12 : 0) + m.busy + (m.ground ? 0 : .35), T = Math.max(1.42 + (.4 - 1.42) * k ** .75, need, (72 + Math.sqrt(5200 + 2 * G * Math.max(0, h - b.h))) / G); // (the last: the shortest way on which it is just past its top there)
+      const cost = T + need * .3 + (this.dir > 0 ? kind === 'pipe' : this.dir < 0 ? kind === 'quick' : kind === 'pipe' && k < .5 ? .1 : 0) * 2; if (!best || cost < best.cost) best = { who: m, x: NET + side * x, h, T, kind, cost };
+    } return best;
+  }
+  /** Your own set. k: 0 for a tap, a high ball with time under it; 1 for a long press, flat and quick. The third touch goes over the net the same way. */
+  dish(p, q, k) {
+    const b = this.ball, off = (1 - q) * rnd(-1, 1), o = this.n < 3 && this.option(p, k), air = !p.ground, how = k > .7 ? 'quick ' : k < .25 ? 'high ' : ''; b.spin = p.face * 3;
+    if (!o) { this.meant = null; this.send(clamp(this.spot(p, q, 200), LEFT + 40, RIGHT - 40), 1.3 - .7 * k, 960, 20); this.tell(k > .7 ? 'Pushed over' : 'Over', p); return; }
+    const T = o.T + Math.abs(off) * .14; this.meant = { who: o.who, h: o.h, kind: o.kind, T }; b.vx = (o.x + off * 110 - b.x) / T; b.vh = (o.h - b.h) / T + G * T / 2; const s = `${q > .82 && !(air && how) ? 'perfect ' : ''}${how}${air ? 'jump ' : ''}set`; this.tell(s[0].toUpperCase() + s.slice(1), p);
   }
   hop(side) { for (const o of this.ps) if (o.side === side && o.ground && o.act !== 'charge' && o.act !== 'guard') o.hop = .24; } // a small jump on the spot as the other side hits: ready to go either way
   spot(p, q, deep) { // where on the other side it is meant to go
@@ -78,18 +95,35 @@ export class Match {
     b.spin *= -.4; this.side = p.side; this.n = 0; this.last = this.meant = this.hot = null; this.plan();
   }
   tell(s, p) { this.label = { s, x: p.x, h: p.y + 232, t: 0 }; }
-  point(side, why) { if (this.phase !== 'rally' && this.phase !== 'toss') return; const i = side < 0 ? 0 : 1; this.score[i]++; this.phase = 'dead'; this.since = 0; this.why = why; this.won = side; this.arming = this.winding = false; if (side !== this.serving) this.turn[i]++; this.next = null; for (const p of this.ps) { p.jc = p.sc = p.hitT = 0; p.after = p.side === side ? 'cheer' : p.i === 2 ? 'hips' : 'sorry'; if (p.ground && p.act !== 'dive' && p.act !== 'rise') act(p, p.after); } if (this.score[i] >= WIN) this.over = true; this.on(this.over ? 'over' : side < 0 ? 'won' : 'lost', 1, NET); }
+  point(side, why) { if (this.phase !== 'rally' && this.phase !== 'toss') return; const i = side < 0 ? 0 : 1; this.score[i]++; this.phase = 'dead'; this.since = 0; this.setting = null; this.why = why; this.won = side; this.arming = this.winding = false; if (side !== this.serving) this.turn[i]++; this.next = null; for (const p of this.ps) { p.jc = p.sc = p.hitT = 0; p.after = p.side === side ? 'cheer' : p.i === 2 ? 'hips' : 'sorry'; if (p.ground && p.act !== 'dive' && p.act !== 'rise') act(p, p.after); } if (this.score[i] >= WIN) this.over = true; this.on(this.over ? 'over' : side < 0 ? 'won' : 'lost', 1, NET); }
 
   /* ---------- your keys: jump and hit are pressed (on) and let go ---------- */
   leap(on) { const p = this.you; if (!p) return; if (on) { this.winding = true; return; } if (!this.winding) return; this.winding = false; if (!p.ground || p.busy > 0 || p.act === 'dive' || !this.may(p)) { p.jc = 0; return; } const up = this.atNet(p); this.jump(p, Math.max(p.jc, .06), up ? clamp(p.vx, -60, 60) : p.vx * .8, up); }
   may(p) { return this.phase === 'rally' || this.phase === 'dead' || (this.phase === 'toss' && this.server === p); }
   atNet(p) { return this.phase === 'rally' && NET - p.x < 88 && this.side > 0 && this.ball.x > NET - 10; }
   hit(on, soft) {
-    const p = this.you; if (!p) return; if (!on) { this.down = false; if (this.arming) { this.arming = false; this.swing(p); } return; } if (this.over) return;
+    const p = this.you; if (!p) return; if (on) this.setting = null; if (!on) { this.down = false; if (this.arming) { this.arming = false; this.swing(p); } return; } if (this.over) return;
     if (this.phase === 'wait') { if (this.server === p && this.since > .35) this.toss(); return; } if (p.busy > 0) return; if (!soft) this.down = true;
     if (!p.ground) { if (p.act === 'block') p.push = .15; else if (soft) this.swing(p, true); else if (!(p.hitT > 0)) { this.arming = true; p.sc = 0; } } else if (this.phase === 'toss') { if (this.server === p) { this.arming = !soft; p.sc = 0; if (soft) this.swing(p); } } else if (!this.winding && this.want <= 0 && p.cool <= 0) { this.want = .2; this.near = 1e9; }
   }
   swing(p, tip) { p.pow = tip ? 0 : p.sc; p.sc = 0; p.tip = !!tip; p.hitT = .17; p.near = 1e9; again(p, tip ? 'tip' : 'swing'); }
+  /** The set is pressed (on) and let go. Let go before the ball is there, and it is played as soon as it is. */
+  raise(on) {
+    const p = this.you, N = this.next; if (!p) return; if (!on) { if (this.setting) this.setting.on = false; return; } if (this.phase !== 'rally' || p.act === 'dive') return; this.setting = { on: true, k: 0, d: 9, near: false, late: 0 }; this.arming = this.down = false; this.want = 0; p.sc = p.hitT = 0;
+    if (N && N.side === p.side && N.who !== p && N.kind !== 'hit' && this.last !== p && Math.abs(N.x - 14 - p.x) < 60 + RUN * (N.at - this.clock) * .9) { N.who = p; this.tell('Mine', p); }
+  }
+  /** When and how near the ball comes to your hands over the head, if you both go on as now. */
+  meet(p) { const b = this.ball, m = { d: 1e9, t: 0 }; for (let t = 0; t < .5; t += .02) { const y = p.ground ? 0 : Math.max(0, p.y - p.vy * t - GP * t * t / 2), d = Math.hypot(b.x + b.vx * t - p.x - p.vx * t - 14, b.h + b.vh * t - G * t * t / 2 - y - HANDS); if (d < m.d) { m.d = d; m.t = t; } } return m; }
+  /** While the set is pressed or still to come. True: it is this that your hands are doing. */
+  hands(p, dt) {
+    const s = this.setting, b = this.ball, N = this.next, mine = this.phase === 'rally' && N && N.side === p.side && N.n < 3 && this.last !== p && !(N.kind === 'hit' && N.who !== p); s.near = false;
+    if (!mine) { if (!s.on) this.setting = null; else { s.k = 0; s.d = 9; } return false; } if (!s.on && (s.late += dt) > 1) { this.setting = null; return false; }
+    if (s.on) { const was = s.k; s.k = Math.min(1, s.k + dt / Math.max(.05, this.pace) / SET); if (s.k >= 1 && was < 1) this.on('full', .5, p.x); }
+    const m = this.meet(p), over = Math.hypot(b.x - p.x - 14, b.h - p.y - HANDS) / (p.ground ? 46 : 54), low = p.ground && m.d > 44, d = low ? Math.hypot(b.x - p.x - 46, b.h - LOW) / 48 : over, t = low ? N.at - this.clock : m.t, close = low ? N.who === p && N.kind === 'low' && t < .3 && Math.abs(N.x - 46 - p.x) < 60 : m.d < 50 && t < .3 && (b.x - NET) * p.side > -4;
+    s.near = s.on && close; if (close && p.act !== 'charge' && p.act !== 'guard' && p.busy <= 0) act(p, low ? 'plate' : 'hands');
+    if (d < 1 && b.vh < 120 && p.cool <= 0 && p.busy <= 0 && (b.x - NET) * p.side > -4) { const past = d > s.d; s.d = Math.min(s.d, d); if (s.on ? past && (s.k >= 1 || d > .78) : past || d < .3) { const q = clamp(1.1 - s.d * .5 - (low ? .2 : 0), .1, 1), k = press(s.k) * (low ? .6 : 1); this.winding = false; p.jc = 0; this.contact(p, q, false, .7, k); } } else if (s.d < 9 && d > 1.2) s.d = 9;
+    return true;
+  }
   throwSelf() { const p = this.you; if (p && this.phase === 'rally' && p.ground) { this.winding = false; this.dive(p, this.dir || Math.sign((this.next?.x ?? this.ball.x) - p.x) || 1); } }
   toss() { if (this.phase !== 'wait') return; this.phase = 'toss'; this.since = 0; const p = this.server, b = this.ball; b.x = p.x + p.face * 38; b.h = 112; b.vx = p.face * -10; b.vh = 740; b.spin = 2; again(p, 'toss'); this.jumpServe = p !== this.you && Math.random() < (p.side < 0 && !this.demo ? .35 : this.L.power - .4); this.on('toss', .4, b.x); }
 
@@ -112,10 +146,10 @@ export class Match {
         if (low && t < .34 && t > .1 && p.busy <= 0 && p.ground && Math.abs(goal - p.x) > 46 + t * v && Math.abs(goal - p.x) < 240 && !N.tried) { N.tried = true; if (Math.random() < .3 + .6 * this.quality(p)) this.dive(p, Math.sign(goal - p.x)); }
         if (t <= 0 && !(p.cool > 0)) { if (Math.abs(b.x - p.x - f * (low ? 50 : 14)) < 42 - 16 * clamp((Math.hypot(b.vx, b.vh) - 800) / 500, 0, 1) && p.ground && p.act !== 'dive' && p.busy <= 0) this.contact(p, this.quality(p)); else if (!low) this.plan(); }
       }
-    } else if (N && N.side === p.side) goal = this.slot(p, N.n === 0 ? [100, 300] : N.n === 1 ? [235, 325] : [165, 300]); // a mate has it: go where the next touch will be
+    } else if (N && N.side === p.side) goal = this.slot(p, N.n === 0 ? [100, 300] : N.n === 1 ? (this.setting ? [150, 290] : [235, 325]) : [165, 300]); // a mate has it: go where the next touch will be
     else { // the ball is over there: one at the net, two behind
       const all = [44, 235, 375]; goal = this.slot(p, all); const front = Math.abs(goal - NET) < 60, foe = N?.who, hot = N && N.kind === 'hit' && N.side !== p.side; if (front && !hot) goal = NET + p.side * 96;
-      if (front && hot && p.ground && p.busy <= 0) { const k = clamp(sky + .1, 0, 1), up = rise(k * .62) / GP, t = N.at - this.clock; if (N.asked !== p) { N.asked = p; N.go = Math.random() < (p.side < 0 && !this.demo ? .6 : this.L.block); N.late = rnd(-1, 1) * this.L.late; } if (N.go && Math.abs(p.x - NET) < 80) { wind = clamp(1 - (t - up) / .3, 0, 1); if (t < up - .06 + N.late && foe && (!foe.ground || foe === this.you)) { this.jump(p, k, 0, true); wind = 0; } } }
+      if (front && hot && p.ground && p.busy <= 0) { const k = clamp(sky + .1, 0, 1), up = rise(k * .62) / GP, t = N.at - this.clock; if (N.asked !== p) { N.asked = p; N.go = Math.random() < (p.side < 0 && !this.demo ? .6 : this.L.block) * (N.T ? clamp((N.T - .3) / .75, .15, 1) : 1); N.late = rnd(-1, 1) * this.L.late; } if (N.go && Math.abs(p.x - NET) < 80) { wind = clamp(1 - (t - up) / .3, 0, 1); if (t < up - .06 + N.late && foe && (!foe.ground || foe === this.you)) { this.jump(p, k, 0, true); wind = 0; } } }
     }
     p.jc = wind; if (p.ground && p.act !== 'dive' && p.busy <= 0) { const w = clamp((goal - p.x) * 7, -fast, fast); p.vx += (w - p.vx) * Math.min(1, dt * 11); if (wind > 0) act(p, N && N.side !== p.side ? 'guard' : 'charge'); else if (p.act === 'charge' || p.act === 'guard' || (Math.abs(p.vx) > 70 && BUSY.includes(p.act) && !(p.act === 'cheer' && this.since < 1.1))) act(p, ''); }
   }
@@ -136,6 +170,7 @@ export class Match {
     } else if (!p.ground) { const d = this.dir, w = p.act === 'block' ? d * 70 : p.v0 && d === p.v0 ? p.carry : p.v0 ? d * 80 : d * 105; p.vx += (w - p.vx) * (1 - Math.exp(-dt * (d ? 7 : 6))); } // in the air: held on, you keep going; let go, you come down where you are; against it, only a little
     if (this.down && !p.ground && !this.arming && p.act !== 'block' && !(p.hitT > 0) && !p.used) { this.arming = true; p.sc = 0; } if (p.ground) p.used = false; if (this.arming) { if (p.ground && !mineServe) this.arming = false; else { const was = p.sc; p.sc = Math.min(1, p.sc + dt / ARM); if (p.sc >= 1 && was < 1) this.on('full', .5, p.x); if (!p.ground && p.act !== 'bow' && (p.act !== 'up' || p.actT > .38)) act(p, 'bow'); p.used = true; } }
     if (this.phase !== 'toss' && this.phase !== 'rally') return; const own = (b.x - NET) * p.side > -4, serve = this.phase === 'toss'; if (serve && p !== this.server) return; const again = this.last === p && this.phase === 'rally' && this.side === p.side;
+    if (this.setting && this.hands(p, dt)) return; // (the set has your hands)
     if (!serve && N && N.who === p && p.ground && p.busy <= 0 && N.kind !== 'hit' && !this.winding && N.at - this.clock < .36 && N.at > this.clock && Math.abs(N.x - (N.kind === 'low' ? 50 : 14) - p.x) < 90) act(p, N.kind === 'low' ? 'plate' : 'hands'); else if (p.act === 'plate' || p.act === 'hands') act(p, '');
     if (!p.ground || serve) { // the swing: the ball has to be at the hand, and on this side of the net
       const reach = () => Math.hypot(b.x - p.x - FRONT, b.h - p.y - HAND - (p.ground ? 8 : 0)) / 46; if (this.arming && this.L.help && p.sc > .45) { const t = .062, d = Math.hypot(b.x + b.vx * t - p.x - p.vx * t - FRONT, b.h + b.vh * t - G * t * t / 2 - (p.y - p.vy * t - (p.ground ? 0 : GP * t * t / 2)) - HAND - (p.ground ? 8 : 0)) / 46; if (d < .42 && own && !again) { this.arming = false; this.swing(p); } } // (on the easier levels a wound-up arm lets go by itself at the right moment)
@@ -159,7 +194,7 @@ export class Match {
     if (b.h < R) { b.h = R; const v = Math.abs(b.vh), all = Math.hypot(b.vx, v), live = this.phase === 'rally'; if (v > 60) { this.on('floor', clamp(all / 900, .25, 1.3), b.x); this.squash(v / 900); if (live && all > 820) this.stop = Math.max(this.stop, .04 + .05 * clamp((all - 820) / 600, 0, 1)); } b.vh = v > 60 ? v * .55 : 0; b.vx *= .72; b.spin = b.vx / 20; if (this.phase === 'toss') this.point(-this.serving, 'the serve dropped'); else if (live) { const inn = b.x > LEFT - R && b.x < RIGHT + R; if (inn) this.point(b.x < NET ? 1 : -1, this.side === (b.x < NET ? 1 : -1) || this.n === 0 ? 'in' : 'dropped'); else this.point(-this.side, 'out'); } }
     if (this.phase === 'rally' && !this.next && b.vh < 0 && this.n < 3) this.plan();
   }
-  tick(dt) { dt = Math.min(dt, .06); if (this.stop > 0) { const s = Math.min(dt, this.stop); this.stop -= s; dt = dt - s + s * .04; } for (let left = dt; left > 1e-5;) { const d = Math.min(1 / 120, left); this.step(d); left -= d; if (this.stop > 0) { this.stop = Math.max(.001, this.stop - left); break; } } for (const p of this.ps) movePlayer(p, dt, this.clock); }
+  tick(dt) { dt = Math.min(dt, .06); { const to = this.setting?.near ? SLOW : 1; this.pace += (to - this.pace) * (1 - Math.exp(-dt * (to < 1 ? 18 : 10))); if (to === 1 && this.pace > .995) this.pace = 1; dt *= this.pace; } if (this.stop > 0) { const s = Math.min(dt, this.stop); this.stop -= s; dt = dt - s + s * .04; } for (let left = dt; left > 1e-5;) { const d = Math.min(1 / 120, left); this.step(d); left -= d; if (this.stop > 0) { this.stop = Math.max(.001, this.stop - left); break; } } for (const p of this.ps) movePlayer(p, dt, this.clock); }
 }
 export const COURT = { NET, TOP, R, LEFT, RIGHT, WIN };
 
@@ -202,9 +237,11 @@ export function makePainter(view, plain = false) {
     const ball = () => { const x = X(b.x, 0), y = Y(0) - b.h * S, r = R * S * 1.06; g.save(); g.translate(x, y); if (b.sq > .02) { g.rotate(-b.sa); g.scale(1 - .3 * b.sq, 1 + .2 * b.sq); g.rotate(b.sa); } g.save(); g.rotate(b.rot); g.drawImage(ballPic, -r, -r, 2 * r, 2 * r); g.restore(); g.drawImage(ballLight, -r, -r, 2 * r, 2 * r); g.restore(); };
     post(-1.12); net(-1.12, 0); const order = m.ps.slice().sort((a, c) => a.z - c.z), back2 = order.filter(p => p.z < .03), front = order.filter(p => p.z >= .03), man = p => drawPlayer(g, p, X(p.x, p.z), Y(p.z), S * (1 + p.z * .06), p === m.you); back2.forEach(man); const inHand = m.phase === 'wait' && m.server.z >= .03; if (!inHand) ball(); net(0, 1.12); front.forEach(man); if (inHand) ball(); post(1.12);
     if (b.h * S > FY - 14) { g.fillStyle = '#fff'; const x = X(b.x, 0); g.beginPath(); g.moveTo(x, 8 * S0); g.lineTo(x - 8 * S0, 20 * S0); g.lineTo(x + 8 * S0, 20 * S0); g.fill(); } // the ball is above the picture
-    { const p = m.you; if (p && (p.jc > 0 || p.sc > 0)) { // how far the jump and the arm are wound up
+    { const p = m.you, q = m.setting; if (q && m.next?.side === -1 && (q.on || q.k > 0) && m.phase === 'rally' && m.last !== p) { // the way the set would go now
+        const o = m.n < 2 && q.near && m.option(p, press(q.k)); if (o) { const x0 = p.x + 14, h0 = p.y + HANDS, vx = (o.x - x0) / o.T, vh = (o.h - h0) / o.T + G * o.T / 2; g.fillStyle = '#8ff0dc'; for (let i = 1; i <= 15; i++) { const t = o.T * i / 15; g.globalAlpha = .9 - i * .035; g.beginPath(); g.arc(X(x0 + vx * t), FY - (h0 + vh * t - G * t * t / 2) * S, 2.6 * S, 0, 7); g.fill(); } g.globalAlpha = 1; } }
+      if (p && (p.jc > 0 || p.sc > 0 || q)) { // how far the jump and the arm are wound up
         const u = S * 1.05, bar = (x, k, c, s) => { const h = 74 * u, w = 9 * u, y = Y(p.z) - (p.y + 62) * S, full = k >= 1; g.fillStyle = 'rgba(8,11,20,.72)'; g.fillRect(x - w / 2 - 2 * u, y - h - 2 * u, w + 4 * u, h + 4 * u); g.fillStyle = full ? (Math.sin(m.clock * 40) > 0 ? '#fff' : c) : c; g.fillRect(x - w / 2, y - h * k, w, h * k); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x - w / 2 - 2 * u, y - h * .72, w + 4 * u, 1.4 * u); g.font = `800 ${10.5 * u}px Archivo, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(s, x, y + 13 * u); };
-        if (p.jc > 0) bar(X(p.x, p.z) - 50 * S, p.jc, '#ffd34d', 'JUMP'); if (p.sc > 0) bar(X(p.x, p.z) - 50 * S, p.sc, '#ff6a3d', 'HIT'); } }
+        if (p.jc > 0) bar(X(p.x, p.z) - 50 * S, p.jc, '#ffd34d', 'JUMP'); if (p.sc > 0) bar(X(p.x, p.z) - 50 * S, p.sc, '#ff6a3d', 'HIT'); if (q && m.last !== p) bar(X(p.x, p.z) - (p.jc > 0 ? 72 : 50) * S, q.k, '#5fe0c6', 'SET'); } }
     if (m.label && m.you) { const L = m.label, k = soft(L.t / .12) * (1 - soft((L.t - .65) / .35)); g.globalAlpha = k; g.fillStyle = '#fff'; g.font = `850 ${17 * S0}px Archivo, sans-serif`; g.textAlign = 'center'; g.shadowColor = 'rgba(6,10,20,.8)'; g.shadowBlur = 6 * S0; g.fillText(L.s, X(L.x, 0), FY - (L.h + 12 * L.t) * S); g.shadowBlur = 0; g.globalAlpha = 1; }
     if (o.hud !== false) { // the board: score, who serves
       const u = Math.min(W / 1000, H / 560) * (W < 700 ? 1.5 : 1), w = 236 * u, h = 58 * u, x = W / 2 - w / 2, y = (W < 700 ? 58 : 12) * (W < 700 ? 1 : u); g.fillStyle = 'rgba(9,11,18,.86)'; g.fillRect(x, y, w, h); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const names = m.you ? ['YOU', m.L.name.toUpperCase()] : ['GOLD', 'BLUE']; for (const i of [0, 1]) { const mx = x + w * (i ? .75 : .25); g.fillStyle = i ? '#7fb0ee' : '#f2b93a'; g.font = `800 ${11.5 * u}px Archivo, sans-serif`; g.fillText(names[i], mx, y + 16 * u); g.fillStyle = '#fff'; g.font = `900 ${34 * u}px Archivo, sans-serif`; g.fillText(m.score[i], mx, y + 48 * u); if ((m.serving > 0) === !!i) { g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(mx + (i ? 38 : -38) * u, y + 36 * u, 4 * u, 0, 7); g.fill(); } } g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(W / 2 - .5, y + 10 * u, 1, h - 20 * u);

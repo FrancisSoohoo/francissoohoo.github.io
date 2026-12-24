@@ -72,7 +72,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   return {
     G, hits, tex, record, plate, panel, ways,
     /** where to stand to read it, for this shape of window */
-    view(id, aspect, fov) { const b = { record, plate, panel }[id], th = Math.tan(fov * Math.PI / 360), d = Math.max(b.h / 2 / th * 1.24, b.w / 2 / (th * aspect) * 1.05, .75), y = b.y - d * th * .085; return { p: [b.x, y, F - d], t: [b.x, y, 0] }; }, // (a little low in the picture stays free for the buttons)
+    view(id, aspect, fov) { const b = { record, plate, panel }[id], th = Math.tan(fov * Math.PI / 360), d = Math.min(Math.max(b.h / 2 / th * 1.24, b.w / 2 / (th * aspect) * 1.05, .75), id === 'record' ? 2.9 : 9), y = b.y - d * th * .085; return { p: [b.x, y, F - d], t: [b.x, y, 0] }; }, // (a little low in the picture stays free for the buttons; the record is read in the game room, whose side would come into the picture from farther back)
     over(i) { if (i === on) return; on = i; if (i >= 0) show(ways[i][1]); else if (!until) show('▲ 天台'); },
     press(i) { rings[i].press = 1; sound('ding'); ways[i][2](); },
     tick(dt) { if (until && performance.now() > until) { until = 0; if (on < 0) show('▲ 天台'); else show(ways[on][1]); } rings.forEach((r, i) => { r.press = Math.max(0, r.press - dt * 2.4); const k = Math.min(1, r.press * 2); r.cap.position.z = .015 - .008 * k; r.icon.position.z = .0256 - .008 * k; const to = r.press > 0 ? 3 : i === on ? 1.7 : .35; r.ringM.emissiveIntensity += (to - r.ringM.emissiveIntensity) * Math.min(1, dt * 12); }); },

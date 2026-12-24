@@ -30,6 +30,8 @@ const DIP = [pose({ hip: [-7, 71], b: [22, 32], hd: 2, A: [-112, 16], B: [-106, 
 const GUARD = [pose({ hip: [-2, 76], b: [7, 8], hd: -10, A: [8, 124], B: [14, 122], n: [-11, 0], f: [11, 0] }), pose({ hip: [-6, 62], b: [15, 14], hd: -14, A: [14, 122], B: [20, 120], n: [-12, 0], f: [12, 0] })]; // the same at the net, hands up
 const BOW = pose({ hip: [-4, 81], b: [-7, -21], hd: -18, tw: -1, A: [167, -84, .76, .94, 14], B: [58, 14, .98, .98], n: { t: -24, k: 84, a: -68 }, f: { t: -9, k: 60, a: -60 } });
 
+const HANG = [[...foot([-2, 82], -16, 44), -64], [...foot([-2, 82], 2, 26), -56]]; // the legs of a set in the air
+
 /* ---------- key poses in time: [seconds, pose] ---------- */
 const track = (keys, o = {}) => ({ keys, blend: .09, ...o });
 const T = {
@@ -68,9 +70,9 @@ const SAME = { '': 'ready', run: 'ready' };
 /** Moves the joints on: dt seconds, t the clock. p.act and p.actT (seconds since it began) say what the player is doing; p.charge: how far the jump is wound up. */
 export function movePlayer(p, dt, t) {
   const s = p.s, q = p.to, f = p.face, v = p.vx * f, speed = Math.abs(p.vx); p.actT += dt; p.pace += (speed - p.pace) * (1 - Math.exp(-dt * 12)); { const a = dt > 0 ? (v - p.was) / dt : 0; p.was = v; p.lean += (clamp(a / 2600, -1, 1) - p.lean) * (1 - Math.exp(-dt * 9)); }
-  let act = p.act; if (!p.ground && !['up', 'bow', 'swing', 'tip', 'block', 'fall', 'dive'].includes(act)) act = 'fall'; const wind = p.ground && (act === 'charge' || act === 'guard'), key = SAME[act] ?? act; if (key !== p.cur) { p.cur = key; p.from.set(s); p.mixed = 0; }
+  let act = p.act; if (!p.ground && !['up', 'bow', 'swing', 'tip', 'block', 'fall', 'dive', 'hands', 'set'].includes(act)) act = 'fall'; const wind = p.ground && (act === 'charge' || act === 'guard'), key = SAME[act] ?? act; if (key !== p.cur) { p.cur = key; p.from.set(s); p.mixed = 0; }
   const G = T[act]; let blend = G?.blend ?? .11;
-  if (G) { at(G.keys, p.actT, q); if (p.ground && (act === 'swing' || act === 'tip')) { q[HX] += 6; q[HY] = 82; q[NF] = -17; q[NF + 1] = 3; q[NF + 2] = -28; q[FF] = 19; q[FF + 1] = 0; q[FF + 2] = 0; } } else if (wind) { const D = act === 'guard' ? GUARD : DIP, k = soft(p.charge), k0 = Math.min(1, p.charge * 4); for (let j = 0; j < N; j++) q[j] = k0 < 1 ? mix(READY[j], mix(D[0][j], D[1][j], k), k0) : mix(D[0][j], D[1][j], k); blend = .08; }
+  if (G) { at(G.keys, p.actT, q); if (!p.ground && (act === 'hands' || act === 'set')) { q[HX] = -2; q[HY] = 82; q[LO] = 0; q[CH] = act === 'set' ? 0 : -8; for (const [i, l] of [[NF, HANG[0]], [FF, HANG[1]]]) for (let j = 0; j < 3; j++) q[i + j] = l[j]; } if (p.ground && (act === 'swing' || act === 'tip')) { q[HX] += 6; q[HY] = 82; q[NF] = -17; q[NF + 1] = 3; q[NF + 2] = -28; q[FF] = 19; q[FF + 1] = 0; q[FF + 2] = 0; } } else if (wind) { const D = act === 'guard' ? GUARD : DIP, k = soft(p.charge), k0 = Math.min(1, p.charge * 4); for (let j = 0; j < N; j++) q[j] = k0 < 1 ? mix(READY[j], mix(D[0][j], D[1][j], k), k0) : mix(D[0][j], D[1][j], k); blend = .08; }
   else if (act === 'cheer') { q.set(STAND); const u = (p.actT * 2.3 + p.w * .16) % 1, h = Math.sin(u * Math.PI); q[HY] = 80 + h * 6; q[LO] = -3; q[CH] = -8; q[HD] = -14; q[NA] = 74 + h * 14; q[NA + 1] = 44 - h * 34; q[FA] = 82 + h * 10; q[FA + 1] = 40 - h * 32; for (const i of [NF, FF]) { q[i + 1] = h * 11; q[i + 2] = -h * 38; } blend = .16; }
   else { const W = act === 'rest' ? STAND : READY, a = Math.sin(t * (act === 'rest' ? 1.7 : 3.2) + p.w); q.set(W); q[HY] += a * (act === 'rest' ? .4 : 1.3); q[CH] += a * .8; q[NA] += a * 2; q[FA] -= a * 2; if (p.hop > 0) { p.hop -= dt; const k = Math.sin(clamp(p.hop / .24, 0, 1) * Math.PI); q[HY] -= 7 * k; q[LO] += 4 * k; } }
   // walking and running: the legs go round with the ground under them, the rest of the body with the legs
