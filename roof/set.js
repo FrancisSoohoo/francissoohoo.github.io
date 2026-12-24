@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pen } from '../js/next.js';
 
 export const ROOM = { x0: -5.2, x1: 5.2, z0: -8.4, roof: -4.3, h: 2.95 }, FRONT = -0.2; // roof: how far the canopy reaches; FRONT: the face of the back wall
+export const SEAT = [4.3, -7.2]; // a small table and two stools, out of the way under the canopy
 export const MAT = { x0: -5.12, x1: -2.35, z0: -4.2, z1: -.38 }; // the piece of court
 
 export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c, true), w, h); return c; };
@@ -89,7 +90,7 @@ export function buildSet({ renderer, scene, stands = [] }) {
   grass(-4.95, -3.35, R.z0 + .5, .36, .85, 190); grass(2.2, 3.4, R.z0 + .5, .36, .75, 150);
   // two red stools and a small table with a flask, for whoever listens
   const stool = (x, z, a) => { K.put(new THREE.CylinderGeometry(.15, .17, .03, 20), M.red, x, .445, z); for (let i = 0; i < 4; i++) { const b = a + i * 1.571 + .78; K.tube([x + Math.cos(b) * .12, .44, z + Math.sin(b) * .12], [x + Math.cos(b) * .185, 0, z + Math.sin(b) * .185], .017, M.red, 6); } K.put(new THREE.TorusGeometry(.155, .009, 5, 20).rotateX(1.571), M.red, x, .2, z); };
-  stool(-2.2, -7.1, .2); stool(-3.35, -6.55, .7); K.put(new THREE.CylinderGeometry(.3, .3, .025, 28), M.dark, -2.85, .5, -7.25); K.tube([-2.85, 0, -7.25], [-2.85, .5, -7.25], .025, M.dark); K.put(new THREE.CylinderGeometry(.2, .2, .02, 24), M.dark, -2.85, .01, -7.25); K.put(new THREE.CylinderGeometry(.045, .05, .24, 16), M.red, -2.95, .632, -7.3); K.put(new THREE.CylinderGeometry(.034, .034, .06, 14), M.white, -2.95, .782, -7.3); for (const [x, z] of [[-2.75, -7.14], [-2.7, -7.34]]) K.put(new THREE.CylinderGeometry(.034, .026, .07, 14, 1, true), M.white, x, .548, z);
+  const [sx, sz] = SEAT; stool(sx + .5, sz - .55, .2); stool(sx - .62, sz + .28, .7); K.put(new THREE.CylinderGeometry(.3, .3, .025, 28), M.dark, sx, .5, sz); K.tube([sx, 0, sz], [sx, .5, sz], .025, M.dark); K.put(new THREE.CylinderGeometry(.2, .2, .02, 24), M.dark, sx, .01, sz); K.put(new THREE.CylinderGeometry(.045, .05, .24, 16), M.red, sx - .1, .632, sz - .05); K.put(new THREE.CylinderGeometry(.034, .034, .06, 14), M.white, sx - .1, .782, sz - .05); for (const [x, z] of [[sx + .1, sz + .11], [sx + .15, sz - .09]]) K.put(new THREE.CylinderGeometry(.034, .026, .07, 14, 1, true), M.white, x, .548, z);
 
   /* the lamps over the boards */
   const lampAt = [[0, 2.5, F - .4], [2.75, 2.72, F - .42], [-1.78, 2.5, F - .42], [-3.0, 2.5, F - .42]];

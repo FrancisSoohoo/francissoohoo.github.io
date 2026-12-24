@@ -732,7 +732,7 @@ function setMode(m,keepPlaying){if(native)return client.command('mode',{value:m}
  $('#createView').hidden=m!=='create';$('#feelView').hidden=m!=='feel';$('#bpmCtl').hidden=m!=='create';$('#backCtl').hidden=m!=='create';
  status(m==='create'?'<b>Create:</b> the backing track runs at 90 BPM, as on the Bela. Press an arrow while it plays to record that voice on the nearest step; each step takes one new live note per bar.':FEEL_TEXT);
  if(m==='feel'&&inRoom&&loaded&&!A.feel&&!feelBad&&ac)needFeel();
- barControls();if(was||keepPlaying)play();resizeTL();}
+ barControls();if(was||keepPlaying)play();resizeTL();window.__desk?.sync()}
 $('#modes').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.m);pressCap(b.dataset.m==='create'?0:1)}};
 
 /* grid */
@@ -809,11 +809,11 @@ function stVoice(ci,vel,semi,T){if(!live())return;makeFX();const t=at(T),out=chN
  else if(ci===6){env(g,t,.35*vel,.045);osc('triangle',1650*r,t,.08,g);nz(t,.03,filt('bandpass',3000,g))}
  else{env(g,t,.8*vel,.85,.004);const o=osc('sine',98*r,t,.95,g);o.frequency.exponentialRampToValueAtTime(49*r,t+.06)}}
 function stPlays(n){if(!ST.song)return [[stPlay,stPos]];const b=Math.floor(n/16),o=[];for(const c of ST.clips)if(b>=c.bar&&b<c.bar+c.n)o.push([c.p,(n-c.bar*16)%ST.len]);return o}
-/* your own sound (studio-take.js) belongs to a part, C or a later one: two bars long, whatever the length of the patterns */
-const voiceOf=p=>window.__take?.part(p),emptyPat=p=>!ST.pats[p].some(r=>r.some(s=>s.o)),barsOf=p=>voiceOf(p)?2:ST.len/16;
-const takesAt=n=>{if(!window.__take)return null;if(!ST.song)return voiceOf(stPlay)?[['pattern',stPlay,n]]:null;const b=Math.floor(n/16),o=[];for(const c of ST.clips)if(b>=c.bar&&b<c.bar+c.n&&voiceOf(c.p))o.push([c.l,c.p,n-c.bar*16]);return o};
-/* what is kept: the sound itself is not, so neither are the clips that hold nothing else */
-const kept=()=>{const g=c=>voiceOf(c.p)&&emptyPat(c.p);return ST.clips.some(g)?{...ST,clips:ST.clips.filter(c=>!g(c))}:ST};
+/* your own sound (studio-take.js) belongs to a part, C or a later one: as many bars long as you sang, whatever the length of the patterns */
+const voiceOf=p=>window.__take?.part(p),emptyPat=p=>!ST.pats[p].some(r=>r.some(s=>s.o)),barsOf=p=>voiceOf(p)?.bars||ST.len/16;
+const takesAt=n=>{if(!window.__take)return null;if(!ST.song)return voiceOf(stPlay)?[['pattern',stPlay,null]]:null;const b=Math.floor(n/16),o=[];for(const c of ST.clips)if(b>=c.bar&&b<c.bar+c.n&&voiceOf(c.p))o.push([c.l,c.p,n-c.bar*16]);return o};
+/* what is kept: the sound itself is not, so neither are the clips that hold nothing else, nor what a long recording added to the length of the song */
+const kept=()=>{const nb=Math.ceil(stBase()/16),g=c=>voiceOf(c.p)&&emptyPat(c.p);return ST.clips.some(c=>g(c)||c.bar+c.n>nb)?{...ST,lA:Math.min(ST.lA,nb-1),lB:Math.min(ST.lB,nb),clips:ST.clips.filter(c=>!g(c)&&c.bar<nb).map(c=>c.bar+c.n>nb?{...c,n:nb-c.bar}:c)}:ST};
 function stStep(t){const n=absStep,sd=stepDur();
  if(!ST.song&&stPos===0&&stQueued!=null){stPlay=stQueued;stQueued=null;queueAt(t,drawPats)}
  const plays=stPlays(n);
@@ -848,7 +848,7 @@ stView.innerHTML=`<div class="stbar">
  <label class="ctl">Swing <input type="range" id="stSwing" min="0" max="100" step="1"><b id="stSwingV"></b></label>
  <button class="tg" id="stMetro">Metronome</button><button class="ghost" id="stUndo">Undo</button><button class="ghost" id="stRedo">Redo</button><button class="tg" id="stFull">Full screen</button></div>
 <div class="arr"><div class="arrHead"><div class="ar">Bar</div><div class="aa">Backing</div><div>Track 1</div><div>Track 2</div><div>Track 3</div><div>Track 4</div></div><div id="arrSc"><div id="arrIn"><canvas id="arrCv" aria-label="Arrangement: ruler with loop brace, backing track waveform and four clip tracks"></canvas><div id="arrPh"></div></div></div></div>
-<div class="row arrPut"><button class="ghost" id="stPut">Put part <b id="stPutP"></b> at the playhead</button><span>or drag a letter, A to H, onto a track. Your own sound from the recording room is part C.</span></div>
+<div class="row arrPut"><button class="ghost" id="stPut">Put part <b id="stPutP"></b> at the playhead</button><span>or drag a letter, A to H, onto a track. What you record in the recording room becomes part C.</span></div>
 <p class="arrTip">Drag along the ruler to set the loop; click it or the waveform to move the playhead. Click an empty track to place the part you are editing (drag to paint more). Drag a clip to move it, drag its right edge to lengthen it, click it to edit its part, right-click to delete it.</p>
 <div class="scroll"><div id="stRack"></div></div>
 <div class="stlow"><div>
@@ -861,7 +861,7 @@ stView.innerHTML=`<div class="stbar">
  <div class="mix">Master<input type="range" id="stMv" min="0" max="1" step=".01"><b id="stMvV"></b>Filter<input type="range" id="stCut" min="0" max="1" step=".01"><b id="stCutV"></b>Reverb<input type="range" id="stRev" min="0" max="1" step=".01"><b id="stRevV"></b>Delay<input type="range" id="stDly" min="0" max=".8" step=".01"><b id="stDlyV"></b></div>
  <div class="row" style="margin-top:8px"><button class="tg" id="stDuck">Duck backing on kick</button><button class="ghost" id="stDup">Duplicate pattern</button><button class="ghost" id="stClr">Clear pattern</button><button class="ghost" id="stCopy">Copy arrangement as events.csv</button></div>
  </div></div>`;
-function drawPats(){$('#stPutP').textContent=PL[ST.view];stView.querySelectorAll('#stPats button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===ST.view);b.classList.toggle('has',ST.pats[i].some(r=>r.some(s=>s.o)));b.classList.toggle('you',!!voiceOf(i));b.title=voiceOf(i)?`Part ${PL[i]}: your own sound. Drag it onto a track`:`Part ${PL[i]}. Drag it onto a track, or click to edit it`;b.classList.toggle('q',i===stQueued);b.classList.toggle('pl',playing&&i===stPlay&&i!==ST.view);b.style.setProperty('--pc',PCOL[i])})}
+function drawPats(){$('#stPutP').textContent=PL[ST.view];document.querySelectorAll('#stPats button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===ST.view);b.classList.toggle('has',ST.pats[i].some(r=>r.some(s=>s.o)));b.classList.toggle('you',!!voiceOf(i));b.title=voiceOf(i)?`Part ${PL[i]}: your own sound. Drag it onto a track`:`Part ${PL[i]}. Drag it onto a track, or click to edit it`;b.classList.toggle('q',i===stQueued);b.classList.toggle('pl',playing&&i===stPlay&&i!==ST.view);b.style.setProperty('--pc',PCOL[i])})}
 const pitchTxt=s=>s.o&&s.p?(s.p>0?'+':'')+s.p:'';
 function cellCls(c,i){const s=ST.pats[ST.view][c][i];return (i&&i%4===0?'b ':'')+(s.o?'o ':'')+(s.o&&s.c<1?'chn ':'')+(stNowPat===ST.view&&i===stNow?'now':'')}
 function drawRack(){const n=ST.len,r=$('#stRack');r.style.setProperty('--n',n);
@@ -870,12 +870,12 @@ function updCell(c,i){const b=$('#stRack').querySelector(`[data-c="${c}"][data-i
 function drawGraph(){const g=$('#stGraph'),n=ST.len,c=ST.sel,L=ST.lane;g.style.setProperty('--n',n);g.style.setProperty('--c',CHS[c].col);g.classList.toggle('pitch',L==='p');
  g.innerHTML=Array.from({length:n},(_,i)=>{const s=ST.pats[ST.view][c][i],h=L==='p'?Math.abs(s.p)/12*50:(L==='v'?s.v:s.c)*100;
   return `<div class="${s.o?'':'off'}"><i style="${L==='p'?(s.p>=0?'bottom:50%;':'top:50%;bottom:auto;'):''}height:${h}%"></i></div>`}).join('');
- $('#stSelName').textContent=CHS[c].name;stView.querySelectorAll('#stLane button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L))}
+ $('#stSelName').textContent=CHS[c].name;document.querySelectorAll('#stLane button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L))}
 function drawMaster(){[['stMv','mv',v=>Math.round(v*100)+'%'],['stCut','cut',v=>v>=.99?'Open':Math.round(200*100**v)+' Hz'],['stRev','rev',v=>Math.round(v*100)+'%'],['stDly','dly',v=>Math.round(v*100)+'%']].forEach(([id,k,f])=>{$('#'+id).value=ST[k];$('#'+id+'V').textContent=f(ST[k])});stMix()}
 function drawSt(){drawPats();drawRack();drawGraph();drawMaster();drawArr();document.body.classList.toggle('full',!!ST.full);$('#stLoopV').textContent=loopTxt();
- stView.querySelectorAll('#stSongSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(ST.song?'1':'0')));
+ document.querySelectorAll('#stSongSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(ST.song?'1':'0')));
  [['stRec','rec'],['stLoop','loop'],['stFull','full'],['stMetro','metro'],['stDuck','duck']].forEach(([id,k])=>$('#'+id).setAttribute('aria-pressed',!!ST[k]));
- stView.querySelectorAll('#stLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===ST.len));
+ document.querySelectorAll('#stLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===ST.len));
  $('#stSwing').value=ST.swing;$('#stSwingV').textContent=ST.swing+'%';$('#stK').max=ST.len;$('#stK').value=ST.k;$('#stKV').textContent=ST.k+' / '+ST.len}
 function stSetNow(pp,i){const prev=stNow,pv=stNowPat;stNow=i;stNowPat=pp;
  if(pv===ST.view&&prev>=0)for(let c=0;c<NCH;c++)updCell(c,prev);
@@ -896,7 +896,7 @@ rack.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
   const c=+t.dataset.c,i=+t.dataset.i,cell=ST.pats[ST.view][c][i];
   cell.o=cell.o?0:1;updCell(c,i);drawGraph();drawPats();save();
  }
- else if(t.dataset.sel!=null){ST.sel=+t.dataset.sel;drawRack();drawGraph();save()}
+ else if(t.dataset.sel!=null){ST.sel=+t.dataset.sel;drawRack();drawGraph();save();if(window.__desk?.pads())stHit(ST.sel)}
  else if(t.dataset.m!=null){const m=ST.ch[+t.dataset.m];m.m=m.m?0:1;drawRack();stMix();save()}
  else if(t.dataset.s!=null){const m=ST.ch[+t.dataset.s];m.s=m.s?0:1;drawRack();stMix();save()}});
 rack.addEventListener('input',e=>{const t=e.target;if(t.dataset.vol!=null)ST.ch[+t.dataset.vol].vol=+t.value;else if(t.dataset.pan!=null)ST.ch[+t.dataset.pan].pan=+t.value;stMix();save()});
@@ -917,7 +917,7 @@ $('#stDuck').onclick=()=>{ST.duck=!ST.duck;drawSt();save()};
 $('#stUndo').onclick=undo;$('#stRedo').onclick=redo;
 $('#stLane').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.lane=b.dataset.l;drawGraph();save()};
 function rowEdit(fn){snap();const r=ST.pats[ST.view][ST.sel];fn(r,r.slice(0,ST.len).map(s=>({...s})),ST.len);drawRack();drawGraph();drawPats();save()}
-stView.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>rowEdit((r,_,n)=>{const k=+b.dataset.fill;for(let i=0;i<n;i++)r[i].o=i%k===0?1:0}));
+document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>rowEdit((r,_,n)=>{const k=+b.dataset.fill;for(let i=0;i<n;i++)r[i].o=i%k===0?1:0}));
 $('#stK').oninput=e=>{ST.k=+e.target.value;$('#stKV').textContent=ST.k+' / '+ST.len};
 $('#stEuc').onclick=()=>rowEdit((r,_,n)=>{for(let i=0;i<n;i++)r[i].o=(i*ST.k)%n<ST.k?1:0});
 $('#stRotL').onclick=()=>rowEdit((r,c,n)=>{for(let i=0;i<n;i++)r[i]=c[(i+1)%n]});
@@ -935,8 +935,10 @@ $('#stCopy').onclick=()=>{const sd=stepDur(),rows=[`# seconds from the start of 
  copy(rows.join('\n'),ST.song?'the arrangement as events.csv':`pattern ${PL[ST.view]} as events.csv`)};
 /* ---------- Arrangement (FL playlist / Ableton arrangement): backing waveform, 4 clip lanes, loop brace ---------- */
 const PCOL=['#5b8def','#e5484d','#30a46c','#f5a524','#8e4ec6','#12a594','#e86fa6','#d9792b'];
-const NL=4,RH=24,AH=44,LH=30,BW=30;
-const stLenSteps=()=>S.backing&&A.create?Math.round(A.create.duration/stepDur()):64*16;
+const NL=4,RH=24;let AH=44,LH=30,BW=30,fitBars=false; // (fitBars: the whole song in the width there is)
+const stBase=()=>S.backing&&A.create?Math.round(A.create.duration/stepDur()):64*16;
+/* a recording that goes on past the end makes the song longer; the backing track goes round under it */
+const stLenSteps=()=>{let n=stBase();for(const c of ST.clips)if((c.bar+c.n)*16>n&&c.bar+c.n>Math.ceil(n/16))n=(c.bar+c.n)*16;return n};
 const NB=()=>Math.ceil(stLenSteps()/16);
 /* Laid out at its own size, drawn at the size it has on screen: on the studio wall the panel is enlarged, and a canvas drawn at its layout size would be stretched and soft */
 const sharp=el=>{const k=el.getBoundingClientRect().width/(el.clientWidth||1);return Math.min(4,Math.ceil(Math.max(1,(devicePixelRatio||1)*Math.max(1,k))*2)/2)};
@@ -945,10 +947,10 @@ const arrCv=$('#arrCv'),arrCx=arrCv.getContext('2d'),arrIn=$('#arrIn'),arrSc=$('
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 const cssCol=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
 let pk=null,pkW=0;
-function peaks(W){const b=A.create,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,spp=b.sampleRate*stepDur()*16/BW,o=new Float32Array(W);let mx=1e-6;
- for(let x=0;x<W;x++){const a=Math.floor(x*spp),e=Math.min(b.length,Math.floor((x+1)*spp));let m=0;for(let i=a;i<e;i+=3){const v=Math.max(Math.abs(d0[i]),Math.abs(d1[i]));if(v>m)m=v}o[x]=m;if(m>mx)mx=m}
+function peaks(W){const b=A.create,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,spp=b.sampleRate*stepDur()*16/BW,o=new Float32Array(W),L=b.length,more=stLenSteps()>stBase();let mx=1e-6;
+ for(let x=0;x<W;x++){const a0=Math.floor(x*spp),a=more?a0%L:a0,e=Math.min(L,a+Math.floor(spp));let m=0;for(let i=a;i<e;i+=3){const v=Math.max(Math.abs(d0[i]),Math.abs(d1[i]));if(v>m)m=v}o[x]=m;if(m>mx)mx=m}
  for(let x=0;x<W;x++)o[x]/=mx;return o}
-function drawArr(){const nb=NB(),W=nb*BW,H=RH+AH+NL*LH,d=Math.min(arrD=sharp(arrCv.parentElement),8192/Math.max(W,H,1));
+function drawArr(){const nb=NB();if(fitBars)BW=Math.max(18,Math.floor(arrSc.clientWidth/nb))||BW;const W=nb*BW,H=RH+AH+NL*LH,d=Math.min(arrD=sharp(arrCv.parentElement),8192/Math.max(W,H,1));
  arrIn.style.width=W+'px';arrIn.style.height=H+'px';arrCv.style.width=W+'px';arrCv.style.height=H+'px';arrCv.width=W*d;arrCv.height=H*d;
  const x=arrCx;x.setTransform(d,0,0,d,0,0);const C={line:cssCol('--line'),cell:cssCol('--cell'),panel:cssCol('--panel'),ink:cssCol('--ink'),mute:cssCol('--mute'),acc:cssCol('--acc')};
  x.fillStyle=C.panel;x.fillRect(0,0,W,H);
@@ -961,55 +963,56 @@ function drawArr(){const nb=NB(),W=nb*BW,H=RH+AH+NL*LH,d=Math.min(arrD=sharp(arr
  x.font='600 11px Inter,sans-serif';x.textBaseline='middle';
  for(let b=0;b<nb;b++)if(b%4===0){const inL=b>=ST.lA&&b<ST.lB;x.fillStyle=inL?'#fff':C.mute;x.fillText(b+1,b*BW+4,RH/2-1)}
  /* backing waveform */
- if(A.create&&S.backing){if(pkW!==W){pk=peaks(W);pkW=W}const cy=RH+AH/2,hh=AH/2-5;x.fillStyle=C.mute;x.globalAlpha=.75;for(let i=0;i<W;i++){const h=Math.max(.5,pk[i]*hh);x.fillRect(i,cy-h,1,2*h)}x.globalAlpha=1;
-  const endX=A.create.duration/(stepDur()*16)*BW;if(endX<W){x.fillStyle=C.cell;x.globalAlpha=.7;x.fillRect(endX,RH,W-endX,H-RH);x.globalAlpha=1}}
+ if(A.create&&S.backing){if(pkW!==W+nb/1e4){pk=peaks(W);pkW=W+nb/1e4}const cy=RH+AH/2,hh=AH/2-5;x.fillStyle=C.mute;x.globalAlpha=.75;for(let i=0;i<W;i++){const h=Math.max(.5,pk[i]*hh);x.fillRect(i,cy-h,1,2*h)}x.globalAlpha=1;
+  const endX=A.create.duration/(stepDur()*16)*BW;if(endX<W&&stLenSteps()===stBase()){x.fillStyle=C.cell;x.globalAlpha=.7;x.fillRect(endX,RH,W-endX,H-RH);x.globalAlpha=1}}
  else{x.fillStyle=C.mute;x.fillText(S.backing?'Loading the backing track…':'Backing track off',8,RH+AH/2)}
  /* clips */
  for(const c of ST.clips){const T=voiceOf(c.p),rep=barsOf(c.p),cx=c.bar*BW+1,cy=RH+AH+c.l*LH+3,cw=c.n*BW-2,ch=LH-6;
   x.fillStyle=PCOL[c.p];x.globalAlpha=.85;x.beginPath();x.roundRect(cx,cy,cw,ch,5);x.fill();x.globalAlpha=1;
   x.fillStyle='rgba(255,255,255,.35)';for(let r=rep;r<c.n;r+=rep)x.fillRect(cx+r*BW-1,cy+4,1,ch-8);
-  if(T){x.fillStyle='rgba(255,255,255,.92)';x.globalAlpha=T.on?1:.4;const w=rep*BW,mx=T.top||(T.top=Math.max(.05,...T.peaks));for(let i=0;i<cw-3;i+=2){const h=Math.max(.6,T.peaks[Math.min(255,(i%w)/w*256|0)]/mx*(ch/2-3));x.fillRect(cx+1+i,cy+ch/2-h,1.3,2*h)}x.globalAlpha=1;x.fillStyle=PCOL[c.p];x.beginPath();x.roundRect(cx+2,cy+3,17,ch-6,3);x.fill()}
-  if(c.p===ST.view){x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.roundRect(cx+1,cy+1,cw-2,ch-2,4);x.stroke()}
+  if(T){x.fillStyle='rgba(255,255,255,.92)';x.globalAlpha=T.on?1:.4;const w=rep*BW,np=T.peaks.length;for(let i=0;i<cw-3;i+=2){const h=Math.max(.6,T.peaks[Math.min(np-1,(i%w)/w*np|0)]/T.top*(ch/2-3));x.fillRect(cx+1+i,cy+ch/2-h,1.3,2*h)}x.globalAlpha=1;x.fillStyle=PCOL[c.p];x.beginPath();x.roundRect(cx+2,cy+3,17,ch-6,3);x.fill()}
+  if(c===picked||!ST.clips.includes(picked)&&c.p===ST.view){x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.roundRect(cx+1,cy+1,cw-2,ch-2,4);x.stroke()}
   x.fillStyle='#fff';x.fillText(PL[c.p],cx+6,cy+ch/2+1);
   x.fillStyle='rgba(255,255,255,.55)';x.fillRect(cx+cw-4,cy+7,2,ch-14)}
  if(carry?.to){const q=carry.to;x.globalAlpha=q.ok?.6:.25;x.fillStyle=PCOL[carry.p];x.beginPath();x.roundRect(q.bar*BW+1,RH+AH+q.l*LH+3,q.n*BW-2,LH-6,5);x.fill();x.globalAlpha=1;x.setLineDash([4,3]);x.lineWidth=1.5;x.strokeStyle=q.ok?C.ink:'#e5484d';x.stroke();x.setLineDash([])}
  arrHead(absStep)}
 function arrHead(n){const px=n/16*BW;arrPh.style.transform=`translateX(${px}px)`;
  if(playing&&!carry&&!drag&&S.cv==='studio'&&(px<arrSc.scrollLeft+10||px>arrSc.scrollLeft+arrSc.clientWidth-30))arrSc.scrollLeft=Math.max(0,px-60)}
+let picked=null; // the block you clicked last
 const clipAt=(l,b)=>ST.clips.find(c=>c.l===l&&b>=c.bar&&b<c.bar+c.n);
-const free=(l,b,n,ex)=>b>=0&&b+n<=NB()&&!ST.clips.some(c=>c!==ex&&c.l===l&&b<c.bar+c.n&&c.bar<b+n);
+const free=(l,b,n,ex,over)=>b>=0&&(over||b+n<=NB())&&!ST.clips.some(c=>c!==ex&&c.l===l&&b<c.bar+c.n&&c.bar<b+n);
 function arrPt(e){const r=arrCv.getBoundingClientRect(),px=(e.clientX-r.left)*(arrCv.offsetWidth/r.width||1),py=(e.clientY-r.top)*(arrCv.offsetHeight/r.height||1);
  return {px,py,bar:Math.max(0,Math.min(NB()-1,Math.floor(px/BW))),zone:py<RH?'ruler':py<RH+AH?'audio':'lane',lane:Math.max(0,Math.min(NL-1,Math.floor((py-RH-AH)/LH)))}}
 function stSeek(bar){initAudio();if(ST.loop&&(bar<ST.lA||bar>=ST.lB)){ST.loop=false;drawSt();save();status(`Loop off, so playback can start from bar ${bar+1}.`)}
  const was=playing;pause();absStep=bar*16;stPos=absStep%ST.len;arrHead(absStep);if(was)play()}
 function stBeforePlay(){if(ST.loop&&(absStep<ST.lA*16||absStep>=ST.lB*16)){absStep=ST.lA*16;stPos=absStep%ST.len}}
-function stWrap(){const N=stLenSteps(),lE=Math.min(ST.lB*16,N);
+function stWrap(){const N=stLenSteps(),more=N>stBase(),lE=Math.min(ST.lB*16,N);
  if(ST.loop&&ST.lA*16<N&&absStep===lE){absStep=ST.lA*16;stPos=absStep%ST.len;jumpTrack(nextT,absStep*stepDur())}
- else if(absStep>=N){absStep-=N;stPos=absStep%ST.len}}
+ else if(absStep>=N){absStep-=N;stPos=absStep%ST.len;if(more)jumpTrack(nextT,absStep*stepDur())}}
 function jumpTrack(T,off){const old=trackSrc;trackSrc=null;if(old)try{old.stop(at(T))}catch(e){}
  const buf=S.backing?A.create:null;if(!buf||!live())return;const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trackIn);startAt(s,T,off);trackSrc=s}
 let drag=null,carry=null;
 /* A part is picked up by its letter (your own sound also by its picture) and dropped on a track. e: the press it begins with */
-function laid(p,bar){const off=window.__take?.laid(p),was=ST.song;if(!was)setSong(true);drawPats();save();const out=ST.loop&&(bar<ST.lA||bar>=ST.lB);
- status(`Part <b>${PL[p]}</b> lies on bar ${bar+1}.`+(off?' It plays there now, and no longer all the time.':was?'':' Song plays now, so you hear it there.')+(out?` The loop is on ${loopTxt()}: move it over, or switch Loop off, to hear it.`:''))}
+function laid(p,bar){const off=window.__take?.laid(p),was=ST.song;if(!was)setSong(true);drawPats();save();const v=!!voiceOf(p),now=Math.floor(absStep/16),far=v&&playing&&(now>=bar||now<bar-2),out=ST.loop&&(bar<ST.lA||bar>=ST.lB);if(v&&out){ST.loop=false;drawSt();save()}if(far)stSeek(bar);
+ status(`Part <b>${PL[p]}</b> lies on bar ${bar+1}.`+(off?' It plays there now, and no longer all the time.':was?'':' Song plays now, so you hear it there.')+(out?v?' The loop is off now, so that you get there.':` The loop is on ${loopTxt()}: move it over, or switch Loop off, to hear it.`:''))}
 function pickUp(e,p){if(e.button||carry)return;const me=carry={p,x:e.clientX,y:e.clientY,on:false,to:null,el:null},n=barsOf(p);let tick=0,lx=e.clientX;
  const mv=q=>{if(q.pointerId!==e.pointerId)return;lx=q.clientX;if(!me.on){if(Math.hypot(q.clientX-me.x,q.clientY-me.y)<6)return;me.on=true;document.body.classList.add('carrying');me.el=document.createElement('div');me.el.id='carry';me.el.textContent=voiceOf(p)?`${PL[p]} · your sound`:`Part ${PL[p]}`;me.el.style.background=PCOL[p];document.body.append(me.el);
    tick=setInterval(()=>{const r=arrSc.getBoundingClientRect();if(!me.to)return;if(lx<r.left+34)arrSc.scrollLeft-=BW;else if(lx>r.right-34)arrSc.scrollLeft+=BW},90)}
   q.preventDefault();me.el.style.transform=`translate(${q.clientX+12}px,${q.clientY+10}px)`;const r=arrSc.getBoundingClientRect();let to=null;
-  if(q.clientX>r.left&&q.clientX<r.right&&q.clientY>r.top-6&&q.clientY<r.bottom+14){const a=arrPt(q),bar=Math.max(0,Math.min(NB()-n,a.bar)),l=a.zone==='lane'?a.lane:0;to={l,bar,n,ok:free(l,bar,n)}}
+  if(q.clientX>r.left&&q.clientX<r.right&&q.clientY>r.top-6&&q.clientY<r.bottom+14){const a=arrPt(q),v=!!voiceOf(p),bar=v?a.bar:Math.max(0,Math.min(NB()-n,a.bar)),l=a.zone==='lane'?a.lane:0;to={l,bar,n,ok:free(l,bar,n,null,v)}}
   if(JSON.stringify(to)!==JSON.stringify(me.to)){me.to=to;drawArr()}};
  const up=q=>{if(q.pointerId!==e.pointerId)return;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);clearInterval(tick);carry=null;if(!me.on)return;document.body.classList.remove('carrying');me.el.remove();pickUp.done=performance.now();
-  const to=me.to;if(to?.ok&&q.type==='pointerup'){snap();ST.clips.push({l:to.l,bar:to.bar,n,p});ST.view=p;if(!playing)stPlay=p;drawSt();laid(p,to.bar)}else{drawArr();if(to)status('No room there. Drop it on an empty stretch of a track.')}};
+  const to=me.to;if(to?.ok&&q.type==='pointerup'){snap();ST.clips.push(picked={l:to.l,bar:to.bar,n,p});ST.view=p;if(!playing)stPlay=p;drawSt();laid(p,to.bar)}else{drawArr();if(to)status('No room there. Drop it on an empty stretch of a track.')}};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
-/* the same without a mouse: at the bar where the line stands, on the first track with room */
-function putHere(p){const n=barsOf(p),b0=Math.min(NB()-n,Math.floor(absStep/16));for(let b=b0;b<=NB()-n;b++)for(let l=0;l<NL;l++)if(free(l,b,n)){snap();ST.clips.push({l,bar:b,n,p});ST.view=p;if(!playing)stPlay=p;drawSt();laid(p,b);return}status('No room left on the four tracks. Shorten or delete a clip first.')}
+/* the same without a mouse: at the bar where the line stands (or at: where you sang it), on the first track with room */
+function putHere(p,at){const n=barsOf(p),v=!!voiceOf(p),last=v?NB()-1:NB()-n,b0=Math.max(0,Math.min(last,at??Math.floor(absStep/16)));for(let b=b0;b<=last;b++)for(let l=0;l<NL;l++)if(free(l,b,n,null,v)){snap();ST.clips.push(picked={l,bar:b,n,p});ST.view=p;if(!playing)stPlay=p;drawSt();laid(p,b);return}status('No room left on the four tracks. Shorten or delete a clip first.')}
 $('#stPats').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)pickUp(e,+b.dataset.p)});
 arrCv.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const p=arrPt(e);try{arrCv.setPointerCapture(e.pointerId)}catch(x){}
  if(p.zone==='ruler'){drag={k:'ruler',a:p.bar,moved:false};return}
  if(p.zone==='audio'){stSeek(p.bar);return}
  const c=clipAt(p.lane,p.bar);
- if(c){snap();drag=p.px>(c.bar+c.n)*BW-8?{k:'size',c}:{k:'move',c,dx:p.bar-c.bar,moved:false};return}
- const n=barsOf(ST.view);if(free(p.lane,p.bar,n)){snap();ST.clips.push({l:p.lane,bar:p.bar,n,p:ST.view});drawArr();drag={k:'paint',l:p.lane,bar:p.bar}}
+ if(c){snap();picked=c;drag=p.px>(c.bar+c.n)*BW-8?{k:'size',c}:{k:'move',c,dx:p.bar-c.bar,moved:false};return}
+ const n=barsOf(ST.view);if(free(p.lane,p.bar,n,null,!!voiceOf(ST.view))){snap();ST.clips.push(picked={l:p.lane,bar:p.bar,n,p:ST.view});drawArr();drag={k:'paint',l:p.lane,bar:p.bar}}
  else status('No room there for a whole pattern. Shorten or move the next clip first.')});
 arrCv.addEventListener('pointermove',e=>{const p=arrPt(e);
  if(!drag){const c=p.zone==='lane'&&clipAt(p.lane,p.bar);arrCv.style.cursor=p.zone==='ruler'?'col-resize':p.zone==='audio'?'pointer':c?(p.px>(c.bar+c.n)*BW-8?'ew-resize':'grab'):'copy';return}
@@ -1023,10 +1026,11 @@ arrCv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
  else if(d.k==='move'&&!d.moved){undoS.pop();ST.view=d.c.p;if(!playing)stPlay=ST.view;drawSt();save();status(`Editing pattern <b>${PL[ST.view]}</b>.`)}
  else if(d.k==='paint')laid(ST.view,d.bar);
  else save()});
-arrCv.addEventListener('contextmenu',e=>{e.preventDefault();const p=arrPt(e);if(p.zone!=='lane')return;const c=clipAt(p.lane,p.bar);if(!c)return;snap();ST.clips.splice(ST.clips.indexOf(c),1);drawArr();save()});
+arrCv.addEventListener('contextmenu',e=>{e.preventDefault();const p=arrPt(e);if(p.zone!=='lane')return;e.stopPropagation();const c=clipAt(p.lane,p.bar);if(c)unput(c)});
+function unput(c=picked){if(!ST.clips.includes(c)){status('Click a block first, then remove it.');return}snap();ST.clips.splice(ST.clips.indexOf(c),1);picked=null;drawArr();save();status(`Block <b>${PL[c.p]}</b> on bar ${c.bar+1} removed. Undo brings it back.`)}
 const loopTxt=()=>`bars ${ST.lA+1}–${ST.lB}`;
 $('#stLoop').onclick=()=>{ST.loop=!ST.loop;drawSt();save();status(ST.loop?`Looping ${loopTxt()}. Drag on the ruler to change it.`:'Loop off: plays to the end of the track.')};
-function setSong(v){ST.song=v;stQueued=null;stPos=absStep%ST.len;stPlay=ST.view;drawSt();save()}
+function setSong(v){ST.song=v;stQueued=null;stPos=absStep%ST.len;stPlay=ST.view;drawSt();save();window.__desk?.sync()}
 $('#stPut').onclick=()=>putHere(ST.view);
 $('#stSongSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSong(b.dataset.s==='1');
  status(ST.song?'Song: the arrangement plays, clip by clip, in time with the backing track.':'Pattern: the pattern you are editing loops over the backing track.')};
@@ -1551,13 +1555,17 @@ if(new URLSearchParams(location.search).has('room')){
   /* for the recording room (studio-take.js): the next step still to be laid down and when it sounds; create() makes sure the pattern runs */
   seq:{stepDur,bpm:()=>S.bpm,next:()=>({n:absStep,t:at(nextT)}),create(){if(native)return;if(S.mode!=='create')setMode('create');if(!playing){absStep=Math.floor(absStep/16)*16;stPos=absStep%ST.len;play(nowS()+.35)}},
    /* the parts and the bar, as studio-take.js sees them */
+   seek:stSeek,/* the bar of the song that begins at step n, a loop counted in; null: only one part goes round */
+   barAt(n){if(S.cv!=='studio'||!ST.song||S.mode!=='create')return null;let b=Math.round(n/16);const nb=NB();if(ST.loop&&b>=ST.lB&&absStep<ST.lB*16)b=ST.lA+(b-ST.lB)%(ST.lB-ST.lA);return b>=nb?b-nb:b},
    parts:{empty:p=>emptyPat(p),used:p=>ST.clips.some(c=>c.p===p),put:putHere,carry:(e,p)=>pickUp(e,p),open(p){if(S.mode!=='create')setMode('create');if(S.cv!=='studio')setCv('studio');ST.view=p;if(!playing)stPlay=p;drawSt();save();status(`Part <b>${PL[p]}</b>: drag it onto a track.`)},
     changed(p,gone){if(gone&&emptyPat(p)&&ST.clips.some(c=>c.p===p))ST.clips=ST.clips.filter(c=>c.p!==p);if(S.cv==='studio'){drawPats();drawArr()}save()}}},
+  /* for the room's own layout of this panel (studio-desk.js) */
+  desk:{setCv,setSong,setMode,unput,status,letters:PL,colors:PCOL,st:()=>ST,mode:()=>S.mode,isNative:()=>native,at:()=>({n:absStep,playing,sec:S.mode==='feel'?feelPos():absStep*stepDur()}),size(o){({LH=LH,AH=AH,BW=BW,fitBars=fitBars}=o);pkW=0},draw:drawArr},
   explodeT:()=>explodeT,loadCad,/* only if the newer model cannot load */
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-art.js'),load('room-signs.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-art.js'),load('room-signs.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js'),load('studio-desk.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

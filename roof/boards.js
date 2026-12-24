@@ -1,7 +1,8 @@
-// The wall beside the door. In Hong Kong every lift has a service record on the wall, a rating plate, and a panel to call
-// the engineer: here they carry the record, the summary and the contact details.
+// In Hong Kong every lift has a service record on the wall, a rating plate, and a panel to call the engineer: here they carry the
+// record, the summary and the contact details. Plate and panel hang beside the door, the record on the wall of the game room.
 import * as THREE from 'three';
 import { picture, FRONT } from './set.js';
+import { NOOK } from './cave.js';
 import { pen } from '../js/next.js';
 
 const F = FRONT, FONT = (w, s, f = "Archivo, 'Noto Sans TC', sans-serif") => `${w} ${s}px ${f}`;
@@ -10,7 +11,7 @@ function wrap(g, text, x, y, w, lh, draw = true) { let line = ''; const out = []
 export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   const G = new THREE.Group(); group.add(G); const hits = [], tex = [], fresh = [];
   const board = (id, x, y, w, h, px, draw, o = {}) => { // it faces the harbour, so its left is at +x
-    const g = new THREE.Group(); g.position.set(x, y, F - .022); g.rotation.y = Math.PI; G.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, o.z ?? F - .022); g.rotation.y = o.turn ?? Math.PI; G.add(g);
     const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const redraw = () => { const k = pen(c, true); k.setTransform(1, 0, 0, 1, 0, 0); k.scale(px, px); draw(k, w, h); t.needsUpdate = true; }; fresh.push(redraw); tex.push(t);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? .82, metalness: o.metal ?? 0, envMapIntensity: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.self ?? .16 })); m.position.z = .0125; m.userData.go = id; g.add(m); hits.push(m); m.receiveShadow = true;
@@ -21,7 +22,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   let data = null;
 
   /* the record: what was done, for whom, when, newest first */
-  const record = board('record', 2.75, 1.6, 3.3, 1.9, 780, (g, w, h) => {
+  const record = board('record', NOOK.w - .05, 1.56, 3.3, 1.9, 780, (g, w, h) => {
     g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#27433a'; g.fillRect(0, 0, w, .235); g.fillStyle = '#f3f0e6'; g.textBaseline = 'alphabetic'; g.font = FONT(900, .13); g.fillText('SERVICE RECORD', .07, .165);
     g.textAlign = 'right'; g.font = FONT(700, .042); g.fillText('LIFT No. FSH-MENG-29', w - .07, .105); g.font = FONT(600, .036); g.fillText('newest first', w - .07, .165); g.textAlign = 'left';
     const X = [.07, .2, 2.33, 2.66], rows = data?.rows || []; let y = .3; g.fillStyle = '#6b6a60'; g.font = FONT(700, .032); for (const [i, t] of ['No.', 'Work', 'Place', 'Date'].entries()) g.fillText(t, X[i], y); y += .022;
@@ -30,7 +31,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
       g.fillStyle = '#33352f'; g.font = FONT(500, .0435); y += .056; y += wrap(g, r.text, X[1], y, w - X[1] - .09, .054) * .054 - .054 + .024 + gap * .6; });
     // signed off, with his own chop
     g.save(); g.translate(w - .3, h - .16); g.rotate(-.09); g.globalAlpha = .82; g.strokeStyle = g.fillStyle = '#b3261e'; g.lineWidth = .011; g.strokeRect(0, 0, .2, .2); g.font = FONT(900, .08); g.fillText('司兆', .02, .087); g.fillText('徒浚', .02, .174); g.restore();
-  }, { frameM: M.green, frame: .045 });
+  }, { frameM: M.green, frame: .045, z: (NOOK.slats + NOOK.low) / 2, turn: -Math.PI / 2 }); const recordZ = (NOOK.slats + NOOK.low) / 2;
 
   /* the rating plate: what it is and what it can take */
   const plate = board('plate', -1.5, 1.6, 1.24, 1.3, 900, (g, w, h) => {
@@ -72,7 +73,7 @@ export function buildBoards({ renderer, group, M, lampAt, facts, say, sound }) {
   return {
     G, hits, tex, record, plate, panel, ways,
     /** where to stand to read it, for this shape of window */
-    view(id, aspect, fov) { const b = { record, plate, panel }[id], th = Math.tan(fov * Math.PI / 360), d = Math.min(Math.max(b.h / 2 / th * 1.24, b.w / 2 / (th * aspect) * 1.05, .75), id === 'record' ? 2.9 : 9), y = b.y - d * th * .085; return { p: [b.x, y, F - d], t: [b.x, y, 0] }; }, // (a little low in the picture stays free for the buttons; the record is read in the game room, whose side would come into the picture from farther back)
+    view(id, aspect, fov) { const b = { record, plate, panel }[id], th = Math.tan(fov * Math.PI / 360), d = Math.min(Math.max(b.h / 2 / th * 1.24, b.w / 2 / (th * aspect) * 1.05, .75), id === 'record' ? 4.4 : 9), y = b.y - d * th * .085; return id === 'record' ? { p: [b.x - d, y, recordZ], t: [b.x, y, recordZ] } : { p: [b.x, y, F - d], t: [b.x, y, 0] }; }, // (a little low in the picture stays free for the buttons)
     over(i) { if (i === on) return; on = i; if (i >= 0) show(ways[i][1]); else if (!until) show('▲ 天台'); },
     press(i) { rings[i].press = 1; sound('ding'); ways[i][2](); },
     tick(dt) { if (until && performance.now() > until) { until = 0; if (on < 0) show('▲ 天台'); else show(ways[on][1]); } rings.forEach((r, i) => { r.press = Math.max(0, r.press - dt * 2.4); const k = Math.min(1, r.press * 2); r.cap.position.z = .015 - .008 * k; r.icon.position.z = .0256 - .008 * k; const to = r.press > 0 ? 3 : i === on ? 1.7 : .35; r.ringM.emissiveIntensity += (to - r.ringM.emissiveIntensity) * Math.min(1, dt * 12); }); },
