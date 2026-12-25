@@ -10,6 +10,7 @@ import { makePiano, FEET as pianoFeet } from './piano.js';
 import { makeCorner, FEET as cornerFeet } from './corner.js';
 import { makeDen, FEET as denFeet } from './den.js';
 import { makeGarage } from './garage.js';
+import { PAINTS } from './bike.js';
 import { NOOK } from './cave.js';
 import { makeHud } from './hud.js';
 import { foley } from '../js/foley.js';
@@ -75,8 +76,8 @@ const GAMES = { // (what each one is you find out by going in: the card only hin
   wukong: { file: './wukong.js', veil: '#1a1712', name: 'Stage one', how: 'Somebody very large guards a mountain gate. You have a staff.' },
   range: { file: './range.js', veil: '#d9e4ea', name: 'Stage two', how: 'A yard in the sun, a clock that is already running, and people who would rather you stayed out.' },
   lane: { file: './arena.js', veil: '#16242a', name: 'Stage three', how: 'A walled garden and two magicians. The first to three wins.' },
-}, games = {}; let inside = null;
-const bring = (id, hurry) => { const G = GAMES[id]; G.coming ||= import(G.file).then(m => (games[id] = m.default(stage))).catch(e => { G.coming = null; throw e; }); return G.coming.then(g => { if (hurry) g.place.hurry = true; return g.place.open(g.build, camera).then(() => g); }); };
+}, RIDE = { moto: { file: './strip.js', veil: '#0a0b14', name: 'Quarter mile' } }, games = {}, stageOf = id => GAMES[id] || RIDE[id]; let inside = null; stage.garage = garage; // (the ride belongs to the bike, not to the table)
+const bring = (id, hurry) => { const G = stageOf(id); G.coming ||= import(G.file).then(m => (games[id] = m.default(stage))).catch(e => { G.coming = null; throw e; }); return G.coming.then(g => { if (hurry) g.place.hurry = true; return g.place.open(g.build, camera).then(() => g); }); };
 
 /* the door down: the corridor is a picture taken on its doorstep, laid over a box */
 const bag = left(window.door.pic);
@@ -92,7 +93,7 @@ const door = (() => {
 /* ---------- where you can stand ---------- */
 // p: where the eye is, t: what it looks at, for this shape of window. yaw 0 looks at the harbour, right is positive.
 const VIEWS = {
-  home: () => ({ p: [-.35, 1.66, -2.2], t: [.3, 1.3, -9] }), door: () => ({ p: [0, 1.62, -2.15], t: [0, 1.4, 0] }), piano: () => ({ p: [.95, 1.76, -3.35], t: [.95, 1.03, -8.45] }),
+  home: () => ({ p: [-.35, 1.66, -2.2], t: [.3, 1.3, -9] }), door: () => ({ p: [0, 1.62, -2.15], t: [0, 1.4, 0] }), piano: () => piano.view(camera.aspect, camera.fov),
   ball: () => corner.view(camera.aspect, camera.fov), moto: () => garage.view(camera.aspect), ...Object.fromEntries([...Object.keys(GAMES), 'sofa'].map(k => [k, () => den.view(k, camera.aspect)])), ...Object.fromEntries(['record', 'plate', 'panel'].map(k => [k, () => boards.view(k, camera.aspect, camera.fov)])),
 }, READ = ['record', 'plate', 'panel'];
 const toPose = ({ p, t }) => [p[0], p[1], p[2], Math.atan2(t[0] - p[0], -(t[2] - p[2])), Math.atan2(t[1] - p[1], Math.hypot(t[0] - p[0], t[2] - p[2]))];
@@ -102,7 +103,7 @@ const head = { yaw: 0, pitch: 0, ty: 0, tp: 0, at: [0, 0, 0], to: [0, 0, 0] }, /
 const lens = () => { const a = camera.aspect, k = Math.tan(25 * Math.PI / 180); return clamp(2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI, 50, 74); };
 const near = (a, b) => { while (a - b > Math.PI) a -= 2 * Math.PI; while (a - b < -Math.PI) a += 2 * Math.PI; return a; };
 const view = v => { if (ui.dataset.view !== v) ui.dataset.view = v; }, busy = () => fly || leaving || mode === 'arrive' || corner.open || diving;
-const now = () => ({ piano, ball: corner })[place] || null, playing = () => !!inside;
+const now = () => ({ piano, ball: corner, moto: garage })[place] || null, playing = () => !!inside;
 // the game room has walls: you go in and out through its curtain
 const within = (x, z) => x > NOOK.w && z > NOOK.z0 - .05, atDoor = z => z > NOOK.door[0] && z < NOOK.door[1];
 function way(a, b) {
@@ -112,20 +113,22 @@ function way(a, b) {
 function flyTo(to, dur, done) { // (your head goes with it: wherever you had turned it to, it ends up looking at the thing)
   const from = [...cam]; for (let k = 0; k < 3; k++) { from[k] += head.at[k]; head.at[k] = head.to[k] = 0; } from[3] += head.yaw; from[4] += head.pitch; to = [...to]; to[3] = near(to[3], from[3]); head.yaw = head.pitch = head.ty = head.tp = 0; if (reduce) { for (let k = 0; k < 5; k++) cam[k] = to[k]; done?.(); return; } const path = way(from, to); if (path) dur = clamp(.6 + path.len * .24, dur, 2.6); fly = { from, to, t: 0, dur, done, path, even: !!path };
 }
+stage.seat = () => { if (place === 'piano') flyTo(toPose(VIEWS.piano()), 1); }; // (to play along you sit closer)
 function go(id, done) { // straight there, from wherever you are
   A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); }
   place = id; view('moving'); piano.near = false; flyTo(to, clamp(.55 + d * .17 + turn * .22, .8, 1.9), () => { arrive(); done?.(); });
 }
 function arrive() {
-  piano.near = place === 'piano'; view(place === 'panel' ? 'panel' : READ.includes(place) ? 'read' : GAMES[place] ? 'game' : place); if (GAMES[place]) { card(GAMES[place]); bring(place, true).catch(e => console.error(e)); } now()?.here?.();
+  piano.near = place === 'piano'; view(place === 'panel' ? 'panel' : READ.includes(place) ? 'read' : GAMES[place] ? 'game' : place); if (GAMES[place]) card(GAMES[place]); if (stageOf(place)) bring(place, true).catch(e => console.error(e)); now()?.here?.();
   if (READ.includes(place)) { $(place === 'panel' ? 'row-panel' : 'read-text').focus?.({ preventScroll: true }); if (place !== 'panel' && camera.aspect < .9) openSheet(place); }
 }
 function card(i) { $('game-name').textContent = i.name; $('game-how').textContent = i.how; $('game-go').textContent = 'Jump in'; }
 /** Into the little stage: you fly down behind the figure you will be, a short veil, and it is as large as life. */
 const veil = $('veil'), wait = ms => new Promise(r => setTimeout(r, ms));
+const into = id => (RIDE[id] ? garage.seat() : den.dive(id));
 async function dive() {
-  const id = place, G = GAMES[id]; if (!G || busy() || inside) return; A.start(); const b = $('game-go'); diving = true; b.disabled = true; b.textContent = 'Setting the stage'; let g = null; try { g = await bring(id, true); } catch (e) { say('That one did not load. Try again in a moment.'); } b.disabled = false; b.textContent = 'Jump in'; diving = false; if (!g || place !== id || busy() || inside) return;
-  view('moving'); den.dived = id; veil.style.background = G.veil; camera.near = .01; camera.updateProjectionMatrix(); flyTo(toPose(den.dive(id)), 1.15, async () => { if (reduce) { veil.classList.add('on'); diving = true; await wait(180); diving = false; } inside = id; stage.hud.size(host.clientWidth, host.clientHeight); view('play'); g.start(camera); renderer.domElement.focus?.({ preventScroll: true }); requestAnimationFrame(() => veil.classList.remove('on')); }); if (fly) fly.veil = true;
+  const id = place, G = stageOf(id); if (!G || busy() || inside) return; A.start(); const b = $(RIDE[id] ? 'moto-ride' : 'game-go'), label = b.textContent; diving = true; b.disabled = true; b.textContent = 'Setting the stage'; let g = null; try { g = await bring(id, true); } catch (e) { say('That one did not load. Try again in a moment.'); } b.disabled = false; b.textContent = label; diving = false; if (!g || place !== id || busy() || inside) return;
+  view('moving'); if (GAMES[id]) den.dived = id; veil.style.background = G.veil; camera.near = .01; camera.updateProjectionMatrix(); flyTo(toPose(into(id)), 1.15, async () => { if (reduce) { veil.classList.add('on'); diving = true; await wait(180); diving = false; } inside = id; stage.hud.size(host.clientWidth, host.clientHeight); view('play'); g.start(camera); renderer.domElement.focus?.({ preventScroll: true }); requestAnimationFrame(() => veil.classList.remove('on')); }); if (fly) fly.veil = true;
 }
 const home = done => go('home', done);
 function down() { // back to the corridor
@@ -164,10 +167,10 @@ const up = e => { if (inside) { drag = null; aim(e); games[inside].up?.(e, ray, 
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 function click(u, h) {
   if (u.go === 'door') { down(); return; } if (u.go !== place) { go(u.go); return; }
-  if (place === 'panel') { if (u.way !== undefined) boards.press(u.way); } else if (READ.includes(place)) openSheet(place); else if (place === 'piano') piano.click(u, h); else if (GAMES[place]) dive(); else if (place === 'moto') garage.bike.rev(); else now()?.click?.(u, h);
+  if (place === 'panel') { if (u.way !== undefined) boards.press(u.way); } else if (READ.includes(place)) openSheet(place); else if (place === 'piano') piano.click(u, h); else if (GAMES[place]) dive(); else now()?.click?.(u, h);
 }
 el.addEventListener('contextmenu', e => { e.preventDefault(); if (inside) return; stepBack(); });
-function stepBack() { if (closeSheet()) return true; if (corner.back()) return true; if (busy()) return true; if (piano.playing) { piano.endGame(); return true; } if (inside) { if (!games[inside].back?.()) outside(); return true; } if (place !== 'home') { home(); return true; } return false; }
+function stepBack() { if (closeSheet()) return true; if (corner.back()) return true; if (busy()) return true; if (piano.back()) return true; if (inside) { if (!games[inside].back?.()) outside(); return true; } if (place !== 'home') { home(); return true; } return false; }
 // scrolling on goes to what is under the pointer (or in front of you), scrolling back to the middle: as with the laptops downstairs
 function scroll(d) {
   A.start(); if (!$('sheet').hidden || busy()) { push = 0; return; } if (place === 'ball' && d > 0) { push = 0; corner.scroll(d); return; } if (inside) return; if (push * d < 0) push = 0; push += d;
@@ -183,10 +186,19 @@ addEventListener('keyup', e => { (inside ? games[inside] : now())?.key?.(e, fals
 document.addEventListener('pointerlockchange', () => { if (inside && stage.locked && !document.pointerLockElement) games[inside].unlocked?.(); });
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { const k = b.dataset.go; if (k === 'door') down(); else go(k); };
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => stepBack();
-$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = dive; $('moto-go').onclick = () => { A.start(); garage.bike.rev(); };
+$('ball-go').onclick = () => { A.start(); corner.enter(); }; $('game-go').onclick = dive; $('moto-ride').onclick = dive; motoRow();
 $('to-record').onclick = () => go('record'); $('to-contact').onclick = () => go('panel'); $('door-go').onclick = down;
-const outside = async () => { if (diving || !inside) return; diving = true; const id = inside; stage.lock(false); stage.full(false); veil.style.background = GAMES[id].veil; veil.classList.add('on'); await wait(210); games[id].stop(); stage.hud.clear(); hint(''); inside = null; den.dived = ''; diving = false; renderer.domElement.style.cursor = ''; camera.far = 400; camera.near = .01; camera.fov = lens(); camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); place = id; const q = toPose(den.dive(id)); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); view('moving'); flyTo(toPose(VIEWS[id]()), 1.05, () => { camera.near = .05; camera.updateProjectionMatrix(); arrive(); }); requestAnimationFrame(() => veil.classList.remove('on')); }; stage.over = outside; // a game is over, or you have had enough: back up from the table, where its card is
+const outside = async () => { if (diving || !inside) return; diving = true; const id = inside; stage.lock(false); stage.full(false); veil.style.background = stageOf(id).veil; veil.classList.add('on'); await wait(210); games[id].stop(); stage.hud.clear(); hint(''); inside = null; den.dived = ''; diving = false; renderer.domElement.style.cursor = ''; camera.far = 400; camera.near = .01; camera.fov = lens(); camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); place = id; const q = toPose(into(id)); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); view('moving'); flyTo(toPose(VIEWS[id]()), 1.05, () => { camera.near = .05; camera.updateProjectionMatrix(); arrive(); }); requestAnimationFrame(() => veil.classList.remove('on')); }; stage.over = outside; // a game is over, or you have had enough: back up from the table, where its card is
 $('to-year2').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || leaving) return; e.preventDefault(); wantDown = true; };
+
+/** the row under the bike: ride it, rev it for as long as you hold, take the fairing off, give it another colour */
+function motoRow() {
+  const go = $('moto-go'), off = $('moto-off'), box = $('moto-paint'), B = garage.bike, rest = () => B.hold(false); let held = false;
+  go.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); held = true; A.start(); try { go.setPointerCapture(e.pointerId); } catch (_) {} B.hold(true); }); for (const k of ['pointerup', 'pointercancel', 'blur']) go.addEventListener(k, rest); go.addEventListener('contextmenu', e => e.preventDefault());
+  go.addEventListener('keydown', e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) { A.start(); B.hold(true); } }); go.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); rest(); } }); go.onclick = () => { if (!held) { A.start(); B.rev(); } held = false; };
+  const say2 = () => { off.textContent = garage.fairing.on ? 'Fairing off' : 'Fairing on'; off.setAttribute('aria-pressed', String(!garage.fairing.on)); }; garage.on = say2; off.onclick = () => { garage.fairing.set(garage.fairing.on); feet.play('open', .12); say2(); if (!garage.fairing.on) say('Four cylinders leaning forward, the radiator in front of them, and a frame that goes round it all.'); };
+  let was = 0; try { was = clamp(+localStorage.getItem('soohoo-paint') || 0, 0, PAINTS.length - 1); } catch (e) {} const chips = PAINTS.map((p, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', title: p.name }); b.setAttribute('aria-label', 'Colour: ' + p.name); b.style.setProperty('--c', p.chip); b.onclick = () => put(i); box.append(b); return b; }), put = i => { chips.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); try { localStorage.setItem('soohoo-paint', i); } catch (e) {} garage.loaded.then(m => { if (m.paint !== i) m.colour(i); }); }; put(was);
+}
 
 /* ---------- every frame ---------- */
 function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; stage.hud.size(w, h); if (!leaving && !inside && mode !== 'arrive') camera.fov = lens(); camera.updateProjectionMatrix(); if (!fly && mode === 'stand' && !inside) { const q = toPose(VIEWS[place]()); q[3] = near(q[3], cam[3]); for (let k = 0; k < 5; k++) cam[k] = q[k]; } corner.resize?.(); }
@@ -235,7 +247,7 @@ seen(() => {
 });
 // the browser's own back button brings this very page back: you stand in the middle again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); door.to = 0; coming = null; arrival?.show(false); door.box.visible = true; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
-async function openStages() { await garage.load().catch(e => console.warn(e)); await den.load(); if (touch || navigator.connection?.saveData) return; for (const k in GAMES) { await wait(120); await bring(k).catch(e => console.error(e)); } } // the figures on the table, then the three places, one after the other, while you look at the harbour (on a phone each only when you stand in front of it)
+async function openStages() { await garage.load().catch(e => console.warn(e)); await den.load(); if (touch || navigator.connection?.saveData) return; for (const k of [...Object.keys(GAMES), 'moto']) { await wait(120); await bring(k).catch(e => console.error(e)); } } // the figures on the table, then the three places, one after the other, while you look at the harbour (on a phone each only when you stand in front of it)
 let on = false; const seenIt = photo.then(ok => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
 const there = Promise.all([arrival?.ready, ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
 there.then(() => { on = true; frame(); openStages(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });

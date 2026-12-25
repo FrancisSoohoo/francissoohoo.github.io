@@ -3,11 +3,11 @@
 // comes with a file of its own.
 import * as THREE from 'three';
 import { Kit, picture, drawn } from './set.js';
-import { figure, skin, still } from './figures.js';
 import { block } from './bay.js';
+import { buildBike, EYE } from './bike.js';
 import { joining } from '../js/shaders.js';
 
-const V3 = THREE.Vector3, PIT = { x: -5.03, z0: -7.62, z1: -4.74, h: 2.42 }, MAT = { x0: -5.0, x1: -2.92, z0: -7.6, z1: -4.76 }, BIKE = [-3.98, -6.2], TURN = Math.PI / 2 - .2, LIFT = .055; // the wall; the mat; where the bike stands and which way it looks (0 would be along x, a quarter turn is the harbour)
+const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PIT = { x: -5.03, z0: -7.62, z1: -4.74, h: 2.42 }, MAT = { x0: -5.0, x1: -2.92, z0: -7.6, z1: -4.76 }, BIKE = [-3.98, -6.2], TURN = Math.PI / 2 - .2, LIFT = .055; // the wall; the mat; where the bike stands and which way it looks (0 would be along x, a quarter turn is the harbour)
 const CHEST = [-4.74, -7.24], TYRES = [-4.68, -5.02], CASE = [-3.22, -5.02], n = v => v.toFixed(3);
 
 export function makeGarage(stage) {
@@ -74,18 +74,36 @@ export function makeGarage(stage) {
 
   /* its light and its engine */
   const nose = new V3(BIKE[0] + Math.cos(TURN) * .86, .855 + LIFT, BIKE[1] - Math.sin(TURN) * .86), beam = new THREE.Mesh(new THREE.CircleGeometry(.5, 40), new THREE.MeshBasicMaterial({ map: picture(renderer, 128, 128, (g, w) => { const q = g.createRadialGradient(64, 64, 2, 64, 64, 64); q.addColorStop(0, 'rgba(255,232,190,.9)'); q.addColorStop(.16, 'rgba(255,220,170,.36)'); q.addColorStop(1, 'rgba(255,210,150,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0 })); beam.position.copy(nose); G.add(beam);
-  const bike = {
-    rpm: 0, th: 0, t: 0, state: 'off', snd: null, wake() { bike.coming ||= import('../js/sound.js').then(m => { m.readyEngines(); bike.snd = new m.EngineSound('twin', { hard: .85, gain: .5 }); }); },
-    rev() { if (bike.state === 'off') { bike.state = 'cranking'; bike.t = 0; bike.wake(); } else { bike.th = 1; bike.t = 0; } }, off() { bike.state = 'off'; bike.th = 0; },
+  const TOP = 14500, bike = { // the counter goes to 14,500; the recordings want it up to 11,800
+    rpm: 0, th: 0, t: 0, state: 'off', held: false, snd: null, turn: 0, wake() { return bike.coming ||= import('../js/sound.js').then(m => { m.readyEngines(); bike.snd = new m.EngineSound('twin', { hard: .85, gain: .5 }); }); },
+    start() { if (bike.state !== 'off') return false; bike.state = 'cranking'; bike.t = 0; bike.wake(); return true; },
+    rev() { if (!bike.start()) { bike.th = 1; bike.t = 0; } }, off() { bike.state = 'off'; bike.th = 0; bike.held = false; },
+    /** the throttle for as long as you hold it; the first time it starts the engine */
+    hold(on) { if (on) { bike.start(); bike.held = true; bike.t = Math.min(bike.t, .2); } else bike.held = false; },
+    hear() { const s = bike.snd; if (s && A.c) { if (!s.ready) s.build(); s.on = A.on; s.update(bike.rpm * .814, bike.th > .08 ? bike.th : 0, bike.state); } },
     tick(dt, here) {
-      if (!here && bike.state !== 'off') bike.off(); if (here && A.c && !bike.coming) bike.wake(); if (bike.state === 'off' && bike.rpm < 5) { if (beam.material.opacity > 0) beam.material.opacity = Math.max(0, beam.material.opacity - dt * 2); return; } bike.t += dt;
-      if (bike.state === 'cranking' && bike.t > .75) { bike.state = 'running'; bike.th = .75; bike.t = 0; } if (bike.state === 'running' && bike.t > (bike.rpm > 9000 ? .1 : .42)) bike.th *= Math.exp(-dt * 16); const to = bike.state === 'off' ? 0 : bike.state === 'cranking' ? 420 : 1450 + bike.th * 9400; bike.rpm += (to - bike.rpm) * Math.min(1, dt * (to > bike.rpm ? 5.2 : 2.6));
-      const s = bike.snd; if (s && A.c) { if (!s.ready) s.build(); s.on = A.on; s.update(bike.rpm, bike.th > .08 ? bike.th : 0, bike.state); } const on = bike.state === 'running' ? 1 : bike.state === 'cranking' ? .35 : 0; beam.material.opacity += (on - beam.material.opacity) * Math.min(1, dt * 9); beam.lookAt(stage.camera.position);
+      if (!here && bike.state !== 'off') bike.off(); if (here && A.c && !bike.coming) bike.wake(); const b = api.machine; if (bike.turn > .05 && b) { b.rear.rotation.z -= bike.turn * dt; bike.turn *= Math.exp(-dt * .9); }
+      if (bike.state === 'off' && bike.rpm < 5) { if (beam.material.opacity > 0) beam.material.opacity = Math.max(0, beam.material.opacity - dt * 2); if (bike.rpm) { bike.rpm = 0; b?.show(0, 0, 0); } return; } bike.t += dt;
+      if (bike.state === 'cranking' && bike.t > .75) { bike.state = 'running'; bike.th = .75; bike.t = 0; } if (bike.state === 'running') { if (bike.held) bike.th += (1 - bike.th) * Math.min(1, dt * 14); else if (bike.t > (bike.rpm > 11000 ? .1 : .42)) bike.th *= Math.exp(-dt * 16); }
+      const to = bike.state === 'off' ? 0 : bike.state === 'cranking' ? 420 : 1450 + bike.th * 12700; bike.rpm += (to - bike.rpm) * Math.min(1, dt * (to > bike.rpm ? 5.2 : 2.6)); if (bike.rpm > 13850 && bike.held) { bike.rpm -= 420; bike.th = .55; } /* (against the limiter it stutters) */
+      if (bike.state === 'running' && bike.rpm > 3200) bike.turn += (bike.rpm / TOP * 62 - bike.turn) * Math.min(1, dt * 2.4); /* (in first gear, on its stand: the back wheel goes round) */
+      if (b) { b.grips[1].quaternion.copy(b.grips[1].rest).multiply(TWIST.setFromAxisAngle(AXIS, .9 * bike.th)); if ((bike.n = (bike.n || 0) + 1) % 4 === 0) b.show(bike.rpm, bike.turn > 2 ? 1 : 0, bike.turn * .322 * 3.6); }
+      bike.hear(); const on = bike.state === 'running' ? 1 : bike.state === 'cranking' ? .35 : 0; beam.material.opacity += (on - beam.material.opacity) * Math.min(1, dt * 9); beam.lookAt(stage.camera.position);
     },
-  };
-  return {
-    G, bike, async load() { const o = new THREE.Mesh(still((await figure('moto')).geometry, new THREE.Matrix4().makeRotationY(TURN).setPosition(BIKE[0], .014 + LIFT, BIKE[1])), skin({ still: true, env: 1.25, rim: [.2, .24, .34], glow: 1.8 })); o.castShadow = o.receiveShadow = true; await joining(renderer, o, stage.camera, scene); G.add(o); stage.shade?.(); },
+  }, TWIST = new THREE.Quaternion(), AXIS = new V3(0, 0, 1);
+
+  /* the fairing: three pieces that come off, and where you lean them: the right one on the planter, the left one on the wall, the pan on the mat */
+  const Q = (y, x) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0, 'YXZ')), OFF = [{ mid: [.25, .5, .2], at: [1.42, .24, .62], q: Q(-TURN, -.2), side: .3, from: 0 }, { mid: [.25, .5, -.2], at: [-.18, .25, -.88], q: Q(-Math.PI + .2, .22), side: -.24, from: .12 }, { mid: [0, .15, 0], at: [.2, .0, .82], q: Q(.35, 0), side: .1, from: .3 }].map(o => ({ ...o, mid: new V3(...o.mid), at: new V3(...o.at) })), e01 = k => k * k * (3 - 2 * k), one1 = new THREE.Quaternion(), pV = new V3();
+  const fairing = { on: true, k: 0, set(off) { fairing.on = !off; }, tick(dt) { const to = fairing.on ? 0 : 1, b = api.machine; if (!b || fairing.k === to) return; fairing.k = stage.reduce ? to : clamp(fairing.k + Math.sign(to - fairing.k) * dt / 1.7, 0, 1); OFF.forEach((o, i) => { const s = b.skins[i], u = clamp((fairing.k - o.from) / .68, 0, 1), out = e01(clamp(u / .34, 0, 1)), go = e01(clamp((u - .2) / .8, 0, 1)); s.quaternion.copy(one1).slerp(o.q, go); pV.copy(o.mid); pV.z += o.side * out; if (i === 2) pV.y -= .03 * out; pV.lerp(o.at, go); pV.y += Math.sin(go * Math.PI) * (i === 2 ? .0 : .16); s.position.copy(o.mid).applyQuaternion(s.quaternion).negate().add(pV); }); if (fairing.k === to) stage.shade?.(); } };
+
+  let made; const api = {
+    G, bike, fairing, machine: null, loaded: new Promise(r => { made = r; }), async load() { const b = await buildBike(); b.G.position.set(BIKE[0], .014 + LIFT, BIKE[1]); b.G.rotation.y = TURN; await joining(renderer, b.G, stage.camera, scene); G.add(b.G); api.machine = b; stage.shade?.(); made(b); },
     view: aspect => (aspect < 1 ? { p: [-.75, 1.42, -5.85], t: [-4.2, .96, -6.24] } : { p: [-1.18, 1.34, -5.72], t: [-4.3, 1.0, -6.24] }),
-    tick(dt, here, t) { bike.tick(dt, here); paw.rotation.z = stage.reduce ? .1 : .1 + .55 * Math.sin(t * 2.6); },
+    /** in the saddle, looking over the screen at the harbour */
+    seat() { const c = Math.cos(TURN), s = Math.sin(TURN), P = (x, y) => [BIKE[0] + c * x, .014 + LIFT + y, BIKE[1] - s * x]; return { p: P(EYE[0], EYE[1]), t: P(EYE[0] + 4, EYE[1] - .78) }; },
+    here() { api.on?.(); }, stop() { bike.off(); fairing.set(false); api.on?.(); },
+    key(e, down) { if (e.code !== 'Space' || /^(BUTTON|A)$/.test(document.activeElement?.tagName || '')) return false; if (!e.repeat) { if (down) A.start(); bike.hold(down); } return true; },
+    tick(dt, here, t) { bike.tick(dt, here); fairing.tick(dt); paw.rotation.z = stage.reduce ? .1 : .1 + .55 * Math.sin(t * 2.6); },
   };
+  return api;
 }

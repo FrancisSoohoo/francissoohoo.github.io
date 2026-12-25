@@ -25,7 +25,7 @@ export function makeCorner(stage) {
   const wall = picture(renderer, 2048, 1300, (g, w, h) => {
     g.clearRect(0, 0, w, h); const u = w / 3.5, k = u / 82 * .52, y0 = h - .25 * u, X = [.42, 1.1, 1.95, 2.86].map(v => v * u); g.fillStyle = '#1c6f70'; g.fillRect(.1 * u, y0 + 3, 3.3 * u, .035 * u); g.fillStyle = '#efece2'; g.fillRect(.1 * u, y0 + 3, .5 * u, .035 * u);
     const look = () => makePlayer(-1, 0, 'gold', 0, 7), stride = look(); Object.assign(stride, { vx: 385, pace: 385, was: 385 }); for (let i = 0; i < 30; i++) movePlayer(stride, 1 / 60, 0); stride.step = .84; movePlayer(stride, 0, 0);
-    const men = [stride, poseAt(look(), 'charge', 0, { charge: 1 }), poseAt(look(), 'up', .17, { y: 84 }), poseAt(look(), 'swing', .066, { y: 100 })];
+    const men = [stride, poseAt(look(), 'charge', 0, { charge: 1 }), poseAt(look(), 'up', .2, { y: 84 }), poseAt(look(), 'swing', .066, { y: 100 })];
     // where the ball was, all the way to the hand and down over the net
     const ball = (x, y, r, a) => { g.globalAlpha = a; g.fillStyle = '#efece2'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; }; const P = [X[3] + 26 * k, y0 - 296 * k]; for (let i = 14; i > 0; i--) { const t = i * .062; ball(P[0] - i * .098 * u, P[1] - (720 * t - 625 * t * t) * k * .62, 8.4 * k * (.5 + .5 * (1 - i / 15)), .2 + .5 * (1 - i / 15)); } ball(P[0], P[1], 13 * k, 1);
     men.forEach((p, i) => { g.globalAlpha = .5 + i * .16 + .02; const c = document.createElement('canvas'); c.width = w; c.height = h; drawPlayer(c.getContext('2d', { willReadFrequently: true }), p, X[i], y0, k); g.drawImage(c, 0, 0); g.globalAlpha = 1; if (p.y) { g.fillStyle = 'rgba(28,111,112,.55)'; g.beginPath(); g.ellipse(X[i], y0 + .02 * u, .15 * u, .018 * u, 0, 0, 7); g.fill(); } });
@@ -79,7 +79,7 @@ export function makeCorner(stage) {
   const at = new V3(), api = {
     get open() { return open; }, get full() { return full; }, playing: false, page, sound,
     view: aspect => (aspect < .8 ? { p: [-1.75, 1.5, -2.3], t: [-4.6, 1.02, -2.3] } : START), wake() { sound.load(); }, resize() { if (open) fit(); },
-    here() { if (met) return; met = true; setTimeout(() => { if (!open) { fit(); page.draw(.016); renderer.initTexture(sheetT); } }, 450); }, // (the large picture is painted once while you stand still: then there is nothing to wait for on the way in)
+    here() { if (met) return; met = true; setTimeout(async () => { if (open) return; fit(); await page.warm(); if (open) return; page.draw(.016); setTimeout(() => { if (!open) renderer.initTexture(sheetT); }, 90); }, 450); }, // (the large picture is painted once while you stand still: then there is nothing to wait for on the way in)
     enter() { begin(); k = 1; if (reduce) s = 1; }, leave() { if (page.state === 'play') page.menu('pause'); k = 0; full = false; shut(); if (reduce) s = 0; }, back() { if (!open) return false; if (!page.back()) api.leave(); return true; },
     scroll(d) { if (page.state === 'play') return; if (!open) { if (d <= 0) return; begin(); } k = clamp(k + d / 460, 0, 1); if (k < 1 && full) { full = false; shut(); } if (reduce) s = k; }, // (while you play, the wheel does nothing)
     key(e, down) { return open && page.key(e, down); }, click(u) { if (u.loose) bump(); else if (u.laptop) api.enter(); else api.enter(); },

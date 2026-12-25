@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Kit, picture, drawn, ROOM } from './set.js';
 import { figure, skin, still, Rig, freeze } from './figures.js';
 import { Fighter, Stride, carry } from './body.js';
+import { MONKEY, BEAR } from './holds.js';
 import { block, rock, seeded } from './bay.js';
 import { buildCave, FEET as caveFeet, SOFA, BEAN, TABLE, NOOK } from './cave.js';
 import { joining } from '../js/shaders.js';
@@ -13,9 +14,9 @@ const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X = 
 export const STAGES = { lane: -4.5, range: -3.5, wukong: -2.5 };
 export const FEET = [...caveFeet, [4.76, -2.82, .32, 2.3, .3, .5]];
 /** what the frozen figures do: name, weapon, where [x, z, turned], and the pose */
-const H = (hip, b, look, c, d, l, r) => ({ hip, b, look, c, d, l, r, w: [1, 0, 0] });
+const H = (hip, b, look, c, d, l, r) => ({ hip, b, look, c, d: [...d, 1], l, r, w: [1, 0, 0, 0], f: [0, 0, 0] });
 const CAST = {
-  wukong: [['wukong', 'staff', [-.13, .06, .95], H([.78, .05], [.24, .55, .1], [-.05, -.1], [-.24, 1.5, .1], [.72, .5, -.6], [.34, .42], [-.36, -.34]), 1.02], ['bear', 'glaive', [.2, -.07, -1.05], H([1.04, .1], [.2, -.5, -.08], [.1, .3], [.3, 2.3, .3], [-.5, .75, .42], [.5, .4], [-.52, -.3]), 1]],
+  wukong: [['wukong', 'staff', [-.13, .06, .95], MONKEY.a0, 1.02], ['bear', 'glaive', [.2, -.07, -1.05], BEAR.idle, 1]],
   range: [['ember', 'rifle', [-.2, .1, 2.3], { v: [0, 0], aim: 1, crouch: .5 }, 1], ['haze', 'rifle', [.19, -.02, -.95], { v: [.6, 4.6], aim: .15, u: .1 }, 1]],
   lane: [['rain', 'umbrella', [-.24, .05, 1.35], H([.93, .06], [.06, -.3, .06], [.05, .25], [-.44, 1.42, .42], [.35, .82, .45], [.15, .22], [-.16, -.22]), 1], ['fire', 'cannon', [.25, -.05, -1.5], H([.84, .02], [.14, .45, -.05], [0, -.3], [-.1, 1.12, .34], [.05, .1, 1], [.26, .3], [-.24, -.24]), 1]],
 };
