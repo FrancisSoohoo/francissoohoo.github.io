@@ -65,7 +65,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
   function contact(a, b, n, pt, pen, e, mu, sv = null) {
     let c = pool[nC]; if (!c) c = pool[nC] = { n: V(), ra: V(), rb: V(), jt: V() }; nC++;
     c.a = a; c.b = b; c.n.copy(n); c.ra.copy(pt).sub(a.p); if (b) c.rb.copy(pt).sub(b.p);
-    c.pen = pen; c.mu = mu; c.sv = sv; c.jn = 0; c.jt.set(0, 0, 0); c.k = 1 / kAlong(c, c.n);
+    c.pen = pen; c.mu = mu; c.sv = sv; c.so = null; c.jn = 0; c.jt.set(0, 0, 0); c.k = 1 / kAlong(c, c.n);
     const vn = relVel(c, t4).dot(c.n); c.vn0 = vn; c.goal = vn < -160 ? -e * vn : 0;
     c.goal = Math.max(c.goal, Math.min(900, Math.max(0, pen - SLOP) * 0.18 / SUB));
     a.touch = 8; if (b) b.touch = 8;
@@ -111,6 +111,8 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
     N.copy(L).sub(P); const d = N.length(); if (d > r || d < 1e-6) return -1;
     N.multiplyScalar(1 / d).applyQuaternion(q); P.applyQuaternion(q).add(c); return r - d;
   }
+  // a sphere against a round ring that lies flat (radius so.ring, as thick as so.tube)
+  function sphereRing(s, r, so) { N.copy(s).sub(so.c); INS = false; const d = Math.hypot(N.x, N.z); if (d < 1e-6) return -1; P.set(N.x / d * so.ring, 0, N.z / d * so.ring); N.sub(P); const l = N.length(); if (l > r + so.tube || l < 1e-6) return -1; N.multiplyScalar(1 / l); P.addScaledVector(N, so.tube).add(so.c); return r + so.tube - l; }
   function collect() {
     nC = 0; const n = bodies.length;
     for (let i = 0; i < n; i++) {
@@ -120,8 +122,8 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
       for (const so of solids) {
         if (!so.on || a.ghost || a.p.distanceToSquared(so.c) > (a.R + so.R + 40) ** 2) continue;
         for (const s of a.pts) {
-          const f = so.v ? F0.copy(s.f).addScaledVector(so.v, SUB) : s.f, pen = sphereBox(s.w, s.r, so.c, so.h, so.q, so.qi, a.p, f);
-          if (pen > 0) { if (INS) { s.in = true; if (so.v) s.f.copy(f); } contact(a, null, N, P, pen, Math.max(a.e, so.e) * 0.9, Math.sqrt(a.mu * so.mu), so.v || null); }
+          const f = so.v ? F0.copy(s.f).addScaledVector(so.v, SUB) : s.f, pen = so.ring ? sphereRing(s.w, s.r, so) : sphereBox(s.w, s.r, so.c, so.h, so.q, so.qi, a.p, f);
+          if (pen > 0) { if (INS) { s.in = true; if (so.v) s.f.copy(f); } contact(a, null, N, P, pen, so.bounce ?? Math.max(a.e, so.e) * 0.9, Math.sqrt(a.mu * so.mu), so.v || null).so = so; }
         }
       }
       for (const s of a.pts) if (!s.in) s.f.copy(s.w);
@@ -179,7 +181,7 @@ window.PulsyncPhysics = function (THREE, { gravity = 9810, onHit = null } = {}) 
       if (b.touch > 0) { b.touch--; if (!dr && b.v.lengthSq() < 2500 && b.w.lengthSq() < 0.3) { b.v.multiplyScalar(0.985); b.w.multiplyScalar(0.97); } } // nearly still: let it settle
     }
     collect(); solve();
-    for (let i = 0; i < nC; i++) { const c = pool[i]; if (onHit && c.vn0 < -260 && now - c.a.hitAt > 0.07) { c.a.hitAt = now; onHit(c.a, c.b, -c.vn0); } }
+    for (let i = 0; i < nC; i++) { const c = pool[i]; if (onHit && c.vn0 < -260 && now - c.a.hitAt > 0.07) { c.a.hitAt = now; onHit(c.a, c.b, -c.vn0, c.so); } }
     for (const b of bodies) {
       if (b.off || b.asleep) continue;
       const wl = b.w.length(); if (wl > 120) b.w.multiplyScalar(120 / wl);

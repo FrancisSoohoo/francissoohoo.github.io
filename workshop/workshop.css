@@ -89,6 +89,11 @@
 /* ---------- racing on the table ---------- */
 .ws-pick { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 650; padding: 0 4px; white-space: nowrap; } .ws-pick select { font: 650 .82rem var(--f-sans); padding: .55em .5em; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; } .ws-pick select:focus-visible { outline: 3px solid var(--zinc); outline-offset: 2px; }
 .racing .ws-bar, .racing .ws-back, .racing .ws-hint { visibility: hidden; }
+.hooping .ws-bar, .hooping .ws-side { visibility: hidden; } .hooping .ws-hint { bottom: 26px !important; } @media (min-width: 901px) { .hooping .ws-hint { left: 26px; transform: none; } }
+.ws-power { position: absolute; left: calc(50% + 170px); bottom: 60px; width: 30px; height: 260px; background: var(--paper); border: 4px solid var(--ink); visibility: hidden; pointer-events: none; } .ws-power.on { visibility: visible; }
+.ws-power i { position: absolute; inset: auto 0 calc(var(--a) * 100%); height: calc(var(--h) * 100%); background: var(--zinc); border-block: 3px solid var(--ink); }
+.ws-power b { position: absolute; left: -16px; right: -16px; bottom: -5px; height: 10px; background: var(--ink); outline: 2px solid var(--paper); }
+@media (max-width: 900px) { .ws-power { left: calc(50% + 110px); height: 210px; bottom: 90px; } }
 .race { position: absolute; inset: 0; pointer-events: none; color: var(--ink); } .race[hidden] { display: none; } .race p { margin: 0; }
 .race-card { position: absolute; left: 14px; top: 14px; width: 300px; padding: 10px 14px 12px; background: var(--paper); border: 2px solid var(--ink); border-top: 8px solid var(--zinc); box-sizing: border-box; } .race-card p { margin: 0; }
 .race-title { font-weight: 850; font-stretch: 72%; font-size: 1.12rem; line-height: 1.1; } .race-title .race-zh { font-size: .92rem; font-stretch: 100%; } .race-now { font-size: 2.05rem; line-height: 1.25; font-variant-numeric: tabular-nums; }

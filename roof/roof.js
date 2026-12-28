@@ -69,13 +69,13 @@ const stay = e => e.preventDefault(), hits = [], evening = { sun: 1, moon: .55 }
 const set = buildSet({ renderer, scene, stands: [...pianoFeet, ...cornerFeet, ...denFeet, [SEAT[0], SEAT[1], .1, .1, .22, .45], [SEAT[0] + .5, SEAT[1] - .55, .1, .1, .16, .5], [SEAT[0] - .62, SEAT[1] + .28, .1, .1, .16, .5], [-4.15, -7.9, .8, .18, .14, .6], [2.8, -7.9, .6, .18, .14, .6]] }); stage.M = set.M;
 const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
 const piano = makePiano(stage), corner = makeCorner(stage), den = makeDen(stage), garage = makeGarage(stage);
-for (const [c, i, d, p] of [[0xffd2a2, 6.4, 6, [.95, 2.62, -3.05]], [0xffd9b0, 4.4, 6, [-2.2, 2.6, FRONT - 1]], [0xffe0bd, 7, 6.5, [-3.5, 2.7, -2.6]]]) { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); }
+for (const [c, i, d, p] of [[0xffd2a2, 6.4, 6, [-.1, 2.62, -3.05]], [0xffd9b0, 4.4, 6, [-2.2, 2.6, FRONT - 1]], [0xffe0bd, 7, 6.5, [-3.5, 2.7, -2.6]]]) { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); }
 
 /* the three games: each comes with its own file, scene and rules, and is made ready while you look at the harbour */
 const GAMES = { // (what each one is you find out by going in: the card only hints at it, and the game explains itself)
-  wukong: { file: './wukong.js', veil: '#1a1712', name: 'Stage one', how: 'Somebody very large guards a mountain gate. You have a staff.' },
-  range: { file: './range.js', veil: '#d9e4ea', name: 'Stage two', how: 'A yard in the sun, a clock that is already running, and people who would rather you stayed out.' },
-  lane: { file: './arena.js', veil: '#16242a', name: 'Stage three', how: 'A walled garden and two magicians. The first to three wins.' },
+  wukong: { file: './wukong.js', veil: '#1a1712', name: 'Game 1', how: 'Somebody very large guards a mountain gate. You have a staff.' },
+  range: { file: './range.js', veil: '#d9e4ea', name: 'Game 2', how: 'A yard in the sun, a clock that is already running, and people who would rather you stayed out.' },
+  lane: { file: './arena.js', veil: '#16242a', name: 'Game 3', how: 'A walled garden and two magicians. The first to three wins.' },
 }, RIDE = { moto: { file: './strip.js', veil: '#0a0b14', name: 'Quarter mile' } }, games = {}, stageOf = id => GAMES[id] || RIDE[id]; let inside = null; stage.garage = garage; // (the ride belongs to the bike, not to the table)
 const bring = (id, hurry) => { const G = stageOf(id); G.coming ||= import(G.file).then(m => (games[id] = m.default(stage))).catch(e => { G.coming = null; throw e; }); return G.coming.then(g => { if (hurry) g.place.hurry = true; return g.place.open(g.build, camera).then(() => g); }); };
 
@@ -93,7 +93,7 @@ const door = (() => {
 /* ---------- where you can stand ---------- */
 // p: where the eye is, t: what it looks at, for this shape of window. yaw 0 looks at the harbour, right is positive.
 const VIEWS = {
-  home: () => ({ p: [-.35, 1.66, -2.2], t: [.3, 1.3, -9] }), door: () => ({ p: [0, 1.62, -2.15], t: [0, 1.4, 0] }), piano: () => piano.view(camera.aspect, camera.fov),
+  home: () => ({ p: [-.3, 1.7, -2.05], t: [-.24, 1.3, -9] }), door: () => ({ p: [0, 1.62, -2.15], t: [0, 1.4, 0] }), piano: () => piano.view(camera.aspect, camera.fov),
   ball: () => corner.view(camera.aspect, camera.fov), moto: () => garage.view(camera.aspect), ...Object.fromEntries([...Object.keys(GAMES), 'sofa'].map(k => [k, () => den.view(k, camera.aspect)])), ...Object.fromEntries(['record', 'plate', 'panel'].map(k => [k, () => boards.view(k, camera.aspect, camera.fov)])),
 }, READ = ['record', 'plate', 'panel'];
 const toPose = ({ p, t }) => [p[0], p[1], p[2], Math.atan2(t[0] - p[0], -(t[2] - p[2])), Math.atan2(t[1] - p[1], Math.hypot(t[0] - p[0], t[2] - p[2]))];

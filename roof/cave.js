@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { picture, drawn, srgb, Kit } from './set.js';
 import { block } from './bay.js';
+import { lowTable, fridge } from './clutter.js';
 
 export const NOOK = { z0: -5.92, z1: -.2, x0: 2.9, w: 2.06, slats: -1.42, low: -4.9, door: [-1.36, -.26] }, SOFA = [2.65, -3.85], BEAN = [2.78, -1.98], TABLE = [3.62, -3.85], ARCADE = [4.06, -5.5]; // the bricks stand at z0 and reach from x0 to the wall; the side towards the room is at w: a curtain at the door, a wall as far as low, then louvres turned to the harbour
 /** what stands on the boards outside the rug (see set.js) */
@@ -53,10 +54,7 @@ export function buildCave({ renderer, G, K, M, X, TOP, tz, std, lit, cyan, rose 
   const rug = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, .022, z1 - z0), drawn(std(0xffffff), `vec2 p = wp.xz - vec2(${n((x0 + x1) / 2)}, ${n((z0 + z1) / 2)}), e = vec2(${n((x1 - x0) / 2)}, ${n((z1 - z0) / 2)}) - abs(p); float d = min(e.x, e.y), pile = vn(wp.xz * 150.) * .6 + fbm(wp.xz * 26.) * .7; vec2 q = vec2(abs(p.x), abs(fract(p.y / 1.4) - .5) * 1.4); float z = abs(q.x * .8 + q.y - .62); col = vec3(.085, .078, .098); col = mix(col, vec3(.24, .045, .075), inside(.075 - z)); col = mix(col, vec3(.05, .17, .18), inside(.022 - abs(z - .16))); col = mix(col, vec3(.3, .27, .24), inside(.02 - abs(d - .1))); col *= .52 + .62 * pile; rough = 1.;
     ${on(SOFA, [.42, 1.12], .2, .74)} ${on(BEAN, [.3, .3], .2, .62)} ${on(TABLE, [.24, .44], .2, .5)} ${on([3.92, -1.6], [.22, .22], .2, .5)} lite += vec3(.02, .35, .4) * exp(-(4.8 - wp.x) * 2.4) * (.2 + col * 3.);`, 'cave-rug', .1)); rug.position.set((x0 + x1) / 2, .011, (z0 + z1) / 2); rug.receiveShadow = true; G.add(rug);
 
-  /* the low table: walnut on black legs, a bowl, a mug, somebody's cards */
-  const topM = drawn(std(0xffffff), `vec2 p = wp.zx; ${walnut}`, 'cave-top', .5), [tx, tzz] = TABLE; K.put(block(.5, .04, .96, .06, 6), topM, tx, .36, tzz); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) K.tube([tx + a * .2, .345, tzz + b * .42], [tx + a * .225, .022, tzz + b * .45], .014, M.dark); K.box(.42, .02, .84, M.dark, tx, .16, tzz);
-  const bowl = std(0xc23b33, { roughness: .35, side: THREE.DoubleSide }), corn = std(0xf1dfae), blue = std(0x2b5fa8, { roughness: .35 }); K.put(new THREE.SphereGeometry(.115, 28, 12, 0, 6.2832, 1.75, 1.2), bowl, tx + .04, .482, tzz + .2); { let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * .09; K.put(new THREE.IcosahedronGeometry(.013 + r() * .006, 0), corn, tx + .04 + Math.cos(a) * d, .462 + (.09 - d) * .32 + r() * .01, tzz + .2 + Math.sin(a) * d, r() * 3, r() * 3); } }
-  K.put(new THREE.CylinderGeometry(.036, .034, .09, 22), blue, tx - .1, .425, tzz - .02); K.put(new THREE.TorusGeometry(.024, .006, 6, 16), blue, tx - .1, .425, tzz + .018, 0, Math.PI / 2); K.box(.15, .024, .21, std(0xe5e0d4), tx + .06, .184, tzz - .2, 0, .3); K.box(.14, .02, .2, std(0x8a2f4f), tx + .05, .206, tzz - .2, 0, .1);
+  const [tx, tzz] = TABLE; lowTable({ renderer, G, K, M, std, at: TABLE }); // the low table, a mug, popcorn, a remote
 
   /* the arcade machine: its sides are cut from one sheet, everything between them follows that line */ const uT = { value: 0 };
   { const g = new THREE.Group(), k = new Kit(), S = [[-.36, 0], [.3, 0], [.3, .78], [.4, .84], [.4, .92], [.16, 1.02], [.04, 1.44], [.2, 1.5], [.2, 1.72], [-.36, 1.72]], body = std(0x191b2e, { roughness: .45 }), edge = lit(1.8, .16, .5), w = .3; g.position.set(ARCADE[0], 0, ARCADE[1]);
@@ -74,8 +72,8 @@ export function buildCave({ renderer, G, K, M, X, TOP, tz, std, lit, cyan, rose 
     k.box(.3, .3, .006, M.dark, 0, .4, .312); for (const s of [-1, 1]) k.box(.03, .05, .004, rose, s * .05, .46, .317); k.done(g); G.add(g); }
 
   /* something cold: a small fridge under the table, lit from inside; and a speaker as tall as the table's end */
-  { const x = X - .34, z = tz - .84, inX = x - .2; K.put(block(.46, .62, .5, .06, 6), M.black, x + .02, .33, z); K.box(.004, .53, .42, lit(.16, .5, .58), inX - .012, .33, z); for (const y of [.24, .43]) K.box(.02, .01, .42, M.steel, inX - .02, y - .055, z); const cans = [0xc23b33, 0x2f8f5b, 0xd9b44a, 0x2b5fa8, 0xe5e0d4, 0x7a3fa0].map(c => std(c, { roughness: .3, metalness: .4 })); for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) K.put(new THREE.CylinderGeometry(.026, .026, .105, 12), cans[(i * 5 + r * 2) % 6], inX - .035, .135 + r * .19, z - .165 + i * .066); K.box(.012, .5, .02, M.steel, inX - .07, .34, z + .23);
-    const sx = X - .3, sz = NOOK.z0 + .3; K.put(block(.3, 1.24, .32, .06, 6), M.black, sx, .62, sz); for (const [y, r] of [[1.08, .035], [.86, .085], [.6, .085]]) { K.put(new THREE.TorusGeometry(r, .008, 8, 30), M.steel, sx - .152, y, sz, 0, Math.PI / 2); K.put(new THREE.SphereGeometry(r * .9, 18, 8, 0, 6.2832, 0, .6), M.dark, sx - .16 + r * .74, y, sz, 0, 0, Math.PI / 2); } }
+  fridge({ renderer, G, M, std, lit, front: X - .55, z: tz - .84 });
+  { const sx = X - .3, sz = NOOK.z0 + .3; K.put(block(.3, 1.24, .32, .06, 6), M.black, sx, .62, sz); for (const [y, r] of [[1.08, .035], [.86, .085], [.6, .085]]) { K.put(new THREE.TorusGeometry(r, .008, 8, 30), M.steel, sx - .152, y, sz, 0, Math.PI / 2); K.put(new THREE.SphereGeometry(r * .9, 18, 8, 0, 6.2832, 0, .6), M.dark, sx - .16 + r * .74, y, sz, 0, 0, Math.PI / 2); } }
 
   /* bottles somebody saved, in five colours, with the light behind them */
   ['#d9b32a', '#b03a9a', '#2b8fd0', '#dfe3e8', '#7fbf3a'].forEach((c, i) => { const g = new THREE.LatheGeometry([[0, 0], [.024, 0], [.026, .01], [.026, .085], [.02, .12], [.0105, .15], [.0105, .185], [.013, .187], [.013, .197], [0, .197]].map(p => new THREE.Vector2(...p)), 18); K.put(g, std(c, { roughness: .2, emissive: c, emissiveIntensity: .22 }), X - .1, 1.215, tz - .3 + i * .075); });

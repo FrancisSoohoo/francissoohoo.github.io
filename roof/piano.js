@@ -6,11 +6,11 @@ import { picture } from './set.js';
 import { PIECES } from './content.js';
 import { makeRecital } from './recital.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KEYS = 88, black = k => [1, 3, 6, 8, 10].includes((k + 9) % 12), AT = V(.95, 0, -5.4), WW = .0235;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KEYS = 88, black = k => [1, 3, 6, 8, 10].includes((k + 9) % 12), AT = V(-.3, 0, -5.3), WW = .0235;
 const HUE = [[1, .3, .25], [1, .62, .22], [.27, .93, .74], [.62, .52, 1]].map(c => new THREE.Color(...c)), hueOf = (k, out) => { const x = clamp(k / 87, 0, 1) * 3, i = Math.min(2, x | 0); return out.lerpColors(HUE[i], HUE[i + 1], x - i); };
 const MOOD = { lieb: [1.05, .5], clair: [.3, 1.15], moon: [.12, 1.3], rach: [.62, .25] }; // the evening each piece brings
 
-export const FEET = [[.95, -6.45, .5, .75, .5, .5], [.95, -4.78, .32, .1, .2, .6]]; // where it stands on the floor (see set.js)
+export const FEET = [[AT.x, AT.z - 1.05, .5, .75, .5, .5], [AT.x, AT.z + .62, .32, .1, .2, .6]]; // where it stands on the floor (see set.js)
 export function makePiano(stage) {
   const { renderer, scene, city, camera, A, say, hint, reduce, M, hits, mood } = stage;
   const $ = id => document.getElementById(id), G = new THREE.Group(); G.position.copy(AT); scene.add(G); const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, ...o });
@@ -66,7 +66,7 @@ export function makePiano(stage) {
   $('piano-stop').onclick = () => stop(); $('piano-game').onclick = () => { A.start(); game.pick(); };
   const KB = 'awsedftgyhujkolp', held2 = new Map();
   const api = {
-    near: false, get playing() { return game.on; }, recital: game, view: (a, f) => (game.on ? game.view(a, f) : { p: [.95, 1.76, -3.35], t: [.95, 1.03, -8.45] }), duck: 1, G, desk,
+    near: false, get playing() { return game.on; }, recital: game, view: (a, f) => (game.on ? game.view(a, f) : { p: [AT.x, 1.76, AT.z + 2.05], t: [AT.x, 1.03, AT.z - 3.05] }), duck: 1, G, desk,
     wake() { load(); if (!navigator.connection?.saveData && !reduce) setTimeout(() => { if (song < 0 && !game.on) play(1, { soft: true }); }, 900); }, // it is playing by itself when you come up
     rest(h) { hidden = h; if (!el) return; if (h) el.pause(); else if (song >= 0) el.play().catch(() => {}); },
     fade(s) { fadeK = 0; if (gain) gain.gain.setTargetAtTime(0, A.c.currentTime, s / 3); },

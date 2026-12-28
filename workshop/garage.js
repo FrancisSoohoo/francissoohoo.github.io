@@ -3,46 +3,46 @@
 import * as THREE from 'three';
 import { thing, paint, write, print, ext, shape, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
 import { HALL } from './shell.js';
+import { clamp } from '../js/util.js';
+import { buildCourt, hoopSolids, RIM } from './court.js';
 
 const PI = Math.PI, X = HALL.x, Z = HALL.back, glow = { m: { amb: .5, glow: 1 } };
 export function buildGarage(ws) {
   const S = ws.still, lie = { r: [PI / 2, 0, 0] };
 
   /* ---------- hoops ---------- */
-  const hoops = [], RIM = 225, v = new THREE.Vector3();
+  const hoops = [];
   function hoop(x, y, z) { // y: height of the rim; hangs on a wall that faces +z
     const cz = z + 60 + 24 + 75 + RIM, tex = paint(400, 240, () => { });
     S.at([x, y, z], [0, 0, 0], b => {
       b.box(1080, 760, 24, 0, 330, 72, PAPER, { m: { amb: .6 } }); b.box(500, 380, 2, 0, 250, 85, INK, { line: 0 }); b.box(456, 336, 2, 0, 250, 86.4, PAPER, { line: 0, m: { amb: .6 } }); b.box(1080, 30, 30, 0, -40, 74, ZINC, { line: FINE, ...glow }); for (const k of [-1, 1]) { b.box(40, 700, 60, k * 330, 330, 30, GREY, { line: FINE }); b.rod(10, 300, k * 120, -70, 190, GREY, { r: [1.15, 0, 0], n: 8, line: FINE }); }
-      b.box(150, 90, 90, 0, 0, 128, INK, { line: FINE }); b.geo(new THREE.TorusGeometry(RIM, 12, 10, 40), [0, 0, cz - z], ZINC, { r: [PI / 2, 0, 0], line: 0, ...glow }); b.ring(RIM + 12, 0, 0, cz - z, LINE, 40, 'y'); b.ring(RIM - 12, 0, 0, cz - z, FINE, 40, 'y');
+      b.box(150, 90, 90, 0, 0, 128, INK, { line: FINE }); b.geo(new THREE.TorusGeometry(RIM, 12, 10, 48), [0, 0, cz - z], ZINC, { r: [PI / 2, 0, 0], line: 0, ...glow }); b.ring(RIM + 12, 0, 0, cz - z, LINE, 40, 'y'); b.ring(RIM - 12, 0, 0, cz - z, FINE, 40, 'y');
       b.box(300, 180, 22, -390, 560, 92, INK); b.sign(tex, 288, 172, -390, 560, 104, { m: { amb: 1, glow: 1 } });
     });
     const net = thing(b => { const n = 12, L = 5; for (let i = 0; i < n; i++) for (const k of [-1, 1]) { const p = []; for (let j = 0; j <= L; j++) { const t = j / L, a = (i + k * j / 2) / n * PI * 2, r = RIM - 8 - 96 * Math.sin(t * PI / 2); p.push(Math.cos(a) * r, -t * 400, Math.sin(a) * r); } b.stroke(p, FINE); } }, ws.scene); net.position.set(x, y, cz);
-    ws.solid([x, y + 330, z + 60], [540, 380, 24], { e: .5, mu: .4 }); ws.phys.solid(v.set(x, y, z + 130), new THREE.Vector3(75, 40, 50), null, { e: .3 }); for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; ws.phys.solid(v.set(x + Math.cos(a) * RIM, y, cz + Math.sin(a) * RIM), new THREE.Vector3(10, 10, 42), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), { e: .45, mu: .3 }); }
+    ws.phys && hoopSolids(ws.phys, (...q) => new THREE.Vector3(...q), x, y, z, cz);
     const h = { x, y, z: cz, n: 0, net, wob: 0, show() { tex.userData.redraw((g, w, t) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, t); write(g, 'HOOPS 入樽', w / 2, 70, 48, { w: 800, align: 'center', color: '#F2F2EE' }); write(g, String(h.n % 100).padStart(2, '0'), w / 2, 206, 150, { w: 900, align: 'center', color: '#E3B505' }); }); } }; h.show(); hoops.push(h); return h;
   }
   hoop(4980, 2700, -7398); hoop(4300, 2700, Z + 2);
   const nearest = p => hoops.filter(h => Math.abs(p.z - h.z) < 6500 && p.z > h.z - 300).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
   ws.canShoot = b => !!nearest(b.p);
-  ws.shoot = (b, miss = 105) => { // up and over: enough speed to drop into the ring, give or take a hand's width
-    const h = nearest(b.p), r = () => (Math.random() + Math.random() - 1) * miss; if (!h) { b.v.y += 2400; ws.phys.wake(b); return ws.wake(); }
-    const dx = h.x + r() - b.p.x, dz = h.z + r() - b.p.z, d = Math.hypot(dx, dz), top = Math.max(b.p.y, h.y) + 420 + d * .1, G = 9810, a = b.air, t = Math.sqrt(2 * (top - b.p.y) / G) + Math.sqrt(2 * (top - h.y) / G), k = a / (1 - Math.exp(-a * t)); b.v.set(dx * k, (h.y - b.p.y + G * t / a) * k - G / a, dz * k); b.w.set(-dz * .004, 0, dx * .004); ws.phys.wake(b); ws.snd.bump(.22, 1.3); ws.wake();
-  };
-  // a ball in your hand, pointed at a ring: it goes up in front of the ring, over the edge, and waits above the middle
-  const c = new THREE.Vector3(), q = new THREE.Vector3(), above = (b, h, p) => b.p.y < h.y + 135 && b.p.z < h.z + RIM + 330 && b.p.y > h.y - 900 ? p.set(h.x, h.y + 330, h.z + RIM + 260) : p.set(h.x, h.y + 235, h.z);
-  ws.ballAim = (ray, b, p) => { b.over = hoops.find(h => { c.set(h.x, h.y + 130, h.z); return c.distanceTo(ray.origin) < 9000 && q.copy(c).sub(ray.origin).dot(ray.direction) > 0 && ray.distanceToPoint(c) < 430; }) || null; if (b.over) above(b, b.over, p); return b.over; };
-  // letting go: over the ring it drops in. A flick upwards throws it, at the ring if you flicked that way, or else away from you. vx, vy: pixels per millisecond
-  ws.ballDrop = (b, vx, vy, x, y, w, t) => {
-    const h = b.over; b.over = null; if (h) { b.v.set(0, -300, 0); b.w.set(0, 0, 0); return; }
-    const sp = Math.hypot(vx, vy); if (sp < .45 || vy > -.25) return; const to = nearest(b.p);
-    if (to) { c.set(to.x, to.y + 200, to.z).project(ws.camera); if (c.z < 1) { const hx = (c.x + 1) / 2 * w - x, hy = (1 - c.y) / 2 * t - y, L = Math.hypot(hx, hy) || 1, cos = (hx * vx + hy * vy) / L / sp; if (cos > .8 || L < 120) return ws.shoot(b, 40 + (1 - Math.max(.8, cos)) * 700); } }
+  const court = buildCourt(ws, hoops, nearest); ws.shoot = b => { if (court.take(b)) return; b.v.y += 2400; ws.phys.wake(b); ws.wake(); }; // (no hoop near: it just hops)
+  // carrying a ball: nobody here can reach the ring. Hold it up to one and let go, and you take it to the line. vx, vy: pixels per millisecond
+  const c = new THREE.Vector3(), q = new THREE.Vector3();
+  ws.ballAim = (ray, b, p) => { b.over = hoops.find(h => { c.set(h.x, h.y + 60, h.z); return c.distanceTo(ray.origin) < 9000 && q.copy(c).sub(ray.origin).dot(ray.direction) > 0 && ray.distanceToPoint(c) < 480; }) || null; if (b.over) p.set(b.over.x, b.over.y - 620, b.over.z + RIM + 420); else if (nearest(b.p) && p.y > 2350) p.y = 2350; return b.over; };
+  ws.ballDrop = (b, vx, vy) => {
+    const h = b.over; b.over = null; if (h) return void court.take(b); const sp = Math.hypot(vx, vy); if (sp < .45 || vy > -.25) return;
     ws.camera.getWorldDirection(q).setY(0).normalize(); const k = Math.min(6500, 1800 + sp * 1900); c.set(-q.z, 0, q.x); b.v.copy(q).multiplyScalar(k).addScaledVector(c, vx * 900); b.v.y = Math.min(5200, 1800 - vy * 1300); ws.phys.wake(b);
   };
-  let was = new Map(); ws.ticks.push(dt => {
-    for (const i of ws.loose.all) if (i.b.over && i.b.drive) above(i.b, i.b.over, i.b.drive.at);
-    let live = false; for (const i of ws.loose.all) if (i.b.kind === 'ball' && !i.b.asleep) { const p = i.b.p, o = was.get(i.b) ?? p.y; was.set(i.b, p.y); for (const h of hoops) if (o > h.y && p.y <= h.y && Math.hypot(p.x - h.x, p.z - h.z) < RIM - 60) { h.n++; h.wob = 1; h.show(); ws.snd.paper('down', .5); ws.say(h.n === 1 ? 'In!' : `In! That is ${h.n}`); setTimeout(() => ws.say(''), 1500); } }
-    for (const h of hoops) if (h.wob) { h.wob = Math.max(0, h.wob - dt * 1.4); const a = Math.sin((1 - h.wob) * 26) * h.wob; h.net.scale.set(1 + a * .1, 1 - a * .3, 1 + a * .1); live = true; } return live;
+  const was = new Map(); ws.ticks.push(dt => {
+    let live = false; for (const i of ws.loose.all) if (i.b.kind === 'ball' && !i.b.asleep) { const b = i.b, p = b.p, o = was.get(b) ?? p.y; was.set(b, p.y); if (b.ghost) continue; for (const h of hoops) { const x = p.x - h.x, z = p.z - h.z, d = Math.hypot(x, z);
+      if (o > h.y && p.y <= h.y && d < RIM - 30) { const w = court.in(b, h), clean = !w || court.clean; h.n++; h.show(); h.wob = 1; h.kick = clean ? 1 : .55; h.lean = [x / RIM, z / RIM]; ws.snd.net((clean ? .95 : .6) * Math.min(1, ws.snd.ear(p).g * 1.9), clean ? 1 : .94); ws.say(w || 'In!'); if (!w) setTimeout(() => ws.say(''), 1500); }
+      if (d < RIM && p.y < h.y && p.y > h.y - 380) { const k = Math.exp(-dt * 11); b.v.x = b.v.x * k - x * dt * 26; b.v.z = b.v.z * k - z * dt * 26; b.v.y *= Math.exp(-dt * 3.2); h.full = 1 - (h.y - p.y) / 380; } } } // the net slows it and lets it down in the middle
+    // the net: it opens for the ball, its end flies up behind it, and it swings out
+    for (const h of hoops) if (h.wob) { h.wob = Math.max(0, h.wob - dt * .95); const a = 1 - h.wob, up = h.kick * Math.exp(-a * 6.5) * Math.sin(Math.min(1, a * 5) * Math.PI) , sw = Math.sin(a * 30) * Math.exp(-a * 4.2) * h.kick; h.net.scale.set(1 + up * .2 + sw * .07, 1 + (a < .1 ? .1 : 0) - up * .55 + sw * .12, 1 + up * .2 - sw * .05); h.net.rotation.set(sw * .22 * (h.lean?.[1] || .4), 0, -sw * .22 * (h.lean?.[0] || .4)); live = true; }
+    for (const h of hoops) if (h.ring) { h.ring = Math.max(0, h.ring - dt * 2.6); h.net.position.y = h.y + Math.sin(h.ring * 40) * h.ring * 7; live = true; } return live;
   });
+  const knocks = ws.onHit; ws.onHit = (a, b, v, so) => { if (a.kind !== 'ball' || !so?.what) return knocks?.(a, b, v, so); court.hit(a, so.what); const k = clamp(v / 4200, .06, 1) * ws.snd.ear(a.p).g; if (so.what === 'rim') { ws.snd.rim(k); for (const h of hoops) if (Math.abs(h.z - a.p.z) < 600) h.ring = Math.min(1, v / 3500); } else ws.snd.board(k); };
 
   /* ---------- a kart, nose up on a trolley jack, back on two stands ---------- */
   const tyre = (b, x, y, z, r, w) => { b.cyl(r, r, w, x, y, z, INK, { ...lie, n: 28 }); b.cyl(r * .52, r * .52, w + 6, x, y, z, PAPER, { ...lie, n: 20 }); b.cyl(r * .18, r * .18, w + 26, x, y, z, ZINC, { ...lie, n: 10, line: FINE }); for (const k of [-1, 1]) b.ring(r * .78, x, y, z + k * (w / 2 + .6), SOFT, 24); };

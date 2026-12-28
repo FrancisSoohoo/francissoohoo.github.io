@@ -18,7 +18,7 @@
 /* The roof in 3D unless WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
 (function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by roof.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','recital.js','corner.js','matchpage.js','match.js','players.js','den.js','garage.js','bike.js','cave.js','figures.js','body.js','bay.js','hud.js','content.js','boards.js','arrival.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','recital.js','corner.js','matchpage.js','match.js','players.js','den.js','clutter.js','garage.js','bike.js','cave.js','figures.js','body.js','bay.js','hud.js','content.js','boards.js','arrival.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
 door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 })();
 </script>
@@ -38,9 +38,9 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
     <div class="cor-hall"><!-- for the keyboard: seen only when it is reached with Tab -->
       <button class="cor-btn" data-go="piano" type="button">To the piano</button>
       <button class="cor-btn" data-go="ball" type="button">To the volleyball corner</button>
-      <button class="cor-btn" data-go="wukong" type="button">To stage one in the game room</button>
-      <button class="cor-btn" data-go="range" type="button">To stage two in the game room</button>
-      <button class="cor-btn" data-go="lane" type="button">To stage three in the game room</button>
+      <button class="cor-btn" data-go="wukong" type="button">To game 1 in the game room</button>
+      <button class="cor-btn" data-go="range" type="button">To game 2 in the game room</button>
+      <button class="cor-btn" data-go="lane" type="button">To game 3 in the game room</button>
       <button class="cor-btn" data-go="moto" type="button">To the motorcycle</button>
       <button class="cor-btn" data-go="sofa" type="button">Behind the curtain, into the game room</button>
       <button class="cor-btn" data-go="record" type="button">Read the service record</button>
@@ -65,9 +65,9 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
     <div class="roof-row" id="row-sofa" role="region" aria-label="The sofa">
-      <button class="cor-btn cor-btn--roof" data-go="wukong" type="button">Stage one</button>
-      <button class="cor-btn cor-btn--roof" data-go="range" type="button">Stage two</button>
-      <button class="cor-btn cor-btn--roof" data-go="lane" type="button">Stage three</button>
+      <button class="cor-btn cor-btn--roof" data-go="wukong" type="button">Game 1</button>
+      <button class="cor-btn cor-btn--roof" data-go="range" type="button">Game 2</button>
+      <button class="cor-btn cor-btn--roof" data-go="lane" type="button">Game 3</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
     <div class="roof-row" id="row-piano" role="region" aria-label="Piano">
