@@ -302,7 +302,9 @@ const key = new THREE.SpotLight(0xfff1d6, 14, 7, 0.42, 0.7, 2); key.position.cop
 const kitL = new THREE.PointLight(0xffc89a, 4, 4, 2); kitL.position.copy(S2C(1900, 900, -1100)); scene.add(kitL);
 const deskL = new THREE.PointLight(0xffb46a, 0, 2.6, 1.6); deskL.position.copy(S2C(-250, 520, 250)); scene.add(deskL); // lamp and candle light spread over the desk
 let seqStep = -1;
-function drawSeq(step) { if (step === seqStep || !kit) return; seqStep = step; kit.drawScreen({ step, playing: true }); }
+function drawSeq(step) { if (step === seqStep || !kit) return; seqStep = step; kit.drawScreen({ step }); }
+// the screen in there as it really is: a copy of the studio's own, once the studio is waiting behind the door
+function showDesk() { if (!kit || !emb) return; try { const pic = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvScreen(), c = document.createElement('canvas'); c.width = pic.img.width; c.height = pic.img.height; c.getContext('2d').drawImage(pic.img, 0, 0); kit.drawScreen({ step: seqStep, pic: { img: c, cols: pic.cols } }); } catch (e) {} }
 // gap glow strip (feeds the bloom)
 const gapM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const gapStrip = add(new THREE.PlaneGeometry(0.035, DOOR_H - 0.05), gapM, -W / 2 - 0.16, DOOR_H / 2, PZ + DOOR_W / 2 - 0.05, scene, false);
@@ -354,7 +356,9 @@ function turnHead(dt) {
   if (fly || walk || entering || glide || Math.abs(wk - head.wk) > .02) { head.by = null; head.wk = wk; head.ty = head.tp = 0; head.y -= Math.round(head.y / 6.2832) * 6.2832; }
   const k = 1 - Math.exp(-dt * 9); head.y += (head.ty - head.y) * k; head.p += (head.tp - head.p) * k; if (Math.abs(head.y) + Math.abs(head.p) < 1e-4) return; camera.rotateX(head.p); camera.rotateOnWorldAxis(UP, head.y);
 }
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3();
+// the next move starts from where you are looking, with the head turned as it is
+function faceOn() { camera.getWorldDirection(fwd); cam.t.copy(cam.p).addScaledVector(fwd, 6); head.y = head.p = head.ty = head.tp = 0; }
 addEventListener('pointermove', e => { moved = performance.now(); look.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
 
 /* ---------- sound: the beat leaking through the door, muffled ---------- */
@@ -413,7 +417,10 @@ document.addEventListener('visibilitychange', () => { // the beat rests while th
 // loudness and how much of the top gets through. At the shut door only the thud; once it is ajar the rest of the music and the
 // echo of the corridor come with it; in the hall it stays in the distance.
 const LEVEL = { shut: [0.11, 0.03], ajar: [0.2, 0.34], hall: [0.05, 0.1] };
+// Whoever stops the music in the studio before walking out has it quiet out here too, until it plays again in there.
+let quiet = false; try { quiet = sessionStorage.getItem('studio-quiet') === '1' && performance.getEntriesByType('navigation')[0]?.type !== 'reload'; if (!quiet) sessionStorage.removeItem('studio-quiet'); } catch (e) {}
 function setMuffle(level, open, tc = 0.25) { // level 0..1 loudness, open 0..1 filter
+  if (quiet) level = 0;
   if (!ac) return; const t = ac.currentTime;
   out.gain.setTargetAtTime(level * vol * 0.9, t, tc);
   lp.frequency.setTargetAtTime(260 + open * open * 4200, t, Math.max(0.25, tc * 0.6)); echo.gain.setTargetAtTime(Math.min(0.5, open), t, tc);
@@ -426,6 +433,8 @@ const rattle = () => feet.play('knob', 0.55); // a locked door: somebody tries t
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 const hits = doors.flatMap(d => [d.slab, d.plate]).filter(Boolean).concat(doorway, signFace, boardFace, y1.hits, roof.hits), board = { id: 'board' };
 let hover = null;
+// in front of the studio door a click anywhere goes in, but if you turned your head to something else, that is where you go
+function atDoorPick(e) { const d = pick(e); return d || (Math.abs(head.y) > 0.35 ? null : pul); }
 function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -434,7 +443,7 @@ function pick(e) {
   const id = h?.object.userData.door; return id === 'board' ? board : id === 'roof' ? roof : id === 'year1' ? y1 : id ? doors.find(d => d.id === id) : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
-  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? (pick(e)?.locked ? null : pul) : view === 'board' ? board : view === 'roof' ? roof : null);
+  hover = view === 'hall' ? pick(e) : (view === 'pulsync' ? atDoorPick(e) : view === 'board' ? board : view === 'roof' ? roof : null);
   renderer.domElement.style.cursor = hover ? 'pointer' : '';
 });
 const toast = document.getElementById('cor-toast');
@@ -444,11 +453,11 @@ renderer.domElement.addEventListener('click', e => {
   audioOn(); if (ac?.state === 'suspended') ac.resume();
   if (fly || glide || walk) return;
   if (helpOn) { closeHelp(); return; } if (view === 'board') { closeBoard(); return; } if (view === 'roof') { goUp(); return; }
-  const d = pick(e);
+  const d = view === 'pulsync' ? atDoorPick(e) : pick(e); if (entering) return;
   if (d === y1) { toYear1(); return; }
-  if (d === board || d === roof) { if (view === 'hall') d === board ? openBoard() : toRoof(); else enter(); return; }
+  if (d === board || d === roof) { if (view === 'pulsync') { view = 'hall'; faceOn(); if (met) setMuffle(...LEVEL.hall, 1.3); } if (view === 'hall') d === board ? openBoard() : toRoof(); return; }
   if (d?.locked) { d.shake = 1; rattle(); say(`<b>${d.title}</b> · locked. This project is still being written.`); return; }
-  if (view === 'pulsync') enter(); // at the door, a click anywhere goes in
+  if (view === 'pulsync') { if (d) enter(); }
   else if (d && view === 'hall') approach();
 });
 // right-click: step back to where you were
@@ -590,7 +599,7 @@ if (!matchMedia('(pointer: coarse), (max-width: 760px)').matches && !navigator.c
 addEventListener('message', e => {
   if (e.origin !== ORIGIN || !e.data || !emb || e.source !== emb.contentWindow) return;
   const m = e.data.pulsyncEmbed;
-  if (m === 'ready') { embReady = true; if (embWait) { clearTimeout(embWait); embWait = 0; showEmbed(); } }
+  if (m === 'ready') { embReady = true; quietly(showDesk); if (embWait) { clearTimeout(embWait); embWait = 0; showEmbed(); } }
   if (m === 'exit' && embIn) { if (history.state?.pulsync) history.back(); else hideEmbed(); }
   if (m === 'title') document.title = e.data.title || TITLE;
 });
@@ -610,6 +619,7 @@ function hideEmbed() {
   emb.classList.remove('on'); emb.setAttribute('aria-hidden', 'true'); emb.tabIndex = -1;
   document.documentElement.classList.remove('in-studio'); document.title = TITLE;
   let at = null; try { at = emb.contentWindow.document.getElementById('viz-frame').contentWindow.__pvOut(); } catch (e) {} // where you stood, and the studio's beat
+  if (at) quiet = at.playing === false; showDesk();
   const barMs = at?.bar; heard(); if (!soundOn && vol) audioOn(); // (it may have been turned up, down or off in there)
   // the beat goes on out here just as loud as it was in there, and dies away behind you the whole way out
   if (soundOn) ac.resume().then(() => { if (embIn) return; startLoop(barMs); setMuffle(0.95, 0.97, 0.015); setTimeout(() => { if (!embIn) setMuffle(...LEVEL.ajar, 2); }, 260); }).catch(() => {}); else startLoop(barMs);
@@ -741,20 +751,20 @@ function frame() {
   if (b !== lastBeat) {
     lastBeat = b; pulse.color.setHex(VOICE[v]); gapM.color.setHex(VOICE[v]);
   }
-  const env = reduce ? 0.6 : Math.exp(-ph * 3.2);
+  const env = quiet ? 0.12 : reduce ? 0.6 : Math.exp(-ph * 3.2), low = roomLit ? 1 : kit?.DIM ?? 1, dk = dark * low; // low: the ceiling is off in there
   const outside = view !== 'inside';
   dark += ((outside ? 0 : 1) - dark) * Math.min(1, dt * (outside ? 1.6 : 2.2));
   const near = view === 'hall' ? 1 : 1.15, D0 = 1 - dark, glow = Math.min(1, pul.open / 0.5), D = D0 * glow * glow * (3 - 2 * glow); // no light at all while the door is shut
-  pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dark;
-  hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.12) * dark;
-  screenGlow.intensity = 5 * D + 2 * dark; neonL.intensity = 3 * D + (0.7 + env) * dark; moonL.intensity = 5 * D + 2 * dark;
-  key.intensity = 14 * D + (roomLit ? 18 : 4) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru);
-  if (kit) { room.visible = pul.open > 0.002; kit.shell.set(roomLit ? D + dark : 0, D + dark, pulse.color, reduce ? 0.25 : 0.12 + 0.9 * env, renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
+  pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dk;
+  hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.06) * dark;
+  screenGlow.intensity = 5 * D + 2 * dk; neonL.intensity = 3 * D + (0.7 + env) * dk; moonL.intensity = 5 * D + 2 * dk;
+  key.intensity = 14 * D + (roomLit ? 18 : 2) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru);
+  if (kit) { room.visible = pul.open > 0.002; kit.shell.set(roomLit ? D + dark : 0, D + dk, pulse.color, (reduce ? 0.25 : 0.12 + 0.9 * env) * (D0 + dk), renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
-  drawSeq(Math.floor(bt / (BEAT / 4)) % 16);
-  balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
+  drawSeq(quiet ? -1 : Math.floor(bt / (BEAT / 4)) % 16);
+  balls.forEach((m, i) => { const hit = i === [0, 1, 3, 2].indexOf(v); m.material.userData.led(0.22 + (hit ? 1.25 * env : 0)); m.position.y = 106.7 + (hit && !reduce && !quiet ? 110 * Math.sin(Math.min(1, ph * 1.6) * Math.PI) : 0); });
   const kv = [0, 1, 3, 2][v]; // this beat's voice in the kit's order (kick, snare, bass, hi-hat)
   if (kit) {
   if (!reduce) kit.instruments.forEach(ins => { if (!ins.base) ins.base = ins.obj.scale.clone(); if (ins.move) ins.move(ins.voice === kv ? env : 0, t); else ins.obj.scale.copy(ins.base).multiplyScalar(1 + (ins.voice === kv ? 0.04 * env : 0)); });

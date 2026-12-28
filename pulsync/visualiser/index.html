@@ -927,6 +927,10 @@ $('#stClrCh').onclick=()=>rowEdit(r=>{for(let i=0;i<MAXN;i++)r[i]={o:0,v:.8,p:0,
 [['stMv','mv'],['stCut','cut'],['stRev','rev'],['stDly','dly']].forEach(([id,k])=>$('#'+id).oninput=e=>{ST[k]=+e.target.value;drawMaster();save()});
 $('#stDup').onclick=()=>{const to=ST.pats.findIndex((p,i)=>i!==ST.view&&!p.some(r=>r.some(s=>s.o)));if(to<0){status('All 8 patterns have notes. Clear one first.');return}
  snap();ST.pats[to]=JSON.parse(JSON.stringify(ST.pats[ST.view]));ST.view=to;if(!playing)stPlay=to;drawSt();save();status(`Copied to pattern <b>${PL[to]}</b>.`)};
+/* a beat to start from, laid into the part you are looking at */
+const SAMPLES={starter:['Starter',()=>demoStudio()[0]],four:['Four on the floor'],half:['Half-time']};
+function sample(k){snap();const P=SAMPLES[k][1]?SAMPLES[k][1]():blankPat();if(!SAMPLES[k][1])PRESETS[k].forEach((r,c)=>r.forEach((i,n)=>Object.assign(P[c][i],{o:1,v:c===3&&n%2?.6:.9})));
+ ST.pats[ST.view]=P;ST.len=16;ST.k=Math.min(ST.k,16);if(stPos>=16)stPos=0;drawSt();save();status(`<b>${SAMPLES[k][0]}</b> is in part <b>${PL[ST.view]}</b>. Undo brings back what was there.`)}
 $('#stClr').onclick=()=>{snap();ST.pats[ST.view]=blankPat();drawSt();save();status(`Pattern <b>${PL[ST.view]}</b> cleared. Undo brings it back.`)};
 $('#stCopy').onclick=()=>{const sd=stepDur(),rows=[`# seconds from the start of create_backing.wav,voice,velocity  (PULSYNC Studio, ${S.bpm} BPM, swing ${ST.swing}%, hardware voices only)`],seen=new Set();
  const add=(tt,c,v)=>{const r=`${tt.toFixed(6)},${VOICES[c].id},${Math.max(.05,v).toFixed(3)}`;if(!seen.has(r)){seen.add(r);rows.push(r)}};
@@ -1560,12 +1564,12 @@ if(new URLSearchParams(location.search).has('room')){
    parts:{empty:p=>emptyPat(p),used:p=>ST.clips.some(c=>c.p===p),put:putHere,carry:(e,p)=>pickUp(e,p),open(p){if(S.mode!=='create')setMode('create');if(S.cv!=='studio')setCv('studio');ST.view=p;if(!playing)stPlay=p;drawSt();save();status(`Part <b>${PL[p]}</b>: drag it onto a track.`)},
     changed(p,gone){if(gone&&emptyPat(p)&&ST.clips.some(c=>c.p===p))ST.clips=ST.clips.filter(c=>c.p!==p);if(S.cv==='studio'){drawPats();drawArr()}save()}}},
   /* for the room's own layout of this panel (studio-desk.js) */
-  desk:{setCv,setSong,setMode,unput,status,letters:PL,colors:PCOL,st:()=>ST,mode:()=>S.mode,isNative:()=>native,at:()=>({n:absStep,playing,sec:S.mode==='feel'?feelPos():absStep*stepDur()}),size(o){({LH=LH,AH=AH,BW=BW,fitBars=fitBars}=o);pkW=0},draw:drawArr},
+  desk:{sample,setCv,setSong,setMode,unput,status,letters:PL,colors:PCOL,st:()=>ST,mode:()=>S.mode,isNative:()=>native,at:()=>({n:absStep,playing,sec:S.mode==='feel'?feelPos():absStep*stepDur()}),size(o){({LH=LH,AH=AH,BW=BW,fitBars=fitBars}=o);pkW=0},draw:drawArr},
   explodeT:()=>explodeT,loadCad,/* only if the newer model cannot load */
   model:{gBase,gL1,gTop,gTubes,gF,gR,gLw,gRw,gH,gEl,gBb,gPw,gWires,gShelf,gPil,gJ,gBtn,gTb,gCol,L,stick,caps,pins,foam,cone,mat,vmat,ripples,topMesh},
   snap:(q=.86)=>{renderer.render(scene,camera);return cv.toDataURL('image/jpeg',q)}};
  const load=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.body.appendChild(s)});
- Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-art.js'),load('room-signs.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js'),load('studio-desk.js')]).then(()=>load('studio-room.js'));
+ Promise.all([load('room-shell.js'),load('room-band.js'),load('room-booth.js'),load('room-art.js'),load('room-signs.js'),load('room-kit.js'),load('room-physics.js'),load('model/load.js'),load('studio-voices.js'),load('studio-solo.js'),load('studio-take.js'),load('studio-desk.js'),load('desk-mirror.js')]).then(()=>load('studio-room.js'));
 }
 requestAnimationFrame(frame);
 }

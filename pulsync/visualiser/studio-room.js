@@ -126,7 +126,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   const pool = spot(0xfff1d6, 0.42, new THREE.Vector3(380, 2900, 900), new THREE.Vector3(0, 0, 0), 0.44);
   // the room lights, off until you flip the switch: one over the desk that throws shadows, and warm light from the ceiling on both sides
   const roomLights = [spot(0xffd2a0, 1.3, new THREE.Vector3(-380, kit.CEIL - 360, 1250), new THREE.Vector3(-100, TOP, -150), .46, true), point(0xffcf98, .72, 1900, 2350, 1500, 5600, 1.2), point(0xffcf98, .62, -1900, 2350, 1500, 5600, 1.2)];
-  let lightsOn = false, roomK = 0;
+  let lightsOn = false, roomK = 0; const DIM = kit.DIM; // how bright the little lamps and the beat are with the ceiling off (the corridor uses the same)
   const lampLight = spot(0xffc27a, 1.6, new THREE.Vector3(), new THREE.Vector3(), .85, true, 2600); lampLight.penumbra = .55; lampLight.decay = 1.35; lampLight.shadow.bias = -.0008; lampLight.shadow.camera.near = 50; lampLight.shadow.camera.far = 2600;
   kit.group.updateMatrixWorld(true); kit.lamp.head.getWorldPosition(lampLight.position); lampLight.target.position.copy(kit.lamp.aim);
   const lampFill = point(0xffb870, .35, lampLight.position.x + 150, lampLight.position.y - 150, lampLight.position.z + 150, 1600, 2);
@@ -134,7 +134,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   // candle light flickers
   const candleL = [[-1130, -630], [1420, -640], [-760, 420]].map(([x, z], i) => { const l = point(0xff9a40, .75, x, TOP + 220, z, 1500, 2); l.userData.ph = i * 1.7; return l; });
   function roomTo(k) { // 0 dark .. 1 every lamp in the ceiling on
-    roomK = k; roomLights.forEach(l => { l.intensity = l.userData.I * k; }); roomLights[0].shadow.autoUpdate = k > 0; hemi.intensity = .035 + .25 * k; for (const sw of kit.lightSwitches) sw.glow(1 - k); moon.intensity = .5 + .1 * k; renderer.shadowMap.needsUpdate = true;
+    roomK = k; roomLights.forEach(l => { l.intensity = l.userData.I * k; }); roomLights[0].shadow.autoUpdate = k > 0; hemi.intensity = .018 + .267 * k; pool.intensity = pool.userData.I * (.5 + .5 * k); for (const sw of kit.lightSwitches) sw.glow(1 - k); moon.intensity = .3 + .3 * k; renderer.shadowMap.needsUpdate = true;
   }
   roomTo(0);
   function setLights(on) {
@@ -1356,7 +1356,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   window.__pvOut = () => {
     const r = v => v.toArray().map(x => +x.toFixed(1));
     if (mode === 'held') return null;
-    const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar() };
+    const o = { p: r(camera.position), t: r(controls.target), fov: camera.fov, lights: lightsOn, lamp: kit.lamp.on, bar: P.bar(), playing: P.state().playing }; try { sessionStorage.setItem('studio-quiet', o.playing ? '' : '1'); } catch (e) { } // (paused in here, it stays quiet out there)
     letGo(); o.things = { win: kit.sash.k, art: kit.art.sheets.map(s => s.k), blinds: kit.blinds.k, drawers: kit.drawers.map(d => d.open ? 1 : 0), candles: kit.candles.map(c => c.lit ? 1 : 0), chair: kit.chair.rotation.y, props: kit.props.map(q => [...q.obj.position.toArray(), ...q.obj.quaternion.toArray()].map(x => +x.toFixed(4))), sheets: kit.sheets.map(q => [kit.sheetIds.indexOf(q), q.grp.position.x, q.y0, q.grp.position.z, q.grp.rotation.y, q.gone ? 1 : 0].map(x => +x.toFixed(4))) };
     standStill(); P.sleep(1.25); gone = true; return o; // (it dies away while you walk out)
   };
@@ -1419,7 +1419,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
       let t0 = 0; for (const [o, d, l, h] of [[T.x, cd.x, a.x0 - m, a.x1 + m], [T.y, cd.y, a.y0 - m, a.y1 + m], [T.z, cd.z, a.z0 - m, a.z1 + m]]) if (Math.abs(d) > 1e-5) t0 = Math.max(t0, Math.min((l - o) / d, (h - o) / d)); if (t0 > 130 && t0 < r) { r = far = t0; again = true; } } }
     let r = Math.min(rad, far); if (held && r > held) r = Math.min(r, now > held * 1.0005 ? now : held + (r - held) * (1 - Math.exp(-dt * 5))); held = r; if (Math.abs(r - now) > .01) camera.position.copy(T).addScaledVector(cd, r);
   }
-  let feet = null; import('../../js/foley.js').then(m => { feet = m.foley(() => { const a = AU && P.audio?.(); return a && a.ac.state === 'running' && !a.muted() ? { c: a.ac, to: a.master } : null; }); }).catch(() => { });
+  let copyScreen = () => { }; let feet = null; import('../../js/foley.js').then(m => { feet = m.foley(() => { const a = AU && P.audio?.(); return a && a.ac.state === 'running' && !a.muted() ? { c: a.ac, to: a.master } : null; }); }).catch(() => { });
   let tickAt = 0;
   window.__pvTick = (dt, now) => {
     if (scene.background !== BG) scene.background = BG; // readTheme() replaces it on theme changes
@@ -1430,11 +1430,11 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     topLeds.forEach((L, i) => L.set(reduce ? 0.45 : 0.22 + 1.2 * st.flash[i] ** 1.3));
     leds.forEach((set, i) => set(0.22 + (reduce ? 0.2 : 1.25) * st.flash[i] ** 1.5));
     if (now - ledAt > 1 / 30) { ledAt = now; kit.drawLeds(reduce ? [0.3, 0.2, 0.2, 0.2] : st.flash, now); }
-    glow.intensity = 0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = reduce ? 0.35 : 0.2 + 0.95 * maxF;
+    const dim = DIM + (1 - DIM) * roomK; glow.intensity = (0.55 + (st.playing ? 0.12 : 0) + maxF * 0.15) * dim; beatC.set(VOICES[top].col).convertSRGBToLinear(); beatL.color.lerp(beatC, Math.min(1, dt * 14)); beatL.intensity = (reduce ? 0.35 : 0.2 + 0.95 * maxF) * dim;
     const want = lightsOn ? 1 : 0; if (roomK !== want) { const k = roomK + (want - roomK) * (1 - Math.exp(-dt * 4.5)); roomTo(Math.abs(want - k) < .004 ? want : k); }
-    sh.set(roomK, 1, beatL.color, reduce ? .25 : .12 + .9 * maxF); { const b = beatL.color, q = reduce ? .05 : .03 + .14 * maxF; kit.spill.color.setRGB(.1 + .3 * roomK + b.r * q, .075 + .21 * roomK + b.g * q, .055 + .12 * roomK + b.b * q); }
+    sh.set(roomK, dim, beatL.color, (reduce ? .25 : .12 + .9 * maxF) * dim); { const b = beatL.color, q = reduce ? .05 : .03 + .14 * maxF; kit.spill.color.setRGB(.05 + .35 * roomK + b.r * q, .037 + .248 * roomK + b.g * q, .027 + .148 * roomK + b.b * q); }
     kit.neonMat.opacity = reduce ? 0.9 : 0.72 + 0.28 * maxF + (st.playing ? 0 : 0.1 * Math.sin(now * 2.2));
-    neonLight.intensity = 0.35 + 0.5 * maxF;
+    neonLight.intensity = (0.35 + 0.5 * maxF) * dim;
     kit.pane.value = reduce ? 0 : now % 3600; const lit = [kit.candles[0].lit || kit.candles[1].lit, kit.candles[2].lit, kit.candles[3].lit];
     candleL.forEach((l, i) => { const f = !lit[i] ? 0 : reduce ? 1 : 0.85 + 0.1 * Math.sin(now * 9 + l.userData.ph) + 0.06 * Math.sin(now * 23 + i); l.intensity = 0.75 * f; });
     if (!reduce) kit.candles.forEach((c, i) => { const s = 0.9 + 0.12 * Math.sin(now * 11 + i * 2) + 0.05 * Math.sin(now * 29 + i); c.flame.scale.set(c.base.x * (2 - s), c.base.y * s, c.base.z * (2 - s)); });
@@ -1487,12 +1487,16 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
     if (mode === 'screen') { const [p, t] = screenView(); camera.position.copy(p); controls.target.copy(t); camera.lookAt(t); }
     { const n = mode === 'screen' && inside ? Math.max(NEAR, camera.position.z - scr.z - 820) : NEAR; if (Math.abs(camera.near - n) > .5) { camera.near = n; camera.updateProjectionMatrix(); } } // from far off (a narrow window) the microphone would stand before the screen
     if (now - fitAt > 1) { fitAt = now; fitDock(); }
-    camera.updateMatrixWorld(); placeDock(); lapPlace();
+    camera.updateMatrixWorld(); placeDock(); lapPlace(); copyScreen(now);
   };
 
   /* ---------- your own sound (studio-take.js) ---------- */
   tk = window.__take = window.PulsyncTake({ P, audio, toast, touch, reduce, duck, toBar: () => { desk.page('song'); if (mode === 'mic' && touch) toScreen(); }, onTake: () => { if (mode === 'screen' || mode === 'mic') desk.page('song'); }, onLevel: k => { micTo = k; }, onState(s) { if (s === 'count') { doorTo = 0; audio(); if (!worn && !ears) wear(true); else listen(); } hover = null; } });
   const desk = window.PulsyncDesk({ P, tk, touch, narrow, record: () => { if (inside && (mode === 'mic' || mode === 'screen')) tk.record(); else sr.querySelector('[data-go=record]').click(); }, relayout: () => fitDock(true) });
+  // the screen of the room you are not in, seen through the glass: a copy of this one, step by step
+  const mirror = window.PulsyncMirror(dock, kit.screenCv); PICTURE.toneMapped = false; let mirrored = false;
+  window.__pvScreen = () => { mirror.draw(true); return { img: kit.screenCv, cols: mirror.cols() }; };
+  copyScreen = now => { if (mode === 'held' || mode === 'leaving' || mode === 'screen' && !inside) return; if (mirror.tick(now, !walk || !mirrored)) { mirrored = true; kit.stex.needsUpdate = true; } };
   addEventListener('keydown', e => { // L: the room lights, from anywhere but the control screen
     if (e.key.toLowerCase() !== 'l' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select') || !['room', 'mic', 'window', 'art', 'drums', 'guitar', 'board'].includes(mode)) return; e.preventDefault(); setLights(!lightsOn); sfx('click'); toast(lightsOn ? 'Lights on' : 'Lights off', 900);
   });

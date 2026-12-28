@@ -359,32 +359,14 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
   const stex = srgb(new THREE.CanvasTexture(sc));
   const screen = mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), basic({ map: stex }), 0, SCREEN.y, SCREEN.z + 1);
   screen.receiveShadow = false;
-  // what the control panel looks like (the studio shows the real panel on this screen; the corridor shows this
-  // drawing of it, laid out like the real one at 960 x 480, so the change-over at the door does not show)
-  function drawScreen(st) {
-    const g = sc.getContext('2d'), P = st.pattern || pattern(), IN = 'Inter, sans-serif';
-    g.setTransform(sc.width / 960, 0, 0, sc.height / 480, 0, 0); g.textBaseline = 'middle';
-    g.fillStyle = '#101116'; g.fillRect(0, 0, 960, 480);
-    const rr = (x, y, w, h, r, fill, line) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = 1.5; g.stroke(); } };
-    const txt = (s, x, y, f, col, al = 'left') => { g.font = f + ' ' + IN; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
-    const btn = (x, y, w, h, s, on, sz = 14) => { rr(x, y, w, h, 8, on === 2 ? '#7d97ff' : on ? '#ecebe6' : null, on ? null : '#2b2d33'); txt(s, x + w / 2, y + h / 2 + 1, '600 ' + sz + 'px', on ? '#0b0c10' : '#ecebe6', 'center'); };
-    const knob = (x, y, w, k) => { rr(x, y - 2, w, 4, 2, '#3b3b3b'); g.fillStyle = '#7d97ff'; g.beginPath(); g.arc(x + w * k, y, 7, 0, 7); g.fill(); };
-    btn(30, 22, 81, 38, 'Create', 1); btn(113, 22, 64, 38, 'Feel', 0); btn(195, 21, 92, 40, st.playing ? 'Pause' : 'Play', 2);
-    txt('Tempo', 301, 41, '400 13px', '#a9adb6'); knob(353, 41, 110, .27); txt('90 BPM (track)', 475, 41, '600 13px', '#ecebe6'); rr(586, 32, 18, 18, 4, '#7d97ff'); txt('Backing loop', 612, 41, '400 13px', '#ecebe6');
-    txt('Re-cock', 26, 93, '400 13px', '#a9adb6'); knob(88, 93, 110, .2); txt('0.25 s', 212, 93, '600 13px', '#ecebe6'); btn(276, 75, 58, 36, 'Mute', 0, 13); btn(747, 76, 103, 34, 'Offline Demo', 1, 13); btn(852, 76, 78, 34, 'Live Bela', 0, 13);
-    [['←', 'Kick', 26, 184], ['↑', 'Snare', 94, 124], ['↓', 'Bass', 94, 184], ['→', 'Hi-hat', 162, 184]].forEach(([a, n, x, y], i) => { rr(x, y, 62, 54, 9, '#1b1d21', COLS[i]); txt(a, x + 31, y + 19, '600 18px', '#ecebe6', 'center'); txt(n, x + 31, y + 40, '600 12px', '#ecebe6', 'center'); });
-    txt('Arrow keys = joystick. Space plays', 26, 256, '400 12px', '#a9adb6'); txt('or pauses; hold it 2 s to clear.', 26, 273, '400 12px', '#a9adb6');
-    txt('One-bar exchange (legacy) · import & export', 258, 135, '400 12px', '#9db0ff');
-    btn(250, 159, 58, 34, 'Demo', 1, 13); btn(310, 159, 62, 34, 'Studio', 0, 13); txt('Use the arrows to record · one new note per step each bar.', 384, 176, '400 13px', '#a9adb6');
-    for (let s = 0; s < 16; s++) {
-      const q = s && s % 4 === 0, x = 328 + s * 38.15 + (q ? 5 : 0), w = q ? 29 : 34, cur = s === st.step;
-      txt(s + 1, x + w / 2, 207, '400 11px', cur ? '#ecebe6' : '#8b8f99', 'center');
-      for (let v = 0; v < 4; v++) rr(x, 219 + v * 32, w, 28, 5, P[v][s] ? COLS[v] : '#25282d', cur ? '#ecebe6' : null);
-    }
-    ['Kick ←', 'Snare ↑', 'Bass ↓', 'Hi-hat →'].forEach((n, v) => { rr(246, 228 + v * 32, 10, 10, 3, COLS[v]); txt(n, 262, 233 + v * 32, '600 13px', '#ecebe6'); });
-    txt('Pattern', 246, 361, '400 13px', '#a9adb6'); [[298, 68, 'Starter'], [375, 129, 'Four on the floor'], [512, 84, 'Half-time'], [603, 59, 'Clear'], [670, 147, 'Copy as events.csv']].forEach(([x, w, s]) => btn(x, 343, w, 36, s, 0, 13));
-    txt("Playing over the team's backing track. Press the arrows to add beats.", 246, 397, '400 13px', '#a9adb6');
-    g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  // what the control panel looks like: a picture of the real one (room/desk.webp, taken by desk-mirror.js), until somebody has a newer
+  // one to show: the studio copies its panel here, the corridor asks the studio for that copy. A light runs along the steps
+  const DESK_COLS = [0.1733, 0.2239, 0.2744, 0.3249, 0.3812, 0.4259, 0.4765, 0.527, 0.5833, 0.628, 0.6785, 0.7291, 0.7854, 0.8301, 0.8806, 0.9311].map(x => [x, 0.225, 0.0472, 0.7883]), shot = { img: null, cols: [] }, still = new Image(); let lastSt = { step: -1 };
+  still.onload = () => { if (!shot.img) { shot.img = still; shot.cols = DESK_COLS; drawScreen(lastSt); } }; still.src = (opt.room || 'room/') + 'desk.webp';
+  function drawScreen(st) { // { step, pic: { img, cols } }
+    lastSt = st; if (st.pic) Object.assign(shot, st.pic); const g = sc.getContext('2d'), w = sc.width, h = sc.height; g.fillStyle = '#101116'; g.fillRect(0, 0, w, h);
+    if (shot.img) g.drawImage(shot.img, 0, 0, w, h); const c = st.step >= 0 && shot.cols[st.step];
+    if (c) { g.fillStyle = 'rgba(236,235,230,.2)'; g.beginPath(); g.roundRect(c[0] * w - 2, c[1] * h - 3, c[2] * w + 4, (c[3] - c[1]) * h + 6, 6); g.fill(); }
     stex.needsUpdate = true;
   }
   yield; drawScreen({ step: -1 });
@@ -1067,7 +1049,7 @@ window.pulsyncRoomSteps = function* (THREE, opt = {}) { // every `yield` in here
 
   return {
     home: window.buildPulsyncRoom.home,
-    shell: sh, booth, fuseSteps, group, screen, SCREEN, drawScreen, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
+    shell: sh, booth, fuseSteps, group, screen, SCREEN, drawScreen, stex, screenCv: sc, DIM: .5, drawLeds, neon, neonMat, speakers, docs: DOCS, instruments, balls, ledBall, candles, keyboards, pedals: pedalList, pens, lightSwitches,
     COLS, setBlinds, blinds: { obj: blinds, get k() { return blindK; } }, pane: paneMat.uniforms.t, drawers, boxes, bin: { obj: bin, ...BIN }, PROD_Z, productLeds, solids, props, surfs, sheets, sheetIds, restack, clearOf, placeThings, belaLeds, RUG, pot: { obj: penPot, r: 45, h: 110, slots: SLOTS, at: slotAt }, trayParts,
     lamp: { head: shade, aim: new THREE.Vector3(-800, TOP, -100), bulbMat, group: lampG, on: true },
     drum: { seat: drums.seat, look: drums.look, group: drums.group, list: drums.list, sticks: drums.sticks },

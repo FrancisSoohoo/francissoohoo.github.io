@@ -11,10 +11,10 @@ export const DOOR = { x: 1200, w: 960, h: 2100 };
 export const EXIT = { x: -3900, w: 1000, h: 2100 };
 // partitions: x from-to and the z of the face you see as you come
 export const WALLS = [
-  { no: '01', en: 'Engineer', zh: '識整', x0: 300, x1: 5500, z: -7400 },
-  { no: '02', en: 'Powertrain', zh: '夠力', x0: -5500, x1: 0, z: -12400, tx: -3050 },
-  { no: '03', en: 'Data', zh: '有數計', x0: 0, x1: 5500, z: -17400 },
-  { no: '04', en: 'Design', zh: '度橋', x0: -5500, x1: 0, z: -21400 },
+  { no: '01', en: 'Engineer', zh: '工程', x0: 300, x1: 5500, z: -7400 },
+  { no: '02', en: 'Powertrain', zh: '動力系統', x0: -5500, x1: 0, z: -12400, tx: -3050 },
+  { no: '03', en: 'Data', zh: '數據', x0: 0, x1: 5500, z: -17400 },
+  { no: '04', en: 'Design', zh: '設計', x0: -5500, x1: 0, z: -21400 },
 ];
 export const WALL_H = 2950;
 const WIN = { w: 2500, h: 1720, y: 2420, z: [0, 1, 2, 3, 4, 5, 6, 7].map(i => -3450 - 3500 * i) };

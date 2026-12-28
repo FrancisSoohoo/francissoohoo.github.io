@@ -28,7 +28,18 @@ export function buildGarage(ws) {
     const h = nearest(b.p), r = () => (Math.random() + Math.random() - 1) * miss; if (!h) { b.v.y += 2400; ws.phys.wake(b); return ws.wake(); }
     const dx = h.x + r() - b.p.x, dz = h.z + r() - b.p.z, d = Math.hypot(dx, dz), top = Math.max(b.p.y, h.y) + 420 + d * .1, G = 9810, a = b.air, t = Math.sqrt(2 * (top - b.p.y) / G) + Math.sqrt(2 * (top - h.y) / G), k = a / (1 - Math.exp(-a * t)); b.v.set(dx * k, (h.y - b.p.y + G * t / a) * k - G / a, dz * k); b.w.set(-dz * .004, 0, dx * .004); ws.phys.wake(b); ws.snd.bump(.22, 1.3); ws.wake();
   };
+  // a ball in your hand, pointed at a ring: it goes up in front of the ring, over the edge, and waits above the middle
+  const c = new THREE.Vector3(), q = new THREE.Vector3(), above = (b, h, p) => b.p.y < h.y + 135 && b.p.z < h.z + RIM + 330 && b.p.y > h.y - 900 ? p.set(h.x, h.y + 330, h.z + RIM + 260) : p.set(h.x, h.y + 235, h.z);
+  ws.ballAim = (ray, b, p) => { b.over = hoops.find(h => { c.set(h.x, h.y + 130, h.z); return c.distanceTo(ray.origin) < 9000 && q.copy(c).sub(ray.origin).dot(ray.direction) > 0 && ray.distanceToPoint(c) < 430; }) || null; if (b.over) above(b, b.over, p); return b.over; };
+  // letting go: over the ring it drops in. A flick upwards throws it, at the ring if you flicked that way, or else away from you. vx, vy: pixels per millisecond
+  ws.ballDrop = (b, vx, vy, x, y, w, t) => {
+    const h = b.over; b.over = null; if (h) { b.v.set(0, -300, 0); b.w.set(0, 0, 0); return; }
+    const sp = Math.hypot(vx, vy); if (sp < .45 || vy > -.25) return; const to = nearest(b.p);
+    if (to) { c.set(to.x, to.y + 200, to.z).project(ws.camera); if (c.z < 1) { const hx = (c.x + 1) / 2 * w - x, hy = (1 - c.y) / 2 * t - y, L = Math.hypot(hx, hy) || 1, cos = (hx * vx + hy * vy) / L / sp; if (cos > .8 || L < 120) return ws.shoot(b, 40 + (1 - Math.max(.8, cos)) * 700); } }
+    ws.camera.getWorldDirection(q).setY(0).normalize(); const k = Math.min(6500, 1800 + sp * 1900); c.set(-q.z, 0, q.x); b.v.copy(q).multiplyScalar(k).addScaledVector(c, vx * 900); b.v.y = Math.min(5200, 1800 - vy * 1300); ws.phys.wake(b);
+  };
   let was = new Map(); ws.ticks.push(dt => {
+    for (const i of ws.loose.all) if (i.b.over && i.b.drive) above(i.b, i.b.over, i.b.drive.at);
     let live = false; for (const i of ws.loose.all) if (i.b.kind === 'ball' && !i.b.asleep) { const p = i.b.p, o = was.get(i.b) ?? p.y; was.set(i.b, p.y); for (const h of hoops) if (o > h.y && p.y <= h.y && Math.hypot(p.x - h.x, p.z - h.z) < RIM - 60) { h.n++; h.wob = 1; h.show(); ws.snd.paper('down', .5); ws.say(h.n === 1 ? 'In!' : `In! That is ${h.n}`); setTimeout(() => ws.say(''), 1500); } }
     for (const h of hoops) if (h.wob) { h.wob = Math.max(0, h.wob - dt * 1.4); const a = Math.sin((1 - h.wob) * 26) * h.wob; h.net.scale.set(1 + a * .1, 1 - a * .3, 1 + a * .1); live = true; } return live;
   });

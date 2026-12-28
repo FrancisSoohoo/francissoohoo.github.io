@@ -56,7 +56,7 @@ export const STOPS = ROUTE.map((r, i) => r.stop && { id: r.stop, i, of: r.of || 
 export async function start() {
   const made = unseen(); if (made) root.classList.add('returning', ...reduced ? [] : ['leaving']); // made ready behind the door of Year 2 (js/next.js): as if you had just come through it
   const host = $('workshop'), gl = window.__gl; let canvas = $('ws-canvas');
-  await Promise.race([Promise.all(['900 40px "Archivo"', '700 40px "Archivo"', '400 40px "Archivo"', '600 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'Aa0')).concat(['900 40px "Noto Sans TC"', '700 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(f => document.fonts.load(f, '司徒兆浚識整夠力有數計度橋設計工程師歡迎')))).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
+  await Promise.race([Promise.all(['900 40px "Archivo"', '700 40px "Archivo"', '400 40px "Archivo"', '600 40px "JetBrains Mono"'].map(f => document.fonts.load(f, 'Aa0')).concat(['900 40px "Noto Sans TC"', '700 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(f => document.fonts.load(f, '司徒兆浚工程動力系統數據設計師歡迎')))).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
 
   if (gl) { for (const { name, value } of canvas.attributes) gl.canvas.setAttribute(name, value); canvas.replaceWith(gl.canvas); canvas = gl.canvas; } // the WebGL that was tried in the head of the page: making another costs a tenth of a second
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl || undefined, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -194,10 +194,11 @@ export async function start() {
     const st = h?.free ? null : h?.st || stAt(hit.point); if (st && focus?.st !== st) return { h, hit, st }; return h && { h, hit };
   }
   ws.pick = pick; ws.surface = e => { ray(e); return rc.intersectObjects(blockers, false)[0] || null; }; ws.rayAt = e => { ray(e); return rc.ray; }; ws.rayOn = (e, m) => { ray(e); return rc.intersectObject(m, false)[0] || null; }; ws.point = (e, d, o) => { ray(e); return o.copy(rc.ray.origin).addScaledVector(rc.ray.direction, d); };
+  const BALL = coarse ? 'Hold it over the hoop, or flick it up' : 'Hold it over the hoop and let go, or flick it up to throw';
   function hold(e, d = down) { // whatever is in your hand goes where you point: over the floor, a table, against a wall
     const h = d.h, b = h.body; ray(e); const hit = rc.intersectObjects(blockers, false)[0]; let p = d.at || (d.at = V());
     if (hit && hit.distance < 6500) { const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); p.copy(hit.point).addScaledVector(n, Math.min(b.R, 190) * .7 + 14); } else p.copy(rc.ray.origin).addScaledVector(rc.ray.direction, 3200);
-    p.y = Math.max(b.R * .4, p.y + d.lift); b.drive = { at: p, k: 17, max: 9000, q: h.held ? h.held() : null }; phys.wake(b); dirty = true;
+    p.y = Math.max(b.R * .4, p.y + d.lift); if (b.kind === 'ball') { const was = b.over, now = ws.ballAim(rc.ray, b, p); if (now !== was) say(now ? 'Let go: it drops in' : BALL); (d.trail ||= []).push([performance.now(), e.clientX, e.clientY]); if (d.trail.length > 12) d.trail.shift(); } b.drive = { at: p, k: 17, max: 9000, q: h.held ? h.held() : null }; phys.wake(b); dirty = true;
   }
   host.addEventListener('wheel', e => {
     if (ws.reader.on || e.target.closest('.paper')) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 32 : 1), -160, 160); dirty = true; if (chaser) return;
@@ -224,12 +225,12 @@ export async function start() {
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.e = e; down.moved += Math.abs(dx) + Math.abs(dy); if (down.hold) { if (down.h.paint) { ray(e); down.h.paint(rc.ray); } return; } if (down.moved < 5) return; dirty = true;
     if (down.b === 1) { offGoal.yaw += dx * .0036; offGoal.pitch = clamp(offGoal.pitch + dy * .003, -1.35, 1.35); return; } if (down.b !== 0) return;
     if (down.tool) { ws.hand.aim(e); say(ws.hand.hint(null)); return; } if (down.h?.tool && !ws.hand.it) { ws.hand.take(down.h.tool, e); ws.hand.drag = true; down.tool = true; down.h = null; return; }
-    if (down.h?.body && !down.h.fixed && !ws.hand.it) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
+    if (down.h?.body && !down.h.fixed && !ws.hand.it) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab?.(); say(down.h.body.kind === 'ball' ? BALL : coarse ? '' : 'Scroll to lift it higher or lower'); } hold(e); return; }
     if (down.h?.grab) { if (!down.live) { down.live = true; canvas.style.cursor = 'grabbing'; down.h.grab(down.hit); } ray(e); down.h.move(dx, dy, rc.ray); return; }
     if (e.pointerType === 'touch' && !focus) { down.ax ??= Math.abs(dx) > Math.abs(dy) ? 1 : 2; if (down.ax === 2) { walk(-dy * 3.4); } else offGoal.yaw -= dx * .0042; return; }
     const L = focus ? P.distanceTo(focus.t) : 4200, k = L * 2 * Math.tan(camera.fov * Math.PI / 360) / Hh; offGoal.x = clamp(offGoal.x - dx * k, -2600, 2600); offGoal.y = clamp(offGoal.y + dy * k, -1100, 1400);
   });
-  function letGo() { if (!down) return; const h = down.h; if (down.hold) h.up(); else if (down.live && h?.body) { h.body.drive = null; h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
+  function letGo() { if (!down) return; const h = down.h; if (down.hold) h.up(); else if (down.live && h?.body) { h.body.drive = null; if (h.body.kind === 'ball') { const n = performance.now(), T = (down.trail || []).filter(q => n - q[0] < 110), a = T[0], z = T.at(-1), dt = a ? Math.max(16, z[0] - a[0]) : 1, r = canvas.getBoundingClientRect(); ws.ballDrop(h.body, a ? (z[1] - a[1]) / dt : 0, a ? (z[2] - a[2]) / dt : 0, down.x - r.left, down.y - r.top, r.width, r.height); } h.drop?.(h.body); say(''); } else if (down.live) h?.drop?.(); canvas.style.cursor = ''; over = null; }
   const upH = e => { touches.delete(e.pointerId); if (!down) return; const d = down; if (d.pen) { ws.hand.stopLine(); down = null; return; } letGo(); down = null; if (d.tool) { ws.hand.click(e); if (ws.hand.it) ws.hand.drag = false; return; } if (d.moved >= 5) return; if (soft && d.b !== 1) return drop(); if (d.b === 2) return ws.hand.back() || back(); if (d.b === 0 && ws.hand.it && !d.st && !ws.hand.other(d)) { if (e.pointerType === 'touch') ws.hand.aim(e); return void ws.hand.click(e); } if (d.b === 0 && d.st) return enter(d.st, d.hit.point); if (d.b === 0 && d.h && !d.hold) d.h.click ? d.h.click(d.hit) : d.h.body && toss(d.h.body); };
   ws.lift = (h, e) => { soft = { h, lift: 0, e: e || down?.e }; phys.wake(h.body); canvas.style.cursor = 'grabbing'; if (soft.e) hold(soft.e, soft); say(coarse ? 'Tap where it goes' : 'Click to put it down · scroll to lift it'); }; function drop() { const h = soft.h; h.body.drive = null; h.body.v.multiplyScalar(.25); soft = null; h.drop?.(h.body); canvas.style.cursor = ''; over = null; say(''); dirty = true; }
   const toss = b => { b.v.y += 1500; b.w.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); phys.wake(b); dirty = true; };

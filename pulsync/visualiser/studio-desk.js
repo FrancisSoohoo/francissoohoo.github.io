@@ -5,7 +5,7 @@
    window.PulsyncDesk({ P, tk, touch, narrow, record(), relayout() }) -> { page(p), tick(now), sync(), pads() } */
 window.PulsyncDesk = D => {
   const { P, tk, touch, narrow } = D, K = P.desk, $ = s => document.querySelector(s), dock = $('#dock'), el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
-  const PAGES = [['beat', 'Beat', 'Build a beat. This part goes round while you work on it.'], ['song', 'Song', 'Lay the parts out in time. You hear the whole song.'], ['mix', 'Mixer', 'How loud everything is, and how far left or right.'], ['feel', 'Feel', 'Tap along with the track.'], ['more', 'More', 'Files and extras.']];
+  const PAGES = [['beat', 'Beat', touch ? 'Tap the squares, or start from a sample beat. A tap on a name plays that sound.' : 'Click the squares, or start from a sample beat. Play along with ← ↑ ↓ → and Z X C V, or click a name.'], ['song', 'Song', 'Lay the parts out in time. You hear the whole song.'], ['mix', 'Mixer', 'How loud everything is, and how far left or right.'], ['feel', 'Feel', 'Tap along with the track.'], ['more', 'More', 'Files and extras.']];
   const css = document.createElement('style'); css.textContent = `
 body.roomview #dock.desk{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 26px 10px!important;font-size:15px}
 .desk>.bar,.desk #createView,.desk .cvrow,.desk #environment,.desk #demoView,.desk .arrPut,.desk #stSongSeg,.desk #stFull,.desk #load,.desk .keynote,.desk #modes{display:none!important}
@@ -47,7 +47,8 @@ body.roomview #dock.desk{display:grid;grid-template-columns:minmax(0,1fr);grid-t
 
   /* ---------- Beat ---------- */
   const len = $('#stLen'), partL = el('<b>Part</b>'), beatRow = row(gap(), len, lab('#stSwing'), $('#stMetro'), $('#stRec')); fine.classList.add('dFine'); fine.querySelector('.row span').textContent = 'of the row you clicked last. Drag across the bars to draw.';
-  const own = text(''), beatFoot = row(text(touch ? 'Tap the squares. A tap on a name plays that sound.' : 'Click the squares. Play along with ← ↑ ↓ → and Z X C V, or click a name.'), gap(), fineB, $('#stDup'), $('#stClr')); pg.beat.append(beatRow, own, beatFoot, fine);
+  const samples = el(`<div class="seg" role="group" aria-label="Sample beats">${[['starter', 'Starter'], ['four', 'Four on the floor'], ['half', 'Half-time']].map(([k, n]) => `<button type="button" data-sample="${k}" title="Fills this part with a ready beat. Undo brings yours back">${n}</button>`).join('')}</div>`); samples.onclick = e => { const b = e.target.closest('[data-sample]'); if (b) { K.sample(b.dataset.sample); b.blur(); if (!K.at().playing) $('#play').click(); } };
+  const own = text(''), beatFoot = row(el('<b>Sample beat</b>'), samples, gap(), fineB, $('#stDup'), $('#stClr')); pg.beat.append(beatRow, own, beatFoot, fine);
   fineB.onclick = () => { const on = dock.classList.toggle('fine'); fineB.setAttribute('aria-pressed', on); D.relayout(); };
   /* ---------- Song ---------- */
   const songRow = row($('#stLoop'), gap(), off), tip = document.querySelector('.arrTip'), takes = $('#takeRow'); put.classList.add('ghost'); songRow.insertBefore(put, songRow.firstChild);
