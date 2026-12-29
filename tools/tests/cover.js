@@ -1,6 +1,9 @@
 // Cover tests: do all the parts settle inside the bin (none on the lid, under the floor or under the
 // label), and does sweeping the pointer through the resting pile make sound straight away?
-import { ready, spin } from './lib.js';
+import { ready as part, spin } from './lib.js';
+
+/** The bin, with a way to move its physics on by hand. */
+const ready = async (name) => { const C = await part(name), step = (n) => { for (let i = 0; i < n; i++) C.M.Engine.update(C.engine, 1000 / 60); }; return new Proxy(C, { get: (o, k) => (k === 'step' ? step : o[k]) }); };
 
 function census(C) {
   const b = C.bin, L = C.labelBox, out = { total: 0, inBin: 0, aboveLid: 0, underFloor: 0, underLabel: 0, outside: 0, asleep: 0 };

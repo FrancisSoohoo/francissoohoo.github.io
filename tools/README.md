@@ -13,7 +13,7 @@ Things for working on the site. None of this needs uploading.
 
 ## Test harness
 
-Open the site with `?debug` on the end, for example `http://localhost:5173/?debug`. Every interactive part then loads straight away (without being scrolled to) and hands its internals to `window.__soohoo`: `cover`, `engine`, `flywheel`, `track`, `ball`. Without `?debug` nothing is exposed.
+Open the phone version (answer "Phone"; `?ask` asks again) with `?debug` on the end, for example `http://localhost:5173/?debug`. Every interactive part then loads straight away (without being scrolled to) and hands its internals to `window.__soohoo`: `cover`, `engine`, `flywheel`, `track`, `ball`. Without `?debug` nothing is exposed.
 
 Then, in the browser console:
 
