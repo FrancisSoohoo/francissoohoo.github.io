@@ -139,7 +139,9 @@ export async function start() {
   const going = { v: 0 }, hall = { v: 0, k: 0 }; let rush = false;
   function settle(x, to, o, time, max, dt) { const w = 2 / time, a = w * dt, k = 1 / (1 + a + .48 * a * a + .235 * a * a * a), d = clamp(x - to, -max * time, max * time), t = (o.v + w * d) * dt; o.v = (o.v - w * t) * k; let r = x - d + (d + t) * k; if ((to > x) === (r > to)) { r = to; o.v = 0; } return r; }
   function go(id, quick) { const st = STOPS.find(x => x.id === id); if (!st) return; ws.reader.close(); ws.track.drive(false); ws.race.drive(false); if (focus) tween(); focus = null; clearOff(); goal = st.i; rush = Math.abs(goal - s) > 3; if (quick || reduced) s = goal; dirty = true; }
-  const clearOff = () => { for (const k in offGoal) offGoal[k] = 0; };
+  const clearOff = () => { spin = null; for (const k in offGoal) offGoal[k] = 0; };
+  let spin = null; const turner = document.querySelector('.ws-turn'); // at the door, the button turns you round to the street, and back again
+  turner.onclick = () => { if (s > .3) return; const y = off.yaw = Math.atan2(Math.sin(off.yaw), Math.cos(off.yaw)); spin = { a: y, b: Math.abs(y) > .8 ? 0 : Math.PI, k: 0 }; offGoal.x = offGoal.y = offGoal.z = offGoal.pitch = 0; dirty = true; };
   // closer looks: the view glides from wherever it is to the thing, and back again
   const tw = { p: V(), e: V(), k: 1, len: .85, fresh: false }; function tween() { tw.p.copy(P); yawPitch(P, T, tw.e); tw.k = reduced ? 1 : 0; tw.fresh = true; }
   function look(p, t, exact) { tween(); clearOff(); focus = { p: V(...p), t: V(...t) }; const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; if (!exact) focus.p.sub(focus.t).multiplyScalar(clamp(.66 / half, 1, 1.75)).add(focus.t); dirty = true; return focus; }
@@ -209,7 +211,7 @@ export async function start() {
   }, { passive: false });
   function walk(d) { // d: how far the wheel or the finger moved, in pixels
     if (goal > ROUTE.length - 1.02 && s > ROUTE.length - 1.3 && d > 0 && Math.abs(offGoal.yaw) < .8) { push = Math.min(1.05, push + d / 620); say('Keep scrolling to go through to Year 2'); if (push > 1) leave(); return; }
-    rush = false; goal = clamp(clamp(goal + d * .0017, s - 1.5, s + 1.5), 0, ROUTE.length - 1); { // (you stop soon after your hand does)
+    spin = null; rush = false; goal = clamp(clamp(goal + d * .0017, s - 1.5, s + 1.5), 0, ROUTE.length - 1); { // (you stop soon after your hand does)
        offGoal.yaw = Math.atan2(Math.sin(offGoal.yaw), Math.cos(offGoal.yaw)); off.yaw += Math.round((offGoal.yaw - off.yaw) / TAU) * TAU; const k = Math.exp(-Math.abs(d) * .0022); for (const n in offGoal) offGoal[n] *= k; } // wherever you were looking, your head comes back to the front bit by bit as you walk on
   }
   canvas.addEventListener('pointerdown', e => {
@@ -245,7 +247,7 @@ export async function start() {
   ws.onKey = e => ws.court.key(e, true) ? true : ws.race.driving ? ws.race.key(e, true) : ws.track.driving ? ws.track.key(e, true) : e.key === 't' || e.key === 'T' ? (ws.loose.tidy(), true) : false; document.addEventListener('visibilitychange', () => { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); if (document.hidden) (hushed = liveCtx())?.suspend(); else { hushed?.resume(); hushed = null; last = performance.now(); } }); let hushed = null; addEventListener('blur', () => { for (const t of [ws.track, ws.race]) for (const k in t.keys) t.keys[k] = false; });
   addEventListener('keyup', e => { ws.court.key(e, false); ws.track.key(e, false); ws.race.key(e, false); if (e.key === ' ') { ws.engine.release(); ws.flywheel.release(); ws.rig.release(); } });
   // out: the door swings open, you walk into the dark passage, and Year 2 begins in the dark
-  const soon = [() => ws.snd.ready(), () => ws.engine.hang(), () => ws.race.ready(), () => shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }), ...ws.reader.parts]; let push = 0, out = 0, early = 0, calm = 0, even = 0, heldTo = performance.now() + 4500, from = null, gone = false; // from: how the picture sat on the page before it took the whole window
+  const lane = shell.street, soon = [() => ws.snd.ready(), ...Array(lane.left).fill(() => { lane.build(); dirty = true; }), () => ws.engine.hang(), () => ws.race.ready(), () => shell.exit.load(t => { renderer.initTexture(t); ws.wake(); }), ...ws.reader.parts]; let push = 0, out = 0, early = 0, calm = 0, even = 0, heldTo = performance.now() + 4500, from = null, gone = false; // from: how the picture sat on the page before it took the whole window
   function leave() { if (out) return; prepare('year2/'); try { sessionStorage.setItem('year1-walk', '1'); sessionStorage.setItem('year1-out', '1'); } catch { } if (reduced) { location.href = 'year2/'; return; } goal = ROUTE.length - 1; if (s < goal - 1.5) s = goal; if (focus) tween(); focus = null; clearOff(); out = 1e-6; gone = false; ws.engine.stop(); ws.flywheel.stop(); ws.rig.stop(); shell.exit.load(); ws.snd.door('open', .6); ws.snd.door('creak', .22, null, { wait: .15 });
     wide(); size(); from[2] = Math.tan(camera.fov * Math.PI / 360) * Hh / from[3]; dirty = true; }
   function wide() { root.classList.remove('leaving'); const r = host.getBoundingClientRect(); root.classList.add('leaving'); from = [innerWidth / 2 - r.left - r.width / 2, innerHeight / 2 - r.top - r.height / 2, Math.tan(lensFor(r.width / r.height) * Math.PI / 360) * innerHeight / r.height, r.height]; }
@@ -272,6 +274,8 @@ export async function start() {
       if (d > .0004 || Math.abs(going.v) > .002) { s = clamp(settle(s, goal, going, .5, lerp(paceAt(s) * (1 + Math.max(0, d - .7) * .5), paceAt(s, stride) * clamp(1 + (d - 1.6) * .9, 1, 4), w), dt), 0, ROUTE.length - 1); dirty = true; } else { if (s !== goal) { s = goal; dirty = true; } going.v = 0; rush = false; }
       if (hall.k !== w) { hall.k = settle(hall.k, w, hall, .4, 3, dt); if (Math.abs(hall.k - w) < .001) { hall.k = w; hall.v = 0; } dirty = true; } }
     if (!!focus !== closeUp) { closeUp = !!focus; root.classList.toggle('close-up', closeUp); }
+    if (spin) { if (down || touches.size) spin = null; else { spin.k = reduced ? 1 : Math.min(1, spin.k + dt / 1.9); off.yaw = offGoal.yaw = lerp(spin.a, spin.b, easeInOut(spin.k)); dirty = true; if (spin.k >= 1) spin = null; } }
+    { const v = s > .3 ? '' : Math.abs(Math.sin(off.yaw / 2)) > .4 ? 'Back to the door' : 'Look at the street'; if (turner.textContent !== v) { turner.textContent = v; turner.hidden = !v; } }
     let still = true; for (const k in off) { const d = offGoal[k] - off[k]; if (Math.abs(d) > (k === 'yaw' || k === 'pitch' ? 1e-4 : .05)) { off[k] += d * (1 - Math.exp(-dt * (down || touches.size || k === 'z' ? 13 : 4.2))); still = false; } else off[k] = offGoal[k]; } if (!still) dirty = true;
     if (Math.abs(nightGoal - night) > .001) { night += (nightGoal - night) * (1 - Math.exp(-dt * 9)); if (Math.abs(nightGoal - night) < .004) night = nightGoal; setNight(night); scene.background.copy(dayBg).lerp(nightBg, night); scene.fog.color.copy(scene.background); sun.intensity = lerp(2.5, .5, night); skyL.intensity = lerp(2, .6, night); dirty = true; }
     const dk = clamp((s - .55) / .95, 0, 1) * (1 - clamp((s - 2.7) / .5, 0, 1)); if (dk !== shell.door.open) { const D = [DOOR.x, 1100, -120], was = shell.door.open; if (dk > was && was < .02) { ws.snd.door('open', .5, D); ws.snd.door('creak', .16, D, { rate: 1.15, wait: .25 }); } else if (dk < was && dk < .02) ws.snd.door('open', .4, D, { len: .5 }); shell.door.set(easeInOut(dk)); shell.door.open = dk; renderer.shadowMap.needsUpdate = true; dirty = true; }
@@ -281,7 +285,8 @@ export async function start() {
     if (joltK > 0) { joltK = Math.max(0, joltK - dt * 2.6); if ((joltClock += dt) > 1 / 12 || !joltK) { joltClock = 0; post.u.uShift.value = 1 + joltK * 9 * (.5 + Math.random()); post.u.uSlip.value.set(joltK * .05, Math.random() * 40); } moved = true; }
     if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / tw.len); moved = true; }
     // the heavy things are made ready while the visitor stands still, never during a walk: the sounds, the blueprint, the race table, the picture of Year 2
-    if (early < soon.length && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !down && !out && !coming ? calm + 1 : 0; if (calm > (early ? 50 : 10)) { calm = 0; soon[early++](); } }
+    if (early < soon.length && shown > 30) { calm = Math.abs(goal - s) < .003 && tw.k >= 1 && !spin && Math.abs(offGoal.yaw - off.yaw) < .01 && !down && !out && !coming ? calm + 1 : 0; if (calm > (early ? 50 : 10)) { calm = 0; soon[early++](); } }
+    if (s < 1.2 && Math.abs(Math.sin(off.yaw / 2)) > .22 && !document.hidden) { if (lane.left) { lane.build(); dirty = true; } else if (!reduced) moved = lane.tick(dt) || moved; } // the street behind you moves while you look at it
     if (moved) { dirty = true; shell.outside(dt); } // the cranes outside only move while something else is being drawn
     if (!dirty) { slow = n60 = 0; return; } dirty = false;
     // a machine that cannot keep up gets a slightly softer picture instead of a jerky one

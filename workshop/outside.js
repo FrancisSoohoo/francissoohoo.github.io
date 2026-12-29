@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Build, thing, paint, print, shape, dotsOn, LINE, FINE, SOFT, HAIR, PAPER, INK, GREY, RULE, PALE, ZINC, OAK } from './look.js';
 import { rng } from '../js/util.js';
 
+export const LOW = -130; // the road, under the pavement
+
 const PI = Math.PI;
 // one floor-and-window pattern per kind of building, drawn once and shared
 const FRONTS = [
@@ -11,9 +13,10 @@ const FRONTS = [
   g => { g.fillStyle = '#111'; for (const x of [16, 100, 184]) g.fillRect(x, 60, 58, 130); g.fillStyle = '#F2F2EE'; for (const x of [16, 100, 184]) g.fillRect(x + 27, 60, 4, 130); g.fillStyle = '#E3B505'; g.fillRect(100, 60, 27, 130); g.fillStyle = '#111'; g.fillRect(0, 250, 256, 6); },
   g => { g.fillStyle = '#111'; g.fillRect(0, 20, 256, 150); g.fillStyle = '#F2F2EE'; for (let i = 0; i < 8; i++) g.fillRect(i * 32, 20, 4, 150); dotsOn(g, 0, 172, 256, 80, () => .2, 10); },
 ];
+let mats = null; export const fronts = () => mats ||= FRONTS.map(f => { const t = paint(256, 256, g => { g.strokeStyle = '#111'; g.lineWidth = 3; f(g); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return print(0xffffff, { map: t, amb: .75 }); });
 export function buildOutside(scene) {
   const S = new Build(7000), R = rng(77), X = 5500, far = { cast: false, recv: false }; S.cast = false; S.line = FINE;
-  const mats = FRONTS.map(f => { const t = paint(256, 256, g => { g.strokeStyle = '#111'; g.lineWidth = 3; f(g); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return print(0xffffff, { map: t, amb: .75 }); });
+  fronts();
   // a block with windows on the side that faces the hall (s: +1 right, -1 left)
   function block(s, x, z, w, h, d, kind, floor = 2900) {
     S.box(d, h, w, s * (x + d / 2), h / 2, z, PAPER, { ...far, line: LINE, m: { amb: .5 } }); const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv, nx = Math.max(1, Math.round(w / 2600)), ny = h / floor; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * nx, 1 - (1 - u.getY(i)) * ny); S.geo(g, [s * (x - 4), h / 2, z], 0, { mat: mats[kind], r: [0, -s * PI / 2, 0], ...far, line: 0 });
@@ -38,6 +41,6 @@ export function buildOutside(scene) {
   /* ---------- hills, layer behind layer ---------- */
   const hill = (s, x, top, seed, tone) => { const p = [[-46000, 0]]; for (let a = -46000; a <= 16000; a += 700) p.push([a, top * (.52 + .26 * Math.sin(a * .00016 + seed) + .15 * Math.sin(a * .00041 + seed * 2.2) + .05 * Math.sin(a * .0013 + seed * 3))]); p.push([16000, 0]); S.geo(new THREE.ShapeGeometry(shape(p)), [s * x, 0, 0], tone, { r: [0, -PI / 2, 0], ...far, line: LINE, thr: 1, mat: print(tone, { side: THREE.DoubleSide, amb: .82 }) }); };
   hill(1, 36500, 21000, 1.3, 0xD6D6CE); hill(1, 41000, 29000, 3.1, 0xE2E2DC); hill(-1, 44500, 26000, 2.2, 0xD6D6CE); hill(-1, 47500, 36000, 4.6, 0xE2E2DC);
-  S.box(9000, 60, 60000, X + 4600, -60, -14000, PALE, { ...far, line: 0 }); S.box(40000, 40, 60000, -X - 20600, -80, -14000, PALE, { ...far, line: 0 });
+  S.box(9000, 60, 44000, X + 4600, LOW - 30, -22000, 0xD2D2CA, { ...far, line: 0 }); S.box(40000, 40, 44000, -X - 20600, -80, -22000, PALE, { ...far, line: 0 });
   S.done(scene); let t = 0; return dt => { t += dt; cranes.forEach((c, i) => { c.position.x = -20200 - 3600 * Math.sin(t * .13 + i * 2.1); }); };
 }

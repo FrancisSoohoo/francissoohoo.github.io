@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Build, thing, print, flat, paint, write, shape, LINE, FINE, SOFT, PAPER, INK, GREY, RULE, PALE, ZINC, SEAL } from './look.js';
 
-import { buildOutside } from './outside.js';
+import { buildOutside, LOW } from './outside.js';
+import { buildStreet, KERB, ACROSS, SEA } from './street.js';
 import { buildExit } from './exit.js';
 
 export const HALL = { x: 5500, back: -31000, eave: 4700, ridge: 6150 };
@@ -91,7 +92,7 @@ export function buildShell(scene, line) {
 
   S.cast = true;
   street(S, sx0, sx1, sh, out); buildExit(S, scene, out, EXIT, HALL);
-  S.done(scene); out.outside = buildOutside(scene);
+  S.done(scene); out.outside = buildOutside(scene); out.street = buildStreet(scene);
   out.door = frontDoor(scene, S); S.done(scene);
   return out;
 }
@@ -100,7 +101,8 @@ const SKY = print(0xFFFFFF, { amb: 1 });
 
 /* ---------- the street front ---------- */
 function street(S, sx0, sx1, sh, out) {
-  S.box(24000, 60, 9000, 0, -30, 4500, 0xEDEDE7, { cast: false, line: 0, m: { amb: .36 } });
+  { const g = { cast: false, line: 0, m: { amb: .36 } }, end = 34000; S.box(7400 - SEA, 260, KERB, (7400 + SEA) / 2, -130, KERB / 2, 0xEDEDE7, g); S.box(end - 12600, 260, 550, (end + 12600) / 2, -130, 1775, 0xEDEDE7, g); S.box(end - SEA, 260, ACROSS - 9300, (end + SEA) / 2, -130, (ACROSS + 9300) / 2, 0xEDEDE7, g); // two pavements and the road between them
+    S.box(end - SEA, 60, 9300 - KERB, (end + SEA) / 2, LOW - 30, (9300 + KERB) / 2, 0xD2D2CA, { ...g, recv: false, m: { amb: .8 } }); }
   for (let x = -7200; x < 7400; x += 600) S.stroke([x, 1, 0, x, 1, 1900], SOFT); for (const z of [600, 1200]) S.stroke([-7200, 1, z, 7200, 1, z], SOFT); S.box(14600, 24, 150, 0, 12, 1975, PALE); for (let x = -7000; x < 7200; x += 900) S.stroke([x, 25, 1900, x, 25, 2050], FINE);
   // base course, and bricks showing through the plaster here and there
   S.box(7000 + DOOR.x - 540, 260, 34, (-7000 + DOOR.x - 540) / 2, 130, 17, PALE); S.box(sx0 - DOOR.x - 540, 260, 34, (sx0 + DOOR.x + 540) / 2, 130, 17, PALE);
