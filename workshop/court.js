@@ -3,7 +3,7 @@
 import { thing, ZINC } from './look.js';
 import { clamp } from '../js/util.js';
 
-export const RIM = 225, TUBE = 11, FULL = 1.15, SOFTEST = .84, SPAN = .32, SWEET = .5, BANDS = [.105, .075, .055]; // FULL: seconds for the bar to fill; the speed goes from SOFTEST to SOFTEST + SPAN of the right one
+export const RIM = 225, TUBE = 11, FULL = 1.15, SOFTEST = .72, SPAN = .56, SWEET = .51, BANDS = [.06, .038, .026]; // FULL: seconds for the bar to fill; the speed goes from SOFTEST to SOFTEST + SPAN of the right one
 const SPOTS = [[-900, 2600], [-1300, 3900], [-2300, 5000]]; // where you stand, from under the ring: closer, further, and the long one from the side
 
 /** what the ball can hit: the board, the neck that holds the ring, and the ring itself, which is round */
@@ -21,7 +21,7 @@ export function right(p, h, tx, tz, air, out) {
 export function buildCourt(ws, hoops, nearest) {
   const { THREE, phys, camera, canvas } = ws, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), root = document.documentElement, coarse = matchMedia('(pointer: coarse)').matches;
   let b = null, h = null, view = null, phase = '', spot = 0, q = 0, up = true, ax = 0, key = 0, t = 0, since = 0, scored = false, touched = '', row = 0, said = 0, mx = null; const hand = V(), d = V(), f = V(), r = V(), w = V();
-  const dots = Array.from({ length: 9 }, (_, i) => { const o = thing(k => k.ball(19 - i * 1.1, 0, 0, 0, ZINC, { m: { amb: 1, glow: 1 } }), ws.scene); o.visible = false; return o; });
+  const dots = Array.from({ length: 5 }, (_, i) => { const o = thing(k => k.ball(19 - i * 2, 0, 0, 0, ZINC, { m: { amb: 1, glow: 1 } }), ws.scene); o.visible = false; return o; });
   const bar = document.createElement('div'); bar.className = 'ws-power'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i><b></b>'; canvas.parentElement.append(bar); const mark = bar.lastElementChild;
   const say = (s, n = 0) => { ws.say(s); said = n; }, HOW = coarse ? 'Press and hold, let go in the yellow' : 'Aim at the ring, hold, let go in the yellow';
   const inHand = o => { camera.getWorldDirection(f); r.set(-f.z, 0, f.x).normalize(); return o.copy(camera.position).addScaledVector(f, 980).addScaledVector(r, 60).setY(camera.position.y + f.y * 980 - (camera.aspect < .8 ? 330 : 300)); };
@@ -46,7 +46,7 @@ export function buildCourt(ws, hoops, nearest) {
     if (!b) return false; if (ws.focused() !== view) { C.stop(); return true; } t += dt; if (key) ax = clamp(ax + key * dt * 420, -900, 900);
     if (phase === 'fly') { since += dt; const low = b.p.y < h.y - 1500 || b.asleep; if (!scored && since > .5 && b.p.y < h.y - 300 && !said && b.v.y < 0) { row = 0; say(q < SWEET - BANDS[spot] ? 'Short. Hold it a little longer' : q > SWEET + BANDS[spot] ? 'Too hard. Let go a little sooner' : touched ? 'Off the ring' : 'Wide', 1); } if ((low && since > 1.5) || since > 4.2) { if (scored) { spot = (spot + 1) % SPOTS.length; stand(); } said = 0; ready(); say(scored && spot ? 'One step further back' : HOW, 2); } }
     else { inHand(hand); b.drive.at.copy(hand); if (phase === 'up') { q += (up ? dt : -dt) / FULL; if (q >= 1) { q = 1; up = false; } else if (q <= 0) { q = 0; up = true; } } mark.style.transform = `translateY(${(-q * bar.clientHeight).toFixed(1)}px)`; }
-    const n = phase === 'up' ? 9 : phase === 'aim' && b.p.distanceTo(hand) < 200 ? 4 : 0; if (n) { const s = right(hand, h, h.x + ax + sway(), h.z, b.air, d) * (phase === 'up' ? SOFTEST + SPAN * q : .92); let i = 0; w.copy(d).multiplyScalar(s); flight(hand, w, b.air, (x, y, z, k) => { if (k >= .07 + i * .042) { dots[i].position.set(x, y, z); i++; } return i >= n; }); } dots.forEach((o, i) => { o.visible = i < n; });
+    const n = phase === 'up' ? 5 : phase === 'aim' && b.p.distanceTo(hand) < 200 ? 3 : 0; if (n) { const s = right(hand, h, h.x + ax + sway(), h.z, b.air, d) * (phase === 'up' ? SOFTEST + SPAN * q : .92); let i = 0; w.copy(d).multiplyScalar(s); flight(hand, w, b.air, (x, y, z, k) => { if (k >= .07 + i * .042) { dots[i].position.set(x, y, z); i++; } return i >= n; }); } dots.forEach((o, i) => { o.visible = i < n; });
     return true;
   });
   return ws.court = C;
