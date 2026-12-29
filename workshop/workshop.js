@@ -269,7 +269,7 @@ export async function start() {
   /* ---------- each frame ---------- */
   let closeUp = false, last = performance.now(), shown = 0, frameDt = .016, slow = 0, n60 = 0, tuned = 0, res0 = 0; // res0 < 0: a softer picture did not help, so stop trying
   function frame(now) {
-    requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt; if (ws.reader.full) return; // the page covers the room: nothing to draw
+    requestAnimationFrame(frame); const was = last, dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; frameDt = dt; if (ws.reader.full) { if (ws.reader.held) { for (const [x] of ws.exhibits) x.step(dt, false, 99); ws.snd.step(dt); } return; } // the page covers the room: nothing to draw, and what was running runs down
     { const d = Math.abs(goal - s), k = rush ? clamp((d - .9) / 1.6, 0, 1) : 0, w = k * k * (3 - 2 * k); // on a long walk past everything you look down the hall, not left and right
       if (d > .0004 || Math.abs(going.v) > .002) { s = clamp(settle(s, goal, going, .5, lerp(paceAt(s) * (1 + Math.max(0, d - .7) * .5), paceAt(s, stride) * clamp(1 + (d - 1.6) * .9, 1, 4), w), dt), 0, ROUTE.length - 1); dirty = true; } else { if (s !== goal) { s = goal; dirty = true; } going.v = 0; rush = false; }
       if (hall.k !== w) { hall.k = settle(hall.k, w, hall, .4, 3, dt); if (Math.abs(hall.k - w) < .001) { hall.k = w; hall.v = 0; } dirty = true; } }
@@ -310,8 +310,8 @@ export async function start() {
     }
   }
   /* ---------- the page's own tabs, brand and counter follow you round ---------- */
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"],a[data-walk]'); if (!a || !root.classList.contains('has3d')) return; const id = a.dataset.walk || a.getAttribute('href').slice(1); if (ws.reader.on && !a.dataset.walk) return; // inside the page, its own links work as they do on any page
-    e.preventDefault(); e.stopPropagation(); ws.paper.close(); if (['contact', 'record', 'offspec'].includes(id)) ws.reader.open(id); else go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"],a[data-walk]'); if (!a || !root.classList.contains('has3d')) return; const id = a.dataset.walk || a.getAttribute('href').slice(1); const page = ['contact', 'record', 'offspec'].includes(id); if (ws.reader.on && !a.dataset.walk && (page || !ws.reader.held || !a.closest('.thumbs'))) return; // inside the page, its own links work as they do on any page
+    e.preventDefault(); e.stopPropagation(); ws.paper.close(); if (page) ws.reader.hold(document.getElementById(id)); else go(id === 'cover' || id === 'main' ? 'front' : id); }, true);
   document.querySelector('.ws-walk').addEventListener('click', e => { if (ws.reader.close()) e.preventDefault(); }); $('ws-page').addEventListener('click', () => ws.reader.open());
   const tabs = [...document.querySelectorAll('.thumbs a')]; let tabAt = -1, barAt = '';
   function mark() { if (ws.reader.on) return; const n = STOPS.indexOf(stopNear(s)), fb = ws.track.driving ? 'bar-track' : focus?.st?.bar || (focus?.st?.bar === '' ? '-' : ''); if (n === tabAt && fb === barAt) return; tabAt = n; barAt = fb; root.dataset.stop = STOPS[n].id;  tabs.forEach(a => a.setAttribute('aria-current', String(a.dataset.tab === STOPS[n].of))); roll('page-roll', Math.max(0, STOPS.filter(x => x.of === x.id).findIndex(x => x.id === STOPS[n].of) - 1)); document.querySelectorAll('.ws-bar').forEach(b => b.classList.toggle('on', fb ? b.id === fb : b.dataset.at === STOPS[n].id)); document.querySelectorAll('.ws-read').forEach(b => { b.hidden = b.dataset.at !== STOPS[n].of; }); }
