@@ -1,0 +1,371 @@
+<!-- The phone version: the figures you can play, from the first edition of this catalogue. phone.js puts each in the place of the still drawing on the page. -->
+<figure class="fig fig--engine" id="fig-engine">
+<figcaption class="fig-cap">
+<span><b>Fig. 001</b> Parallel twin, drawn in 3D</span>
+<span class="fig-hint" id="engine-hint">Drag to rotate</span><a class="on-lap" href="#laptop">On a laptop: the real engine, 36 parts, six gears</a>
+</figcaption>
+<div class="engine-stage" id="engine-stage">
+<canvas id="engine-canvas" aria-label="Rotatable line drawing of a parallel-twin engine. Drag to rotate; hold Start to run it." role="img"></canvas>
+<svg class="callouts" id="engine-callouts" aria-hidden="true"></svg>
+<div class="engine-fallback" id="engine-fallback" hidden>
+<svg viewBox="0 0 600 520" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round">
+<path d="M90 300 L300 190 L520 300 L310 420 Z"/><path d="M90 300 V370 L310 490 V420"/><path d="M520 300 V370 L310 490"/>
+<path d="M150 240 L300 160 L460 240 L310 320 Z"/><path d="M150 240 V292"/><path d="M460 240 V292"/>
+<g stroke="#111" fill="#E3B505"><rect x="208" y="70" width="18" height="190"/><rect x="384" y="70" width="18" height="190"/></g>
+<ellipse cx="250" cy="270" rx="48" ry="22"/><ellipse cx="370" cy="270" rx="48" ry="22"/>
+</svg>
+<p>Static drawing shown: this browser could not start WebGL.</p>
+</div>
+</div>
+<div class="engine-controls">
+<button class="btn btn--zinc btn--hold" id="engine-start" type="button" aria-describedby="engine-state">
+<span class="hold-fill" aria-hidden="true"></span>
+<span class="btn-label" id="engine-start-label">Hold to start</span><span id="engine-start-zh" hidden></span>
+</button>
+<button class="btn" id="engine-stop" type="button" disabled>Stop</button>
+<button class="btn" id="engine-explode" type="button" aria-pressed="false">Explode</button>
+<button class="btn btn--icon" id="engine-sound" type="button" aria-pressed="true" aria-label="Engine sound on">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="1.8"/></svg>
+</button>
+<div class="tach" aria-live="off">
+<span class="tach-digits" id="tach-digits"><i>0</i><i>0</i><i>0</i><i>0</i><i>0</i></span>
+<span class="tach-unit">rpm</span>
+</div>
+<p class="vh" id="engine-state" aria-live="polite">Engine stopped.</p>
+</div>
+</figure>
+<figure class="fig flywheel" id="flywheel-fig">
+<figcaption class="fig-cap"><span><b>Fig. 002</b> Flywheel in 3D, with section A–A</span><span class="fig-hint" id="fw-hint">Drag to rotate</span><a class="on-lap" href="#laptop">On a laptop: stand beside it when it bursts</a></figcaption>
+<div class="fw-view">
+<div class="fw-stage" id="fw-stage">
+<canvas id="flywheel-canvas" role="img" aria-label="3D flywheel with lightening pockets in the base plate, a rim wall with ring gear, and a hub. Drag to rotate, right-drag to pan. Hold the rev button to spin it up."></canvas>
+<div class="fw-zoom" aria-label="View">
+<button class="btn btn--sm btn--icon" type="button" id="fw-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2"/></svg></button>
+<button class="btn btn--sm btn--icon" type="button" id="fw-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2"/></svg></button>
+<button class="btn btn--sm btn--icon" type="button" id="fw-zoom-reset" aria-label="Reset view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2M3.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+</div>
+<div class="fw-key" id="fw-key" hidden>
+<span><i class="k-solid"></i>Centrifugal, ρω²r</span>
+<span><i class="k-dash"></i>Spin-up inertia, ρrα</span>
+</div>
+<div class="fw-legend" id="fw-legend" hidden></div>
+<div class="fw-burst" id="fw-burst" role="status" hidden>
+<p><b>Burst at <span id="fw-burst-rpm">0</span> rpm.</b> Peak stress at the pockets passed the 350&nbsp;MPa limit.</p>
+<button class="btn btn--zinc" type="button" id="fw-restore">Restore flywheel</button>
+</div>
+</div>
+<canvas class="fw-section" id="flywheel-section" role="img" aria-label="Section A–A: half profile of the flywheel showing hub, base plate and rim wall, with any skim on both sides of the plate."></canvas>
+</div>
+<div class="engine-controls fw-controls">
+<button class="btn btn--zinc btn--hold" id="fw-rev" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="fw-rev-label">Hold to rev</span></button>
+<button class="btn" id="fw-stop" type="button" disabled>Stop</button>
+<div class="seg" role="radiogroup" aria-label="View">
+<button type="button" role="radio" aria-checked="true" data-view="halftone">Drawing</button>
+<button type="button" role="radio" aria-checked="false" data-view="contour">FEA contour</button>
+</div>
+<button class="btn btn--sm" type="button" id="fw-forces" aria-pressed="false">Force vectors</button>
+<button class="btn btn--sm" type="button" id="fw-deform" aria-pressed="false">Deformed ×400</button>
+<div class="tach" aria-live="off"><span class="tach-digits" id="fw-tach"><i>0</i><i>0</i><i>0</i><i>0</i><i>0</i></span><span class="tach-unit">rpm</span></div>
+</div>
+<div class="fw-panel">
+<div class="fw-group">
+<p class="fw-group-title">Geometry</p>
+<div class="ctl">
+<span class="ctl-lbl" id="pockets-lbl">Pockets in base plate</span>
+<div class="seg" role="radiogroup" aria-labelledby="pockets-lbl">
+<button type="button" role="radio" aria-checked="false" data-n="0">0</button>
+<button type="button" role="radio" aria-checked="false" data-n="4">4</button>
+<button type="button" role="radio" aria-checked="true" data-n="6">6</button>
+<button type="button" role="radio" aria-checked="false" data-n="8">8</button>
+</div>
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="pocket-size">Pocket diameter <output class="ctl-val" id="pocket-size-out">0 mm</output></label>
+<input type="range" id="pocket-size" min="0" max="100" value="55">
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="plate-t">Base plate thickness <output class="ctl-val" id="plate-t-out">8.0 mm</output></label>
+<input type="range" id="plate-t" min="40" max="120" value="80">
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="wall-skim">Rim wall skim, both sides <output class="ctl-val" id="wall-skim-out">0.0 mm</output></label>
+<input type="range" id="wall-skim" min="0" max="55" value="0">
+</div>
+</div>
+<div class="fw-group readout">
+<p class="readout-cap">Model readout <span class="tag-ill">Illustrative</span></p>
+<dl>
+<div><dt>Peak von Mises, now</dt><dd><span id="fw-peak-now">0</span> MPa</dd></div>
+<div><dt>Peak at 12,000 rpm</dt><dd><span class="roll" id="fw-peak" data-digits="3" data-value="0" data-blank="1">000</span> MPa</dd></div>
+<div><dt>Bursts at (350 MPa)</dt><dd id="fw-burst-at" class="readout-text">—</dd></div>
+<div><dt>Stored energy, now</dt><dd><span id="fw-energy">0.0</span> kJ</dd></div>
+<div><dt>Mass</dt><dd><span id="fw-mass">0.00</span> kg <span class="dd-sub" id="fw-mass-d">(stock)</span></dd></div>
+<div><dt>Rotational inertia</dt><dd><span id="fw-inertia">0.0%</span></dd></div>
+<div><dt>Torque, I·α</dt><dd><span id="fw-torque">&mdash;</span></dd></div>
+<div><dt>To machine</dt><dd id="fw-machining" class="readout-text">6 pockets</dd></div>
+</dl>
+</div>
+</div>
+<p class="fig-note">Model, not the team&rsquo;s FEA: an assumed steel flywheel, Ø160 mm, with an 8 mm rim wall 22 mm tall either side of a base plate, and a hub that bolts to the crank. Stress comes from rotating-disc theory plus the rim pulling on the plate, with concentration at each pocket. Machine it too hard and rev it, and it bursts once the peak passes an assumed 350&nbsp;MPa limit: a demonstration, not a predicted burst speed. The trends are real physics; the numbers are only as good as the assumptions.</p>
+</figure>
+<figure class="fig torque" id="stud-torque">
+<figcaption class="fig-cap"><span><b>Fig. 003</b> Head stud in section, from the engine&rsquo;s measured stack</span><span class="tag-ill">Dimensions measured · loads illustrative</span><a class="on-lap" href="#laptop">On a laptop: torque down the whole head</a></figcaption>
+<div class="torque-body">
+<svg class="torque-svg" id="torque-svg" viewBox="0 0 128 196" role="img" aria-label="Section through the cylinder head with its counterbore and hole, head gasket, cylinder body, body gasket and the threaded crankcase, with the stud, washer and nut. Hold the button to torque the nut."></svg>
+<div class="torque-side">
+<div class="ctl">
+<label class="ctl-lbl" for="tq-gasket">Head gasket, D <output class="ctl-val" id="tq-gasket-out">0.45 mm</output></label>
+<input type="range" id="tq-gasket" min="25" max="58" value="45">
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="tq-cbore">Counterbore depth, I <output class="ctl-val" id="tq-cbore-out">15.0 mm</output></label>
+<input type="range" id="tq-cbore" min="150" max="200" step="5" value="150">
+</div>
+<dl class="torque-read torque-read--geo">
+<div><dt>Grip length</dt><dd><span id="tq-grip">111.9</span> mm</dd></div>
+<div><dt>Stud needed</dt><dd><span id="tq-len">155.4</span> mm</dd></div>
+<div class="span2"><dt>Stud top vs head face</dt><dd id="tq-clear">1.5 mm below</dd></div>
+</dl>
+<svg class="torque-dial" id="torque-dial" viewBox="0 0 200 116" aria-hidden="true"></svg>
+<dl class="torque-read">
+<div><dt>Torque</dt><dd><span id="tq-t">0.0</span> N·m</dd></div>
+<div><dt>Clamp load</dt><dd><span id="tq-f">0.0</span> kN</dd></div>
+<div><dt>Stud stretch</dt><dd><span id="tq-s">0</span> µm</dd></div>
+<div><dt>Nut turned</dt><dd><span id="tq-a">0</span>°</dd></div>
+</dl>
+<div class="torque-btns">
+<button class="btn btn--zinc btn--hold" id="tq-hold" type="button"><span class="hold-fill" aria-hidden="true"></span><span id="tq-label">Hold to torque</span></button>
+<button class="btn btn--sm" id="tq-reset" type="button">Loosen</button>
+</div>
+</div>
+</div>
+<table class="dims-table">
+<caption class="vh">Measured dimensions</caption>
+<tbody>
+<tr><th scope="row"><span class="dim-tag">A</span>Counterbore Ø</th><td>20 mm</td><th scope="row"><span class="dim-tag">B</span>Head depth (excl. counterbore)</th><td>51 ± 0.1 mm</td><th scope="row"><span class="dim-tag">C</span>Hole Ø</th><td>10 ± 0.1 mm</td></tr>
+<tr><th scope="row"><span class="dim-tag">D</span>Head gasket</th><td>0.45 mm (0.25–0.58)</td><th scope="row"><span class="dim-tag">E</span>Cylinder body depth</th><td>60.1 ± 0.1 mm</td><th scope="row"><span class="dim-tag">F</span>Body gasket</th><td>0.3 mm</td></tr>
+<tr><th scope="row"><span class="dim-tag">G</span>Crankcase thread depth</th><td>32.7 mm</td><th scope="row"><span class="dim-tag">H</span>Thread</th><td>M9 × 1.25</td><th scope="row"><span class="dim-tag">I</span>Counterbore depth</th><td>15 mm now, 20 max</td></tr>
+</tbody>
+</table>
+<p class="fig-note" id="tq-status" aria-live="polite">Hold to torque: the wrench clicks at the target. Gaskets are drawn eight times thicker so you can see them. Washer, nut height, thread engagement and the 40 N·m target are assumptions for the demo, not ARP&rsquo;s spec.</p>
+</figure>
+<figure class="fig bench part-wide" id="stud-bench">
+<figcaption class="fig-cap"><span><b>Fig. 004</b> Torque bench: clamp load at six head fasteners</span><span class="tag-ill">Illustrative model</span><a class="on-lap" href="#laptop">On a laptop: rev both until the bolts let go</a></figcaption>
+<div class="bench-body">
+<svg class="bench-plan" id="bench-plan" viewBox="0 0 360 230" role="img" aria-label="Plan view of the cylinder head showing six fasteners around two bores, numbered in tightening order."></svg>
+<div class="bench-side">
+<div class="seg" role="radiogroup" aria-label="Fastener type">
+<button type="button" role="radio" aria-checked="true" data-mode="bolt">OEM bolts</button>
+<button type="button" role="radio" aria-checked="false" data-mode="stud">Studs + nuts</button>
+</div>
+<div class="bench-btns">
+<button class="btn btn--zinc" id="bench-run" type="button">Run torque sequence</button>
+<button class="btn btn--sm" id="bench-reset" type="button">Reset</button>
+</div>
+<p class="bench-status" id="bench-status" aria-live="polite">Or do it yourself: tap the six fasteners in order, 1 to 6.</p>
+<div class="bench-readout is-empty" id="bench-readout">
+<div><span class="lbl">Clamp spread, this build</span><span class="val"><span class="dash">&mdash;</span><span class="num"><span class="roll" id="bench-spread" data-digits="2" data-value="0" data-blank="1">00</span>%</span></span></div>
+<div><span class="lbl">Builds logged</span><span class="val"><span class="dash">&mdash;</span><span class="num"><span class="roll" id="bench-count" data-digits="2" data-value="0" data-blank="1">00</span></span></span></div>
+</div>
+<svg class="bench-strip" id="bench-strip" viewBox="0 0 300 120" role="img" aria-label="Dot plot of clamp loads across all logged builds, bolts above and studs below."></svg>
+</div>
+</div>
+<p class="fig-note">Each run draws thread friction at random. A bolt is torqued while it turns in the block, so friction scatter shows up as clamp scatter. A stud sits still while its nut is torqued, so less of it does. The numbers come from the model, not a test rig.</p>
+</figure>
+<figure class="fig tree part-wide" id="tree-fig">
+<figcaption class="fig-cap"><span><b>Fig. 005</b> Decision tree, retrained in your browser as you change it</span><span class="tag-ill">Synthetic data · real algorithm</span><a class="on-lap" href="#laptop">On a laptop: the tree is a marble run</a></figcaption>
+<div class="ml-controls">
+<div class="ctl">
+<label class="ctl-lbl" for="tree-depth">Max depth <span class="roll" id="tree-depth-roll" data-digits="2" data-value="4" data-blank="1">4</span></label>
+<input type="range" id="tree-depth" min="1" max="15" value="4">
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="ml-minleaf">Min patients per leaf <span class="roll" id="ml-minleaf-roll" data-digits="2" data-value="5" data-blank="1">5</span></label>
+<input type="range" id="ml-minleaf" min="1" max="30" value="5">
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="crit-lbl">Split criterion</span>
+<div class="seg" role="radiogroup" aria-labelledby="crit-lbl">
+<button type="button" role="radio" aria-checked="true" data-crit="gini">Gini</button>
+<button type="button" role="radio" aria-checked="false" data-crit="entropy">Entropy</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="cw-lbl">Class weights</span>
+<div class="seg" role="radiogroup" aria-labelledby="cw-lbl">
+<button type="button" role="radio" aria-checked="true" data-cw="balanced">Balanced</button>
+<button type="button" role="radio" aria-checked="false" data-cw="none">None</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="split-lbl">Held-out test set</span>
+<div class="seg" role="radiogroup" aria-labelledby="split-lbl">
+<button type="button" role="radio" aria-checked="false" data-split="0.2">20%</button>
+<button type="button" role="radio" aria-checked="true" data-split="0.3">30%</button>
+<button type="button" role="radio" aria-checked="false" data-split="0.4">40%</button>
+</div>
+</div>
+<div class="ml-actions">
+<button class="btn" id="tree-trace" type="button" aria-pressed="false">Trace highest-risk path</button>
+<button class="btn" id="ml-reshuffle" type="button">New random split</button>
+</div>
+<div class="ml-feats">
+<span class="ctl-lbl">Features the tree may use (tap to drop one)</span>
+<div class="ml-chips" id="ml-features"></div>
+</div>
+</div>
+<div class="ml-crumbs" id="ml-crumbs" aria-label="Branch you are viewing"></div>
+<svg class="tree-svg" id="tree-svg" role="img" aria-label="Decision tree"></svg>
+<div class="ml-out">
+<div class="ml-metrics">
+<p class="ml-h">On held-out patients</p>
+<dl>
+<div><dt>Accuracy</dt><dd><span class="roll" id="ml-acc" data-digits="3" data-blank="1">0</span>%</dd></div>
+<div><dt>Recall</dt><dd><span class="roll" id="ml-rec" data-digits="3" data-blank="1">0</span>%</dd></div>
+<div><dt>Precision</dt><dd><span class="roll" id="ml-prec" data-digits="3" data-blank="1">0</span>%</dd></div>
+<div><dt>Specificity</dt><dd><span class="roll" id="ml-spec" data-digits="3" data-blank="1">0</span>%</dd></div>
+</dl>
+<p class="ml-small">Training accuracy <b id="ml-train">0%</b> · <span id="ml-leaves"></span></p>
+</div>
+<div class="ml-cm"><p class="ml-h">Confusion matrix</p><svg id="ml-cm" viewBox="0 0 264 150" role="img" aria-label="Confusion matrix of predicted against actual on the test patients"></svg></div>
+<div class="ml-curve"><p class="ml-h">Accuracy against depth</p><svg class="tree-curve" id="tree-curve" viewBox="0 0 300 150" role="img" aria-label="Training accuracy keeps rising with depth while cross-validated accuracy peaks then falls."></svg></div>
+<div class="ml-imp"><p class="ml-h">What it splits on most</p><div id="ml-imp"></div></div>
+</div>
+<p class="fig-note" id="tree-note">Training…</p>
+<p class="fig-note">The project used the real UCI data. To retrain live without shipping patient records, this figure uses 303 synthetic patients drawn to resemble that dataset, with the same 13 features. The algorithm, the splits and the scores are computed for real.</p>
+</figure>
+<figure class="fig hcd-fig part-wide" id="hcd-fig">
+<figcaption class="fig-cap"><span><b>Fig. 006</b> The Canvas, to draw on</span><span class="fig-hint" id="hcd-hint">Tap your card, then click or drag on the wall</span><a class="on-lap" href="#laptop">On a laptop: the wall at full size</a></figcaption>
+<div class="hcd-wall"><canvas id="hcd-canvas" tabindex="0" role="application" aria-label="A shared pixel wall. Tap your card for five pixels, then click cells to place them. Arrow keys move the cursor, Space places a pixel, T taps your card." aria-describedby="hcd-hint"></canvas></div>
+<div class="hcd-controls">
+<button class="btn btn--zinc" type="button" id="hcd-tap"><svg viewBox="0 0 24 24" class="hcd-card-ico" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="9" width="5" height="4" fill="currentColor"/><path d="M14 10h4M14 13h3" stroke="currentColor" stroke-width="1.6"/></svg><span id="hcd-tap-label">Tap your card</span></button>
+<p class="hcd-left">Pixels left <span class="roll" id="hcd-left" data-digits="1" data-value="0">0</span><span class="hcd-dots" id="hcd-dots" aria-hidden="true"></span></p>
+<div class="seg seg--sm" role="radiogroup" aria-label="Ink">
+<button type="button" role="radio" aria-checked="true" data-tone="1">Ink</button>
+<button type="button" role="radio" aria-checked="false" data-tone="2">Dots</button>
+<button type="button" role="radio" aria-checked="false" data-tone="3">Light</button>
+<button type="button" role="radio" aria-checked="false" data-tone="4">Yellow</button>
+<button type="button" role="radio" aria-checked="false" data-tone="0">Erase</button>
+</div>
+<span class="hcd-status" id="hcd-status" aria-live="polite">Tap your card to get five pixels.</span>
+</div>
+<p class="fig-note">The wall starts with pixel art that students drew on our web prototype during testing, redrawn in this catalogue&rsquo;s inks. The rules are the prototype&rsquo;s: five pixels a tap, erasing costs one, recolouring is free, and after your five there&rsquo;s a short break before the next tap, the refill timer a co-design participant asked for. Your pixels stay in this browser.</p>
+</figure>
+<figure class="fig track-fig" id="track-fig">
+<figcaption class="fig-cap"><span><b>Fig. 007</b> A harbour circuit, in 3D</span><span class="fig-hint" id="track-hint">Tap the track, then use the pads</span><a class="on-lap" href="#laptop">On a laptop: five circuits, three rivals</a></figcaption>
+<div class="track-wrap">
+<div class="track-stage" id="track-stage">
+<canvas id="track-canvas" tabindex="0" role="application" aria-label="3D driving game of the RC car on a harbour street circuit. The first drive starts from the grid with five red start lights. W A S D or arrow keys to drive, P to shift up and I to shift down, Space for handbrake, C to switch camera, R to reset, G to go back to the grid for another start, Escape to let go of the wheel." aria-describedby="track-hint"></canvas>
+<div class="track-hud" id="track-hud" aria-hidden="true">Lap 0 · Now 0.00 · Best --.--</div>
+<div class="track-speed" id="track-speed" aria-hidden="true"><b>0</b>km/h</div>
+<div class="track-fpv" id="track-fpv" aria-hidden="true"><span>ESP32-CAM · 320×240 · Wi-Fi</span><span class="rec">● REC</span></div>
+<button class="btn btn--zinc btn--lg track-cta" id="track-cta" type="button">
+<span id="track-cta-main">Tap to take the wheel</span>
+<span class="track-cta-sub" id="track-cta-sub">WASD or arrows · P up, I down to shift · C camera</span>
+</button>
+</div>
+<div class="track-pads" id="track-pads" aria-hidden="true">
+<button type="button" data-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+<button type="button" data-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+<span class="pad-gap"></span>
+<button type="button" data-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="3"/></svg></button>
+<button type="button" data-key="down" aria-label="Brake"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg></button>
+<button type="button" data-key="up" class="pad-gas" aria-label="Throttle"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+</div>
+</div>
+<div class="track-setup">
+<div class="ctl">
+<span class="ctl-lbl" id="preset-lbl">Set-up</span>
+<div class="seg" role="radiogroup" aria-labelledby="preset-lbl">
+<button type="button" role="radio" aria-checked="true" data-preset="grip">Grip</button>
+<button type="button" role="radio" aria-checked="false" data-preset="drift">Drift</button>
+<button type="button" role="radio" aria-checked="false" data-preset="custom">Custom</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="cam-lbl">Camera</span>
+<div class="seg" role="radiogroup" aria-labelledby="cam-lbl">
+<button type="button" role="radio" aria-checked="true" data-cam="chase">Chase</button>
+<button type="button" role="radio" aria-checked="false" data-cam="cockpit">Cockpit</button>
+<button type="button" role="radio" aria-checked="false" data-cam="esp32">ESP32-CAM</button>
+</div>
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="rc-grip">Tyre grip <output class="ctl-val" id="rc-grip-out">1.15 μ</output></label>
+<input type="range" id="rc-grip" min="60" max="140" value="115">
+</div>
+<div class="ctl">
+<label class="ctl-lbl" for="rc-weight">Weight on front axle <output class="ctl-val" id="rc-weight-out">45%</output></label>
+<input type="range" id="rc-weight" min="30" max="65" value="45">
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="wing-lbl">Rear spoiler</span>
+<div class="seg" role="radiogroup" aria-labelledby="wing-lbl">
+<button type="button" role="radio" aria-checked="true" data-wing="on">On</button>
+<button type="button" role="radio" aria-checked="false" data-wing="off">Off</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="gearbox-lbl">Gearbox</span>
+<div class="seg" role="radiogroup" aria-labelledby="gearbox-lbl">
+<button type="button" role="radio" aria-checked="true" data-gearbox="auto">Auto</button>
+<button type="button" role="radio" aria-checked="false" data-gearbox="manual">Manual</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="engine-lbl">Engine note</span>
+<div class="seg" role="radiogroup" aria-labelledby="engine-lbl">
+<button type="button" role="radio" aria-checked="true" data-engine="rec">Recorded</button>
+<button type="button" role="radio" aria-checked="false" data-engine="synth">Synthesised</button>
+</div>
+</div>
+<div class="ctl">
+<span class="ctl-lbl" id="tsound-lbl">Sound</span>
+<div class="seg" role="radiogroup" aria-labelledby="tsound-lbl">
+<button type="button" role="radio" aria-checked="true" data-tsound="on">On</button>
+<button type="button" role="radio" aria-checked="false" data-tsound="off">Off</button>
+</div>
+</div>
+<p class="track-setup-note" id="rc-note" aria-live="polite">Grip set-up: rubber tyres, traction control, spoiler on.</p>
+</div>
+<p class="fig-note"><span class="tag-ill">Illustrative model</span> The handling is a bicycle model with load-sensitive tyres, tuned to feel like the car, not data logged from it; the engine note is a real recording of a 2005 Red Bull-Cosworth RB1 V10 revving at the Goodwood Festival of Speed, by Edvvc (<a href="https://commons.wikimedia.org/wiki/File:Red_Bull-Cosworth_RB1_(2005).ogg" rel="noopener" target="_blank">CC BY-SA 3.0, Wikimedia Commons</a>), looped and pitched to the car&rsquo;s revs through an eight-speed sequential box, for fun. Switch to the synthesised engine if it cannot load. The camera, the wing and the weight slider mirror what we actually tried. Circuit layout from the open f1-circuits GeoJSON (MIT), scaled down; the scenery is invented.</p>
+</figure>
+<figure class="fig off-fig" id="piano-fig">
+<figcaption class="fig-cap"><span><b>Fig. 009</b> <span id="piano-range">Keyboard, C4 to B5</span></span><span class="fig-hint">Tap the keys</span><a class="on-lap" href="#laptop">On a laptop: a grand piano on a roof, facing the harbour</a></figcaption>
+<div class="piano-scroll" id="piano-scroll"><div class="piano" id="piano" role="group" aria-label="Playable piano keyboard" tabindex="0"></div></div>
+<div class="piano-controls">
+<button class="btn btn--zinc" type="button" id="piano-demo"><svg class="demo-ico" viewBox="0 0 16 16" aria-hidden="true"><path id="piano-demo-ico" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span id="piano-demo-label">Play Liebestraum No. 3</span></button>
+<button class="btn" type="button" id="piano-size" aria-pressed="false">Bigger keyboard</button>
+<div class="piano-seek">
+<input type="range" id="piano-progress" min="0" max="1000" value="0" aria-label="Position in the recording">
+<span class="piano-time" id="piano-time">0:00</span>
+</div>
+<span class="piano-demo-status" id="piano-demo-status" aria-live="polite"></span>
+</div>
+<p class="piano-readout">Last note <span class="note-name" id="note-name">&nbsp;&nbsp;</span> <span class="piano-hint" id="piano-hint"></span></p>
+<p class="fig-note">The recording streams from Wikimedia Commons, from the Al Goldstein collection in the Pandora Music repository (<a href="https://commons.wikimedia.org/wiki/File:Franz_Liszt_-_Liebestraum,_Ab_Major.ogg" rel="noopener" target="_blank">CC BY-SA 2.0</a>). It is not me playing. While it plays, the keys light up from its live spectrum: a picture of the sound, not a transcription.</p>
+</figure>
+<figure class="fig off-fig" id="ball-fig">
+<figcaption class="fig-cap"><span><b>Fig. 010</b> Volleyball, one against one</span><span class="fig-hint" id="ball-hint">The pads run, jump, hit and dive</span><a class="on-lap" href="#laptop">On a laptop: three a side, with blocks, quicks and a dive</a></figcaption>
+<canvas id="ball-canvas" tabindex="0" role="application" aria-label="Volleyball game against a computer bean. A and D move, Space jumps. Left click, J or Enter plays the ball: a bump or set on the ground, an attack in the air. Right click, S or K dives on the ground and tips the ball over the net in the air." aria-describedby="ball-hint"></canvas>
+<div class="ball-pads" id="ball-pads" aria-hidden="true">
+<button type="button" data-act="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+<button type="button" data-act="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+<span class="pad-gap"></span>
+<button type="button" data-act="jump" class="pad-word">Jump</button>
+<button type="button" data-act="dive" class="pad-word">Dive</button>
+<button type="button" data-act="hit" class="pad-word pad-gas">Hit</button>
+</div>
+<div class="ball-score">
+<span class="sc"><span class="lbl">You</span><span class="roll" id="score-you" data-digits="2" data-value="0" data-blank="1">0</span></span>
+<span class="sc-dash" aria-hidden="true">:</span>
+<span class="sc"><span class="roll" id="score-cpu" data-digits="2" data-value="0" data-blank="1">0</span><span class="lbl">CPU</span></span>
+<span class="ball-status" id="ball-status" aria-live="polite">First to 7. Tap the court to serve.</span>
+<div class="seg seg--sm ball-level" role="radiogroup" aria-label="Computer level">
+<button type="button" role="radio" aria-checked="false" data-level="rookie">Rookie</button>
+<button type="button" role="radio" aria-checked="true" data-level="pro">Pro</button>
+<button type="button" role="radio" aria-checked="false" data-level="advanced">Advanced</button>
+</div>
+<button class="btn btn--sm" type="button" id="ball-reset">New match</button>
+</div>
+</figure>

@@ -906,7 +906,7 @@ function initBall() {
       const y = farY - 214, h = 40;
       g.fillStyle = fill; g.fillRect(X(x), Y(y), X(w), Y(h)); g.lineWidth = 1.5; g.strokeRect(X(x), Y(y), X(w), Y(h));
       g.fillStyle = fill === INK ? PAPER : INK; g.font = `900 ${Math.max(9, 18 * S)}px Archivo, "Noto Sans TC", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, X(x + w / 2), Y(y + h / 2 + 1));
+      g.fillText(text, X(x + w / 2), Y(y + h / 2 + 1), X(w) * .92);
     };
     // the banners keep clear of the net (it stands at x 455 to 545 on screen, posts and antenna included)
     banner(55, 175, 'SOO-HOO CUP', PAPER); banner(265, 165, '排球 · 2027', ZINC); banner(570, 165, 'CATALOGUE', INK); banner(770, 175, '香港 · HONG KONG', PAPER);

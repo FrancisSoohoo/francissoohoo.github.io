@@ -13,10 +13,11 @@
 <link rel="stylesheet" href="year2.css">
 <script src="../js/contact.js"></script>
 <script src="../js/door.js"></script>
+<script src="../js/device.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
-/* 3D corridor unless WebGL is missing or the visitor asked for the plain page. If the module never starts, fall back. */
-(function(){var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by corridor.js */
+/* 3D corridor unless this is a phone (js/device.js), WebGL is missing or the visitor asked for the plain page. If the module never starts, fall back. */
+(function(){if(device.is==='phone')return;var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by corridor.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');
 /* fetch the corridor's modules side by side instead of one after another */
 var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',p=n+'examples/jsm/postprocessing/',s=n+'examples/jsm/shaders/',v='../pulsync/visualiser/';
