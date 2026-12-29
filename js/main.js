@@ -89,8 +89,8 @@ function setCurrent(sec) {
 function pickSection() {
   const root = document.documentElement.classList, on3d = root.contains('has3d'); if (on3d && !root.contains('reading')) return; // the workshop keeps the counter itself, except while you read this page on its computer
   const line = window.innerHeight * 0.5;
-  let cur = sections[0];
-  for (const s of sections) if (s.getBoundingClientRect().top <= line) cur = s;
+  let cur = null;
+  for (const s of sections) { const r = s.getBoundingClientRect(); if (r.height && (!cur || r.top <= line)) cur = s; } // (a sheet held up in the workshop shows only one of them)
   const doc = on3d ? document.querySelector('.ws-screen-body') : document.documentElement;
   if (doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 4) cur = sections[sections.length - 1];
   setCurrent(cur);

@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
 import { ready, once } from '../js/shaders.js';
 import { picture } from '../js/picture.js';
+import { wallArt, doorArt } from './graffiti.js';
 import { prepare, seen, unseen, pen, mayPlay } from '../js/next.js';
 import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
@@ -125,8 +126,7 @@ const roof = (() => {
   part(0.2, lh, 0.05, paint, 0.1, lh / 2, 0); part(lw - 0.72, lh, 0.05, paint, lw / 2, lh / 2, 0); part(0.2, lh, 0.05, paint, lw - 0.1, lh / 2, 0); for (const c of [0.28, lw - 0.28]) { part(0.16, g0, 0.05, paint, c, g0 / 2, 0); part(0.16, lh - g1, 0.05, paint, c, (lh + g1) / 2, 0); const gl = part(0.16, g1 - g0, 0.004, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), c, (g0 + g1) / 2, 0); gl.receiveShadow = false; gl.material.map = wire; gl.material.opacity = 1; }
   add(boxG(w, 0.03, 0.36), mSteel, 0, -0.0125, z - 0.16, scene, false);
   part(lw - 0.08, 0.2, 0.004, mSteel, lw / 2, 0.14, 0.028); part(lw - 0.2, 0.05, 0.03, mSteel, lw / 2, 1.02, 0.075); for (const x of [0.11, lw - 0.11]) part(0.05, 0.11, 0.075, mFrame, x, 1.02, 0.045); part(0.3, 0.05, 0.05, mFrame, 0.2, lh - 0.06, 0.05); // the kick plate, the push bar, the closer
-  const tex = canvasTex(1200, 520, (g, cw, ch) => { g.fillStyle = '#efe9da'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#27433a'; g.lineWidth = 14; g.strokeRect(26, 26, cw - 52, ch - 52); g.fillStyle = '#27433a'; g.textAlign = 'center'; g.font = "900 250px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('ROOF 天台', cw / 2, 300, cw - 130); g.font = '700 74px Archivo, sans-serif'; g.fillText('off duty: piano, volleyball, games', cw / 2, 420, cw - 130); });
-  const plate = add(new THREE.PlaneGeometry(0.62, 0.269), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22 }), -lw / 2, 0.62, 0.03, pivot, false); plate.userData.door = 'roof';
+  const tex = canvasTex(720, 1512, doorArt), plate = add(new THREE.PlaneGeometry(lw, lw * 2.1), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.2 }), -lw / 2, lw * 1.05, 0.0295, pivot, false); plate.userData.door = 'roof'; plate.receiveShadow = false;
   const way = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, z - 0.06, scene, false); way.userData.door = 'roof';
   // the lit box that hangs from the ceiling on the way there
   const lit = canvasTex(1024, 300, (g, cw, ch) => { g.fillStyle = '#0d7a4e'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#eafff4'; g.textBaseline = 'middle'; g.font = "900 168px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('天台 ROOF', 300, 158, cw - 340); g.strokeStyle = '#eafff4'; g.lineWidth = 24; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.arc(178, 66, 15, 0, 7); g.stroke(); g.beginPath(); g.moveTo(166, 104); g.lineTo(150, 170); g.lineTo(190, 204); g.lineTo(178, 262); g.moveTo(150, 170); g.lineTo(112, 214); g.lineTo(66, 212); g.moveTo(164, 112); g.lineTo(212, 132); g.lineTo(240, 112); g.moveTo(162, 112); g.lineTo(116, 124); g.lineTo(100, 160); g.stroke(); });
@@ -135,8 +135,9 @@ const roof = (() => {
   return { id: 'roof', hits: [...pivot.children, way, face], pivot, u, eye: E, look: T, glow, litM, tex: [tex, lit], open: 0, to: 0, thru: 0,
     load: beyond(u, 'img/roof.webp') };
 })();
-const endTex = canvasTex(1200, 250, (g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#d9d9d2'; g.font = "900 190px Archivo, 'Noto Sans TC', sans-serif"; g.fillText('YEAR 2', w / 2, 190, w - 40); });
-add(new THREE.PlaneGeometry(2.1, 0.4375), new THREE.MeshStandardMaterial({ map: endTex, transparent: true, roughness: 0.9 }), 0, 2.47, L1 + 0.01, scene, false);
+// the wall round it has been written on: not Year 2 any more, but what goes on upstairs (graffiti.js)
+const paintOn = t => new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.17 }), endTex = canvasTex(1536, 1440, wallArt);
+add(new THREE.PlaneGeometry(W, H), paintOn(endTex), 0, H / 2, L1 + 0.006, scene, false);
 // the wall behind you, and in it the door to Year 1: the workshop's exit seen from this side (workshop/exit.js), at the same measures.
 // Behind it stands a picture of the workshop taken from the doorstep and laid over a plain box from that very spot, so the last
 // frame here and the first frame there are the same.
@@ -326,7 +327,7 @@ const VIEWS = {
   pulsync: { p: new THREE.Vector3(0.2, 1.52, PZ + 0.74), t: new THREE.Vector3(-3.9, 1.05, PZ + 0.12) },
   inside: { p: new THREE.Vector3(), t: new THREE.Vector3() },
   board: { p: new THREE.Vector3(), t: new THREE.Vector3() },
-  roof: { p: new THREE.Vector3(0.08, 1.58, L1 + 2.55), t: new THREE.Vector3(0, 1.36, L1) },
+  roof: { p: new THREE.Vector3(0.08, 1.6, L1 + 2.6), t: new THREE.Vector3(0, 1.42, L1) },
 };
 // where the walk in ends: exactly the studio's own home view (roomHome in studio-room.js), same lens
 const HOME = window.buildPulsyncRoom.home, insideFov = () => HOME(camera.aspect).fov;
@@ -758,7 +759,7 @@ function frame() {
   pulse.intensity = (6 + 40 * env) * near * D + (2 + 13 * env) * dk;
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.06) * dark;
   screenGlow.intensity = 5 * D + 2 * dk; neonL.intensity = 3 * D + (0.7 + env) * dk; moonL.intensity = 5 * D + 2 * dk;
-  key.intensity = 14 * D + (roomLit ? 18 : 2) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; bloom.strength = (0.9 - 0.65 * dark) * (1 - y1.thru) * (1 - roof.thru);
+  key.intensity = 14 * D + (roomLit ? 18 : 2) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; { const q = Math.max(0, 1 - y1.thru / 0.42); bloom.strength = (0.9 - 0.65 * dark) * (1 - 0.6 * y1.open) * q * q * (1 - roof.thru); bloom.enabled = bloom.strength > 0.004; } // (the workshop is all white paper: its light must not turn to mist as you walk in)
   if (kit) { room.visible = pul.open > 0.002; kit.shell.set(roomLit ? D + dark : 0, D + dk, pulse.color, (reduce ? 0.25 : 0.12 + 0.9 * env) * (D0 + dk), renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
