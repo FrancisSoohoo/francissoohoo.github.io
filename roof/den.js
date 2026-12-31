@@ -106,7 +106,7 @@ export function makeDen(stage) {
       for (const b of F.bones) if (/tail|plume|hair/.test(b)) { const s = F.seg[rig.i[b]], p = rig.b[rig.i[/plume|hair/.test(b) && n !== 'fire' ? 'head' : 'hips']].matrixWorld; rig.set(b, new V3(...s.slice(0, 3)).applyMatrix4(p), new V3(...s.slice(3, 6)).applyMatrix4(p), new V3(0, 0, 1)); } if (rig.i.jaw !== undefined) rig.b[rig.i.jaw].matrixWorld.multiplyMatrices(rig.b[rig.i.head].matrixWorld, new THREE.Matrix4());
       const k = S * size * (id === 'range' ? 1.08 : 1.24), o = new THREE.Mesh(freeze(rig, k), figM); o.position.set(x, .044, z); o.rotation.y = ry; pole.updateMatrix(); const h = new THREE.Mesh(still(W.geometry, pole.matrix), figM); h.scale.setScalar(k); o.add(h); const s = new THREE.Mesh(new THREE.PlaneGeometry(.15 * (n === 'bear' ? 1.7 : 1), .13 * (n === 'bear' ? 1.6 : 1)).rotateX(-Math.PI / 2), spotM); s.position.y = .0014; o.add(s); await joining(renderer, o, stage.camera, scene); stages[id].g.add(o); (heads[id] ||= []).push(o); fresh();
     } catch (e) { console.warn(e); }
-    ready = true; await calm(); if (!film) reel(); // (fetched and unpacked while you stand still, so nothing waits for it when you come in)
+    ready = true; await calm(); if (!film) reel(); // (its first picture is fetched and unpacked while you stand still, so nothing waits for it when you come in)
   }; let ready = false; const fresh = () => { stage.shade?.(); };
 
   /* the light over the table: it catches the stages, not the room */
@@ -114,17 +114,17 @@ export function makeDen(stage) {
 
   /* the television shows the reel: all three in turn, or only the game you stand in front of. It rests while you are elsewhere */
   let film = null, tex = null, at0 = '', shown = '', seeking = 0; const play = () => film.play().catch(() => {});
-  function reel() { film = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: 'video/reel.mp4' }); film.addEventListener('loadeddata', async () => { await calm(); tex = new THREE.VideoTexture(film); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; renderer.initTexture(tex); tvU.map.value = tex; if (!reduce) play(); }, { once: true }); film.load(); }
+  function reel(all) { film = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: all ? 'auto' : 'metadata', src: 'video/reel.mp4' }); film.addEventListener('loadeddata', async () => { await calm(); tex = new THREE.VideoTexture(film); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; renderer.initTexture(tex); tvU.map.value = tex; }, { once: true }); film.load(); }
   function broadcast(dt, camera, place) {
     const here = camera.position.x > NOOK.w && camera.position.z > NOOK.z0; if (!here) { if (film && !film.paused) film.pause(); return; }
-    if (!film) reel();
+    if (!film) reel(true);
     if (!tex) return; if (film.paused && !reduce) play(); const t = film.currentTime, mine = REEL[place]; if (place !== at0) { at0 = place; if (mine && (t < mine[0] || t > mine[1])) film.currentTime = mine[0] + .02; } else if (mine && !film.seeking && (t > mine[1] - .06 || t < mine[0])) film.currentTime = mine[0] + .02;
     const id = Object.keys(REEL).find(k => t >= REEL[k][0] && t < REEL[k][1]) || 'lane', e = REEL[id]; if (id !== shown) { shown = id; tvU.name.value = names[id]; } const near = reduce ? 1 : Math.min(1, (t - e[0]) / .22, (e[1] - t) / .16); tvU.on.value += (Math.max(0, film.seeking ? 0 : near) - tvU.on.value) * Math.min(1, dt * 22);
   }
 
   const V = (id, p, t) => { const g = stages[id].g; return { p: g.localToWorld(new V3(...p)).toArray(), t: g.localToWorld(new V3(...t)).toArray() }; }; G.updateMatrixWorld(true);
   return {
-    G, stages, boxes, broadcast, dived: '', load, fresh, get ready() { return ready; }, S,
+    G, stages, boxes, broadcast, /** you are on your way in: now the rest of the film (four megabytes) as well */ film() { if (!film) reel(true); else film.preload = 'auto'; }, dived: '', load, fresh, get ready() { return ready; }, S,
     /** where to stand in front of a stage, for this shape of window */
     view(id, aspect) { const f = aspect < 1 ? 1.75 : Math.max(1, 1.5 / aspect); return id === 'sofa' ? { p: [SOFA[0] + .12, 1.08, SOFA[1] + .1], t: [X, 1.42, STAGES.range] } : V(id, [0, .64 * f, 1.2 * f], [0, aspect < 1 ? .02 : .05, -.02]); },
     /** where the dive ends: just behind the one you will be */

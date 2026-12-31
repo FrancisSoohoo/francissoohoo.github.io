@@ -121,7 +121,7 @@ function flyTo(to, dur, done) { // (your head goes with it: wherever you had tur
 }
 stage.seat = () => { if (place === 'piano') flyTo(toPose(VIEWS.piano()), 1); }; // (to play along you sit closer)
 function go(id, done) { // straight there, from wherever you are
-  A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); }
+  A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); } if (id === 'sofa' || GAMES[id]) den.film();
   place = id; view('moving'); piano.near = false; flyTo(to, clamp(.55 + d * .17 + turn * .22, .8, 1.9), () => { arrive(); done?.(); });
 }
 function arrive() {
