@@ -108,7 +108,7 @@ export function makeCity(renderer) {
         #include <colorspace_fragment>
       }` });
   mat.fragmentShader = mat.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', 'gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);'); // (colours above are as you see them)
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), mat); mesh.frustumCulled = false; mesh.renderOrder = -10;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), mat); mesh.frustumCulled = false; mesh.renderOrder = 90; // (after everything solid: most of it is hidden, and what is hidden then costs nothing)
   /** Fetches the photograph; true when it is there. at once: no fading over from the drawing. */
   let asked = null; const load = small => asked ||= picture(PHOTO(small ? 1920 : 3840), true).then(p => { p.colorSpace = THREE.NoColorSpace; p.anisotropy = renderer.capabilities.getMaxAnisotropy(); p.wrapS = THREE.ClampToEdgeWrapping; const s = new THREE.DataTexture(skyline(p.image, p.flipY), 1024, 1); s.magFilter = s.minFilter = THREE.LinearFilter; s.needsUpdate = true; renderer.initTexture(p); u.tP.value = p; u.tS.value = s; return true; }).catch(() => false);
   let to = 0; const e = new Float32Array(KEYS), held = new Float32Array(KEYS), show = new Float32Array(KEYS);
