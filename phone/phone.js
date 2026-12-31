@@ -47,7 +47,7 @@ function start() {
   if (!D.front) { document.querySelector('.mast')?.after(make(`<aside class="lap-note"><p><b>This is the short version.</b> The full one is in 3D, on a laptop.</p>${SEND}</aside>`)); return; }
   document.querySelector('.cover-best')?.replaceWith(make(`<aside class="lap-note"><p><b>This is the short version.</b> The full one is a 3D building you walk through, <a href="#laptop">best on a laptop</a> with headphones.</p>${SEND}</aside>`));
   document.getElementById('contact').before(band()); document.querySelector('.off-roof span').textContent = 'Four recordings to listen to, and volleyball three against three. On a laptop it is a roof to stand on, with a grand piano, the harbour and three small games.';
-  const to = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); let moved = false; // a link to one part of the page: it stays there while the figures above it change size
+  let to = null, moved = false; try { to = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { } // a link to one part of the page: it stays there while the figures above it change size
   if (to) for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, () => { moved = true; }, { once: true, passive: true });
   const stay = () => { if (to && !moved) to.scrollIntoView({ behavior: 'instant' }); }; stay();
   figures().then(stay, e => console.warn('the figures to play with did not come', e)); // (the still drawings are there already)

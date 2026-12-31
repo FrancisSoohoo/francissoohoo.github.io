@@ -39,7 +39,7 @@ if (!location.hash) {
   window.addEventListener('load', () => { toTop(); setTimeout(toTop, 60); }, { once: true });
 }
 /* ---------- page turns for links inside the catalogue ---------- */
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+try { if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); } catch { /* a mangled link (a lone % in it): the page opens at the top */ }
 
 const turn = initPageTurn();
 function goTo(target, hash, viaKeyboard = false) {

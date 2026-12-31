@@ -6,7 +6,9 @@ Things for working on the site. None of this needs uploading.
 |---|---|
 | `serve.ps1` | The local server (`Open portfolio.bat` runs it). |
 | `tests/` | Browser test scripts for the interactive parts (below). |
-| `snap.ps1` | Receives canvas snapshots from the tests and saves them in `tools/snaps/`. |
+| `snap.ps1` | The local server once more, at http://localhost:5174, which also saves canvas snapshots from the tests in `tools/snaps/`. |
+| `csp.py` | Writes the browser safety rules into every page. **Run it after changing a `<script>` written inside a page**, or that script no longer runs; `--check` only looks. |
+| `pack-fonts.py` | The site's own copy of its Google fonts. Run it with `--check` after writing new Chinese text. |
 | `sheet.ps1` | Combines several images into one contact sheet. `-Out sheet.jpg -Cell 400 -Cols 3 -Files a.jpg,b.jpg` |
 | `vframes.ps1` | Grabs still frames from a video with the Windows media APIs (no ffmpeg needed). `-Video x.mp4 -OutDir frames -Every 3` or `-Times 1.5,4,9` |
 | `crop.ps1` | Crops, resizes and re-saves a photo as JPEG, respecting EXIF rotation. `-Src in.jpg -Out out.jpg -X 0 -Y 0 -W 0 -H 0 -MaxW 1200` |
@@ -43,7 +45,7 @@ await t.track.engineSound('rec');   // the recorded V10: level, centroid, energy
 await t.cover.sweep();              // sounds started while a pointer sweeps through the pile
 ```
 
-To look at a moment when screenshots don't work, start `tools/snap.ps1`, then for example
+To look at a moment when screenshots don't work, start `tools/snap.ps1` and open the page at http://localhost:5174, then for example
 `await t.volley.capture('jump')` saves `tools/snaps/jump.jpg`.
 
 Everything is stepped directly, so the tests do not depend on animation frames (which stall when the browser window is hidden). The sound tests mute the page while they run and restore the volume after.

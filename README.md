@@ -32,6 +32,7 @@ Credits: F1 V10 recording (2005 Red Bull-Cosworth RB1, Goodwood) by Edvvc, CC BY
 
 - Plain HTML/CSS/JS, no build step. Year 1 is `index.html` (one `<section>` per tab); Year 2 is `year2/`; the PULSYNC page is `pulsync/`, with the team's visualiser copied into `pulsync/visualiser/` (Live Bela disabled, backing tracks as MP3). Year 1 colours/type are CSS variables in `css/style.css`, each interactive figure is a file in `js/`.
 - Run locally: double-click `Open portfolio.bat` (serves http://localhost:5173). Opening `index.html` from disk won't work — ES modules need a server.
+- Nothing on the site runs code from elsewhere: three.js and matter-js are in `vendor/`, the fonts in `fonts/`. Each page starts with a list of what the browser may run and load; after changing a `<script>` written inside a page, run `python tools/csp.py`.
 - Tests: open with `?debug` and see `tools/README.md`.
 - Hosted on GitHub Pages from `main` / root; pushing to `main` updates the live site.
 

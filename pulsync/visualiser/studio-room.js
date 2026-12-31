@@ -692,7 +692,7 @@ body.roomview:not(.inframe) #roomBackT{top:10px}
   let winTo = 0, raining = false, rainAt = 0, dryAt = -99, asked = false, calm = 0;
   // The harbour outside is the photograph the roof has as well (Diliff, CC BY-SA 3.0), fetched once you are in and standing still. Without it the drawn city stays
   async function realView() {
-    if (asked) return; asked = true; const url = `https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg/${Math.max(innerWidth, innerHeight) * devicePixelRatio < 1300 || innerWidth < 700 ? 1920 : 3840}px-Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg`;
+    if (asked) return; asked = true; const url = `../../assets/harbour/harbour-${Math.max(innerWidth, innerHeight) * devicePixelRatio < 1300 || innerWidth < 700 ? 1920 : 3840}.jpg`;
     try {
       let t; if ('createImageBitmap' in window && /Chrome\/|Firefox\/(9[89]|\d{3})/.test(navigator.userAgent)) { t = new THREE.Texture(await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; } else t = await new THREE.TextureLoader().loadAsync(url);
       t.anisotropy = 4; t.needsUpdate = true; while (walk) await new Promise(r => setTimeout(r, 60)); renderer.initTexture(t); kit.sash.photo.value = t; kit.sash.real.value = .001;

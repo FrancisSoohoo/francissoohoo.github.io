@@ -77,7 +77,7 @@ window.pulsyncGently = function (steps, may = () => true) {
    or a slow one) it goes on after `most` ms all the same, and late() is called when they do come. */
 window.pulsyncFonts = function (most, late) {
   const han = '廣東歌之夜香港攔桂坊大聲啲唔使怕醜到你畫', load = ([f, t]) => document.fonts.load(f, t);
-  const has = /Archivo/.test([...document.fonts].map(f => f.family)), sheet = has ? null : new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = l.onerror = r; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap'; document.head.appendChild(l); });
+  const has = /Archivo/.test([...document.fonts].map(f => f.family)), sheet = has ? null : new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = l.onerror = r; l.href = '../../fonts/fonts.css'; document.head.appendChild(l); });
   const all = Promise.resolve(sheet).then(() => Promise.all([["600 40px 'Space Grotesk'"], ["700 40px 'Space Grotesk'"], ['500 40px Inter'], ['600 40px Inter'], ['900 40px Archivo'], ["400 40px 'JetBrains Mono'"], ["600 40px 'JetBrains Mono'"], ["700 40px 'Noto Sans TC'", han], ["900 40px 'Noto Sans TC'", han]].map(load))).catch(() => { });
   let over = false; all.then(() => { if (over) late?.(); }); return Promise.race([all, new Promise(r => setTimeout(() => { over = true; r(); }, most))]);
 };

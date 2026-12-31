@@ -53,8 +53,8 @@ export function matchPage({ play, view, out, outText = 'Back', touch = false, re
   addEventListener('blur', () => api.let()); using(only); menu(); return api;
 }
 
-/** The harbour behind the court: the same photograph as the one round the terrace, half as large. Resolves to null without a connection. */
-export const harbour = () => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => i.decode().then(() => r(i), () => r(i)); i.onerror = () => r(null); i.src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg/1920px-Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg'; });
+/** The harbour behind the court: the same photograph as the one round the terrace, half as large. Resolves to null if it does not come. */
+export const harbour = () => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => i.decode().then(() => r(i), () => r(i)); i.onerror = () => r(null); i.src = new URL('../assets/harbour/harbour-1920.jpg', import.meta.url); });
 
 /* the ball itself, from two recordings: [where it begins, how long] in seconds of audio/ball.mp3 */
 export const CUTS = { bump: [[.03, .2], [.3, .2], [.57, .2], [.84, .2], [1.11, .2], [1.38, .2]], set: [[1.65, .16], [1.88, .16], [2.11, .16]], spike: [[2.34, .55], [2.96, .55], [3.58, .55]], floor: [[4.2, .45], [4.72, .45], [5.24, .45]] };

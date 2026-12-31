@@ -2,22 +2,20 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-groxNNf1brgC+a9s2mEcDfu+ITjXK8f1sgNSSZWNwIc=' 'sha256-ilDiI0wcxUhMkv5r73oslG5jf8bXZFtJZ+qA2i1huL0=' 'sha256-J/ccXxV1A/wXc90SG7IYDDtg9jTFiN4CWkudwVUU1qM=' 'sha256-p5Z4g4GQ5RTwNNK+iiCtFTKbV5LKL8wuZgxmoZVxoWg=' 'sha256-DfyG8/A4+sxtVjD5mbbNLgg3AGMV0WyS0Seu7q2PJVQ=' 'sha256-5lrx73FnBp5vaX05f94XYxIa52B0AsfcOMNy8XUT+HM=' 'sha256-haiCzwXNJ5+D7B4t3Ax/BF7At4ITA6lVb9yuOm2DJBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' https://upload.wikimedia.org; connect-src 'self' data: https://upload.wikimedia.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Siu Tsun Soo-Hoo (Francis) · Design Engineer</title>
 <meta name="description" content="Siu Tsun Soo-Hoo, call me Francis. MEng Design Engineering at Imperial College London, Formula Student engine team. Seeking a summer 2027 engineering internship.">
 <meta name="theme-color" content="#F2F2EE">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E5%8F%B8%E5%BE%92%E5%85%86%E6%B5%9A%E9%A6%99%E6%B8%AF%E8%A3%BD%E9%80%A0%E6%A0%A1%E9%A9%97&display=block">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="workshop/workshop.css">
 <script src="js/contact.js"></script>
 <script src="js/door.js"></script>
 <script src="js/device.js" data-front></script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","matter-js":"https://cdn.jsdelivr.net/npm/matter-js@0.19.0/+esm"}}
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","matter-js":"./vendor/matter/matter.js"}}
 </script>
 <script>
 /* The front page is a workshop you walk into. On a phone (js/device.js), without WebGL, with ?plain, or for a link to a
@@ -26,8 +24,8 @@
 if(gl)d.classList.add('can3d');if(!gl||/[?&]plain\b/.test(location.search)||/^#(record|offspec|contact|main)/.test(location.hash))return;
 d.classList.add('has3d');
 door.open([['year2-walk','year2-snap']],12000,'leaving');/* back through the door from Year 2 */
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/',l=n+'examples/jsm/lines/',w='workshop/';
-[n+'build/three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'twin.js',w+'roadmap.js',w+'flywheel.js',w+'panel.js',w+'race.js',w+'cars.js',w+'forecast.js',w+'reader.js',w+'exit.js',w+'circuits.js',w+'track.js',w+'floor.js','js/foley.js',w+'paper.js',w+'decor.js',w+'prints.js',w+'gears.js',w+'gallery.js',w+'art.js',w+'lathe.js',w+'hand.js',w+'loose.js',w+'garage.js',w+'court.js',w+'rig.js',w+'pipe.js',w+'data.js',w+'wall.js',w+'studs.js',w+'sound.js',w+'outside.js','js/flywheel-model.js','js/tree-model.js','js/clamp.js','js/sound.js','js/shaders.js','js/next.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
+var n='vendor/three/',l=n+'addons/lines/',w='workshop/';
+[n+'three.module.min.js',l+'LineSegments2.js',l+'LineSegmentsGeometry.js',l+'LineMaterial.js',w+'workshop.js',w+'look.js',w+'shell.js',w+'engine.js',w+'twin.js',w+'roadmap.js',w+'flywheel.js',w+'panel.js',w+'race.js',w+'cars.js',w+'forecast.js',w+'reader.js',w+'exit.js',w+'circuits.js',w+'track.js',w+'floor.js','js/foley.js',w+'paper.js',w+'decor.js',w+'prints.js',w+'gears.js',w+'gallery.js',w+'art.js',w+'lathe.js',w+'hand.js',w+'loose.js',w+'garage.js',w+'court.js',w+'rig.js',w+'pipe.js',w+'data.js',w+'wall.js',w+'studs.js',w+'sound.js',w+'outside.js','js/flywheel-model.js','js/tree-model.js','js/clamp.js','js/sound.js','js/shaders.js','js/next.js','pulsync/visualiser/room-physics.js','js/util.js'].forEach(function(u){var k=document.createElement('link');k.rel='modulepreload';k.href=u;document.head.appendChild(k)})})();
 </script>
 </head>
 <body>

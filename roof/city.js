@@ -1,13 +1,13 @@
 // The harbour at dusk, all on a sphere round the camera (one draw call). The view is a photograph of the real place: Hong
 // Kong Island from Tsim Sha Tsui, by Diliff (CC BY-SA 3.0, Wikimedia Commons). The sky above it, the water below it and the
-// evening's mood are worked out here. Until the photograph is there, or without a connection, a drawn skyline stands in.
+// evening's mood are worked out here. Until the photograph is there, or if it does not come, a drawn skyline stands in.
 // Every tower belongs to one of the 88 keys of the piano, low notes on the left: note(k) lights its windows floor by floor,
 // hold(k) leaves them on for good.
 import * as THREE from 'three';
 import { pen } from '../js/next.js';
 import { picture } from '../js/picture.js';
 
-const PHOTO = w => `https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg/${w}px-Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg`;
+const PHOTO = w => new URL(`../assets/harbour/harbour-${w}.jpg`, import.meta.url).href;
 const SPAN = 2.72, TURN = -.26, TALL = SPAN / (3840 / 635), QUAY = .822; // the photograph: how far round it goes, where its middle is, how high it is (tangent), and how far down the far shore lies
 /** Where sky ends and buildings or hills begin, for every column of the photograph (0 at the far shore, 1 at its top). */
 function skyline(img, upright) {

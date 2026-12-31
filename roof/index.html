@@ -2,24 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jsnlZULlj6m1EzZFQFJq+hNC5lgjtwiT/hOI9pQRduM=' 'sha256-/pTk4oX36ayiSU8a1T4yCQDhjrgJv5viBBQHMOxAh8s=' 'sha256-PzkuaKNtlfOribgCvDGWsWI94adZbBxDklTIze6rh2k=' 'sha256-p5Z4g4GQ5RTwNNK+iiCtFTKbV5LKL8wuZgxmoZVxoWg=' 'sha256-DfyG8/A4+sxtVjD5mbbNLgg3AGMV0WyS0Seu7q2PJVQ=' 'sha256-5lrx73FnBp5vaX05f94XYxIa52B0AsfcOMNy8XUT+HM=' 'sha256-haiCzwXNJ5+D7B4t3Ax/BF7At4ITA6lVb9yuOm2DJBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' https://upload.wikimedia.org; connect-src 'self' data: https://upload.wikimedia.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The roof · Siu Tsun Soo-Hoo (Francis) · Design Engineer</title>
 <meta name="description" content="Off duty with Francis Soo-Hoo: a grand piano facing the harbour, a volleyball match, three small games, and on the wall the service record, the summary and how to get in touch.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../year2/year2.css">
 <link rel="stylesheet" href="roof.css">
 <script src="../js/contact.js"></script>
 <script src="../js/door.js"></script>
 <script src="../js/device.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
 <script>
 /* The roof in 3D unless this is a phone (js/device.js), WebGL is missing or the visitor asked for the plain page. If it never starts, fall back. */
 (function(){if(device.is==='phone')return;var d=document.documentElement,c=document.createElement('canvas'),gl=null,o={antialias:true,stencil:true,powerPreference:'high-performance'};try{gl=c.getContext('webgl2',o)||c.getContext('webgl')}catch(e){}window.__gl=gl;/* used by roof.js */
 if(gl&&!/[?&]plain\b/.test(location.search)){d.classList.add('has3d');
-var n='https://cdn.jsdelivr.net/npm/three@0.160.0/';[n+'build/three.module.min.js',n+'examples/jsm/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','recital.js','corner.js','matchpage.js','match.js','players.js','den.js','clutter.js','garage.js','bike.js','cave.js','figures.js','body.js','bay.js','hud.js','content.js','boards.js','arrival.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
+var n='../vendor/three/';[n+'three.module.min.js',n+'addons/utils/BufferGeometryUtils.js','roof.js','set.js','city.js','piano.js','recital.js','corner.js','matchpage.js','match.js','players.js','den.js','clutter.js','garage.js','bike.js','cave.js','figures.js','body.js','bay.js','hud.js','content.js','boards.js','arrival.js','../js/shaders.js','../js/next.js','../js/foley.js','../js/picture.js','../js/quad.js'].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});}
 door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 })();
 </script>

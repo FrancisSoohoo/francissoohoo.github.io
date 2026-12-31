@@ -18,3 +18,12 @@ rc car recourse/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Private papers and secrets: never published
+*.pdf
+*.doc
+*.docx
+.env
+.env.*
+*.pem
+*.key

@@ -38,10 +38,10 @@ export function crosses(a, b, c, d) {
 
 /**
  * Save a canvas as a JPEG on disk, for looking at when the preview pane is hidden and screenshots
- * fail. Needs the receiver running: powershell -ExecutionPolicy Bypass -File tools/snap.ps1
- * (it writes into tools/snaps/).
+ * fail. Start tools/snap.ps1 and open the page at http://localhost:5174/ (it writes into tools/snaps/).
  */
 export async function snap(name, canvas, quality = 0.88) {
-  await fetch(`http://localhost:5179/${name}`, { method: 'POST', mode: 'no-cors', body: canvas.toDataURL('image/jpeg', quality) });
+  const r = await fetch(`/__snap/${name}`, { method: 'POST', body: canvas.toDataURL('image/jpeg', quality) });
+  if (!r.ok) throw new Error(`the receiver said ${r.status}: start tools/snap.ps1 and open the page at http://localhost:5174/`);
   return `tools/snaps/${name}.jpg`;
 }
