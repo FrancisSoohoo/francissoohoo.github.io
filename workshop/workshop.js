@@ -21,7 +21,7 @@ import { buildLoose } from './loose.js';
 import { buildGarage } from './garage.js';
 import { buildShell, HALL, DOOR, EXIT, WALLS, WALL_H } from './shell.js';
 import { liveCtx, warmAudio } from '../js/sound.js';
-import { ready, upload } from '../js/shaders.js';
+import { ready, upload, inSteps } from '../js/shaders.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { reduced, coarse, clamp, lerp, easeInOut, expose, roll } from '../js/util.js';
 import { quad } from '../js/quad.js';
@@ -90,7 +90,8 @@ export async function start() {
   }
   const paceAt = (s, o = pace) => { const x = clamp(s * PACE, 0, o.length - 1.001), i = x | 0; return lerp(o[i], o[i + 1], x - i); };
   const floor = new THREE.CatmullRomCurve3([[1200, 0, 1800], [1200, 0, 600], [1200, 0, -300], [1100, 0, -2400], [-300, 0, -4900], [-1500, 0, -6600], [-1750, 0, -8300], [-900, 0, -9900], [700, 0, -11000], [2600, 0, -13300], [1600, 0, -15100], [-900, 0, -16000], [-2700, 0, -17500], [-1500, 0, -19300], [900, 0, -20300], [2300, 0, -22300], [2800, 0, -24400], [2500, 0, -26600], [900, 0, -28200], [-1700, 0, -28300], [-3500, 0, -28900], [-3900, 0, -31200]].map(p => V(...p)));
-  const shell = buildShell(scene, floor);
+  const step = inSteps(renderer, scene, 'a[href^="#"],a[data-walk],.workshop button'); // (built all at once, the page would stand still for it)
+  const shell = buildShell(scene, floor); await step();
   $('ws-enter').addEventListener('click', () => go('start'));
 
   /* ---------- size ---------- */
@@ -174,10 +175,10 @@ export async function start() {
   block([(-7000 + DOOR.x - 540) / 2, 3500, -120], [(7000 + DOOR.x - 540) / 2, 3500, 120]); block([(7000 + DOOR.x + 540) / 2, 3500, -120], [(7000 - DOOR.x - 540) / 2, 3500, 120]); block([(-HALL.x + EXIT.x - 560) / 2, 2500, HALL.back - 100], [(HALL.x + EXIT.x - 560) / 2, 2500, 100]);
   buildSound(ws); const papers = buildPapers(ws);
   papers.pocket('spec', 900, 1480, -7398, 0, true); papers.pocket('flywheel', -HALL.x + 16, 1440, -6950 + 1370, Math.PI / 2); papers.pocket('studs', -380, 1480, -12398); papers.pocket('tree', 5080, 1480, -17398); papers.pocket('hcd', -480, 1480, -21398);
-  papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('laps', 700, 1480, HALL.back + 2); papers.pocket('rc', 1420, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2150, 1450, HALL.back + 2);
-  ws.engine = buildEngine(ws); ws.flywheel = buildFlywheel(ws); ws.rig = buildRig(ws); ws.studs = buildStuds(ws); ws.data = buildData(ws); ws.wall = buildWall(ws); ws.track = buildTrack(ws); ws.race = buildRace(ws);
+  papers.rack(['res', 'ideas', 'con', 'proto', 'eval'], -1180, 1450, -21398); papers.pocket('laps', 700, 1480, HALL.back + 2); papers.pocket('rc', 1420, 1480, HALL.back + 2); papers.rack(['final', 'fpv', 'ctl', 'rproto', 'elec'], 2150, 1450, HALL.back + 2); await step();
+  for (const [k, build] of Object.entries({ engine: buildEngine, flywheel: buildFlywheel, rig: buildRig, studs: buildStuds, data: buildData, wall: buildWall, track: buildTrack, race: buildRace })) { ws[k] = build(ws); await step(); }
   for (const [x, id, r, back] of [['engine', 'engineer', 1.7, 4.5], ['flywheel', 'powertrain', 1.95, 2.6], ['rig', 'bolts', 1.7], ['studs', 'bolts', 1.9], ['data', 'data', 1.7], ['wall', 'design', 1.9], ['track', 'track', 3.2, 2.1], ['race', 'track', 3.6, 1.7]]) ws.exhibits.push([ws[x], STOP[id], r, back]);
-  ws.hand = buildHand(ws); buildDecor(ws); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws);
+  ws.hand = buildHand(ws); buildDecor(ws); await step(); ws.garage = buildGarage(ws); ws.loose = buildLoose(ws); await step();
   ws.hot(shell.door.pick, { hint: () => s < 1 ? 'Come in' : 'Back out to the street', free: true, click: () => s < 1 ? go('start') : go('front') }); { const m = new THREE.Mesh(new THREE.BoxGeometry(150, 190, 90), wallM); m.visible = false; m.position.set(DOOR.x + 640, 1335, 30); scene.add(m); let n = 0; ws.hot(m, { hint: 'Ring the bell', free: true, click() { ws.snd.bell(m.position); shell.bell.z = 24; setTimeout(() => { shell.bell.z = 30; ws.wake(); }, 170); say(['It is open, come in', 'Coming, coming', 'Okay, okay!'][Math.min(2, n++)]); ws.wake(); } }); }
   if (shell.stencil) { const m = new THREE.Mesh(new THREE.BoxGeometry(720, 300, 40), wallM), C = window.CONTACT; m.visible = false; m.position.set(...shell.stencil); scene.add(m); ws.hot(m, { hint: `Instagram @${C.instagram}: click to copy`, free: true, click() { const ok = () => say(`@${C.instagram} copied`); navigator.clipboard?.writeText('@' + C.instagram).then(ok, () => say('@' + C.instagram)); } }); }
   ws.hot(shell.exit.pick, { hint: 'To Year 2', free: true, click: () => goal >= STOP.exit - .5 ? leave() : go('exit') });
@@ -320,13 +321,13 @@ export async function start() {
   ws.ticks.push(() => { if (Math.abs(P.z - cullZ) < 400) return false; cullZ = P.z; let changed = false; for (const o of deep) { const v = o.userData.far > cullZ - 19000; if (o.visible !== v) { o.visible = v; changed = true; } } return changed; }); addEventListener('resize', size);
   const set = () => { if (coming) { wide(); shell.exit.set(1); } size(); renderer.shadowMap.needsUpdate = true; }; set();
   if (made) for (const f of soon.splice(1)) f(); // what waits for a quiet moment otherwise (all but the sound)
-  const there = ready(renderer, scene, camera, { target }); if (!made) warmAudio(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
+  const there = ready(renderer, scene, camera, { target, screen: post.scene }); if (!made) warmAudio(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
   there.then(() => {
     if (!made) { requestAnimationFrame(frame); return; }
     frame(performance.now()); const all = () => { if (!unseen()) return; upload(renderer, scene); setTimeout(all, 500); }; all(); // drawn once, unseen, so that all of it is on the graphics card, also what is not in view yet or is painted a little later
     seen(() => { arrive(); if (!coming) { camera.clearViewOffset(); shell.exit.set(0); } set(); last = performance.now(); heldTo = last + 4500; lifted = !document.querySelector('.ret-cover'); dirty = true; setTimeout(soon[early++], 60); }); // (the sound while the two pictures still melt)
   });
-  expose('workshop', ws); window.__ws = ws;
+  expose('workshop', ws); window.__ws = ws; step.done();
   return ws;
 }
 
@@ -346,5 +347,5 @@ function makePost(target) {
       gl_FragColor = vec4(a, 1.0);
     }` });
   const tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), cam = new THREE.Camera(); tri.frustumCulled = false; sc.add(tri);
-  return { u, draw(r) { r.render(sc, cam); } };
+  return { u, scene: sc, draw(r) { r.render(sc, cam); } };
 }

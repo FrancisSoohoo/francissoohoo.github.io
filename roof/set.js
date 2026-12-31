@@ -12,6 +12,9 @@ export const SEAT = [4.3, -7.2]; // a small table and two stools, out of the way
 export const MAT = { x0: -5.12, x1: -2.35, z0: -4.2, z1: -.38 }; // the piece of court
 
 export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c, true), w, h); return c; };
+/** The largest size from px down at which s is no wider than max; g.font is left at it. font(px) writes the font. Every size not used before costs
+    the browser a millisecond, so it starts from a good guess and does not try them all. */
+export function fit(g, s, px, max, font) { const wide = k => { g.font = font(k); return g.measureText(s).width; }, w = wide(px); if (w <= max) return px; px = Math.min(px - 1, Math.ceil(px * max / w) + 1); while (wide(px) > max && px > 1) px--; return px; }
 export function picture(renderer, w, h, draw, o = {}) { const t = new THREE.CanvasTexture(canvas(w, h, draw)); if (!o.data) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
 /** Collects boxes and tubes, and joins them by material at the end. */
