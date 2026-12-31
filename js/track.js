@@ -11,6 +11,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { whileVisible, clamp, lerp, rng, coarse, reduced, expose } from './util.js';
 import { audioCtx, out } from './sound.js';
+import { edgesOf } from './edges.js';
 
 const PAPER = 0xF2F2EE, INK = 0x111111, ZINC = 0xE3B505, GREY = 0x8A8A80;
 
@@ -119,7 +120,7 @@ function buildTrack() {
    offset line folds over itself), or doubling back on itself. Returns positive distances. */
 function wallOffsets(P, n) {
   const L = new Float32Array(n), R = new Float32Array(n);
-  const CELL = 3, grid = new Map(), key = (cx, cz) => `${cx},${cz}`;
+  const CELL = 3, grid = new Map(), key = (cx, cz) => (cx + 4096) * 8192 + cz; // (a number: this is asked half a million times, and putting words together takes longer than all the rest)
   P.forEach((p, i) => { const k = key(Math.floor(p.x / CELL), Math.floor(p.z / CELL)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
   const cyc = (a, b) => { const d = Math.abs(a - b); return Math.min(d, n - d); };
   // other stretches of track near sample i (samples within 12 of it are its own stretch; its own
@@ -154,13 +155,13 @@ function wallOffsets(P, n) {
     return d1 * d2 < 0 && d3 * d4 < 0;
   };
   for (const [A, side] of [[out.L, -1], [out.R, 1]]) {
-    const at = (i) => { const k = (i + n) % n, p = P[k]; return [p.x + p.rx * side * A[k], p.z + p.rz * side * A[k]]; };
+    const at = Array.from({ length: n }), put = (k) => { const p = P[k]; at[k] = [p.x + p.rx * side * A[k], p.z + p.rz * side * A[k]]; }; for (let k = 0; k < n; k++) put(k); // where the wall is; kept up as it is pulled in
     for (let pass = 0; pass < 80; pass++) {
       let changed = false;
       for (let i = 0; i < n; i++) {
         for (let j = i + 2; j <= i + 16; j++) {
-          if (!cross(at(i), at(i + 1), at(j), at(j + 1))) continue;
-          for (let k = i - 1; k <= j + 2; k++) A[(k + n) % n] *= 0.93;
+          if (!cross(at[i], at[(i + 1) % n], at[j % n], at[(j + 1) % n])) continue;
+          for (let k = i - 1; k <= j + 2; k++) { const q = (k + n) % n; A[q] *= 0.93; put(q); }
           changed = true; break;
         }
       }
@@ -490,7 +491,7 @@ export function initTrack() {
   const lineMats = [];
   const lm = (color, width) => { const m = new LineMaterial({ color, linewidth: width }); lineMats.push(m); return m; };
   const inkLine = lm(INK, 1.5), fineLine = lm(INK, 1.0), farLine = lm(0x47473F, 0.8);
-  const edges = (geo, mat = inkLine, thr = 30) => new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geo, thr)), mat);
+  const edges = (geo, mat = inkLine, thr = 30) => new LineSegments2(new LineSegmentsGeometry().setPositions(edgesOf(geo, thr)), mat);
   const solid = (geo, base = PAPER, { line = inkLine, thr = 30, ...o } = {}) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(geo, ht(base, o)));

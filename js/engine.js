@@ -7,6 +7,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { EngineSound } from './sound.js';
 import { reduced, clamp, lerp, easeOutExpo, easeInOut, expose } from './util.js';
+import { edgesOf } from './edges.js';
 
 const PAPER = 0xF2F2EE, INK = 0x111111, ZINC = 0xE3B505, PHANTOM = 0x6E6E66;
 
@@ -88,7 +89,7 @@ export function initEngine() {
   const phantomLine = lm(PHANTOM, 1.05, true);
 
   const edges = (geo, mat = inkLine, thr = 28) => {
-    const lg = new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geo, thr));
+    const lg = new LineSegmentsGeometry().setPositions(edgesOf(geo, thr));
     const l = new LineSegments2(lg, mat);
     if (mat.dashed) l.computeLineDistances();
     return l;
