@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { foley } from '../js/foley.js';
 import { ready, once } from '../js/shaders.js';
 import { picture } from '../js/picture.js';
-import { wallArt, doorArt } from './graffiti.js';
+import { wallArt, doorArt, floorArt } from './graffiti.js';
 import { prepare, seen, unseen, pen, mayPlay } from '../js/next.js';
 import '../pulsync/visualiser/room-shell.js'; import '../pulsync/visualiser/room-band.js'; import '../pulsync/visualiser/room-booth.js'; import '../pulsync/visualiser/room-art.js'; import '../pulsync/visualiser/room-signs.js'; import '../pulsync/visualiser/room-kit.js'; // the studio set, shared with the PULSYNC page so the room you see is the room you enter
 import '../pulsync/visualiser/model/load.js'; // the product, exported from the team's Blender file
@@ -138,6 +138,7 @@ const roof = (() => {
 // the wall round it has been written on: not Year 2 any more, but what goes on upstairs (graffiti.js)
 const paintOn = t => new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.17 }), endTex = canvasTex(1536, 1440, wallArt);
 add(new THREE.PlaneGeometry(W, H), paintOn(endTex), 0, H / 2, L1 + 0.006, scene, false);
+const arrowTex = canvasTex(512, 768, floorArt), arrow = add(new THREE.PlaneGeometry(1, 3.4).rotateX(-Math.PI / 2), paintOn(arrowTex), 0, 0.006, L1 + 2.5, scene, false); arrow.receiveShadow = true; // the arrow lies on the floor in front of the door, drawn out long as on a road, so that it reads from where you stand
 // the wall behind you, and in it the door to Year 1: the workshop's exit seen from this side (workshop/exit.js), at the same measures.
 // Behind it stands a picture of the workshop taken from the doorstep and laid over a plain box from that very spot, so the last
 // frame here and the first frame there are the same.

@@ -97,6 +97,9 @@ const warm = new Float32Array(1025).map((_, i) => Math.tanh((i / 512 - 1) * 1.7)
 const rasp = new Float32Array(1025).map((_, i) => (Math.tanh((i / 512 - 1) * 3.6 + 0.32) - Math.tanh(0.32)) / 1.3); // harder and lopsided: an open pipe, close by
 const between = (a, b, k) => a + (b - a) * k;
 
+/** What the revs do once you let go, step by step: no idling on, an engine that coasts down and stops, in three to four seconds from flat out. */
+export const coast = (rpm, dt, k = 1) => Math.max(0, rpm - (rpm * 0.85 + 520) * k * dt);
+
 export class EngineSound {
   /** kind: 'twin', 'six', 'v8' or 'gp'. o.hard: from 0 (soft, down the road) to 1 (an open pipe next to you). o.gain: loudness, o.pitch: a smaller engine turns faster, o.to(ctx): where it is heard from. */
   constructor(kind = 'twin', o = {}) { this.kind = kind; this.o = o; this.on = true; this.ready = false; this.live = false; }
@@ -134,7 +137,7 @@ export class EngineSound {
     });
   }
 
-  /** Every frame while it runs: revs, throttle 0 to 1, and 'off' | 'cranking' | 'running'. */
+  /** Every frame while it runs: revs, throttle 0 to 1, and 'off' | 'cranking' | 'running' | 'coasting' (let go, on its way to standing still). */
   update(rpm, throttle, state) {
     if (!this.ready) return;
     const t = this.c.currentTime, k = 0.03, off = state === 'off' && rpm < 30;
@@ -151,10 +154,11 @@ export class EngineSound {
     this.low.gain.setTargetAtTime(8 - hi * 4, t, 0.1);
     const H = this.o.hard || 0, lo = H ? 1 - hi : 0; // (lo: near idle it is opened up a little, or small speakers would play next to nothing of it)
     if (this.bark) { this.drive.gain.setTargetAtTime(between(0.9 + th * 1.5 + hi * 0.4, 0.9 + th * 2.1 + hi * 0.7, H) + lo, t, 0.04); this.lp.frequency.setTargetAtTime(between(480 + hi * 2300 + th * (900 + hi * 3600), 620 + hi * 2900 + th * (1900 + hi * 4600), H) + lo * 900, t, 0.04); this.low.gain.setTargetAtTime(8 - hi * 4 - lo * 6.5, t, 0.1); this.bark.gain.setTargetAtTime((1 + th * 6) * H, t, 0.05); this.sub.gain.setTargetAtTime((0.5 + th * 0.7) * H, t, 0.06); }
-    let v = 0;
+    let v = 0; if (state !== 'coasting') this.from = 0;
     if (!this.on || off) v = 0;
     else if (state === 'cranking') v = 0.5 + 0.35 * Math.sin(t * 55);
     else if (state === 'running') v = (0.42 + 0.22 * hi + th * 0.36) * (1 + 0.25 * lo);
+    else if (state === 'coasting') { this.from = Math.max(this.from || 0, rpm); v = (0.42 + 0.22 * hi) * (1 + 0.25 * lo) * (rpm / this.from) ** 0.9; } // (let go: it gets quieter with every turn from that moment on, until there is nothing left)
     else v = Math.min(0.4, rpm / 4000);
     this.master.gain.setTargetAtTime(v, t, state === 'cranking' ? 0.015 : off ? 0.12 : 0.06);
     if ((this.kind === 'v8' || this.o.hard) && this.th > 0.5 && th < 0.1 && turn > 3300) this.crackle();

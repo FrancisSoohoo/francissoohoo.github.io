@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { thing, print, paint, write, ext, shape, raw, FINE, PAPER, INK, GREY, RULE, PALE, ZINC, MONO } from './look.js';
 import { clamp, reduced } from '../js/util.js';
-import { EngineSound, burstSound } from '../js/sound.js';
+import { EngineSound, burstSound, coast } from '../js/sound.js';
 import { joint, JOINT } from '../js/clamp.js';
 import { panel, button } from './panel.js';
 import { buildPipe, bandAt } from './pipe.js';
@@ -60,12 +60,12 @@ export function buildRig(ws) {
   } }), cap = button(P, -222, 40, ZINC, 52), fresh = button(P, 200, 24, INK, 40);
 
   /* ---------- running it ---------- */
-  const spot = ws.snd.spot(W(0, 0, 900)), snd = new EngineSound('twin', { gain: .62, pitch: .78, hard: .5, to: c => spot.node(c) }); let rpm = 0, thr = 0, held = false, on = false, idle = 0, theta = 0, warm = 0, lim = 0, count = 0, armed = true, top = 0, back = 0, clock = 0, shown = '', presd = 0, crank = 0, openT = 0, peak = 0, puffAt = 0;
+  const spot = ws.snd.spot(W(0, 0, 900)), snd = new EngineSound('twin', { gain: .5, pitch: .78, hard: .5, to: c => spot.node(c) }); let rpm = 0, thr = 0, held = false, on = false, theta = 0, warm = 0, lim = 0, count = 0, armed = true, top = 0, back = 0, clock = 0, shown = '', presd = 0, crank = 0, openT = 0, peak = 0, puffAt = 0;
   const bar = document.getElementById('bar-bolts'), $ = s => bar?.querySelector(s), v = new THREE.Vector3(), q0 = new THREE.Quaternion();
   const state = u => u.gone ? 'LET GO' : u.kind === 'stud' ? count >= TIMES || B.gone ? 'Still clamped' : 'Stretches, springs back' : u.wear < .05 ? 'Tight' : u.wear < 4 ? 'Past yield: staying longer' : u.wear < 8 ? 'Clamp is going' : 'Gasket is leaking!';
   const label = () => { if (!bar) return; const g = $('.go'); g.querySelector('b').textContent = 'Hold to rev'; $('.count').textContent = `${Math.min(count, TIMES)} of ${TIMES}`; $('.fit').disabled = !count; $('.msg').textContent = B.gone ? 'Bolts gone. Studs hold.' : count ? state(B) : 'Bolts left, studs right'; };
   const A = {
-    press() { if (held || back) return; held = true; if (!on) { on = true; crank = .55; snd.build(); } idle = 0; ws.wake(); label(); }, release() { held = false; }, stop() { on = held = false; thr = 0; snd.stopNow(); ws.wake(); label(); },
+    press() { if (held || back) return; held = true; if (!on || (rpm < 900 && crank <= 0)) { on = true; crank = .55; snd.build(); } ws.wake(); label(); }, release() { held = false; }, stop() { on = held = false; thr = 0; snd.stopNow(); ws.wake(); label(); },
     fresh() { if (back) return; A.stop(); if (B.gone) { back = 1; for (const p of B.bits) { p.b.off = true; p.p0 = p.o.position.clone(); p.q0 = p.o.quaternion.clone(); } } else whole(); ws.wake(); },
     get rpm() { return rpm; }, get thr() { return thr; }, get heard() { return (on || rpm > 0) && spot.heard; }, get count() { return count; }, get gone() { return B.gone; }, U, get peak() { return peak; }, at: AT,
   };
@@ -88,10 +88,11 @@ export function buildRig(ws) {
   }
   A.step = (dt, near) => {
     if (!near) { if (on || rpm) { on = held = false; rpm = thr = 0; snd.stopNow(); snd.update(0, 0, 'off'); press.set(0); label(); } if (!B.gone && !back) return false; }
-    if (crank > 0) { crank -= dt; rpm = 260 + Math.sin(crank * 30) * 60; if (!held && crank > 0) { on = false; crank = 0; label(); } }
-    else if (on) { thr = held ? Math.min(1, thr + dt * 3.2) : Math.max(0, thr - dt * 5); const to = 1500 + thr * (MAX - 1500 + 500); rpm += clamp((to - rpm) * (1 - Math.exp(-dt * (held ? 2.6 : 2.4))), -9500 * dt, 9000 * dt); if (rpm > MAX - 300 && held && (lim += dt) > .07) { lim = 0; rpm -= 650 + Math.random() * 300; snd.cut(); } idle = held ? 0 : idle + dt; if (idle > 12) A.stop(); }
+    if (crank > 0) { crank -= dt; rpm += (260 + Math.sin(crank * 30) * 60 - rpm) * Math.min(1, dt * 24); if (!held && crank > 0) { on = false; crank = 0; label(); } }
+    else if (on && !held) { thr = Math.max(0, thr - dt * 5); rpm = coast(rpm, dt); if (rpm < 40) { on = false; label(); } } // let go: it coasts down and stops
+    else if (on) { thr = Math.min(1, thr + dt * 3.2); const to = 1500 + thr * (MAX - 1500 + 500); rpm += clamp((to - rpm) * (1 - Math.exp(-dt * 2.6)), -9500 * dt, 9000 * dt); if (rpm > MAX - 300 && (lim += dt) > .07) { lim = 0; rpm -= 650 + Math.random() * 300; snd.cut(); } }
     else { thr = Math.max(0, thr - dt * 4); rpm *= Math.exp(-dt * 3); if (rpm < 20) rpm = 0; }
-    snd.update(rpm, thr, crank > 0 ? 'cranking' : on ? 'running' : 'off'); theta += (rpm < 260 ? rpm / 260 * .8 : .8 + 6.4 * clamp((rpm - 260) / MAX, 0, 1)) * Math.PI * 2 * dt * (reduced ? .25 : 1); warm += ((on ? JOINT.HOT * (.45 + thr * .55) : 0) - warm) * (1 - Math.exp(-dt * (on ? .5 : .12)));
+    snd.update(rpm, thr, crank > 0 ? 'cranking' : on ? held ? 'running' : 'coasting' : 'off'); theta += (rpm < 260 ? rpm / 260 * .8 : .8 + 6.4 * clamp((rpm - 260) / MAX, 0, 1)) * Math.PI * 2 * dt * (reduced ? .25 : 1); warm += ((on ? JOINT.HOT * (.45 + thr * .55) : 0) - warm) * (1 - Math.exp(-dt * (on ? .5 : .12)));
     // peak pressure in the cylinder follows the throttle; the fasteners feel every firing
     const want = rpm > 400 && crank <= 0 ? 22 + (JOINT.PMAX - 22) * thr * clamp(rpm / 8500, .25, 1) : 0; peak += (want - peak) * (1 - Math.exp(-dt * 12)); press.set(peak);
     if (rpm > 9000) { top += dt; if (armed) { armed = false; count++; ws.tick?.(.5); label(); } } else if (rpm < 6000) { armed = true; top = 0; }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { EngineSound } from './sound.js';
+import { EngineSound, coast } from './sound.js';
 import { reduced, clamp, lerp, easeOutExpo, easeInOut, expose } from './util.js';
 
 const PAPER = 0xF2F2EE, INK = 0x111111, ZINC = 0xE3B505, PHANTOM = 0x6E6E66;
@@ -455,8 +455,8 @@ export function initEngine() {
   });
 
   /* ---------- start / rev ---------- */
-  const sound = new EngineSound();
-  let state = 'off', pressed = false, crankT = 0, rpm = 0, throttle = 0, theta = 0.4, idleT = 0, limiterT = 0, killed = false, flareT = 9;
+  const sound = new EngineSound('twin', { gain: 0.4 });
+  let state = 'off', pressed = false, crankT = 0, rpm = 0, throttle = 0, theta = 0.4, limiterT = 0, killed = false, flareT = 9;
   stopBtn.addEventListener('click', () => {
     if (state === 'off') return;
     state = 'off'; killed = true; pressed = false; throttle = 0;
@@ -473,8 +473,7 @@ export function initEngine() {
     pressed = true;
     sound.build();
     if (!introDone) { introT = Math.max(introT, 0.6); introDelay = 0; }
-    if (state === 'off') { state = 'cranking'; crankT = 0; killed = false; setLabel(); }
-    idleT = 0;
+    if (state === 'off' || (state === 'running' && rpm < 900)) { state = 'cranking'; crankT = 0; killed = false; setLabel(); } // (nearly stopped: it has to be started again)
     invalidate();
   };
   const release = () => { pressed = false; };
@@ -502,7 +501,7 @@ export function initEngine() {
     startZh.textContent = map[state][1];
     startBtn.classList.toggle('is-running', state === 'running');
     stopBtn.disabled = state === 'off';
-    stateEl.textContent = state === 'running' ? 'Engine running. Hold the button to rev.' : state === 'off' ? 'Engine stopped.' : '';
+    stateEl.textContent = state === 'running' ? 'Engine running. Let go and it dies down.' : state === 'off' ? 'Engine stopped.' : '';
   }
 
   let tachShown = -1, tachClock = 0;
@@ -525,29 +524,34 @@ export function initEngine() {
     if (state === 'cranking') {
       if (pressed) {
         crankT += dt;
-        rpm = 230 + Math.sin(crankT * 26) * 60;
-        // it catches: the revs climb from cranking speed into a short flare, then settle to idle
+        rpm += (230 + Math.sin(crankT * 26) * 60 - rpm) * Math.min(1, dt * 24);
+        // it catches: the revs climb from cranking speed into a short flare, then the throttle opens
         if (crankT > 1.15) { state = 'running'; flareT = 0; throttle = 0; setLabel(); }
       } else { state = 'off'; setLabel(); }
       startBtn.style.setProperty('--hold', String(Math.min(1, crankT / 1.15)));
+    } else if (state === 'running' && !pressed) {
+      // let go: the throttle closes and the engine coasts down until it stops. It does not idle on
+      throttle = Math.max(0, throttle - dt * 2.6); flareT = 9;
+      rpm = coast(rpm, dt);
+      if (rpm < 40) { state = 'off'; setLabel(); }
+      startBtn.style.setProperty('--hold', String(throttle));
     } else if (state === 'running') {
       flareT += dt;
       // the throttle only opens once the catch has settled, so holding the button through the start
       // does not pile a rev onto the flare
-      throttle = pressed && flareT > 0.9 ? Math.min(1, throttle + dt * 1.35) : Math.max(0, throttle - dt * 2.6);
+      if (flareT > 0.9) throttle = Math.min(1, throttle + dt * 1.35);
       // the first 0.9 s after catching: the revs ease up from cranking speed to a small flare
-      // (about 1,500), then settle to idle
+      // (about 1,500), then it revs up for as long as you hold
       const flaring = flareT < 0.9;
       const tgt = Math.max(flaring ? 1650 : 0, 1350 + throttle * (11800 - 1350));
-      const k = flaring ? 2.8 * Math.min(1, flareT / 0.3) + 0.4 : pressed ? 2.34 : 1.62;
+      const k = flaring ? 2.8 * Math.min(1, flareT / 0.3) + 0.4 : 2.34;
       // never faster than 5,500 rpm a second up (about 90 a frame) or 7,000 down: a climb, never a jump
       rpm += clamp((tgt - rpm) * (1 - Math.exp(-dt * k)), -7000 * dt, 5500 * dt);
-      if (rpm > 11400 && pressed) {
+      if (rpm > 11400) {
         limiterT += dt;
         if (limiterT > 0.07) { limiterT = 0; rpm -= 700 + Math.random() * 300; sound.cut(); }
       }
-      idleT = pressed ? 0 : idleT + dt;
-      if (idleT > 12) { state = 'off'; setLabel(); }
+
       startBtn.style.setProperty('--hold', String(throttle));
     } else {
       rpm *= Math.exp(-dt * (killed ? 10 : 3.2));
@@ -590,7 +594,7 @@ export function initEngine() {
     camera.updateProjectionMatrix();
 
     stepRevs(dt);
-    sound.update(rpm, throttle, state);
+    sound.update(rpm, throttle, state === 'running' && !pressed ? 'coasting' : state);
     if (rpm > 0) {
       // drawn crank speed (slowed for the eye), continuous from cranking through idle to the limiter
       const rev = rpm < 230 ? (rpm / 230) * 0.84 : rpm < 1350 ? 0.84 + 0.66 * ((rpm - 230) / 1120) : 1.5 + 7.5 * clamp((rpm - 1350) / 10450, 0, 1);
@@ -624,7 +628,7 @@ export function initEngine() {
   function shutdown() {
     pressed = false; throttle = 0;
     if (state === 'off' && rpm <= 0) return;
-    state = 'off'; killed = true; rpm = 0; idleT = 0;
+    state = 'off'; killed = true; rpm = 0;
     sound.stopNow();
     setLabel(); setTach(0);
     dirty = true;

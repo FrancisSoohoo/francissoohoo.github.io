@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { picture } from '../js/picture.js';
 import { thing, print, paint, write, ext, shape, LINE, FINE, DASH, PAPER, INK, GREY, ZINC } from './look.js';
 import { clamp, lerp, easeInOut, reduced } from '../js/util.js';
-import { EngineSound } from '../js/sound.js';
+import { EngineSound, coast } from '../js/sound.js';
 import { panel, button } from './panel.js';
 import { buildTwin } from './twin.js';
 
@@ -39,7 +39,7 @@ export function buildEngine(ws) {
   }, .8);
   const lever = new THREE.Group(), tbar = new THREE.Group(), P = panel(ws, { x: 2080, z: -4260, ry: -.22, id: 'engine desk', name: 'The controls: go closer', print(q) {
     q.line(-84); q.line(84); const c = { color: '#47473F' };
-    q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('Let go: idle', -226, 112, 24, { w: 800 }); 
+    q.t('THROTTLE', -338, -118, 34, { w: 900 }); q.t('Hold it: start', -226, -40, 24, { w: 800 }); q.t('Keep holding: rev', -226, 36, 24, { w: 800, max: 136 }); q.t('Let go: dies down', -226, 112, 24, { w: 800, max: 136 }); 
     q.t('STOP', 0, -118, 34, { w: 900, align: 'center' }); q.t('Switches it off', 0, 128, 20, { align: 'center' });
     q.t('LOOK INSIDE', 100, -118, 31, { w: 900, max: 172 }); ['Apart', 'Cut open', 'Whole'].forEach((t, i) => { q.t(t, 226, -26 + i * 62, 26, { w: 800, max: 120 }); });
   } }); P.put(new THREE.Group(), -284, 40).add(lever); P.put(new THREE.Group(), 146, 62).add(tbar); const kill = button(P, 0, 24, INK, 40);
@@ -62,12 +62,12 @@ export function buildEngine(ws) {
   ws.station({ id: 'poster', at: [PX, PY, -7370], half: [PW / 2, PH / 2, 50], name: 'The blueprint of the engine: go closer', p: [4640, 1620, -4560], t: [PX + 60, PY, -7400] });
   const hang = () => picture(new URL('./img/engine-print.webp', import.meta.url).href, true).then(t => { const old = sheet.map; t.anisotropy = old.anisotropy; ws.renderer.initTexture(t); sheet.map = t; old.dispose(); ws.wake(); }, () => { });
 
-  /* ---------- running it: the same start, flare, idle, rev and limiter as the page ---------- */
-  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .6, hard: .5, to: c => spot.node(c) }); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, idle = 0, lim = 0, killed = false, flare = 9, lev = 0, tb = .5;
+  /* ---------- running it: the same start, flare, rev, limiter and coasting down as the page ---------- */
+  const spot = ws.snd.spot(AT), snd = new EngineSound('twin', { gain: .48, hard: .5, to: c => spot.node(c) }); let state = 'off', held = false, crankT = 0, rpm = 0, thr = 0, theta = .4, lim = 0, killed = false, flare = 9, lev = 0, tb = .5;
   let ry = -1.25, rx = .26, vy = 0, vx = 0, grabbed = false, hov = null, hovT = 0, calm = 0, drift = 1; const bar = document.getElementById('bar-engineer'), $ = s => bar?.querySelector(s);
   const label = () => { if (!bar) return; const t = { off: 'Hold to start', cranking: 'Cranking', running: 'Hold to rev' }[state], b = $('.go'); b.querySelector('b').textContent = t; $('.stop').disabled = state === 'off'; bar.querySelectorAll('.seg button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === view))); };
   const E = {
-    press() { if (held) return; held = true; snd.build(); if (state === 'off') { state = 'cranking'; crankT = 0; killed = false; label(); } idle = 0; ws.wake(); }, release() { held = false; },
+    press() { if (held) return; held = true; snd.build(); if (state === 'off' || (state === 'running' && rpm < 900)) { state = 'cranking'; crankT = 0; killed = false; label(); } ws.wake(); }, release() { held = false; },
     stop() { if (state === 'off') return; state = 'off'; killed = true; held = false; thr = 0; snd.stopNow(); label(); ws.wake(); },
     /** 0 whole, 1 cut open, 2 taken apart: from the outside in, and back from the inside out. */
     show(v) { view = v; for (const p of parts) { p.to = v === 2 ? 1 : 0; p.wait = reduced || p.to === p.k ? 0 : (v === 2 ? p.order : 9 - p.order) * .075; } if (reduced) place(9); label(); ws.wake(); }, get view() { return view; }, get twin() { return T; }, turn(y, x) { ry = y; rx = x; calm = 9; drift = 0; }, // (for looking at it from a chosen side)
@@ -79,17 +79,18 @@ export function buildEngine(ws) {
   function step(dt, near) {
     if (!near) { if (fine) T.detail(fine = false); if (state !== 'off') E.stop(); if (rpm) { rpm = 0; snd.update(0, 0, 'off'); setNeedle(0); } return false; }
     const close = ws.camera.position.distanceToSquared(AT) < 6.4e7; if (close !== fine) T.detail(fine = close); const live = E.live; if (!live && reduced) return false;
-    if (state === 'cranking') { if (held) { crankT += dt; rpm = 230 + Math.sin(crankT * 26) * 60; if (crankT > 1.15) { state = 'running'; flare = 0; thr = 0; label(); } } else { state = 'off'; label(); } }
+    if (state === 'cranking') { if (held) { crankT += dt; rpm += (230 + Math.sin(crankT * 26) * 60 - rpm) * Math.min(1, dt * 24); if (crankT > 1.15) { state = 'running'; flare = 0; thr = 0; label(); } } else { state = 'off'; label(); } }
+    else if (state === 'running' && !held) { thr = Math.max(0, thr - dt * 2.6); flare = 9; rpm = coast(rpm, dt); if (rpm < 40) { state = 'off'; label(); } } // let go: it coasts down and stops
     else if (state === 'running') {
-      flare += dt; thr = held && flare > .9 ? Math.min(1, thr + dt * 1.35) : Math.max(0, thr - dt * 2.6); const fl = flare < .9, tgt = Math.max(fl ? 1650 : 0, 1350 + thr * 10450), k = fl ? 2.8 * Math.min(1, flare / .3) + .4 : held ? 2.34 : 1.62;
-      rpm += clamp((tgt - rpm) * (1 - Math.exp(-dt * k)), -7000 * dt, 5500 * dt); if (rpm > 11400 && held && (lim += dt) > .07) { lim = 0; rpm -= 700 + Math.random() * 300; snd.cut(); } idle = held ? 0 : idle + dt; if (idle > 14) { state = 'off'; label(); }
+      flare += dt; if (flare > .9) thr = Math.min(1, thr + dt * 1.35); const fl = flare < .9, tgt = Math.max(fl ? 1650 : 0, 1350 + thr * 10450), k = fl ? 2.8 * Math.min(1, flare / .3) + .4 : 2.34;
+      rpm += clamp((tgt - rpm) * (1 - Math.exp(-dt * k)), -7000 * dt, 5500 * dt); if (rpm > 11400 && (lim += dt) > .07) { lim = 0; rpm -= 700 + Math.random() * 300; snd.cut(); }
     } else { rpm *= Math.exp(-dt * (killed ? 10 : 3.2)); if (rpm < 5) rpm = 0; }
-    snd.update(rpm, thr, state);
+    snd.update(rpm, thr, state === 'running' && !held ? 'coasting' : state);
     if (rpm > 0) { theta += (rpm < 230 ? rpm / 230 * .7 : rpm < 1350 ? .7 + .5 * (rpm - 230) / 1120 : 1.2 + 4.6 * clamp((rpm - 1350) / 10450, 0, 1)) * Math.PI * 2 * dt * (reduced ? .4 : 1); T.pose(theta, state === 'cranking', state === 'running' ? .06 + thr * .94 : 0, dt); setNeedle(rpm); } // (slowed down, or you would see nothing turn)
     if (hov && performance.now() - hovT > 2600 && !ws.focus) hov = null; place(dt); T.shift(dt);
     lev += ((held ? 1 : 0) - lev) * (1 - Math.exp(-dt * 14)); tb += (view / 2 - tb) * (1 - Math.exp(-dt * 10)); setLever(lever, lev); setLever(tbar, tb);
     kill.position.y += ((state === 'off' ? -12 : 0) - kill.position.y) * (1 - Math.exp(-dt * 18)); if (!grabbed) { ry += vy * dt * 60; rx = clamp(rx + vx * dt * 60, -.5, 1.2); const d = Math.pow(.94, dt * 60); vy *= d; vx *= d; calm = Math.max(0, calm - dt); drift += ((calm ? 0 : 1) - drift) * (1 - Math.exp(-dt * 2.2)); if (!reduced) ry += dt * .15 * drift; } // it stands still while you point at it
-    turnT += dt; const shake = state === 'running' && !reduced ? .011 * (1 - thr * .6) : 0; T.root.position.x += Math.sin(theta * 2) * shake; T.root.position.y += Math.cos(theta * 2) * shake * .6;
+    turnT += dt; const shake = state === 'running' && !reduced ? .011 * (1 - thr * .6) * Math.min(1, rpm / 1300) : 0; T.root.position.x += Math.sin(theta * 2) * shake; T.root.position.y += Math.cos(theta * 2) * shake * .6;
     pivot.position.y = AT.y + (reduced ? 0 : Math.sin(turnT * 1.1) * 16); pivot.rotation.set(rx, ry, 0);
     if (bar) { const s = String(Math.round(rpm / 10) * 10).padStart(5, '0'); if (s !== shown) { shown = s; $('.tach-digits').textContent = s; } $('.go').style.setProperty('--hold', String(state === 'cranking' ? Math.min(1, crankT / 1.15) : thr)); }
     return true;
@@ -104,7 +105,7 @@ export function buildEngine(ws) {
     over(hit) { if (!hit) { hov = null; ws.wake(); return; } const n = performance.now(); if (n - asked < 45) return; asked = n; const p = find(hit); if (p !== hov) { hov = p; ws.wake(); } hovT = n; if (p) calm = 1.6; },
     click(hit) { const p = find(hit); if (!p) return; calm = 2.4; BOX.includes(p.id) ? E.change() : p.off.lengthSq() ? E.take(p) : ws.say(`${p.name} ${p.zh}: ${p.note}`); },
     grab() { grabbed = true; vx = vy = 0; }, move(dx, dy) { ry += dx * .008; rx = clamp(rx + dy * .006, -.5, 1.2); vy = dx * .008; vx = dy * .006; pivot.rotation.set(rx, ry, 0); }, drop() { grabbed = false; } });
-  P.control([-348, -88], [-284, 40, 86, 250, 110], { hint: () => state === 'off' ? 'Hold the throttle to start it' : 'Hold it to rev, let go to idle', hold: true, down: E.press, up: E.release });
+  P.control([-348, -88], [-284, 40, 86, 250, 110], { hint: () => state === 'off' ? 'Hold the throttle to start it' : 'Hold it to rev, let go and it dies down', hold: true, down: E.press, up: E.release });
   P.control([-80, 80], [0, 24, 104, 46, 104], { hint: 'Stop the engine', click: () => { ws.snd.click(); E.stop(); } });
   P.control([88, 348], [146, 50, 124, 215, 70], { hint: () => ['Cut it open', 'Take it apart', 'Put it back together'][view], click: () => { ws.snd.clink('tool', .3); E.show((view + 1) % 3); } });
   if (bar) { ws.holdButton($('.go'), E.press, E.release); $('.stop').onclick = E.stop; bar.querySelectorAll('.seg button').forEach((b, i) => { b.onclick = () => { ws.snd.clink('tool', .3); E.show(i); }; }); label(); }

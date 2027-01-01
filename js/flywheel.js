@@ -339,7 +339,7 @@ export function initFlywheel() {
   stage.addEventListener('dblclick', () => { Object.assign(view, VIEW0); kick(); });
 
   /* ---------- hold to rev, exactly like the engine ---------- */
-  const snd = new EngineSound();
+  const snd = new EngineSound('twin', { gain: 0.4 });
   let pressed = false, throttle = 0, limiterT = 0, killed = false, alpha = 0, phi = 0;
   const setLabel = () => { revBtn.classList.toggle('is-running', pressed); stopBtn.disabled = s.rpm < 20 && !pressed; };
   const press = () => { if (pressed || broken) return; pressed = true; killed = false; snd.build(); setLabel(); kick(); };
@@ -525,7 +525,7 @@ export function initFlywheel() {
     const prev = s.rpm;
     stepRevs(dt);
     alpha = dt > 0 ? ((s.rpm - prev) * Math.PI / 30) / dt : 0;
-    snd.update(s.rpm, throttle, s.rpm > 20 && !killed ? 'running' : 'off');
+    snd.update(s.rpm, throttle, s.rpm > 20 && !killed ? pressed ? 'running' : 'coasting' : 'off');
     revBtn.style.setProperty('--hold', String(pressed ? clamp(s.rpm / RPM_LIMIT, 0, 1) : 0));
     const spinning = s.rpm > 0;
     if (spinning) phi += (0.3 + 5.2 * (s.rpm / RPM_MAX)) * Math.PI * 2 * dt * (reduced ? 0.25 : 1);

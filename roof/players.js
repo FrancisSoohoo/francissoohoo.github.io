@@ -67,7 +67,7 @@ export const WALK = { th: round([[0, 26], [.15, 17], [.35, 2], [.52, -11], [.62,
 for (const g of [RUN, WALK]) { const x = u => foot([0, 0], g.th(u), g.kn(u))[0]; g.len = (x(0) - x(g.duty)) / g.duty; } // how far one stride carries you if the foot on the ground stays where it is
 
 export function makePlayer(side, i, kit, look, no) {
-  const p = { side, i, kit, look, no, x: 0, y: 0, vx: 0, vy: 0, face: -side, ground: true, z: 0, act: '', actT: 0, step: Math.random(), pace: 0, lean: 0, was: 0, charge: 0, w: i * 2.1 + side, s: new Float32Array(READY), from: new Float32Array(READY), to: new Float32Array(N), cur: '', mixed: 1, b: null };
+  const p = { side, i, kit, look, no, x: 0, y: 0, vx: 0, vy: 0, face: -side, size: 1, ground: true, z: 0, act: '', actT: 0, step: Math.random(), pace: 0, lean: 0, was: 0, charge: 0, w: i * 2.1 + side, s: new Float32Array(READY), from: new Float32Array(READY), to: new Float32Array(N), cur: '', mixed: 1, b: null };
   return p;
 }
 const SAME = { '': 'ready', run: 'ready' }, BLIND = new Set(['dive', 'rise', 'cheer', 'sorry', 'hips', 'land']); // (in these the head has something else to do)
@@ -108,9 +108,9 @@ export function bones(p) {
 
 /* ---------- drawing ---------- */
 const limb = (g, a, b, r0, r1) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.arc(a[0], a[1], r0, d + Math.PI / 2, d + Math.PI * 1.5); g.arc(b[0], b[1], r1, d - Math.PI / 2, d + Math.PI / 2); g.closePath(); g.fill(); }, on = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
-/** Draws one player. g is set so that one unit is one unit of the game, y down; ox, oy: the point on the floor under the player. */
+/** Draws one player. g is set so that one unit is one unit of the game, y down; ox, oy: the point on the floor under the player. p.size: how tall, against the others. */
 export function drawPlayer(g, p, ox, oy, size = 1, you = false) {
-  const b = p.b || (p.b = bones(p)), L = LOOKS[p.look], K = KITS[p.kit], f = p.face; g.save(); g.translate(ox, oy - Math.max(0, p.y) * size); g.scale(f * size, -size); g.lineCap = 'round';
+  const b = p.b || (p.b = bones(p)), L = LOOKS[p.look], K = KITS[p.kit], f = p.face; g.save(); g.translate(ox, oy - Math.max(0, p.y) * size); g.scale(f * size * p.size, -size * p.size); g.lineCap = 'round';
   // a round limb: its colour, and its own shade along the side away from the lamp
   const lit = (a, c, r0, r1, base, shade, far) => { g.fillStyle = far ? shade : base; limb(g, a, c, r0, r1); if (far) return; const d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d, ny = (c[0] - a[0]) / d, s = ny - nx * .5 > 0 ? -1 : 1; g.save(); g.globalAlpha *= .5; g.fillStyle = shade; limb(g, [a[0] + nx * s * r0 * .46, a[1] + ny * s * r0 * .46], [c[0] + nx * s * r1 * .46, c[1] + ny * s * r1 * .46], r0 * .55, r1 * .55); g.restore(); };
   const leg = (l, far) => {
@@ -135,6 +135,6 @@ export function drawPlayer(g, p, ox, oy, size = 1, you = false) {
   if (L.cut === 2) { g.strokeStyle = K.trim; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-R * .95, R * .34); g.quadraticCurveTo(0, R * .86, R * .84, R * .5); g.stroke(); }
   g.fillStyle = L.skin2; g.beginPath(); g.ellipse(-R * .2, -R * .02, 2.3, 3.2, .2, 0, TAU); g.fill(); g.fillStyle = '#14100e'; g.beginPath(); g.ellipse(R * .58, R * .14, 1.1, 1.6, 0, 0, TAU); g.fill(); g.strokeStyle = L.skin2; g.lineWidth = 1.1; g.beginPath(); g.moveTo(R * .5, -R * .54); g.lineTo(R * .74, -R * .5); g.stroke(); g.strokeStyle = L.hair; g.lineWidth = 1.5; g.beginPath(); g.moveTo(R * .4, R * .4); g.lineTo(R * .74, R * .38); g.stroke(); g.restore();
   arm(b.an, false); g.restore();
-  if (you) { g.fillStyle = '#fff'; const y = oy - (Math.max(0, p.y) + 204) * size - 4; g.beginPath(); g.moveTo(ox - 10 * size, y - 13 * size); g.lineTo(ox + 10 * size, y - 13 * size); g.lineTo(ox, y); g.fill(); }
+  if (you) { g.fillStyle = '#fff'; const y = oy - (Math.max(0, p.y) + 204 * p.size) * size - 4; g.beginPath(); g.moveTo(ox - 10 * size, y - 13 * size); g.lineTo(ox + 10 * size, y - 13 * size); g.lineTo(ox, y); g.fill(); }
   return b;
 }

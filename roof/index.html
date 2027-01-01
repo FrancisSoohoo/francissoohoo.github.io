@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jsnlZULlj6m1EzZFQFJq+hNC5lgjtwiT/hOI9pQRduM=' 'sha256-/pTk4oX36ayiSU8a1T4yCQDhjrgJv5viBBQHMOxAh8s=' 'sha256-PzkuaKNtlfOribgCvDGWsWI94adZbBxDklTIze6rh2k=' 'sha256-p5Z4g4GQ5RTwNNK+iiCtFTKbV5LKL8wuZgxmoZVxoWg=' 'sha256-DfyG8/A4+sxtVjD5mbbNLgg3AGMV0WyS0Seu7q2PJVQ=' 'sha256-5lrx73FnBp5vaX05f94XYxIa52B0AsfcOMNy8XUT+HM=' 'sha256-haiCzwXNJ5+D7B4t3Ax/BF7At4ITA6lVb9yuOm2DJBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' https://upload.wikimedia.org; connect-src 'self' data: https://upload.wikimedia.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The roof · Siu Tsun Soo-Hoo (Francis) · Design Engineer</title>
-<meta name="description" content="Off duty with Francis Soo-Hoo: a grand piano facing the harbour, a volleyball match, three small games, and on the wall the service record, the summary and how to get in touch.">
+<meta name="description" content="Off duty with Francis Soo-Hoo: a grand piano facing the harbour, a volleyball match, a motorbike with a milk tea to deliver, three small games, and on the wall the service record, the summary and how to get in touch.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../year2/year2.css">
@@ -57,8 +57,9 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
       <button class="cor-btn cor-btn--roof" id="game-go" type="button">Jump in</button>
       <button class="cor-btn cor-btn--ghost" data-back type="button">Back</button>
     </div>
-    <div class="roof-row" id="row-moto" role="region" aria-label="The motorcycle">
-      <button class="cor-btn cor-btn--roof" id="moto-ride" type="button">Ride it: quarter mile</button>
+    <div class="roof-row roof-card" id="row-moto" role="region" aria-label="The motorcycle">
+      <p class="roof-how"><strong>Milk tea run <span lang="zh-Hant-HK">奶茶外賣</span></strong><span>Ride a full cup across the harbour. Keep it full, keep it hot.</span></p>
+      <button class="cor-btn cor-btn--roof" id="moto-ride" type="button">Ride</button>
       <button class="cor-btn cor-btn--ghost" id="moto-go" type="button">Hold to rev</button>
       <button class="cor-btn cor-btn--ghost" id="moto-off" type="button" aria-pressed="false">Fairing off</button>
       <div class="moto-paint" id="moto-paint" role="group" aria-label="Its colours"></div>
@@ -99,7 +100,7 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 <main class="plain">
   <section class="intro" aria-labelledby="roof-title">
     <h1 id="roof-title" class="intro-title">The roof</h1>
-    <p class="intro-lede">Off duty: a grand piano that faces the harbour, a volleyball match, three small games, and on the wall the record of everything so far.</p>
+    <p class="intro-lede">Off duty: a grand piano that faces the harbour, a volleyball match, a motorbike with a milk tea to deliver, three small games, and on the wall the record of everything so far.</p>
   </section>
 
   <section id="piano" class="roof-part" aria-labelledby="piano-title">
@@ -110,10 +111,10 @@ door.open([['roof-walk','roof-snap']],9000);/* up from the corridor */
 
   <section id="volleyball" class="roof-part" aria-labelledby="ball-title">
     <h2 id="ball-title">Volleyball</h2>
-    <p>Plus basketball and football. Below, three against three, first to seven and two clear:</p>
+    <p>Plus basketball and football. Below, three against three, first to eleven and two clear:</p>
     <div id="match"></div>
-    <p class="roof-src">Behind the court: <a href="https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg">Hong Kong Skyline Panorama</a> by Diliff, December 2008 (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), blurred. The sounds of the ball are cut from <a href="https://freesound.org/s/420171/">17 Volleyball - Bump</a> by 14GPanskaValaChristoffer (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a href="https://freesound.org/s/510032/">entrainement de volleyball 2</a> by Na&iuml;ma (CC0), the soles on the floor from <a href="https://freesound.org/s/162497/">Shoe sole rubber squeak tile hall 1</a> by pipelyd (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). How the players run, jump and hit follows measured joint angles: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5260575">Vaverka et al. 2016</a> for the jump with an arm swing, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9459771">Giatsis and Tilp 2022</a> for the arm in a spike.</p>
-    <p class="roof-src">The three small games need the 3D view; their figures, places and rules are my own. The steel in the duel is cut from <a href="https://freesound.org/s/811455/">Swords Fighting</a> by designerschoice and <a href="https://freesound.org/s/887853/">Sword or knife hit and scrape</a> by artninja (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://freesound.org/s/326430/">Sword fight, metal swords slam</a> by mickfire (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) and <a href="https://freesound.org/s/394929/">Metal sound 13</a> by giddster (CC0).</p>
+    <p class="roof-src">Behind the court: <a href="https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_Panorama_-_Dec_2008.jpg">Hong Kong Skyline Panorama</a> by Diliff, December 2008 (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), blurred. The sounds of the ball are cut from <a href="https://freesound.org/s/420171/">17 Volleyball - Bump</a> by 14GPanskaValaChristoffer (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a href="https://freesound.org/s/510032/">entrainement de volleyball 2</a> by Na&iuml;ma (CC0), the crowd and the whistle from that recording and from &ldquo;buzzer et sifflet volleyball&rdquo;, both by way of freesound_community on Pixabay, the soles on the floor from <a href="https://freesound.org/s/162497/">Shoe sole rubber squeak tile hall 1</a> by pipelyd (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). How the players run, jump and hit follows measured joint angles: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5260575">Vaverka et al. 2016</a> for the jump with an arm swing, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9459771">Giatsis and Tilp 2022</a> for the arm in a spike.</p>
+    <p class="roof-src">The three small games and the milk tea run on the motorbike need the 3D view; their figures, places and rules are my own. The steel in the duel is cut from <a href="https://freesound.org/s/811455/">Swords Fighting</a> by designerschoice and <a href="https://freesound.org/s/887853/">Sword or knife hit and scrape</a> by artninja (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://freesound.org/s/326430/">Sword fight, metal swords slam</a> by mickfire (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) and <a href="https://freesound.org/s/394929/">Metal sound 13</a> by giddster (CC0).</p>
     <div data-from="#offspec .spec-table"></div>
   </section>
 
