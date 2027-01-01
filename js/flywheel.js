@@ -9,6 +9,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { fitCanvas, whileVisible, clamp, roll, INK, PAPER, reduced, expose } from './util.js';
 import { EngineSound, burstSound } from './sound.js';
 import { LIMIT, RHO, NU, R, A, HUB_R, HUB_T, W0, H_RIM, PITCH, SCALE, STOCK, w2Of, geometry, massProps, axi, vmAt, peak, band } from './flywheel-model.js';
+import { edgesOf } from './edges.js';
 
 const RPM_MAX = 13000, RPM_LIMIT = 12500, RPM_RATED = 12000;
 const DEFORM = 400, CM = 100; // scene units are centimetres
@@ -123,7 +124,7 @@ export function initFlywheel() {
   const lineMats = [lineMat, dashMat];
 
   const circlePath = (r, cx = 0, cy = 0) => { const p = new THREE.Path(); p.absarc(cx, cy, r, 0, Math.PI * 2, true); return p; };
-  const edges = (geo, mat = lineMat, thr = 30) => new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geo, thr)), mat);
+  const edges = (geo, mat = lineMat, thr = 30) => new LineSegments2(new LineSegmentsGeometry().setPositions(edgesOf(geo, thr)), mat);
   const part = new THREE.Group(); spinner.add(part);
 
   function buildPart() {

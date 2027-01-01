@@ -3,6 +3,7 @@
 // joins them, so a wall of tools costs the graphics card a handful of draws. Units are millimetres.
 import * as THREE from 'three';
 import { pen } from '../js/next.js';
+import { edgesOf } from '../js/edges.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -67,7 +68,7 @@ const fit = m => { m.resolution.set(sized[0], sized[1]); m.linewidth = m.userDat
 export function sizeInk(w, h, dpr) { sized = [w, h]; inks.forEach(fit); U.uDot.value = Math.max(3.2, 4.5 * dpr); }
 
 const edgeCache = new WeakMap();
-function edgePts(geo, thr) { let e = edgeCache.get(geo); if (!e || e.thr !== thr) edgeCache.set(geo, e = { thr, a: new THREE.EdgesGeometry(geo, thr).attributes.position.array }); return e.a; }
+function edgePts(geo, thr) { let e = edgeCache.get(geo); if (!e || e.thr !== thr) edgeCache.set(geo, e = { thr, a: edgesOf(geo, thr) }); return e.a; }
 export function lineObj(pts, mat) { const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), mat); if (mat.dashed) l.computeLineDistances(); l.raycast = () => {}; l.userData.ink = true; return l; }
 
 /* ---------- builder ---------- */

@@ -65,13 +65,14 @@ window.pulsyncFuseSteps = function* (THREE, meshes, home, look, done) {
    and when a step yields a promise, until that is kept. now() does what is left at once. */
 window.pulsyncIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 60 }) : setTimeout(() => f({ timeRemaining: () => 7 }), 6));
 window.pulsyncGently = function (steps, may = () => true) {
+  const still = () => { try { return document.hidden || top.__still?.(); } catch (e) { return false; } }; // nothing moves that a longer step could hold up
   let r = { done: false }, over, wait = false; const done = new Promise(y => { over = y; });
   const run = until => {
     while (!r.done && performance.now() < until && (!wait || until === Infinity)) { r = steps.next(); if (!r.done && r.value?.then) { wait = true; r.value.then(() => { wait = false; }); } }
     if (r.done) over(r.value);
   };
-  const turn = d => { if (r.done) return; if (wait || !may()) { setTimeout(() => window.pulsyncIdle(turn), wait ? 20 : 120); return; } run(performance.now() + Math.min(document.hidden ? 50 : 9, Math.max(2, d.timeRemaining() - 1))); if (!r.done) window.pulsyncIdle(turn); }; // (the browser offers up to 50 ms, and would be late for the next frame)
-  window.pulsyncIdle(turn); return { done, now() { run(Infinity); return r.value; } };
+  const turn = d => { if (r.done) return; if (wait || !may()) { setTimeout(() => window.pulsyncIdle(turn), wait ? 20 : 120); return; } run(performance.now() + (still() ? 40 : Math.min(9, Math.max(2, d.timeRemaining() - 1)))); if (!r.done) window.pulsyncIdle(turn); }; // (the browser offers up to 50 ms, and would be late for the next frame)
+  window.pulsyncIdle(turn); return { done, now() { run(Infinity); return r.value; }, more(ms) { run(performance.now() + ms); } };
 };
 /* The web fonts its pictures are written in are asked for first, or every picture would be drawn twice. Without them (no network,
    or a slow one) it goes on after `most` ms all the same, and late() is called when they do come. */

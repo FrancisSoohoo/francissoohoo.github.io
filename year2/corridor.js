@@ -279,12 +279,12 @@ function* furnish() {
 }
 let furnishing = null, plain = false; const writeRoom = () => { furnishing?.done.then(() => window.pulsyncGently(kit.redrawSteps(), calm)); }, kitFonts = window.pulsyncFonts(1500, writeRoom);
 kitFonts.then(() => { if (plain) writeRoom(); plain = null; }); // plain: written before the web fonts were in, so once more with them
-const furnishSoon = () => kitFonts.then(() => furnishing ||= window.pulsyncGently(furnish(), () => unseen() || calm()));
+const furnishSoon = () => kitFonts.then(() => furnishing ||= window.pulsyncGently(furnish(), () => unseen() || (calm() && !(goingIn && !comeIn))));
 const haveRoom = () => { if (kit) return; if (plain === false) plain = true; furnishing ||= window.pulsyncGently(furnish()); furnishing.now(); };
 // Work that can wait (this room, and the studio's own page, which asks for this through its window) is done while you stand still,
 // or while you are on your way in and need it.
 const quietly = (f, n = 30) => setTimeout(() => (n && (!calm() || performance.now() - moved < 400) ? quietly(f, n - 1) : f()), 250); // (and the mouse rests too)
-let goingIn = false, moved = 0, idle = 0; const calm = window.__calm = () => frozen || goingIn || !(fly || walk || glide || wkS !== wk);
+let goingIn = false, moved = 0, idle = 0; const calm = window.__calm = () => frozen || goingIn || !(fly || walk || glide || wkS !== wk); window.__still = () => !!embWait;
 // lights for the room (physical units here)
 // The beat's light throws shadows in six directions, so the whole room is drawn six more times for it. Little in there moves,
 // so they are only drawn again when the door does, or when something in the room has been put somewhere else.
@@ -497,17 +497,19 @@ function returnFromRoof() {
 }
 document.getElementById('cor-roof').onclick = toRoof; document.getElementById('cor-roof-go').onclick = goUp; document.getElementById('cor-roof-back').onclick = leaveRoof;
 // The door is shut when you arrive. Coming up to it swings it half open: that is when the light and the music come.
-let met = false, stood = 0; // stood: how long you have been in front of it
+let met = false, stood = 0, waited = 0; // stood: how long you have been in front of it; waited: how much of that for the room behind it
 function meet() { // it swings half open, and the light and the rest of the music come with it
-  if (met) return; haveRoom(); met = true; openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(...LEVEL.ajar, 0.8);
+  if (met) return; haveRoom(); met = true; embedSoon(); openTarget = AJAR; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.25 }); setMuffle(...LEVEL.ajar, 0.8);
 }
-function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.5); setTimeout(embed, 60); }
+const embedSoon = () => setTimeout(() => { if (met || allThere()) embed(); }, 60); // (the room behind the door comes first)
+function atDoor() { view = 'pulsync'; ui.dataset.view = 'pulsync'; setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.5); embedSoon(); }
 function approach() {
-  ui.dataset.view = 'moving'; if (!emb) prefetch(); if (reduce) meet();
+  ui.dataset.view = 'moving'; if (!emb) prefetch(); if (reduce) stood = 1.35;
   setMuffle(...LEVEL[met ? 'ajar' : 'shut'], 0.8);
-  flyTo('pulsync', 2.3, () => { wk = wkS = 1; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); setTimeout(embed, 60); }); // (loading it is heavy: never during the walk)
+  flyTo('pulsync', 2.3, () => { wk = wkS = 1; ui.dataset.view = 'pulsync'; document.getElementById('cor-enter').focus({ preventScroll: true }); embedSoon(); }); // (loading it is heavy: never during the walk)
 }
 function back() {
+  if (entering) return;
   ui.dataset.view = 'moving'; setMuffle(...(met ? LEVEL.hall : [0, 0]), 1.3);
   flyTo('hall', 1.7, () => { wk = wkS = 0; ui.dataset.view = 'hall'; });
 }
@@ -607,7 +609,7 @@ addEventListener('message', e => {
 });
 function showEmbed() {
   resetStudio();
-  frozen = true; embIn = true; goingIn = false;
+  frozen = true; embIn = true; goingIn = false; wentIn = performance.now();
   setMuffle(0, 0.7, 0.12); setTimeout(() => { if (embIn) ac?.suspend().catch(() => {}); }, 900); // the studio takes the beat over
   emb.removeAttribute('aria-hidden'); emb.tabIndex = 0;
   emb.classList.add('on'); document.documentElement.classList.add('in-studio');
@@ -638,7 +640,7 @@ addEventListener('popstate', e => {
 });
 function go() {
   if (emb && embReady) { showEmbed(); return; }
-  if (emb && !embWait) { frozen = true; embWait = setTimeout(() => { embWait = 0; goPage(); }, 8000); return; }
+  if (emb && !embWait) { frozen = true; embWait = setTimeout(() => { embWait = 0; goPage(); }, 20000); return; } // (opened as a page of its own it would have to start all over again)
   goPage();
 }
 function goPage() {
@@ -651,7 +653,10 @@ function enter() {
   if (entering || fly) return; prepare(''); entering = goingIn = true; setInside(); // (a room made ready elsewhere is let go of: the studio needs the memory)
   roomLit = false; lampOn = true; resetStudio();
   embed();
-  ui.dataset.view = 'entering';
+  ui.dataset.view = 'entering'; if (met || allThere()) walkIn(); else comeIn = performance.now() + 3000;
+}
+let shown = false, wentIn = 0, comeIn = 0; // until when you wait for the room, if you go in before it is there. After that you walk in without it: the studio itself is what counts now
+function walkIn() {
   setMuffle(0.3, 0.75, 0.9);
   met = true; if (openTarget < 1) feet.play('creak', 0.12, { at: 0.4, len: 1.4 });
   openTarget = 1.65;
@@ -711,19 +716,23 @@ function resize() {
 new ResizeObserver(resize).observe(host); resize();
 // The room behind the door is made ready while the visitor is still in the hall, so nothing catches when the door first comes
 // into view: its shaders are built in the background, and its pictures and shapes go to the graphics card a few at a time.
-// `share` is how much of a frame each one takes; the next lot waits until the card has finished with the last.
-const toLoad = []; let warmAt = 0, busy = null;
+// `share` is how much of a frame each one takes; the next lot waits until the card has finished with an earlier one.
+const toAsk = [], toLoad = []; const busy = []; let warmAt = 0; // toAsk: the shaders, which the card builds side by side, so they are asked for first and quickly
+// Opened before all of it is there, the door would stop halfway while the page stands still, for seconds on a first visit. So it stays shut
+// until then, but not for ever; and while somebody waits for it, more is under way at once.
+const allThere = () => kit && !warmAt && !toAsk.length && !toLoad.length, wanted = () => goingIn || (view === 'pulsync' && !met);
 const later = (share, f, last) => toLoad[last ? 'unshift' : 'push'](Object.assign(f, { share }));
 function loadSome() {
-  const gl = renderer.getContext(); if (busy) { if (gl.getSyncParameter(busy, gl.SYNC_STATUS) !== gl.SIGNALED) return; gl.deleteSync(busy); busy = null; }
+  for (const until = performance.now() + (wanted() ? 8 : 3); toAsk.length;) { toAsk.pop()(); if (performance.now() > until) return; }
+  const gl = renderer.getContext(); while (busy.length && gl.getSyncParameter(busy[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(busy.shift()); if (busy.length >= (wanted() ? 3 : 1)) return;
   const until = performance.now() + 2; let used = 0;
   while (toLoad.length && used < 1 && performance.now() < until) { const f = toLoad.pop(); if (f() === false) { toLoad.push(f); break; } used += f.share; } // (false: not yet, once more next frame)
-  if (used && gl.fenceSync) { busy = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+  if (used && gl.fenceSync) { busy.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); }
 }
 function warmRoom() {
   const seen = new Set(), pic = t => { if (!seen.has(t)) { seen.add(t); later((t.image?.width || 1000) * (t.image?.height || 1000) / 1e6, () => { if (t.image?.complete !== false) renderer.initTexture(t); }, true); } };
   room.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) {
-    const id = m.uuid + !!o.isInstancedMesh; if (!seen.has(id)) { seen.add(id); later(.25, () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); renderer.compile(o, camera, scene); renderer.setRenderTarget(was); }); } // (compiled for where the frames are really drawn)
+    const id = m.uuid + !!o.isInstancedMesh; if (!seen.has(id)) { seen.add(id); toAsk.push(() => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); renderer.compile(o, camera, scene); renderer.setRenderTarget(was); }); } // (compiled for where the frames are really drawn)
     for (const t of Object.values(m)) if (t?.isTexture) pic(t);
   } }); [y1.tex, ...roof.tex].forEach(pic);
   // Last of all everything in there is drawn once, a handful at a time and out of sight: that is when the shapes go to the graphics card.
@@ -743,11 +752,16 @@ const clock = new THREE.Clock(); let lastBeat = -1, shutOn = false, drawn = 0;
 const tune = window.pulsyncTuner(k => { const r = Math.max(0.75, fullRes * k); renderer.setPixelRatio(r); composer.setPixelRatio(r); resize(); });
 const embLoading = () => !!emb && !embReady; // (the studio loading behind the door makes frames late whatever the resolution)
 function frame() {
-  if (frozen) { requestAnimationFrame(frame); return; } // hold the last frame while the next page loads
+  if (frozen) { // hold the last frame while the next page loads
+    if (embIn && kit && !allThere() && performance.now() - wentIn > 6000) { if (warmAt) { warmAt = 0; warmRoom(); } else loadSome(); } // (you went in before the room out here was done: it is there when you come back)
+    requestAnimationFrame(frame); return;
+  }
   const took = clock.getDelta(), dt = Math.min(0.05, took), t = clock.elapsedTime;
   if (!embLoading()) tune(took);
   if (++drawn === 20) furnishSoon();
+  if (!kit && wanted()) furnishing?.more(8); // (somebody is waiting for it)
   if (warmAt && !--warmAt) warmRoom(); else if (toLoad.length && (calm() || openTarget)) loadSome();
+  if (comeIn && (allThere() || performance.now() > comeIn)) { comeIn = 0; walkIn(); }
   // beat
   const bt = Math.max(0, beatNow()), b = Math.floor(bt / BEAT), ph = (bt / BEAT) % 1, v = b % 4;
   if (b !== lastBeat) {
@@ -761,7 +775,7 @@ function frame() {
   hemi.intensity = 1.1 * D0 + (roomLit ? 0.6 : 0.06) * dark;
   screenGlow.intensity = 5 * D + 2 * dk; neonL.intensity = 3 * D + (0.7 + env) * dk; moonL.intensity = 5 * D + 2 * dk;
   key.intensity = 14 * D + (roomLit ? 18 : 2) * dark; kitL.intensity = 4 * D + (roomLit ? 5 : 0) * dark; lampR.intensity = lampOn ? 0.6 + 1.1 * dark : 0; deskL.intensity = 0.8 * dark; { const q = Math.max(0, 1 - y1.thru / 0.42); bloom.strength = (0.9 - 0.65 * dark) * (1 - 0.6 * y1.open) * q * q * (1 - roof.thru); bloom.enabled = bloom.strength > 0.004; } // (the workshop is all white paper: its light must not turn to mist as you walk in)
-  if (kit) { room.visible = pul.open > 0.002; kit.shell.set(roomLit ? D + dark : 0, D + dk, pulse.color, (reduce ? 0.25 : 0.12 + 0.9 * env) * (D0 + dk), renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
+  if (kit) { room.visible = pul.open > 0.002 && (shown ||= allThere() || !goingIn); kit.shell.set(roomLit ? D + dark : 0, D + dk, pulse.color, (reduce ? 0.25 : 0.12 + 0.9 * env) * (D0 + dk), renderer.toneMappingExposure ? 1.3 / renderer.toneMappingExposure : 1); } // walls, floor and the instruments' lamps (as bright as in the studio, which exposes at 1.3)
   lamps.forEach((l, i) => { l.l.intensity = l.base * (1 - 0.85 * dark) * (i ? 1 : 1 + 1.4 * y1.open); }); // (daylight comes in when the Year 1 door opens)
   if (y1.open !== y1.to) { y1.open += (y1.to - y1.open) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(y1.to - y1.open) < 0.001) y1.open = y1.to; } y1.pivot.rotation.y = y1.open * 1.72; y1.u.dim.value = 0.3 + 0.2 * y1.open + 0.5 * y1.thru * y1.thru;
   gapM.opacity = (0.2 + 0.6 * env) * (view === 'hall' ? 1 : 0.35) * D;
@@ -795,7 +809,7 @@ function frame() {
   // camera
   if (walk) stepWalk(dt);
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); if (fly.round) turnRound(fly); else { cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
-  if (!met && !fly && view === 'pulsync' && !entering) { stood += dt; if (stood > 1.35) meet(); } else if (!met && soundOn && !fly && !shutOn && wkS > 0.45) { shutOn = true; setMuffle(...LEVEL.shut, 0.9); } // first the thud through the shut door, then it opens
+  if (!met && !fly && view === 'pulsync' && !entering) { stood += dt; if (stood > 1.35 && (allThere() || (waited += took) > 8)) meet(); } else if (!met && soundOn && !fly && !shutOn && wkS > 0.45) { shutOn = true; setMuffle(...LEVEL.shut, 0.9); } // first the thud through the shut door, then it opens
   if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {
     if (glide) { const g = glide; g.t = Math.min(1, g.t + dt / g.dur); wk = wkS = g.a + (g.b - g.a) * g.t * g.t * (3 - 2 * g.t); pose(); if (g.t >= 1) { glide = null; g.done?.(); } }
     else if (wkS !== wk) { wkS += (wk - wkS) * (1 - Math.exp(-dt * 5)); if (Math.abs(wk - wkS) < 0.0015) wkS = wk; pose(); }

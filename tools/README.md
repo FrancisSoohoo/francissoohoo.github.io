@@ -8,7 +8,7 @@ Things for working on the site. None of this needs uploading.
 | `tests/` | Browser test scripts for the interactive parts (below). |
 | `snap.ps1` | The local server once more, at http://localhost:5174, which also saves canvas snapshots from the tests in `tools/snaps/`. |
 | `csp.py` | Writes the browser safety rules into every page. **Run it after changing a `<script>` written inside a page**, or that script no longer runs; `--check` only looks. |
-| `pack-fonts.py` | The site's own copy of its Google fonts. Run it with `--check` after writing new Chinese text. |
+| `pack-fonts.py` | The site's own copy of its Google fonts. After writing new Chinese text run it with `--trim`: it cuts small font files with only the characters the site uses. `--check` only looks. |
 | `sheet.ps1` | Combines several images into one contact sheet. `-Out sheet.jpg -Cell 400 -Cols 3 -Files a.jpg,b.jpg` |
 | `vframes.ps1` | Grabs still frames from a video with the Windows media APIs (no ffmpeg needed). `-Video x.mp4 -OutDir frames -Every 3` or `-Times 1.5,4,9` |
 | `crop.ps1` | Crops, resizes and re-saves a photo as JPEG, respecting EXIF rotation. `-Src in.jpg -Out out.jpg -X 0 -Y 0 -W 0 -H 0 -MaxW 1200` |

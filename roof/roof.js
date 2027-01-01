@@ -14,7 +14,7 @@ import { PAINTS } from './bike.js';
 import { NOOK } from './cave.js';
 import { makeHud } from './hud.js';
 import { foley } from '../js/foley.js';
-import { ready } from '../js/shaders.js';
+import { ready, inSteps } from '../js/shaders.js';
 import { picture } from '../js/picture.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { facts, piece } from './content.js';
@@ -29,11 +29,17 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05
 
 /* ---------- the evening ---------- */
 const city = makeCity(renderer), photo = city.load(innerWidth * devicePixelRatio < 1000 || navigator.connection?.saveData); scene.add(city.mesh);
-const pm = new THREE.PMREMGenerator(renderer); let mirrored = null; function mirror() { // what shiny things reflect: the evening, the lit wall behind you and the light under the canopy (seen from the piano)
-  const s = new THREE.Scene(), glow = (w, h, r, g, b, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.x = rx; s.add(o); }; s.add(city.mesh);
+const pm = new THREE.PMREMGenerator(renderer), around = new THREE.Scene(); let mirrored = null, shone = false; { // what shiny things reflect: the evening, the lit wall behind you and the light under the canopy (seen from the piano)
+  const glow = (w, h, r, g, b, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.x = rx; around.add(o); };
   glow(11, 2.6, .3, .26, .22, -.6, .4, 5.4); glow(9.6, .08, 7, 4.8, 2.8, -.6, 1.75, 5.2); glow(11, 3.6, .1, .07, .05, -.6, 2.05, 3.6, Math.PI / 2); glow(30, 30, .05, .032, .022, 0, -.95, 0, Math.PI / 2);
-  const was = mirrored; mirrored = pm.fromScene(s, 0, .1, 100); scene.environment = mirrored.texture; was?.dispose(); scene.add(city.mesh); }
-mirror(); scene.environmentIntensity = 1;
+}
+function mirror() { around.add(city.mesh); const was = mirrored; mirrored = pm.fromScene(around, 0, .1, 100); scene.environment = mirrored.texture; was?.dispose(); scene.add(city.mesh); shone = true; }
+// The shader of that evening takes the graphics card a second. So it is asked for first and made while the room is built; until then
+// the reflection is an empty picture of the right size, which is all that the room's own shaders have to know about it.
+pm._setSize(256); mirrored = pm._allocateTargets(); scene.environment = mirrored.texture; scene.environmentIntensity = 1;
+const own = [pm._blurMaterial, new THREE.MeshBasicMaterial({ side: THREE.BackSide })].map(m => new THREE.Mesh(new THREE.PlaneGeometry(), m)); around.add(city.mesh, ...own); const polished = ready(renderer, around, camera, { target: mirrored }); around.remove(...own); scene.add(city.mesh);
+const step = inSteps(renderer, scene, 'button'); // (built all at once, the page would stand still for it)
+const lettered = Promise.race([Promise.all([['900 40px Archivo'], ["700 40px 'JetBrains Mono'"], ["900 40px 'Noto Sans TC'", '記分海港夜賽愛之夢月光奏鳴曲升小調前奶茶外賣'], ["700 40px 'Noto Sans TC'", '司徒']].map(([f, t]) => document.fonts.load(f, t))).catch(() => {}), new Promise(r => setTimeout(r, 800))]); // what is painted with words on it waits for the letters, but not long
 const sky = new THREE.HemisphereLight(0x93a9e6, 0x5a4638, .75); scene.add(sky);
 const dusk = new THREE.DirectionalLight(0xb9c6ff, .55); dusk.position.set(-7, 8, -15); scene.add(dusk);
 const lamp = new THREE.SpotLight(0xffd0a0, 62, 13, 1.02, .75, 1.6); lamp.position.set(-.2, 4.1, -3.6); lamp.target.position.set(.35, 0, -5.5); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .02; lamp.shadow.camera.near = .5; lamp.shadow.radius = 5; lamp.shadow.autoUpdate = false; lamp.shadow.needsUpdate = true; scene.add(lamp, lamp.target);
@@ -66,9 +72,9 @@ const stay = e => e.preventDefault(), hits = [], evening = { sun: 1, moon: .55 }
   /** the whole screen, and the keys with it: Ctrl crouches, and Ctrl with W would otherwise close the page. Where that is not allowed, the browser asks before it closes */
   full(on) { const d = document; if (!on) { removeEventListener('beforeunload', stay); if (stage.wide && d.fullscreenElement) { navigator.keyboard?.unlock?.(); d.exitFullscreen().catch(() => {}); } stage.wide = false; return; } addEventListener('beforeunload', stay); if (d.fullscreenElement || !d.documentElement.requestFullscreen) return; d.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { stage.wide = true; return navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'Space']); }).catch(() => {}); },
   /** the mouse turns your head and has no arrow: for the game that asks for it */ lock(on) { stage.locked = on; if (on) { const el = renderer.domElement, full = () => stage.full(true); if (document.pointerLockElement) return full(); const ask = o => { try { return Promise.resolve(el.requestPointerLock(o)); } catch (e) { return Promise.reject(e); } }; ask({ unadjustedMovement: true }).catch(() => ask()).then(full, () => {}); } else if (document.pointerLockElement) document.exitPointerLock(); } }; // every piece brings its own evening
-const set = buildSet({ renderer, scene, stands: [...pianoFeet, ...cornerFeet, ...denFeet, [SEAT[0], SEAT[1], .1, .1, .22, .45], [SEAT[0] + .5, SEAT[1] - .55, .1, .1, .16, .5], [SEAT[0] - .62, SEAT[1] + .28, .1, .1, .16, .5], [-4.15, -7.9, .8, .18, .14, .6], [2.8, -7.9, .6, .18, .14, .6]] }); stage.M = set.M;
-const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits);
-const piano = makePiano(stage), corner = makeCorner(stage), den = makeDen(stage), garage = makeGarage(stage);
+const set = buildSet({ renderer, scene, stands: [...pianoFeet, ...cornerFeet, ...denFeet, [SEAT[0], SEAT[1], .1, .1, .22, .45], [SEAT[0] + .5, SEAT[1] - .55, .1, .1, .16, .5], [SEAT[0] - .62, SEAT[1] + .28, .1, .1, .16, .5], [-4.15, -7.9, .8, .18, .14, .6], [2.8, -7.9, .6, .18, .14, .6]] }); stage.M = set.M; await step(); await lettered;
+const boards = buildBoards({ renderer, group: scene, M: set.M, lampAt: set.lampAt, facts, say, sound: k => A[k]?.() }); hits.push(...boards.hits); await step();
+const piano = makePiano(stage); await step(); const corner = makeCorner(stage); await step(); const den = makeDen(stage); await step(); const garage = makeGarage(stage); await step();
 for (const [c, i, d, p] of [[0xffd2a2, 6.4, 6, [-.1, 2.62, -3.05]], [0xffd9b0, 4.4, 6, [-2.2, 2.6, FRONT - 1]], [0xffe0bd, 7, 6.5, [-3.5, 2.7, -2.6]]]) { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(...p); scene.add(l); }
 
 /* the three games: each comes with its own file, scene and rules, and is made ready while you look at the harbour */
@@ -115,7 +121,7 @@ function flyTo(to, dur, done) { // (your head goes with it: wherever you had tur
 }
 stage.seat = () => { if (place === 'piano') flyTo(toPose(VIEWS.piano()), 1); }; // (to play along you sit closer)
 function go(id, done) { // straight there, from wherever you are
-  A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); }
+  A.start(); if (busy() || id === place) { if (!busy()) done?.(); return; } now()?.stop?.(); push = still = 0; const to = toPose(VIEWS[id]()), d = Math.hypot(to[0] - cam[0], to[2] - cam[2]), turn = Math.abs(near(to[3], cam[3] + head.yaw) - cam[3] - head.yaw); told && untell(); boards.over(-1); if (id === 'door') { door.load(); prepare('../year2/'); } if (id === 'sofa' || GAMES[id]) den.film();
   place = id; view('moving'); piano.near = false; flyTo(to, clamp(.55 + d * .17 + turn * .22, .8, 1.9), () => { arrive(); done?.(); });
 }
 function arrive() {
@@ -249,7 +255,8 @@ seen(() => {
 // the browser's own back button brings this very page back: you stand in the middle again
 addEventListener('pageshow', e => { if (!e.persisted) return; clock.getDelta(); frozen = leaving = false; fly = null; mode = 'stand'; place = 'home'; const q = toPose(VIEWS.home()); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.pitch = head.ty = head.tp = 0; head.at.fill(0); head.to.fill(0); door.to = 0; coming = null; arrival?.show(false); door.box.visible = true; view('home'); resize(); if (started) ac.resume().catch(() => {}); });
 async function openStages() { await garage.load().catch(e => console.warn(e)); await den.load(); if (touch || navigator.connection?.saveData) return; for (const k of [...Object.keys(GAMES), 'moto']) { await wait(120); await bring(k).catch(e => console.error(e)); } } // the figures on the table, then the three places, one after the other, while you look at the harbour (on a phone each only when you stand in front of it)
-let on = false; const seenIt = photo.then(ok => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
-const there = Promise.all([arrival?.ready, ready(renderer, scene, camera), Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
-there.then(() => { on = true; frame(); openStages(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
+let on = false; const seenIt = Promise.all([photo, polished]).then(([ok]) => { if (ok) { city.show(!on || reduce); const v = city.u.real.value; city.u.real.value = 1; mirror(); city.u.real.value = v; } }); // the photograph: there before the first picture if it can be, faded in if it comes later
+const there = Promise.all([arrival?.ready, ready(renderer, scene, camera), polished, Promise.race([seenIt, new Promise(r => setTimeout(r, 2200))])]); if (!made) A.open(); // (opening the sound device stops everything for a moment: now, while the graphics card builds its shaders, there is nothing to stop)
+there.then(() => { if (!shone) mirror(); on = true; frame(); openStages(); D.classList.add('ready3d'); requestAnimationFrame(() => requestAnimationFrame(() => D.classList.add('returned'))); });
 if (/^localhost$|^127\./.test(location.hostname)) window.__roof = { THREE, scene, camera, renderer, city, set, boards, piano, corner, den, garage, dive, bring, stage, get inside() { return inside; }, outside: () => outside(), games, door, VIEWS, get place() { return place; }, eye, get busy() { return !!busy(); }, cam, head, go, home, down, A, hits, look(p, t) { mode = 'held'; fly = null; const q = toPose({ p, t }); for (let k = 0; k < 5; k++) cam[k] = q[k]; head.yaw = head.ty = head.pitch = head.tp = 0; }, free() { mode = 'stand'; } };
+step.done();
