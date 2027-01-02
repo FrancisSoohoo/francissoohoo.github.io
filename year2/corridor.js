@@ -531,7 +531,7 @@ function toYear1() {
   prepare('../'); if (wkS > -0.97) glideTo(-1, through); else through();
 }
 function through() {
-  if (walk || entering) return; if (reduce) { leaveYear1(); return; } y1.load(); y1.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.15 }); setMuffle(0, 0, 0.7);
+  if (walk || entering) return; if (reduce) { leaveYear1(); return; } entering = true; y1.load(); y1.to = 1; ui.dataset.view = 'entering'; feet.play('open', 0.5); feet.play('creak', 0.2, { wait: 0.15 }); setMuffle(0, 0, 0.7);
   const a = camera.aspect, k = Math.tan(23 * Math.PI / 180), lens = Math.min(74, Math.max(46, 2 * Math.atan(a >= 1.5 ? k : k * 1.5 / a) * 180 / Math.PI)); // the workshop's own
   walk = { path: new THREE.CatmullRomCurve3([cam.p.clone(), new THREE.Vector3(0.1, 1.62, 1.8), y1.eye.clone()]), even: true, ft: cam.t.clone(), tt: y1.look.clone(), tk: 1, fov0: camera.fov, fov1: lens, fa: 0, fb: 1, k: 0, dur: 2.3, wait: 0.55, each: k => { y1.thru = k; }, done: leaveYear1 };
 }
@@ -807,7 +807,7 @@ function frame() {
   const far = lamps[2]; const fl = reduce ? 1 : (Math.sin(t * 13) > 0.97 || Math.sin(t * 3.1) > 0.995) ? 0.25 : 1;
   far.l.intensity *= fl; far.panel.material.emissiveIntensity = 1.2 * fl;
   // camera
-  if (walk) stepWalk(dt);
+  if (walk) stepWalk(dt); if (frozen) { requestAnimationFrame(frame); return; } // (the walk has just ended in the next room: its last picture stays, nothing is drawn over it)
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = ease(fly.t); if (fly.round) turnRound(fly); else { cam.p.lerpVectors(fly.fp, fly.tp, k); cam.t.lerpVectors(fly.ft, fly.tt, k); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); } }
   if (!met && !fly && view === 'pulsync' && !entering) { stood += dt; if (stood > 1.35 && (allThere() || (waited += took) > 8)) meet(); } else if (!met && soundOn && !fly && !shutOn && wkS > 0.45) { shutOn = true; setMuffle(...LEVEL.shut, 0.9); } // first the thud through the shut door, then it opens
   if (!fly && !walk && !entering && (view === 'hall' || view === 'pulsync')) {

@@ -849,6 +849,7 @@ export function initTrack() {
     renderLaps();
   }
   function renderLaps() {
+    if (!tbody || !forecastEl) return; // (the page has no lap table any more; the line above still says the time)
     const { fc, next, sd } = holtForecast(laps);
     tbody.innerHTML = '';
     for (let i = laps.length - 1; i >= Math.max(0, laps.length - 8); i--) {

@@ -19,6 +19,7 @@ import { picture } from '../js/picture.js';
 import { prepare, seen, unseen, mayPlay } from '../js/next.js';
 import { facts, piece } from './content.js';
 import { left, makeArrival } from './arrival.js';
+import { makeSea } from './sea.js';
 
 const $ = id => document.getElementById(id), host = $('roof'), ui = $('ui'), D = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches, V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -48,11 +49,11 @@ const lamp = new THREE.SpotLight(0xffd0a0, 62, 13, 1.02, .75, 1.6); lamp.positio
 let toastT = 0; const say = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
 const hint = s => { const h = $('hint'); if (s) h.innerHTML = s; h.classList.toggle('on', !!s); };
 let vol = .55, muted = false; const heard = () => { try { const v = localStorage.getItem('soohoo-volume'); if (v !== null && !isNaN(+v)) vol = v * v / 5500; muted = localStorage.getItem('soohoo-volume-muted') === '1'; } catch (e) {} }; heard(); // one volume for the whole site: the slider of the Year 1 page (js/sound.js), on its curve, 55 being the mix as it is here
-let ac = null, master = null, started = false;
+let ac = null, master = null, started = false, sea = null;
 const A = { // everything that sounds goes through here
   get c() { return ac; }, get to() { return master; }, get on() { return !!ac && started && !muted && ac.state === 'running'; },
   open() { if (ac) return ac; try { ac = new AudioContext(); } catch (e) { return null; } if (ac.state === 'running') ac.suspend().catch(() => {}); master = ac.createGain(); master.gain.value = muted ? 0 : vol * 1.5; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 6; lim.release.value = .2; master.connect(lim).connect(ac.destination); return ac; },
-  start() { if (!A.open() || started) return; started = true; ac.resume().catch(() => {}); feet.warm(); corner.wake(); piano.wake(); },
+  start() { if (!A.open() || started) return; started = true; ac.resume().catch(() => {}); feet.warm(); corner.wake(); piano.wake(); setTimeout(() => { sea = makeSea(ac, master); }, 350); },
   ding() { if (!A.on) return; const t = ac.currentTime; for (const [f, w, v] of [[1318.5, 0, .1], [1046.5, .16, .09]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + w); g.gain.linearRampToValueAtTime(v, t + w + .005); g.gain.exponentialRampToValueAtTime(.0005, t + w + .9); o.connect(g).connect(master); o.start(t + w); o.stop(t + w + 1); } },
   out(o) { if (!o.pan) return master; const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); p.connect(master); return p; }, // (pan: -1 left, 1 right)
   /** a piece of a recording. o: rate, pan, lp, at */
@@ -214,6 +215,7 @@ const ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), so
 let dip = 0, told = false; const untell = () => { if (told) { told = false; hint(''); } };
 function frame() {
   requestAnimationFrame(frame); if (frozen) return; const took = clock.getDelta(), dt = Math.min(.05, took), t = clock.elapsedTime;
+  if (sea && A.on) { sea.level(inside || diving ? 0 : mode === 'arrive' ? .15 : place === 'sofa' || GAMES[place] ? .45 : place === 'piano' || corner.open ? .7 : 1); sea.tick(); } // the harbour, far below: everywhere up here, but not in a game that has a place of its own
   if (inside && wantDown) downSoon(); if (inside) { piano.duck += (0 - piano.duck) * near01(dt * 3); piano.tick(dt, t, cam); stage.hud.tick(dt, camera); games[inside].tick(dt, t, camera); if (inside) { const g = games[inside]; if (g.draw) g.draw(renderer, camera); else renderer.render(g.place.scene, camera); } return; }
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.even ? soft(fly.t) : ease(fly.t); for (let i = 0; i < 5; i++) cam[i] = fly.from[i] + (fly.to[i] - fly.from[i]) * k; if (fly.path) { fly.path.getPointAt(k, dir); cam[0] = dir.x; cam[1] = dir.y; cam[2] = dir.z; } if (fly.veil && fly.t > .8) veil.classList.add('on'); if (fly.fov1) { camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * k; camera.updateProjectionMatrix(); } if (fly.t >= 1) { const f = fly; fly = null; f.done?.(); if (frozen) return; } }
   else { const k = 1 - Math.exp(-dt * 9); head.yaw += (head.ty - head.yaw) * k; head.pitch += (head.tp - head.pitch) * k; for (let i = 0; i < 3; i++) head.at[i] += (head.to[i] - head.at[i]) * k; }

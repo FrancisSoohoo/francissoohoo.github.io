@@ -20,6 +20,19 @@ export class Stride {
   }
 }
 
+/** Legs of someone who keeps facing one way, with a gun up: straight ahead at speed they run as above, and every other way they step. Hips and chest stay square
+ *  and only the feet go: sideways the near foot reaches out, the other closes up behind it without crossing, and each stays where it is while the body passes over it. */
+export class Sidle extends Stride {
+  constructor(rig, o) { super(rig, o); this.w = 1; this.s = 0; this.cx = 0; this.cz = 1; this.hy = 0; this.q = [new V3(), new V3()]; }
+  tick(dt, vx, vz, crouch = 0) {
+    const o = super.tick(dt, vx, vz, crouch), b = this.big, sp = Math.hypot(vx, vz), v = this.sp / b, on = soft(.12, .6, v), ahead = this.back > 0 ? Math.cos(this.dir) : -1, run = soft(2.3, 3.1, v) * soft(.8, .95, ahead); this.w += (1 - run - this.w) * near(11, dt); const w = this.w; if (w < .002) return o;
+    if (sp > .15) { const k = near(13, dt || .016); this.cx = mix(this.cx, vx / sp, k); this.cz = mix(this.cz, vz / sp, k); } const wide = Math.abs(this.cx), T = mix(.74, .46, soft(.4, 2.4, v)), duty = .62, L = Math.min(.74 * b, this.sp * duty * T), W0 = this.side * 1.55, gap = clamp((2 * W0 - .13 * b) * duty / Math.max(.05, L), .2, .5), ph = mix(.5, gap, wide), lead = this.cx >= 0 ? 0 : 1, was = this.s; this.s = (this.s + dt / T * on) % 1;
+    const R = (this.T + this.S) * .985, rest = this.stance; let hip = Math.sqrt(R * R - .03 * b * b) - crouch * .24 * b, hit = 0; for (let i = 0; i < 2; i++) { const u = (this.s + (i === lead ? 0 : 1 - ph)) % 1, k = i ? -1 : 1, d = u < duty ? .5 - u / duty : -.5 + (t => t * t * (3 - 2 * t))((u - duty) / (1 - duty)), up = u < duty ? 0 : Math.sin((u - duty) / (1 - duty) * Math.PI) * (.05 + .022 * v) * b * on, q = this.q[i]; q.set(mix(k * rest[0] * b, k * W0, on * wide) + this.cx * d * L * on, up, k * rest[1] * b * (1 - .55 * on * (1 - wide)) + this.cz * d * L * on); const pu = (was + (i === lead ? 0 : 1 - ph)) % 1; if (on > .4 && pu > u + .3) hit = 1; if (!up) hip = Math.min(hip, Math.sqrt(Math.max(.2, R * R - (q.x - k * this.side) ** 2 - q.z ** 2))); }
+    hip -= (.02 + .018 * v) * b * on; this.hy += (hip - this.hy) * (this.hy ? near(15, dt || .016) : 1); const y = this.hy + this.A - this.H; [o.L, o.R].forEach((q, i) => { const h = q.y; q.lerp(this.q[i], w); q.y = mix(h, this.q[i].y + this.A, w); });
+    const toe = i => clamp(this.q[i].y / b, 0, .1) * 1.6 * this.cz; o.pL = mix(o.pL, toe(0), w); o.pR = mix(o.pR, toe(1), w); o.yL = mix(o.yL, .2 + this.cx * .1 * on, w); o.yR = mix(o.yR, -.3 + this.cx * .1 * on, w); o.y = mix(o.y, y, w); o.pel = mix(o.pel, -.2, w); o.lean = mix(o.lean, (.05 + .02 * v) * this.cz * on + .03, w); o.roll = mix(o.roll, -.025 * v * this.cx * on, w); o.swing *= 1 - w; o.r *= 1 - w; o.hit = w > .5 ? hit : o.hit; return o;
+  }
+}
+
 /** Heavy feet: each stays where it was put down until the body has moved on, then swings over to where it will be needed. So nothing slides, whichever way he
  *  goes or turns, and hips and shoulders go with the weight. Faster than a walk the running legs above take over. Before each tick: place(x, z, yaw, size). */
 export class Tread extends Stride {

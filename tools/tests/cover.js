@@ -32,10 +32,10 @@ export async function hurl(rounds = 5) {
   C.step(300);
   const worst = { underFloor: 0, underLabel: 0, outside: 0 };
   for (let k = 0; k < rounds; k++) {
-    for (const p of C.parts()) { Sleeping.set(p, false); Body.setPosition(p, { x: p.position.x, y: Math.min(p.position.y, C.labelBox.y0 - 80) }); Body.setVelocity(p, { x: (Math.random() - 0.5) * 20, y: 28 }); }
-    for (let s = 0; s < 240; s++) { C.step(1); const c = census(C); for (const key in worst) worst[key] = Math.max(worst[key], c[key]); }
+    for (const p of C.parts()) { Sleeping.set(p, false); Body.setPosition(p, { x: p.position.x, y: Math.min(p.position.y, (C.labelBox || { y0: C.bin.y1 }).y0 - 80) }); Body.setVelocity(p, { x: (Math.random() - 0.5) * 20, y: 28 }); }
+    for (let s = 0; s < 240; s++) { C.oneFrame(); const c = census(C); for (const key in worst) worst[key] = Math.max(worst[key], c[key]); }
   }
-  C.step(300);
+  for (let s = 0; s < 300; s++) C.oneFrame();
   return { worstWhileFlying: worst, settled: census(C) };
 }
 
@@ -55,7 +55,7 @@ export async function sweep() {
     for (let i = 0; i < 40; i++) {
       const before = started;
       Object.assign(C.ptr, { x: b.x0 + (b.x1 - b.x0) * (0.1 + (0.8 * i) / 40), y, vx: 1200, vy: 0, inside: true });
-      C.step(1); perStep.push(started - before); spin(16);
+      C.oneFrame(); perStep.push(started - before); spin(16); // (a whole frame: the pointer pushes, the parts move, what hits is heard)
     }
   } finally { proto.createOscillator = orig; }
   return { oscillatorsStarted: started, stepsWithSound: perStep.filter((v) => v > 0).length, firstSoundAtStep: perStep.findIndex((v) => v > 0), perStep: perStep.join('') };

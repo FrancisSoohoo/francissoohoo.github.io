@@ -391,6 +391,7 @@ function initCover() {
 
     /* ----- forces ----- */
     const wake = (b) => Sleeping.set(b, false);
+    const oneStep = () => { stepForces(); Engine.update(engine, STEP); listen(); };
     function stepForces() {
       if (magnet) {
         const R = unit * 11;
@@ -486,7 +487,7 @@ function initCover() {
       raf = 0;
       acc += Math.min(100, now - last); last = now;
       let n = 0;
-      while (acc >= STEP && n < 4) { stepForces(); Engine.update(engine, STEP); listen(); acc -= STEP; n++; }
+      while (acc >= STEP && n < 4) { oneStep(); acc -= STEP; n++; }
       if (n === 4) acc = 0;
       if (n) rescue();
       const dt = n * STEP / 1000;
@@ -608,7 +609,7 @@ function initCover() {
     document.fonts?.ready.then(() => { measure(); kick(); });
     settle();
     // test harness (?debug): step the physics directly, without waiting on animation frames
-    expose('cover', { M, engine, parts, ptr, spawn, draw, shake, get bin() { return bin; }, get unit() { return unit; }, get ready() { return ready; }, get canvas() { return canvas; } });
+    expose('cover', { M, engine, parts, ptr, spawn, draw, shake, oneFrame() { oneStep(); rescue(); }, get bin() { return bin; }, get labelBox() { return labelBox; }, get unit() { return unit; }, get ready() { return ready; }, get canvas() { return canvas; } });
   }
 }
 initCover();
